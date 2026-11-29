@@ -1,7 +1,9 @@
-import { chmod, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { backupFs } from "./fork-native-fs";
 import { profileEnvironmentPaths } from "./fork-profile-sources";
 import { BackupDatabase as Database } from "./fork-sqlite";
+
+const { chmod, stat } = backupFs.promises;
 
 export const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 

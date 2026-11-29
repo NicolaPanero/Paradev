@@ -1,5 +1,4 @@
 import type { Stats } from "node:fs";
-import { lstat, readdir, readFile, readlink, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import {
 	basename,
@@ -10,6 +9,7 @@ import {
 	resolve,
 } from "node:path";
 import type { BackupFiles } from "./fork-backup-files";
+import { backupFs } from "./fork-native-fs";
 import { canonical, contains, legacyHomePaths } from "./fork-paths";
 import {
 	defaultProfileSources,
@@ -23,6 +23,8 @@ import type {
 	BackupRoot,
 	Progress,
 } from "./fork-types";
+
+const { lstat, readdir, readFile, readlink, realpath } = backupFs.promises;
 
 export function transient(path: string, kind: BackupRoot["kind"]) {
 	if (kind === "repository" || kind === "linked") return false;

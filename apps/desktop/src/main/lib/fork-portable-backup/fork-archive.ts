@@ -5,16 +5,6 @@ import {
 	randomBytes,
 	scrypt,
 } from "node:crypto";
-import { constants, createReadStream, createWriteStream } from "node:fs";
-import {
-	chmod,
-	mkdir,
-	open,
-	readlink,
-	rm,
-	symlink,
-	utimes,
-} from "node:fs/promises";
 import { isAbsolute, join, posix } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -23,8 +13,13 @@ import { createGunzip, createGzip } from "node:zlib";
 import { z } from "zod";
 import type { BackupFiles } from "./fork-backup-files";
 import { walk } from "./fork-inventory";
+import { backupFs } from "./fork-native-fs";
 import { canonical, contains } from "./fork-paths";
 import type { BackupManifest, Progress } from "./fork-types";
+
+const { constants, createReadStream, createWriteStream } = backupFs;
+const { chmod, link, mkdir, open, readlink, rm, symlink, unlink, utimes } =
+	backupFs.promises;
 
 const MAGIC = Buffer.from("PDVBK001");
 const MAX_JSON = 16 * 1024 * 1024;
@@ -352,7 +347,6 @@ export async function writeArchive(
 		await writeBytes(file, payload.getAuthTag(), (await file.stat()).size);
 		await file.sync();
 		await file.close();
-		const { link, unlink } = await import("node:fs/promises");
 		await link(partial, path);
 		await unlink(partial);
 		progress({ phase: "write", files, bytes });

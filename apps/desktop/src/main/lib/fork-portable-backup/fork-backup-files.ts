@@ -1,5 +1,5 @@
-import { readlink } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { backupFs } from "./fork-native-fs";
 import { canonical } from "./fork-paths";
 
 export class BackupFiles {
@@ -41,7 +41,10 @@ export class BackupFiles {
 	}
 
 	async includesLink(path: string) {
-		const target = resolve(dirname(path), await readlink(path));
+		const target = resolve(
+			dirname(path),
+			await backupFs.promises.readlink(path),
+		);
 		return this.includes(target) && this.includes(await canonical(target));
 	}
 }
