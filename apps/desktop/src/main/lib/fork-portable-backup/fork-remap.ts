@@ -269,7 +269,7 @@ export async function remapStaged(
 						))
 				)
 					nativeDirs.push({ path: entry.path, kind: "cursor" });
-			} else if (metadata && /\.(db|sqlite|sqlite3)$/.test(entry.path)) {
+			} else if (metadata && /\.(db|sqlite|sqlite3)$/.test(original)) {
 				const file = await open(entry.path, "r");
 				const header = Buffer.alloc(16);
 				try {
@@ -285,12 +285,12 @@ export async function remapStaged(
 						env.machineId,
 						cwds,
 					);
-			} else if (metadata && basename(entry.path) === "auth-token.enc") {
+			} else if (metadata && basename(original) === "auth-token.enc") {
 				await writeMetadata(
 					entry.path,
 					reseal(await readFile(entry.path), manifest.machineId, env.machineId),
 				);
-			} else if (metadata && entry.path.endsWith(".jsonl")) {
+			} else if (metadata && original.endsWith(".jsonl")) {
 				const temporary = `${entry.path}.remapping`;
 				const output = createWriteStream(temporary, {
 					flags: "wx",
@@ -325,7 +325,7 @@ export async function remapStaged(
 					input.destroy();
 					output.destroy();
 				}
-			} else if (metadata && /\.json$/.test(entry.path)) {
+			} else if (metadata && /\.json$/.test(original)) {
 				const text = await readFile(entry.path, "utf8");
 				let value: unknown;
 				try {
@@ -351,9 +351,9 @@ export async function remapStaged(
 			} else if (
 				(isGit &&
 					[".git", "gitdir", "commondir", "config", "config.worktree"].includes(
-						basename(entry.path),
+						basename(original),
 					)) ||
-				(metadata && /\.(toml|yaml|yml|ini|conf)$/.test(entry.path)) ||
+				(metadata && /\.(toml|yaml|yml|ini|conf)$/.test(original)) ||
 				(metadata &&
 					[
 						".gitconfig",
@@ -364,13 +364,13 @@ export async function remapStaged(
 						".profile",
 						".npmrc",
 						"config",
-					].includes(basename(entry.path)))
+					].includes(basename(original)))
 			) {
 				const text = await readFile(entry.path, "utf8");
 				let next = textMap(text);
 				if (
 					isGit &&
-					[".git", "gitdir", "commondir"].includes(basename(entry.path))
+					[".git", "gitdir", "commondir"].includes(basename(original))
 				) {
 					const prefix = text.startsWith("gitdir: ") ? "gitdir: " : "";
 					next = `${prefix}${map(resolve(dirname(original), text.slice(prefix.length).trim()))}\n`;

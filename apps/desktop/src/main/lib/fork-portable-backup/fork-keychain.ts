@@ -135,7 +135,7 @@ export function remapKeychain(
 			path.replace(manifest.home, "~"),
 			path.replace(manifest.home, "$HOME"),
 		]) {
-			const next = variant.startsWith("/") ? map(variant) : variant;
+			const next = map(variant);
 			const service = (value: string) =>
 				`Claude Code-credentials-${createHash("sha256").update(value.normalize("NFC")).digest("hex").slice(0, 8)}`;
 			services.set(service(variant), service(next));

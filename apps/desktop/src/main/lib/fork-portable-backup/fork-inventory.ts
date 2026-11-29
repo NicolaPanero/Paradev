@@ -10,7 +10,7 @@ import {
 	resolve,
 } from "node:path";
 import type { BackupFiles } from "./fork-backup-files";
-import { canonical, contains } from "./fork-paths";
+import { canonical, contains, legacyHomePaths } from "./fork-paths";
 import {
 	defaultProfileSources,
 	profileEnvironment,
@@ -291,7 +291,7 @@ export function suggestedTargets(
 	env: BackupEnvironment,
 	projects: string,
 ) {
-	return manifest.roots.map((root, index) => ({
+	const mappings = manifest.roots.map((root, index) => ({
 		id: root.id,
 		target:
 			root.kind === "app"
@@ -302,4 +302,29 @@ export function suggestedTargets(
 						? join(env.home, relative(manifest.home, root.path))
 						: join(projects, `${index + 1}-${basename(root.path)}`),
 	}));
+	const legacy = legacyHomePaths(manifest.home, env.home);
+	const legacyAliases = new Map(
+		Object.entries(manifest.aliases)
+			.filter(([alias]) => contains(legacy.from, alias))
+			.map(([alias, physical]) => [physical, alias]),
+	);
+	for (const [index, root] of manifest.roots.entries()) {
+		if (root.kind === "app" || root.kind === "desktop") continue;
+		const source =
+			[root.path, ...root.aliases].find((path) =>
+				contains(legacy.from, path),
+			) ?? legacyAliases.get(root.path);
+		if (!source) continue;
+		const target = join(legacy.to, relative(legacy.from, source));
+		if (
+			mappings.some(
+				(other) =>
+					other.id !== root.id &&
+					(contains(other.target, target) || contains(target, other.target)),
+			)
+		)
+			continue;
+		mappings[index].target = target;
+	}
+	return mappings;
 }
