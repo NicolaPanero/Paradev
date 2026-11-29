@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { claudeProjectDirName } from "@superset/agent-setup/claude-project-links";
 import { inspectArchive, writeArchive, writeBytes } from "./fork-archive";
 import { inventory, suggestedTargets } from "./fork-inventory";
+import { claudeKeychainServices, remapKeychain } from "./fork-keychain";
 import { pathMapper, validateTargets } from "./fork-paths";
 import {
 	guardPortableOperation,
@@ -458,4 +459,111 @@ test("startup removes only the owned partial file left by a crashed backup", asy
 	await guardPortableOperation(journal);
 	expect(existsSync(partial)).toBe(false);
 	expect(existsSync(`${journal}.lock`)).toBe(false);
+});
+
+test("portable restore puts legacy Superset worktrees and their references under Paradev", async () => {
+	const { base, env } = await fixture();
+	const legacyHome = join(env.home, ".superset");
+	const oldWorktree = join(legacyHome, "worktrees", "project", "feature");
+	const physicalWorktree = join(env.home, "disk", "checkout");
+	await mkdir(join(legacyHome, "worktrees", "project"), { recursive: true });
+	await mkdir(physicalWorktree, { recursive: true });
+	await writeFile(join(physicalWorktree, "uncommitted.txt"), "local work");
+	await symlink(physicalWorktree, oldWorktree);
+
+	const local = new Database(join(env.appHome, "local.db"));
+	local.exec(
+		"CREATE TABLE workspaces(id TEXT PRIMARY KEY, worktree_path TEXT)",
+	);
+	local
+		.prepare("INSERT INTO workspaces VALUES (?, ?)")
+		.run("workspace", oldWorktree);
+	local.close();
+	await writeFile(
+		join(env.home, ".zshrc"),
+		'export PATH="$HOME/.superset/bin:$PATH"\n',
+	);
+	const manifest = await inventory(env);
+	manifest.keychain = [
+		{
+			service: claudeKeychainServices([oldWorktree], env.home)[2],
+			account: "test",
+			data: "fixture",
+		},
+	];
+	const archive = join(base, "legacy.paradev-backup");
+	await writeArchive(archive, password, manifest);
+
+	const home = join(base, "target");
+	const target = {
+		...env,
+		home,
+		appHome: join(home, ".superset-fork"),
+		userData: join(home, "DesktopProfile"),
+		machineId: "target-machine",
+		hostId: "new-host-identifier",
+	};
+	const defaultProjects = join(home, "ParadevRestored");
+	const newWorktree = join(home, ".paradev", "worktrees", "project", "feature");
+	await mkdir(newWorktree, { recursive: true });
+	await writeFile(join(newWorktree, "before.txt"), "existing files");
+	await writeFile(join(home, ".paradev", "keep.txt"), "another folder's data");
+	const mappings = suggestedTargets(manifest, target, defaultProjects);
+	const root = manifest.roots.find(({ path }) => path === physicalWorktree);
+	expect(mappings.find(({ id }) => id === root?.id)?.target).toBe(newWorktree);
+	const mapToTarget = pathMapper(manifest, mappings, home, target.hostId);
+	expect(remapKeychain(manifest, mapToTarget, home)[0].service).toBe(
+		claudeKeychainServices([newWorktree], home)[2],
+	);
+
+	const fromArchive = pathMapper(
+		manifest,
+		mappings.map((mapping) =>
+			mapping.id === root?.id
+				? { ...mapping, target: join(home, "custom") }
+				: mapping,
+		),
+		home,
+		target.hostId,
+	);
+	expect(fromArchive(oldWorktree)).toBe(join(home, "custom"));
+
+	const usingParadev = { ...target, appHome: join(home, ".paradev") };
+	await validateTargets(
+		suggestedTargets(manifest, usingParadev, defaultProjects),
+		home,
+		[],
+	);
+
+	const previous = await restoreArchive({
+		archive,
+		password,
+		mappings,
+		env: target,
+		journalPath: join(base, "legacy-restore-journal.json"),
+		keychain: false,
+	});
+	expect(await readFile(join(newWorktree, "uncommitted.txt"), "utf8")).toBe(
+		"local work",
+	);
+	expect(await readFile(join(previous[0], "before.txt"), "utf8")).toBe(
+		"existing files",
+	);
+	expect(await readFile(join(home, ".paradev", "keep.txt"), "utf8")).toBe(
+		"another folder's data",
+	);
+	expect(await readFile(join(home, ".zshrc"), "utf8")).toBe(
+		'export PATH="$HOME/.paradev/bin:$PATH"\n',
+	);
+
+	const restored = new Database(join(target.appHome, "local.db"));
+	try {
+		expect(
+			restored.prepare("SELECT worktree_path FROM workspaces").get(),
+		).toEqual({
+			worktree_path: newWorktree,
+		});
+	} finally {
+		restored.close();
+	}
 });

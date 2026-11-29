@@ -47,11 +47,13 @@ fails the backup rather than silently dropping available credentials.
 1. Open **Restore backup**, select the archive and enter its password.
 2. Review the authenticated manifest. App data and the desktop profile use the
    destination installation's locations. Agent configuration defaults to the
-   new user's home. Repositories and other external folders default to
-   `~/ParadevRestored`. Set each repository and worktree destination to its
-   desired absolute path on the new Mac. Choose a new folder to keep the current
-   checkout in place. Restoring into an existing checkout moves it aside and
-   replaces it with the archived checkout.
+   new user's home. Archived paths under `~/.superset` default to the same
+   subfolders under `~/.paradev` on the new Mac. If that overlaps another
+   destination, the preview uses a separate path. Other repositories and external
+   folders default to `~/ParadevRestored`. Set each repository and worktree
+   destination to its desired absolute path on the new Mac. Choose a new folder
+   to keep the current checkout in place. Restoring into an existing checkout
+   moves it aside and replaces it with the archived checkout.
 3. Confirm the destinations and close the app to restore. The helper checks
    free space per volume, stages the data beside each destination and verifies
    every file and the archive authentication tag before replacing anything.
@@ -61,9 +63,10 @@ fails the backup rather than silently dropping available credentials.
    copy beside the restore journal, bound to the destination Mac.
 
 Restore remaps app/provider metadata, SQLite path fields, renderer storage,
-account registry filenames, Git worktree pointers and symbolic links. Claude
-project directory names and Cursor conversation directory hashes are linked to
-the new working paths. Chat and workspace IDs stay intact. Repository source
+account registry filenames, Git worktree pointers and symbolic links. References
+to the old `~/.superset` home follow the new `~/.paradev` home and the reviewed
+destination paths. Claude project directory names and Cursor conversation
+directory hashes are linked to the new working paths. Chat and workspace IDs stay intact. Repository source
 files are not rewritten. Machine-encrypted app authentication and integration
 tokens are resealed for the destination Mac, which retains its own host identity.
 

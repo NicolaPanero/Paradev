@@ -3,7 +3,8 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-selective-portable-backup-2026-11";
+export const FORK_WHATS_NEW_ID =
+	"paradev-portable-restore-legacy-paths-2026-11";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -31,11 +32,9 @@ export function ForkWhatsNewNotice() {
 	const [seen, setSeen] = useState(() => hasSeenForkWhatsNew(localStorage));
 	if (seen) return null;
 	const highlights = [
-		t({ message: "Choose which projects and worktrees to back up." }),
-		t({ message: "Choose which agent profiles and saved logins to back up." }),
-		t({
-			message: "Preview the size of your selected backup before creating it.",
-		}),
+		t({ message: "Restore backed-up Superset folders under ~/.paradev." }),
+		t({ message: "Open workspaces and chats with their restored paths." }),
+		t({ message: "Back up GitHub CLI credentials without an account name." }),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

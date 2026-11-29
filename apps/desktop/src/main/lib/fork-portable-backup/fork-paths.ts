@@ -1,5 +1,6 @@
 import { lstat, realpath } from "node:fs/promises";
-import { basename, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { APP_HOME_DIR_NAME } from "@superset/agent-setup/paths";
 import type { BackupManifest, RootMapping } from "./fork-types";
 
 export function contains(parent: string, child: string) {
@@ -21,6 +22,13 @@ export async function canonical(path: string): Promise<string> {
 	}
 }
 
+export function legacyHomePaths(sourceHome: string, targetHome: string) {
+	return {
+		from: join(sourceHome, ".superset"),
+		to: join(targetHome, APP_HOME_DIR_NAME),
+	};
+}
+
 export function pathMapper(
 	manifest: BackupManifest,
 	mappings: RootMapping[],
@@ -38,6 +46,17 @@ export function pathMapper(
 		if (owner && target)
 			pairs.push([alias, resolve(target, relative(owner.path, physical))]);
 	}
+	const legacy = legacyHomePaths(manifest.home, home);
+	if (!pairs.some(([source]) => source === legacy.from))
+		pairs.push([legacy.from, legacy.to]);
+	const legacyPairs = pairs.filter(([source]) => contains(legacy.from, source));
+	for (const prefix of ["~", "$HOME", `\${HOME}`]) {
+		for (const [source, target] of legacyPairs)
+			pairs.push([
+				prefix + source.slice(manifest.home.length),
+				contains(home, target) ? prefix + target.slice(home.length) : target,
+			]);
+	}
 	pairs.push([manifest.home, home]);
 	pairs.sort((a, b) => b[0].length - a[0].length);
 	const embedded = new RegExp(
@@ -54,8 +73,10 @@ export function pathMapper(
 		if (input.startsWith("file://")) {
 			try {
 				const url = new URL(input);
-				const match = pairs.find(([source]) =>
-					contains(source, decodeURIComponent(url.pathname)),
+				const match = pairs.find(
+					([source]) =>
+						isAbsolute(source) &&
+						contains(source, decodeURIComponent(url.pathname)),
 				);
 				if (match) {
 					url.pathname =
