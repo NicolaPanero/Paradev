@@ -28,7 +28,12 @@ legacy and current host databases, saved account selections and external
 symbolic links. Ignored and untracked files, dependencies, Git objects, staged
 changes and uncommitted work are included. Missing paths are reported, never
 silently presented as backed up. Runtime sockets, PID files and process manifests
-are excluded. Files that change during copying cause the operation to fail.
+are excluded. The helper first takes an instant copy-on-write clone of each
+folder on the same volume, so agents that keep writing (for example the Codex
+app) do not stop the backup; the archive holds the state at that moment. SQLite
+databases in app and agent folders are copied through SQLite to stay consistent.
+Folders on another volume are read directly, and a file that changes there
+while it is copied causes the operation to fail.
 
 An excluded project leaves out its registered checkouts, extra folders, workspaces
 and local Paradev++ chat records. Paths shared with a selected project stay in the

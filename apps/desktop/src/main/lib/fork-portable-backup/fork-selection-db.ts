@@ -36,17 +36,22 @@ export function rows<T>(
 		.all() as T[];
 }
 
+export function copyDatabase(source: string, target: string) {
+	const input = new Database(source, { readonly: true, fileMustExist: true });
+	try {
+		input.exec("PRAGMA busy_timeout = 1500");
+		input.prepare("VACUUM INTO ?").run(target);
+	} finally {
+		input.close();
+	}
+}
+
 export async function snapshotDatabase(
 	source: string,
 	target: string,
 	edit: (db: Database, schema: Map<string, Set<string>>) => void,
 ) {
-	const input = new Database(source, { readonly: true, fileMustExist: true });
-	try {
-		input.prepare("VACUUM INTO ?").run(target);
-	} finally {
-		input.close();
-	}
+	copyDatabase(source, target);
 	const copy = new Database(target, { fileMustExist: true });
 	try {
 		copy.pragma("journal_mode = DELETE");
