@@ -10,6 +10,7 @@ import { keychainServices, readKeychain } from "./fork-keychain";
 import { contains, validateTargets } from "./fork-paths";
 import { restoreArchive } from "./fork-restore";
 import { type BackupSelection, withBackupSelection } from "./fork-selection";
+import { withSourceSnapshot } from "./fork-source-snapshot";
 import type {
 	BackupEnvironment,
 	BackupManifest,
@@ -222,20 +223,28 @@ export async function runHelper(profile: string) {
 							(name) => !excludedServices?.has(name),
 						),
 					);
-					await writeArchive(
-						job.archive,
-						job.password,
+					await withSourceSnapshot(
 						fresh,
+						files,
 						progress,
 						abort.signal,
-						async (partial) => {
-							await writeFile(
-								`${job.journalPath}.lock`,
-								JSON.stringify({ pid: process.pid, partial }),
-								{ mode: 0o600 },
-							);
-						},
-						files,
+						(sources) =>
+							writeArchive(
+								job.archive,
+								job.password,
+								fresh,
+								progress,
+								abort.signal,
+								async (partial) => {
+									await writeFile(
+										`${job.journalPath}.lock`,
+										JSON.stringify({ pid: process.pid, partial }),
+										{ mode: 0o600 },
+									);
+								},
+								files,
+								sources,
+							),
 					);
 				},
 			);

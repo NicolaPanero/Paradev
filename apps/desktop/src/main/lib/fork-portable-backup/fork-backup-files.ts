@@ -40,10 +40,10 @@ export class BackupFiles {
 		}
 	}
 
-	async includesLink(path: string) {
+	async includesLink(path: string, source = path) {
 		const target = resolve(
 			dirname(path),
-			await backupFs.promises.readlink(path),
+			await backupFs.promises.readlink(source),
 		);
 		return this.includes(target) && this.includes(await canonical(target));
 	}

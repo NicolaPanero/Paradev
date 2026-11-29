@@ -202,6 +202,7 @@ export async function writeArchive(
 		dev: number;
 	}) => Promise<void>,
 	selection?: BackupFiles,
+	sources?: Map<string, string>,
 ) {
 	path = await canonical(path);
 	if (manifest.roots.some((root) => contains(root.path, path)))
@@ -232,7 +233,14 @@ export async function writeArchive(
 	async function* contents() {
 		const fingerprint = createHash("sha256");
 		for (const root of manifest.roots) {
-			for await (const entry of walk(root.path, root.kind, "", selection)) {
+			for await (const entry of walk(
+				root.path,
+				root.kind,
+				"",
+				selection,
+				false,
+				sources?.get(root.id),
+			)) {
 				signal?.throwIfAborted();
 				fingerprint.update(
 					JSON.stringify([
@@ -256,7 +264,9 @@ export async function writeArchive(
 					size: type === "file" ? entry.stat.size : 0,
 					mode: entry.stat.mode & 0o777,
 					mtime: entry.stat.mtimeMs,
-					...(type === "symlink" ? { target: await readlink(entry.path) } : {}),
+					...(type === "symlink"
+						? { target: await readlink(entry.source) }
+						: {}),
 				});
 				if (type === "file") {
 					const handle = await open(
@@ -300,7 +310,14 @@ export async function writeArchive(
 		}
 		const verification = createHash("sha256");
 		for (const root of manifest.roots)
-			for await (const entry of walk(root.path, root.kind, "", selection)) {
+			for await (const entry of walk(
+				root.path,
+				root.kind,
+				"",
+				selection,
+				false,
+				sources?.get(root.id),
+			)) {
 				signal?.throwIfAborted();
 				verification.update(
 					JSON.stringify([

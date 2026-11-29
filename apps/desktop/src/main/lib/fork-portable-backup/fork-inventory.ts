@@ -42,6 +42,8 @@ export async function* walk(
 	kind: BackupRoot["kind"],
 	rel = "",
 	files?: BackupFiles,
+	allowVanished = false,
+	sourceRoot?: string,
 ): AsyncGenerator<{
 	path: string;
 	source: string;
@@ -49,18 +51,47 @@ export async function* walk(
 	stat: Stats;
 }> {
 	const path = join(root, rel);
-	if (files && !files.includes(path, true)) return;
-	const source = files?.replacements.get(path) ?? path;
-	const stat = await lstat(source);
-	if (transient(rel, kind) || stat.isSocket() || stat.isFIFO()) return;
-	if (!(stat.isFile() || stat.isDirectory() || stat.isSymbolicLink()))
-		throw new Error(`backup_special_file: ${path}`);
-	if (stat.isSymbolicLink() && files && !(await files.includesLink(path)))
-		return;
+	if (transient(rel, kind) || (files && !files.includes(path, true))) return;
+	const copy = sourceRoot ? join(sourceRoot, rel) : path;
+	const source = files?.replacements.get(path) ?? copy;
+	const vanished = (error: unknown) =>
+		allowVanished &&
+		rel !== "" &&
+		(error as NodeJS.ErrnoException).code === "ENOENT";
+	let stat: Stats;
+	try {
+		stat = await lstat(source);
+		if (stat.isSocket() || stat.isFIFO()) return;
+		if (!(stat.isFile() || stat.isDirectory() || stat.isSymbolicLink()))
+			throw new Error(`backup_special_file: ${path}`);
+		if (
+			stat.isSymbolicLink() &&
+			files &&
+			!(await files.includesLink(path, source))
+		)
+			return;
+	} catch (error) {
+		if (vanished(error)) return;
+		throw error;
+	}
 	yield { path, source, rel, stat };
 	if (stat.isDirectory()) {
-		for (const name of (await readdir(path)).sort())
-			yield* walk(root, kind, join(rel, name), files);
+		let children: string[];
+		try {
+			children = (await readdir(copy)).sort();
+		} catch (error) {
+			if (vanished(error)) return;
+			throw error;
+		}
+		for (const name of children)
+			yield* walk(
+				root,
+				kind,
+				join(rel, name),
+				files,
+				allowVanished,
+				sourceRoot,
+			);
 	}
 }
 
@@ -195,7 +226,13 @@ export async function inventory(
 			bytes: 0,
 		};
 		roots.push(root);
-		for await (const entry of walk(path, root.kind, "", selection)) {
+		for await (const entry of walk(
+			path,
+			root.kind,
+			"",
+			selection,
+			root.kind !== "app" && root.kind !== "desktop",
+		)) {
 			signal?.throwIfAborted();
 			if (entry.stat.isSymbolicLink()) {
 				if (["projects", "chats", "worktrees"].includes(basename(entry.path))) {
