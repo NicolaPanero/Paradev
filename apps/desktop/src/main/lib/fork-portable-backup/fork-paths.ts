@@ -1,7 +1,9 @@
-import { lstat, realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { APP_HOME_DIR_NAME } from "@superset/agent-setup/paths";
+import { backupFs } from "./fork-native-fs";
 import type { BackupManifest, RootMapping } from "./fork-types";
+
+const { lstat, realpath } = backupFs.promises;
 
 export function contains(parent: string, child: string) {
 	const rel = relative(parent, child);

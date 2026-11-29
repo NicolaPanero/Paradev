@@ -7,22 +7,6 @@ import {
 } from "node:crypto";
 import { once } from "node:events";
 import {
-	chmodSync,
-	createReadStream,
-	createWriteStream,
-	lstatSync,
-} from "node:fs";
-import {
-	chmod,
-	lstat,
-	open,
-	readFile,
-	readlink,
-	rename,
-	unlink,
-	writeFile,
-} from "node:fs/promises";
-import {
 	basename,
 	dirname,
 	isAbsolute,
@@ -33,6 +17,7 @@ import {
 import { createInterface } from "node:readline";
 import { claudeProjectDirName } from "@superset/agent-setup/claude-project-links";
 import { walk } from "./fork-inventory";
+import { backupFs } from "./fork-native-fs";
 import { contains, mapJson, pathMapper } from "./fork-paths";
 import { BackupDatabase as Database } from "./fork-sqlite";
 import type {
@@ -40,6 +25,19 @@ import type {
 	BackupManifest,
 	RootMapping,
 } from "./fork-types";
+
+const { chmodSync, createReadStream, createWriteStream, lstatSync } = backupFs;
+const {
+	chmod,
+	lstat,
+	open,
+	readFile,
+	readlink,
+	rename,
+	symlink,
+	unlink,
+	writeFile,
+} = backupFs.promises;
 
 export function reseal(data: Buffer, source: string, target: string) {
 	if (data.length < 45) throw new Error("backup_invalid_secret");
@@ -247,7 +245,6 @@ export async function remapStaged(
 					: relative(dirname(restored), target);
 				if (next !== link) {
 					await unlink(entry.path);
-					const { symlink } = await import("node:fs/promises");
 					await symlink(next, entry.path);
 				}
 			} else if (entry.stat.isDirectory()) {
@@ -379,7 +376,6 @@ export async function remapStaged(
 			}
 		}
 	}
-	const { symlink } = await import("node:fs/promises");
 	for (const directory of nativeDirs) {
 		for (const cwd of cwds) {
 			const next = map(cwd);

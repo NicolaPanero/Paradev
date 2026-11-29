@@ -1,6 +1,8 @@
-import { readdir, stat } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { backupFs } from "./fork-native-fs";
 import type { BackupEnvironment } from "./fork-types";
+
+const { readdir, stat } = backupFs.promises;
 
 const builtins = [
 	{

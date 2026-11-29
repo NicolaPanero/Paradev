@@ -1,5 +1,16 @@
 import { randomUUID } from "node:crypto";
-import {
+import { dirname } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { decrypt, encrypt } from "@superset/shared/auth-token-crypto";
+import { extractArchive, inspectArchive } from "./fork-archive";
+import { walk } from "./fork-inventory";
+import { readKeychain, remapKeychain, writeKeychain } from "./fork-keychain";
+import { backupFs } from "./fork-native-fs";
+import { pathMapper, validateTargets } from "./fork-paths";
+import { remapStaged } from "./fork-remap";
+import type { BackupEnvironment, Progress, RootMapping } from "./fork-types";
+
+const {
 	chmod,
 	lstat,
 	mkdir,
@@ -10,16 +21,7 @@ import {
 	stat,
 	statfs,
 	writeFile,
-} from "node:fs/promises";
-import { dirname } from "node:path";
-import { isDeepStrictEqual } from "node:util";
-import { decrypt, encrypt } from "@superset/shared/auth-token-crypto";
-import { extractArchive, inspectArchive } from "./fork-archive";
-import { walk } from "./fork-inventory";
-import { readKeychain, remapKeychain, writeKeychain } from "./fork-keychain";
-import { pathMapper, validateTargets } from "./fork-paths";
-import { remapStaged } from "./fork-remap";
-import type { BackupEnvironment, Progress, RootMapping } from "./fork-types";
+} = backupFs.promises;
 
 interface Journal {
 	version: 1;

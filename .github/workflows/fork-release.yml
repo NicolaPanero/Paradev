@@ -201,6 +201,9 @@ jobs:
           bunx electron-builder --config electron-builder.ts --publish never --mac zip --arm64
           zip=$(ls release/*-arm64-mac.zip | head -n 1)
           mv "$zip" release/Superset-fork-arm64.zip
+      - name: Verify portable backup and restore in Electron
+        if: runner.os == 'macOS' && steps.package-cache.outputs.cache-hit != 'true'
+        run: bun scripts/fork/test-portable-backup-electron.ts 'apps/desktop/release/mac-arm64/Paradev++.app/Contents/MacOS/Paradev++'
       - uses: actions/upload-artifact@v4
         with:
           name: fork-package-${{ matrix.platform }}

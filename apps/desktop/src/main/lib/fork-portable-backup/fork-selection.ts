@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { lstat, mkdtemp, readFile, readlink, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { BackupFiles } from "./fork-backup-files";
 import { claudeKeychainServices } from "./fork-keychain";
+import { backupFs } from "./fork-native-fs";
 import { canonical } from "./fork-paths";
 import {
 	defaultProfileSources,
@@ -23,6 +23,8 @@ import {
 } from "./fork-selection-db";
 import { BackupDatabase as Database } from "./fork-sqlite";
 import type { BackupEnvironment } from "./fork-types";
+
+const { lstat, mkdtemp, readFile, readlink, rm } = backupFs.promises;
 
 interface ProjectSource {
 	id: string;
