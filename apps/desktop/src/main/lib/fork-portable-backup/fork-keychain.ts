@@ -4,21 +4,21 @@ import { basename } from "node:path";
 import type { BackupManifest } from "./fork-types";
 
 type Item = BackupManifest["keychain"][number];
-const SCRIPT = `ObjC.import("Foundation"); ObjC.import("Security");
+export const KEYCHAIN_SCRIPT = `ObjC.import("Foundation"); ObjC.import("Security");
 var input = JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile, $.NSUTF8StringEncoding)));
 function read(service, account) {
   var query = {class:"genp", svce:service, r_Attributes:true, m_Limit:"m_LimitAll"};
   if (account !== null) query.acct = account;
   var result = Ref(); var status = Number($.SecItemCopyMatching($(query), result));
   if (status === -25300) return [];
-  if (status !== 0) throw Error("keychain_read_" + status);
+  if (status !== 0) throw Error("keychain_read_" + status + " " + service);
   var array = ObjC.castRefToObject(result[0]), rows = [];
   for (var i = 0; i < Number(array.count); i++) {
     var item = array.objectAtIndex(i);
-    var serviceName = ObjC.unwrap(item.objectForKey($("svce"))), accountName = ObjC.unwrap(item.objectForKey($("acct")));
-    var secret = Ref(); var secretStatus = Number($.SecItemCopyMatching($({class:"genp",svce:serviceName,acct:accountName,r_Data:true}),secret));
-    if (secretStatus !== 0) throw Error("keychain_read_" + secretStatus);
-    rows.push({service:serviceName,account:accountName,data:ObjC.unwrap(ObjC.castRefToObject(secret[0]).base64EncodedStringWithOptions(0))});
+    var accountName = ObjC.unwrap(item.objectForKey($("acct"))) || "";
+    var secret = Ref(); var secretStatus = Number($.SecItemCopyMatching($({class:"genp",svce:service,acct:accountName,r_Data:true}),secret));
+    if (secretStatus !== 0) throw Error("keychain_read_" + secretStatus + " " + service);
+    rows.push({service:service,account:accountName,data:ObjC.unwrap(ObjC.castRefToObject(secret[0]).base64EncodedStringWithOptions(0))});
   }
   return rows;
 }
@@ -43,7 +43,7 @@ async function call(input: unknown): Promise<Item[]> {
 	return new Promise((resolve, reject) => {
 		const child = spawn(
 			"/usr/bin/osascript",
-			["-l", "JavaScript", "-e", SCRIPT],
+			["-l", "JavaScript", "-e", KEYCHAIN_SCRIPT],
 			{ stdio: ["pipe", "pipe", "pipe"] },
 		);
 		let output = "";
@@ -60,7 +60,7 @@ async function call(input: unknown): Promise<Item[]> {
 			if (code !== 0) {
 				reject(
 					new Error(
-						`backup_keychain_failed: ${failure.replace(/[^a-zA-Z0-9_ -]/g, "").slice(-160)}`,
+						`backup_keychain_failed: ${failure.replace(/[^a-zA-Z0-9_ .:-]/g, "").slice(-160)}`,
 					),
 				);
 				return;
