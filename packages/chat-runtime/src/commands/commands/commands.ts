@@ -620,9 +620,13 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 				const pending = resumedFor(parsed);
 				// Recovery prompts stay with the account they were queued under.
 				const resumed =
-					pending && runsConfig(pending.sessionId, parsed.agentConfigId)
+					!parsed.forkAccountRecovery &&
+					pending &&
+					runsConfig(pending.sessionId, parsed.agentConfigId)
 						? pending
 						: null;
+				if (parsed.forkAccountRecovery && options.live.hasNativeSession(parsed))
+					throw new Error("source_session_running");
 				const handedOff = resumed && handOff(resumed);
 				if (handedOff) return handedOff;
 				const sharing = openOnAgentSession(parsed);
@@ -684,6 +688,7 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 						forkEffort: parsed.forkEffort,
 						resume: parsed.resume,
 						accountSelection: parsed.accountSelection,
+						forkAccountRecovery: parsed.forkAccountRecovery,
 						strictResume: parsed.strictResume,
 						terminalId: parsed.terminalId,
 					});

@@ -109,7 +109,7 @@ export function AccountCard({
 	return (
 		<div
 			className={cn(
-				"group rounded-lg border bg-card/40 p-2.5",
+				"group min-w-0 rounded-lg border bg-card/40 p-2.5",
 				selectable &&
 					account.isDefault &&
 					"border-primary/60 bg-primary/[0.04] ring-1 ring-primary/40",
@@ -140,7 +140,7 @@ export function AccountCard({
 					))}
 				<span
 					className={cn(
-						"truncate text-xs font-medium transition-[filter]",
+						"max-w-[60%] truncate text-xs font-medium transition-[filter]",
 						hideEmails && account.email && "select-none blur-[5px]",
 					)}
 				>
@@ -177,9 +177,10 @@ export function AccountCard({
 						)}
 					</span>
 				)}
-				<span className="ml-auto shrink-0 text-[10px] text-muted-foreground">
-					{/* Source label always shows — it is the only thing that tells two
-					    profiles of the same account apart. */}
+				<span
+					className="min-w-0 flex-1 truncate text-right text-[10px] text-muted-foreground"
+					title={account.sourceLabel}
+				>
 					{account.sourceLabel}
 				</span>
 				{(onSwitchSignIn || onRemove) && (
@@ -188,7 +189,8 @@ export function AccountCard({
 							<Button
 								variant="ghost"
 								size="icon"
-								className="size-4 shrink-0 self-center text-muted-foreground"
+								className="size-5 shrink-0 self-center text-muted-foreground"
+								aria-label={t({ message: "More options" })}
 							>
 								<LuEllipsis className="size-3" />
 							</Button>

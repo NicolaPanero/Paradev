@@ -26,6 +26,7 @@ import type {
 export type RecoveryDependencies = {
 	agent?: "claude" | "codex";
 	create(selection: string | null | undefined): HarnessAdapter;
+	onInitialReady?(nativeSessionId: string): void;
 	settings(): RecoverySettings;
 	account(): SessionAccount | undefined;
 	quota(): Promise<UsageAccount[]>;
@@ -186,12 +187,20 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 		this.queue.push(event);
 	}
 	private async consume(child: HarnessAdapter, options: HarnessStartOptions) {
+		let onInitialReady = this.restarting ? undefined : this.deps.onInitialReady;
 		try {
 			for await (const event of child.start(options)) {
 				if (this.disposed || child !== this.child) break;
 				if (event.kind === "session") {
 					if (event.session.status === "dead") this.quotaFailure = undefined;
 					this.nativeId = event.session.harnessSessionId ?? this.nativeId;
+					if (
+						event.session.status === "idle" &&
+						event.session.harnessSessionId
+					) {
+						onInitialReady?.(event.session.harnessSessionId);
+						onInitialReady = undefined;
+					}
 					this.model = event.session.modelId ?? this.model;
 					this.mode = event.session.modeId ?? this.mode;
 					if (event.session.backgroundTasks)

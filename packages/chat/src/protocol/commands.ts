@@ -46,6 +46,11 @@ export const createSessionInputSchema = z.object({
 		})
 		.optional(),
 	accountSelection: z.string().min(1).nullable().optional(),
+	forkAccountRecovery: z
+		.object({
+			sourceSelection: z.string().min(1).max(4096).nullable().optional(),
+		})
+		.optional(),
 	strictResume: z.boolean().optional(),
 	terminalId: z.string().min(1).optional(),
 });

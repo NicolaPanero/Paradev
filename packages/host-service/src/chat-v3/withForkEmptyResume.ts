@@ -66,6 +66,7 @@ export function withForkEmptyResume(
 		const sessionId = options.resume?.harnessSessionId;
 		if (
 			options.harness !== "claude-acp" ||
+			options.forkAccountRecovery ||
 			!options.strictResume ||
 			!sessionId ||
 			exists(sessionId, options.accountSelection)

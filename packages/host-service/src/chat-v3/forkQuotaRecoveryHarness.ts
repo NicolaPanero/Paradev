@@ -22,6 +22,7 @@ import {
 	recoveryKey,
 	writeRecovery,
 } from "./forkQuotaRecoveryStore";
+import { forkRecoverChatAccount } from "./forkRecoverChatAccount";
 import { forkRecoveryQuota } from "./forkRecoveryQuota";
 import { forkUsableChatAccount } from "./forkUsableChatAccount";
 
@@ -34,6 +35,7 @@ export function forkQuotaRecoveryHarness(
 		captured: (account: SessionAccount) => void,
 		usable?: () => Promise<string | null | undefined>,
 	) => HarnessAdapter,
+	recoverAccount = forkRecoverChatAccount,
 ): HarnessAdapter {
 	if (
 		(harness !== "claude-acp" && harness !== "codex-acp") ||
@@ -41,6 +43,14 @@ export function forkQuotaRecoveryHarness(
 	)
 		return worker(options.accountSelection, () => {});
 	const agent = harness === "codex-acp" ? "codex" : "claude";
+	const saved = readRecovery(db, options.scopeId, options.terminalId);
+	const savedSelection =
+		saved?.hasSelection &&
+		saved.nativeSessionId === options.resume?.harnessSessionId
+			? saved.accountSelection
+			: undefined;
+	const manualRecovery = options.forkAccountRecovery;
+	let preparingRecovery = manualRecovery;
 	let account: SessionAccount | undefined;
 	const usable = async (selection: string | null | undefined) => {
 		const nativeSessionId = options.resume?.harnessSessionId;
@@ -91,6 +101,8 @@ export function forkQuotaRecoveryHarness(
 		return result.selection;
 	};
 	const create = (selection: string | null | undefined) => {
+		const recovery = preparingRecovery;
+		preparingRecovery = undefined;
 		let checked: Promise<string | null | undefined> | undefined;
 		return worker(
 			selection,
@@ -98,17 +110,23 @@ export function forkQuotaRecoveryHarness(
 				account = value;
 			},
 			() => {
-				checked ??= usable(selection);
+				checked ??= recovery
+					? recoverAccount({
+							agent,
+							sessionId: options.resume?.harnessSessionId,
+							target: selection,
+							sources: [savedSelection, recovery.sourceSelection],
+							strictResume: options.strictResume,
+						})
+					: usable(selection);
 				return checked;
 			},
 		);
 	};
-	const saved = readRecovery(db, options.scopeId, options.terminalId);
 	const initial =
-		saved?.hasSelection &&
-		saved.nativeSessionId === options.resume?.harnessSessionId
-			? saved.accountSelection
-			: options.accountSelection;
+		manualRecovery || savedSelection === undefined
+			? options.accountSelection
+			: savedSelection;
 	const terminalId = options.terminalId,
 		key = recoveryKey(options.scopeId, terminalId);
 	const controller: {
@@ -124,6 +142,16 @@ export function forkQuotaRecoveryHarness(
 		{
 			agent,
 			create,
+			...(manualRecovery && typeof initial === "string"
+				? {
+						onInitialReady: (nativeSessionId: string) =>
+							writeRecovery(db, options.scopeId, terminalId, {
+								hasSelection: true,
+								nativeSessionId,
+								accountSelection: initial,
+							}),
+					}
+				: {}),
 			settings: () =>
 				readRecovery(db, options.scopeId, terminalId) ?? {
 					switchAccounts: false,
