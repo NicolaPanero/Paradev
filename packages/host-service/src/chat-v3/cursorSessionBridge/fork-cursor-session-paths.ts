@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { lstat, realpath } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 async function workspacePath(cwd: string) {
 	try {
@@ -8,6 +8,22 @@ async function workspacePath(cwd: string) {
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 		return cwd;
+	}
+}
+
+/**
+ * A restored backup links the hash of a workspace's new path to the hash
+ * directory of its old one. Only such a link, to a sibling inside the chats
+ * folder, is followed; any other link stays for the caller to reject.
+ */
+async function resolveRestoredHashLink(root: string, hashDir: string) {
+	try {
+		if (!(await lstat(hashDir)).isSymbolicLink()) return hashDir;
+		const chats = await realpath(join(root, "chats"));
+		const real = await realpath(hashDir);
+		return dirname(real) === chats ? real : hashDir;
+	} catch {
+		return hashDir;
 	}
 }
 
@@ -25,13 +41,15 @@ export async function forkCursorCliDirectory(
 			createHash("md5").update(path).digest("hex"),
 			sessionId,
 		);
-	const target = directory(canonical);
+	const resolve = async (dir: string) =>
+		join(await resolveRestoredHashLink(root, dirname(dir)), sessionId);
+	const target = await resolve(directory(canonical));
 	if (from === "cli" && canonical !== cwd) {
 		try {
 			await lstat(join(target, "store.db"));
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-			return directory(cwd);
+			return resolve(directory(cwd));
 		}
 	}
 	return target;

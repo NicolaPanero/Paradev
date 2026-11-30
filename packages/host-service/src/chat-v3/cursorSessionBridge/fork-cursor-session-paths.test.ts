@@ -129,3 +129,63 @@ test("imports an older CLI store keyed by the workspace alias", async () => {
 	});
 	db.close();
 });
+
+async function linkRestoredHash(target: string) {
+	const chats = join(cursorRoot, "chats");
+	const old = createHash("md5").update("/old/machine/workspace").digest("hex");
+	await mkdir(join(chats, old), { recursive: true });
+	await symlink(
+		target,
+		join(chats, createHash("md5").update(cwd).digest("hex")),
+	);
+	return join(chats, old, sessionId);
+}
+
+test("follows the hash link a restored backup leaves for a moved workspace", async () => {
+	const chats = join(cursorRoot, "chats");
+	const old = createHash("md5").update("/old/machine/workspace").digest("hex");
+	const stored = await linkRestoredHash(old);
+	await mkdir(stored, { recursive: true });
+	const db = new Database(join(stored, "store.db"));
+	db.exec(
+		"CREATE TABLE blobs(id TEXT PRIMARY KEY,data BLOB); CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO blobs VALUES('message','restored');",
+	);
+	db.close();
+	await bridgeCursorSession(
+		{ cwd, sessionId, from: "cli", cursorRoot },
+		openDatabase,
+	);
+	const acp = new Database(
+		join(cursorRoot, "acp-sessions", sessionId, "store.db"),
+	);
+	acp.query("INSERT INTO blobs VALUES(?,?)").run("latest", "ACP reply");
+	acp.close();
+	await bridgeCursorSession(
+		{ cwd, sessionId, from: "acp", cursorRoot },
+		openDatabase,
+	);
+	const copied = new Database(join(chats, old, sessionId, "store.db"), {
+		readonly: true,
+	});
+	expect(
+		copied.query("SELECT data FROM blobs WHERE id='latest'").get(),
+	).toEqual({ data: "ACP reply" });
+	copied.close();
+});
+
+test("still rejects a hash link that leaves the chats folder", async () => {
+	const outside = join(root, "outside");
+	await mkdir(join(outside, sessionId), { recursive: true });
+	await linkRestoredHash(outside);
+	const db = new Database(join(outside, sessionId, "store.db"));
+	db.exec(
+		"CREATE TABLE blobs(id TEXT PRIMARY KEY,data BLOB); CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT);",
+	);
+	db.close();
+	await expect(
+		bridgeCursorSession(
+			{ cwd, sessionId, from: "cli", cursorRoot },
+			openDatabase,
+		),
+	).rejects.toThrow("cursor_store_symlink");
+});
