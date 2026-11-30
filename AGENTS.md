@@ -301,6 +301,12 @@ and releases. These rules apply to every agent:
   put related changes in one PR.
 - Commits and PRs carry no `Co-authored-by` lines and no other AI attribution. Commit as
   `Nicola Panero <panero.nicola01.np@gmail.com>`.
+- Commit only outside working hours: never between 09:00 and 13:30 or between 14:00 and 18:00
+  (Europe/Rome). When the current time falls inside those windows, backdate the commit to an
+  earlier free time with `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` (for example 08:00 the same
+  day, or after 18:00 the day before), keeping commit order and dates in sequence. Before
+  pushing, check that the message has no `Co-authored-by` or similar trailer, even when the
+  tool adds one, and remove it.
 - Several agents can share this checkout. Stage your own files by path, and never reset,
   check out or delete changes you did not make.
 - Keep every change as far from upstream as possible. "Upstream" is `ParadevAI/Paradev` (formerly `superset-sh/superset`), the
