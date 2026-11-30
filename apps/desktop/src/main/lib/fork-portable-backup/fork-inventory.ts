@@ -10,7 +10,12 @@ import {
 } from "node:path";
 import type { BackupFiles } from "./fork-backup-files";
 import { backupFs } from "./fork-native-fs";
-import { canonical, contains, legacyHomePaths } from "./fork-paths";
+import {
+	canonical,
+	contains,
+	keptInPlace,
+	legacyHomePaths,
+} from "./fork-paths";
 import {
 	defaultProfileSources,
 	profileEnvironment,
@@ -206,6 +211,7 @@ export async function inventory(
 			continue;
 		}
 		if (selection && !selection.includes(path)) continue;
+		if (keptInPlace({ kind: next.kind, path })) continue;
 		aliases[next.path] = path;
 		if (next.kind === "repository") repositories.add(path);
 		if (path === env.home || path === homedir() || path === "/")
@@ -332,8 +338,9 @@ export function suggestedTargets(
 ) {
 	const mappings = manifest.roots.map((root, index) => ({
 		id: root.id,
-		target:
-			root.kind === "app"
+		target: keptInPlace(root)
+			? root.path
+			: root.kind === "app"
 				? env.appHome
 				: root.kind === "desktop"
 					? env.userData

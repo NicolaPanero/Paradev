@@ -250,6 +250,7 @@ export function ForkPortableBackup() {
 														value={mappings[root.id] ?? root.target}
 														disabled={
 															pending ||
+															root.fixed ||
 															root.kind === "app" ||
 															root.kind === "desktop"
 														}

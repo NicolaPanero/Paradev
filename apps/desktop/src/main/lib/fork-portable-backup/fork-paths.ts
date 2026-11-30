@@ -1,7 +1,7 @@
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { APP_HOME_DIR_NAME } from "@superset/agent-setup/paths";
 import { backupFs } from "./fork-native-fs";
-import type { BackupManifest, RootMapping } from "./fork-types";
+import type { BackupManifest, BackupRoot, RootMapping } from "./fork-types";
 
 const { lstat, realpath } = backupFs.promises;
 
@@ -125,6 +125,42 @@ export function mapJson(
 	return value;
 }
 
+const installedSoftware = /^\/(Applications|Library|System|opt|usr|nix)\//;
+
+export function keptInPlace(root: Pick<BackupRoot, "kind" | "path">) {
+	return root.kind === "linked" && installedSoftware.test(root.path);
+}
+
+export function restorableMappings(
+	manifest: BackupManifest,
+	mappings: RootMapping[],
+) {
+	return mappings.filter((mapping) => {
+		const root = manifest.roots.find((item) => item.id === mapping.id);
+		if (!root || !keptInPlace(root)) return true;
+		if (mapping.target !== root.path)
+			throw new Error(`backup_target_invalid: ${mapping.target}`);
+		return false;
+	});
+}
+
+export async function normalizeTargets(
+	mappings: RootMapping[],
+	home: string,
+): Promise<RootMapping[]> {
+	return Promise.all(
+		mappings.map(async (mapping) => {
+			const target = mapping.target
+				.trim()
+				.replace(/^(~|\$HOME|\$\{HOME\})(?=\/|$)/, home);
+			return {
+				...mapping,
+				target: isAbsolute(target) ? await canonical(resolve(target)) : target,
+			};
+		}),
+	);
+}
+
 export async function validateTargets(
 	mappings: RootMapping[],
 	home: string,
@@ -133,7 +169,7 @@ export async function validateTargets(
 	const targets: string[] = [];
 	for (const mapping of mappings) {
 		if (!isAbsolute(mapping.target) || mapping.target.includes("\0"))
-			throw new Error("backup_target_invalid");
+			throw new Error(`backup_target_invalid: ${mapping.target}`);
 		const path = await canonical(mapping.target);
 		if (
 			(!contains(home, path) &&
@@ -142,18 +178,18 @@ export async function validateTargets(
 				)) ||
 			path.split("/").filter(Boolean).length < 3
 		)
-			throw new Error("backup_target_invalid");
+			throw new Error(`backup_target_invalid: ${mapping.target}`);
 		if (
 			path !== resolve(mapping.target) ||
 			contains(path, home) ||
 			forbidden.some((file) => contains(path, file))
 		)
-			throw new Error("backup_target_invalid");
+			throw new Error(`backup_target_invalid: ${mapping.target}`);
 		if (targets.some((other) => contains(other, path) || contains(path, other)))
-			throw new Error("backup_target_overlap");
+			throw new Error(`backup_target_overlap: ${mapping.target}`);
 		try {
 			if ((await lstat(path)).isSymbolicLink())
-				throw new Error("backup_target_invalid");
+				throw new Error(`backup_target_invalid: ${mapping.target}`);
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 		}

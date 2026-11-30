@@ -1,12 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { decrypt, encrypt } from "@superset/shared/auth-token-crypto";
 import { extractArchive, inspectArchive } from "./fork-archive";
 import { walk } from "./fork-inventory";
 import { readKeychain, remapKeychain, writeKeychain } from "./fork-keychain";
 import { backupFs } from "./fork-native-fs";
-import { pathMapper, validateTargets } from "./fork-paths";
+import {
+	keptInPlace,
+	pathMapper,
+	restorableMappings,
+	validateTargets,
+} from "./fork-paths";
 import { remapStaged } from "./fork-remap";
 import type { BackupEnvironment, Progress, RootMapping } from "./fork-types";
 
@@ -159,7 +164,7 @@ export async function restoreArchive(options: {
 		)
 	)
 		throw new Error("backup_mapping_missing");
-	await validateTargets(mappings, env.home, [
+	await validateTargets(restorableMappings(info.manifest, mappings), env.home, [
 		archive,
 		journalPath,
 		`${journalPath}.tmp`,
@@ -177,7 +182,9 @@ export async function restoreArchive(options: {
 		roots: [],
 	};
 	const volumes = new Map<number, { available: number; required: number }>();
-	for (const root of info.manifest.roots) {
+	const discard = `${journalPath}.discard-${id}`;
+	const restored = info.manifest.roots.filter((root) => !keptInPlace(root));
+	for (const root of restored) {
 		const target = mappings.find((mapping) => mapping.id === root.id)?.target;
 		if (!target) throw new Error("backup_mapping_missing");
 		await mkdir(dirname(target), { recursive: true, mode: 0o700 });
@@ -200,10 +207,13 @@ export async function restoreArchive(options: {
 	}
 	await save(journalPath, journal);
 	try {
+		await mkdir(discard, { mode: 0o700 });
 		const stages = Object.fromEntries(
-			info.manifest.roots.map((root, index) => [
+			info.manifest.roots.map((root) => [
 				root.id,
-				journal.roots[index]?.stage ?? "",
+				keptInPlace(root)
+					? join(discard, root.id)
+					: (journal.roots[restored.indexOf(root)]?.stage ?? ""),
 			]),
 		);
 		const extracted = await extractArchive(
@@ -262,5 +272,11 @@ export async function restoreArchive(options: {
 	} catch (error) {
 		await recoverRestore(journalPath, true);
 		throw error;
+	} finally {
+		if (await exists(discard))
+			for await (const entry of walk(discard, "linked"))
+				if (entry.stat.isDirectory())
+					await chmod(entry.path, entry.stat.mode | 0o700);
+		await rm(discard, { recursive: true, force: true });
 	}
 }
