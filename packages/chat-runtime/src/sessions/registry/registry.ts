@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ChatSelections } from "@superset/chat/core";
 import type {
+	CreateSessionInput,
 	DiscoverSessionsResult,
 	Envelope,
 	TurnError,
@@ -15,6 +16,7 @@ import type { ChatJournal } from "../../journal";
 import { HOST_STOPPED } from "../../journal";
 import type { UnfinishedSession } from "../liveSession";
 import { LiveSession } from "../liveSession";
+import { forkActiveNativeSession } from "./forkActiveNativeSession";
 
 export type HarnessFactoryOptions = ChatSelections & {
 	sessionId: string;
@@ -26,6 +28,7 @@ export type HarnessFactoryOptions = ChatSelections & {
 	forkEffort?: string;
 	resume?: { harnessSessionId: string; quiet?: boolean };
 	accountSelection?: string | null;
+	forkAccountRecovery?: CreateSessionInput["forkAccountRecovery"];
 	strictResume?: boolean;
 	terminalId?: string;
 };
@@ -89,6 +92,12 @@ export class LiveSessionRegistry {
 		return this.options.harnesses.has(harness);
 	}
 
+	hasNativeSession(
+		input: Pick<HarnessFactoryOptions, "harness" | "resume">,
+	): boolean {
+		return forkActiveNativeSession(this.live.values(), input);
+	}
+
 	/**
 	 * Lists native harness history. Reuses a live adapter for the same harness
 	 * and workspace when one is up; otherwise builds a temporary adapter from
@@ -148,8 +157,9 @@ export class LiveSessionRegistry {
 		}
 
 		const observer = this.options.observer;
+		const { forkAccountRecovery: _recovery, ...launchOptions } = options;
 		const session = new LiveSession({
-			launchOptions: options,
+			launchOptions,
 			sessionId: options.sessionId,
 			scopeId: options.scopeId,
 			cwd: options.cwd,

@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
+import type { ReactNode } from "react";
 
 /**
  * Shown when the chat cannot be used: the agent session had no transcript to
@@ -11,12 +12,14 @@ import { Button } from "@superset/ui/button";
  * offer: no transcript to load, or no agent session left to load it from.
  */
 export function AcpRecovery({
+	children,
 	detail,
 	onResume,
 	onRetry,
 	onStartNew,
 	reason,
 }: {
+	children?: ReactNode;
 	reason: "no-transcript" | "stopped" | "in-terminal";
 	detail?: string | undefined;
 	onResume?: () => void;
@@ -44,7 +47,8 @@ export function AcpRecovery({
 			{detail && (
 				<p className="max-w-lg text-xs text-muted-foreground">{detail}</p>
 			)}
-			<div className="flex gap-2">
+			<div className="flex flex-wrap justify-center gap-2">
+				{children}
 				{onRetry && (
 					<Button onClick={onRetry} size="sm" variant="outline">
 						<Trans>Retry</Trans>

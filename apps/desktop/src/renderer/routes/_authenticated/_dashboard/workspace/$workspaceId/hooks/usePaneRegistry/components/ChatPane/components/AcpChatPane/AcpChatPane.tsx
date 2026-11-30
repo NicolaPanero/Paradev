@@ -48,6 +48,10 @@ import type {
 import { carryReaderPosition } from "../../../ChatSession/utils/carriedReaderPosition";
 import { useForkChat } from "../../hooks/useForkChat";
 import { AcpRecovery } from "./components/AcpRecovery";
+import {
+	ForkRecoveryAccountAction,
+	type RecoveryAccountSelection,
+} from "./components/AcpRecovery/components/ForkRecoveryAccountAction";
 import { DraftChat } from "./components/DraftChat";
 import { MoveProgress } from "./components/MoveProgress";
 import { useChatSessionLiveness } from "./hooks/useChatSessionLiveness";
@@ -138,7 +142,11 @@ export function AcpChatPane({
 	onLaunchPromptDelivered?: () => void;
 	onQueuePrompt: (content: UserContent[]) => void;
 	onRestoreQueuedPrompts: (prompts: UserContent[][]) => void;
-	onSessionCreated: (sessionId: string, pendingPrompt?: string) => void;
+	onSessionCreated: (
+		sessionId: string,
+		pendingPrompt?: string,
+		accountSelection?: string,
+	) => void;
 	onModeChange?: (modeId: string) => void;
 	onSessionInfo: (info: SessionInfo) => void;
 	onOpenFile?: OpenFile;
@@ -187,6 +195,7 @@ export function AcpChatPane({
 	const [failure, setFailure] = useState<string | null>(null);
 	const [switchingAccount, setSwitchingAccount] = useState(false);
 	const [transferredFrom, setTransferredFrom] = useState<string | null>(null);
+	const replacementAccount = useRef<string | undefined>(undefined);
 	const {
 		replacement,
 		hold: holdReplacement,
@@ -247,6 +256,7 @@ export function AcpChatPane({
 			resumeHarness: string,
 			resume?: string,
 			replacing = false,
+			accountRecovery?: RecoveryAccountSelection,
 		): Promise<boolean> => {
 			attaching.current = true;
 			setFailure(null);
@@ -270,6 +280,7 @@ export function AcpChatPane({
 										harness: resumeHarness,
 										agentConfigId,
 										accountSelection,
+										...accountRecovery,
 										strictResume: Boolean(resume),
 										terminalId,
 										...(modelId ? { modelId } : {}),
@@ -307,8 +318,10 @@ export function AcpChatPane({
 					forgetSavedChatMode(agent.id);
 				}
 				if (!mounted.current) return false;
-				if (replacing) holdReplacement(createdId);
-				else onSessionCreated(createdId);
+				if (replacing) {
+					replacementAccount.current = accountRecovery?.accountSelection;
+					holdReplacement(createdId);
+				} else onSessionCreated(createdId);
 				return true;
 			} catch (error) {
 				attaching.current = false;
@@ -551,20 +564,27 @@ export function AcpChatPane({
 	);
 	const recoveries = useRef(0);
 	if (stored?.live && !sessionDead) recoveries.current = 0;
-	const recover = useCallback(() => {
-		if (
-			!harness ||
-			!sessionId ||
-			isChatSessionClosed(sessionId) ||
-			recoveryInFlight.current
-		)
-			return;
-		recoveryInFlight.current = true;
-		void wiring.transport
-			.closeSession({ sessionId })
-			.catch(() => undefined)
-			.then(() => start(harness, agentSessionId, true));
-	}, [harness, agentSessionId, sessionId, start, wiring.transport]);
+	const recover = useCallback(
+		(account?: RecoveryAccountSelection) => {
+			if (
+				!harness ||
+				!sessionId ||
+				isChatSessionClosed(sessionId) ||
+				recoveryInFlight.current
+			)
+				return;
+			recoveryInFlight.current = true;
+			if (account) setSwitchingAccount(true);
+			void wiring.transport
+				.closeSession({ sessionId })
+				.catch(() => undefined)
+				.then(() => start(harness, agentSessionId, true, account))
+				.finally(() => {
+					if (account && mounted.current) setSwitchingAccount(false);
+				});
+		},
+		[harness, agentSessionId, sessionId, start, wiring.transport],
+	);
 	const switchAccount = useCallback(
 		async (setAccount: () => Promise<unknown>) => {
 			if (!harness || !sessionId || recoveryInFlight.current) return;
@@ -646,7 +666,11 @@ export function AcpChatPane({
 			const prompt = continueAfterRestart.current ?? undefined;
 			continueAfterRestart.current = null;
 			if (sessionId) carryReaderPosition(sessionId, replacement);
-			onSessionCreated(replacement, prompt);
+			const account =
+				replacementState?.session?.status === "idle"
+					? replacementAccount.current
+					: undefined;
+			onSessionCreated(replacement, prompt, account);
 			releaseReplacement();
 		};
 		const status = replacementState?.session?.status;
@@ -849,7 +873,19 @@ export function AcpChatPane({
 				onStartNew={startFresh}
 				{...(continuedInTerminal ? {} : { onResume: retryRecovery })}
 				reason={continuedInTerminal ? "in-terminal" : "stopped"}
-			/>
+			>
+				{agentSessionId && !continuedInTerminal && !closedElsewhere && (
+					<ForkRecoveryAccountAction
+						agent={agent?.id}
+						current={
+							sessionAccount ? sessionAccount.selection : accountSelection
+						}
+						workspaceId={workspaceId}
+						terminalId={terminalId}
+						onSelect={recover}
+					/>
+				)}
+			</AcpRecovery>
 		);
 	}
 

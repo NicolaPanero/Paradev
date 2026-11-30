@@ -256,10 +256,13 @@ export function ChatPane({
 					latest.current = { ...latest.current, chatModeId };
 					ctx.actions.updateData(latest.current);
 				}}
-				onSessionCreated={(sessionId, pendingPrompt) =>
+				onSessionCreated={(sessionId, pendingPrompt, accountSelection) =>
 					ctx.actions.updateData({
 						...latest.current,
 						sessionId,
+						...(accountSelection
+							? { acpAccountSelection: accountSelection }
+							: {}),
 						...(pendingPrompt ? { pendingPrompt } : {}),
 					})
 				}

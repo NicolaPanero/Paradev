@@ -122,10 +122,9 @@ test("Refresh inside the provider read interval says when the next update is pos
 	const recent = row("/work", "ok", new Date(Date.now() - 60_000));
 	const { view } = await fixture(() => [recent]);
 	fireEvent.click(view.getByRole("menuitem", { name: /Refresh/ }));
-	await flush();
-	expect(document.body.textContent).toContain(
-		"Usage is read at most every 5 minutes per account",
-	);
+	expect(
+		await view.findByText(/Usage is read at most every 5 minutes per account/),
+	).toBeDefined();
 });
 
 test("Refresh shows progress and says when the provider returned no newer usage", async () => {
@@ -144,7 +143,7 @@ test("Refresh shows progress and says when the provider returned no newer usage"
 	});
 	await flush();
 	expect(view.getByRole("menuitem", { name: /^Refresh/ })).toBeDefined();
-	expect(document.body.textContent).toContain(
-		"The provider returned no new usage",
-	);
+	expect(
+		await view.findByText(/The provider returned no new usage/),
+	).toBeDefined();
 });
