@@ -75,6 +75,11 @@ function restoreModes(modes: Map<string, number>) {
 
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
+// Two archived paths can map to one destination, e.g. a profile folder linked to
+// another profile's folder. The row keeps its archived value where it would clash.
+const isUniqueConflict = (error: unknown) =>
+	/UNIQUE constraint failed|PRIMARY KEY constraint failed/.test(String(error));
+
 export function remapDatabase(
 	path: string,
 	map: (value: string) => string,
@@ -150,14 +155,27 @@ export function remapDatabase(
 						? pks.map((col) => `${quote(col.name)} IS ?`).join(" AND ")
 						: "rowid = ?";
 					if (!where) throw new Error("backup_database_key_missing");
-					db.prepare(
-						`UPDATE ${quote(table.name)} SET ${changed.map(([name]) => `${quote(name)} = ?`).join(", ")} WHERE ${where}`,
-					).run(
-						...changed.map(([, value]) => value),
-						...(withoutRowid
-							? pks.map((col) => row[col.name])
-							: [row.__backup_rowid]),
-					);
+					const key = withoutRowid
+						? Object.fromEntries(pks.map((col) => [col.name, row[col.name]]))
+						: { __backup_rowid: row.__backup_rowid };
+					const update = (columns: [string, unknown][]) => {
+						db.prepare(
+							`UPDATE ${quote(table.name)} SET ${columns.map(([name]) => `${quote(name)} = ?`).join(", ")} WHERE ${where}`,
+						).run(...columns.map(([, value]) => value), ...Object.values(key));
+						for (const [name, value] of columns)
+							if (name in key) key[name] = value;
+					};
+					try {
+						update(changed);
+					} catch (error) {
+						if (!isUniqueConflict(error)) throw error;
+						for (const column of changed)
+							try {
+								update([column]);
+							} catch (error) {
+								if (!isUniqueConflict(error)) throw error;
+							}
+					}
 				}
 			}
 		})();
