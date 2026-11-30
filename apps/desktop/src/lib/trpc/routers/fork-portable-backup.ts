@@ -17,6 +17,9 @@ import { launchJob } from "main/lib/fork-portable-backup/fork-job";
 import {
 	canonical,
 	contains,
+	keptInPlace,
+	normalizeTargets,
+	restorableMappings,
 	validateTargets,
 } from "main/lib/fork-portable-backup/fork-paths";
 import { profileEnvironment } from "main/lib/fork-portable-backup/fork-profile-sources";
@@ -85,6 +88,7 @@ function publicPlan(
 			id: root.id,
 			path: root.path,
 			kind: root.kind,
+			fixed: keptInPlace(root),
 			bytes: root.bytes,
 			files: root.files,
 			target: mappings.find((mapping) => mapping.id === root.id)?.target ?? "",
@@ -232,10 +236,21 @@ export function createForkPortableBackupRouter(
 								"JSON.parse(JSON.stringify(localStorage))",
 							)) as Record<string, string>;
 					} else {
-						await validateTargets(input.mappings, env.home, [
-							selected.archive,
-							journalPath,
-						]);
+						input.mappings = (
+							await normalizeTargets(input.mappings, env.home)
+						).map((mapping) => {
+							const root = selected.manifest.roots.find(
+								(item) => item.id === mapping.id,
+							);
+							return root && keptInPlace(root)
+								? { ...mapping, target: root.path }
+								: mapping;
+						});
+						await validateTargets(
+							restorableMappings(selected.manifest, input.mappings),
+							env.home,
+							[selected.archive, journalPath],
+						);
 						for (const root of selected.manifest.roots) {
 							const mapping = input.mappings.find(
 								(entry) => entry.id === root.id,
@@ -245,7 +260,9 @@ export function createForkPortableBackupRouter(
 								(root.kind === "app" && mapping.target !== env.appHome) ||
 								(root.kind === "desktop" && mapping.target !== env.userData)
 							)
-								throw new Error("backup_target_invalid");
+								throw new Error(
+									`backup_target_invalid: ${mapping?.target ?? root.path}`,
+								);
 						}
 					}
 					await guardPortableOperation(journalPath);

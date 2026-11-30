@@ -7,7 +7,7 @@ import { app, BrowserWindow, dialog } from "electron";
 import { writeArchive } from "./fork-archive";
 import { inventory } from "./fork-inventory";
 import { keychainServices, readKeychain } from "./fork-keychain";
-import { contains, validateTargets } from "./fork-paths";
+import { contains, restorableMappings, validateTargets } from "./fork-paths";
 import { restoreArchive } from "./fork-restore";
 import { type BackupSelection, withBackupSelection } from "./fork-selection";
 import { withSourceSnapshot } from "./fork-source-snapshot";
@@ -249,10 +249,11 @@ export async function runHelper(profile: string) {
 				},
 			);
 		} else {
-			await validateTargets(job.mappings, job.env.home, [
-				job.archive,
-				job.journalPath,
-			]);
+			await validateTargets(
+				restorableMappings(job.manifest, job.mappings),
+				job.env.home,
+				[job.archive, job.journalPath],
+			);
 			previous = await restoreArchive({
 				archive: job.archive,
 				password: job.password,

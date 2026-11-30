@@ -58,7 +58,12 @@ fails the backup rather than silently dropping available credentials.
    folders default to `~/ParadevRestored`. Set each repository and worktree
    destination to its desired absolute path on the new Mac. Choose a new folder
    to keep the current checkout in place. Restoring into an existing checkout
-   moves it aside and replaces it with the archived checkout.
+   moves it aside and replaces it with the archived checkout. A destination can
+   start with `~/` or `$HOME/`. If a destination is refused, the error shows it.
+   Links into installed software (`/Applications`, `/Library`, `/opt`, `/usr`,
+   `/nix`) keep pointing there, so install those apps on the new Mac. New
+   backups do not copy those files. Older backups still contain them, and the
+   restore reads and discards them.
 3. Confirm the destinations and close the app to restore. The helper checks
    free space per volume, stages the data beside each destination and verifies
    every file and the archive authentication tag before replacing anything.
