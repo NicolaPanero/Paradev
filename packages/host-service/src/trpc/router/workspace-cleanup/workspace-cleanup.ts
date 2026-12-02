@@ -738,6 +738,15 @@ async function runDestroyPhases(
 	}
 
 	// ─── Step 5: Caches ────────────────────────────────────────────
+	if (local?.type === "session" && worktreeRemoved) {
+		try {
+			warnings.push(
+				...(ctx.runtime.forkCleanupSessionAttachments?.(local.id) ?? []),
+			);
+		} catch (error) {
+			warnings.push(`Failed to clean up session attachments: ${error}`);
+		}
+	}
 	if (local) {
 		try {
 			invalidateLabelCache(input.workspaceId);

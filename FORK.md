@@ -549,6 +549,11 @@ cambi il valore. Conta la data di modifica: un’immagine riusata in chat ripart
 zero. Le chat più vecchie mostrano come mancanti le immagini eliminate. Il valore è
 per computer, in `~/.superset/fork/attachment-retention.json`.
 
+**Delete session** nella barra laterale rimuove la cartella della sessione e i
+file generati al suo interno, oltre agli allegati delle sue chat salvati
+separatamente sull’host. Gli allegati usati anche in altri workspace restano
+disponibili.
+
 ## Cosa è ufficiale e cosa mantiene il fork
 
 | Funzione | Base ufficiale 2.0 | Estensione Paradev++ |

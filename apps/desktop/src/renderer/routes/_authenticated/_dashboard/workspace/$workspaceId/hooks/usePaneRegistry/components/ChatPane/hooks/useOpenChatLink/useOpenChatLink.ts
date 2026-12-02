@@ -6,7 +6,6 @@ import { useCallback, useRef } from "react";
 import { env } from "renderer/env.renderer";
 import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
 import {
-	tierFor,
 	useInlineFilePolicy,
 	useTerminalFolderPolicy,
 	useUrlLinkAction,
@@ -30,6 +29,7 @@ import {
 } from "../../../../utils/runTerminalLinkAction";
 import type { OpenLink } from "../../../ChatSession/providers/ChatPaneActionsProvider";
 import { folderCandidates } from "../../../ChatSession/utils/mentionedFolders";
+import { forkChatWebLinkAction } from "../../fork-chat-web-link-action";
 import { locateChatLink } from "./utils/locateChatLink";
 import { parseFileHref } from "./utils/parseFileHref";
 import {
@@ -124,13 +124,13 @@ export function useOpenChatLink({
 
 	return useCallback(
 		(href, event, chosen, context) => {
-			const isPlain = tierFor(event, "2-tier") === "plain";
 			const openWebUrl = (url: string) => {
 				if (runChatPullRequestLink(depsRef.current, url, event, chosen)) return;
-				const action =
-					chosen ?? getUrlAction(event, url) ?? (isPlain ? "pane" : null);
-				if (action === null) showHint(event.clientX, event.clientY);
-				else runUrlLinkAction(depsRef.current, url, action);
+				runUrlLinkAction(
+					depsRef.current,
+					url,
+					forkChatWebLinkAction(event, url, getUrlAction, chosen),
+				);
 			};
 			if (WEB_URL.test(href)) {
 				const parsedMedia = parseTicketedMediaLink(href);
@@ -138,13 +138,7 @@ export function useOpenChatLink({
 					void openHostAttachment(parsedMedia.attachmentId);
 					return true;
 				}
-				if (runChatPullRequestLink(depsRef.current, href, event, chosen))
-					return true;
-				const remapped = rewriteTicketedMediaUrl(href, mediaBaseUrl()) ?? href;
-				const action =
-					chosen ?? getUrlAction(event, remapped) ?? (isPlain ? "pane" : null);
-				if (action === null) showHint(event.clientX, event.clientY);
-				else runUrlLinkAction(depsRef.current, remapped, action);
+				openWebUrl(rewriteTicketedMediaUrl(href, mediaBaseUrl()) ?? href);
 				return true;
 			}
 

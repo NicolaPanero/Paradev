@@ -39,6 +39,7 @@ import {
 import { createDb, type HostDb } from "./db";
 import { EventBus, GitWatcher, registerEventBusRoute } from "./events";
 import { startAttachmentRetention } from "./fork-attachments/fork-attachment-retention";
+import { forkCleanupSessionAttachments } from "./fork-attachments/fork-session-attachment-cleanup";
 import { syncForkMcpLaunchFiles } from "./fork-mcp";
 import { startForkWorktreeMaintenance } from "./fork-worktree-maintenance/fork-worktree-maintenance";
 import { agentIsBusy, PageWatchManager } from "./page-watch/index.ts";
@@ -359,6 +360,10 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		chat: () => chatV3.runtime(),
 		chatSync,
 		closeChats: (scopeId: string) => chatV3.closeScope(scopeId),
+		forkCleanupSessionAttachments: (scopeId: string) => {
+			const chat = chatV3.existingRuntime();
+			return chat ? forkCleanupSessionAttachments(chat.db, scopeId) : [];
+		},
 		closedMidTurn: {
 			list: () => chatV3.closedMidTurn(),
 			resume: () => chatV3.resumeClosedMidTurn(),
