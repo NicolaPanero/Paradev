@@ -52,6 +52,7 @@
 		"release:canary": "./scripts/release-canary.sh",
 		"check:versions": "bun scripts/release/check-versions.ts",
 		"check:plugins": "bun scripts/check-plugins.ts",
+		"generate:skills": "bun scripts/generate-bundled-skills.ts",
 		"check:i18n": "bun run --cwd packages/i18n check",
 		"fork:sync": "bash scripts/fork/sync-upstream.sh --checks",
 		"fork:install": "bash scripts/fork/install-desktop.sh",

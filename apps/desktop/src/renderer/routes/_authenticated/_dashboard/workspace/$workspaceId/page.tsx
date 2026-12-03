@@ -71,7 +71,6 @@ import {
 import { WorkspaceTabIcon } from "./components/WorkspaceTabIcon";
 import { WorkspaceToolbar } from "./components/WorkspaceToolbar";
 import { useAgentSessionLauncher } from "./hooks/useAgentSessionLauncher";
-import { useAutoAdoptBackgroundSessions } from "./hooks/useAutoAdoptBackgroundSessions";
 import { useCloseRightPaneAreaWhenEmpty } from "./hooks/useCloseRightPaneAreaWhenEmpty";
 import { useConsumeAutomationRunLink } from "./hooks/useConsumeAutomationRunLink";
 import { useConsumeOpenUrlRequest } from "./hooks/useConsumeOpenUrlRequest";
@@ -90,13 +89,14 @@ import { usePaneRegistry } from "./hooks/usePaneRegistry";
 import { browserRuntimeRegistry } from "./hooks/usePaneRegistry/components/BrowserPane/browserRuntimeRegistry";
 import { usePresetExecution } from "./hooks/usePresetExecution";
 import { usePullRequestPaneIntentOpener } from "./hooks/usePullRequestPaneIntentOpener";
+import { useReconcileAgentTabs } from "./hooks/useReconcileAgentTabs";
 import { useRestoreExpandedPaneArea } from "./hooks/useRestoreExpandedPaneArea";
 import { useRightSidebarHotkeys } from "./hooks/useRightSidebarHotkeys";
 import { useRunPendingChatHandoff } from "./hooks/useRunPendingChatHandoff";
 import { useRunWorkspaceCreationPresets } from "./hooks/useRunWorkspaceCreationPresets";
 import { useShellInteractionPassthrough } from "./hooks/useShellInteractionPassthrough";
-import { useSyncChatSessionTabs } from "./hooks/useSyncChatSessionTabs";
 import { useTabCloseGuard } from "./hooks/useTabCloseGuard";
+import { useTabSessionNames } from "./hooks/useTabSessionNames";
 import { useTerminalLauncher } from "./hooks/useTerminalLauncher";
 import { useWorkspaceFileNavigation } from "./hooks/useWorkspaceFileNavigation";
 import { useWorkspaceFolders } from "./hooks/useWorkspaceFolders";
@@ -390,18 +390,13 @@ function WorkspaceContent() {
 		executePreset,
 		resolvePresetCommands,
 	});
-	useAutoAdoptBackgroundSessions({
+	useReconcileAgentTabs({
 		store,
 		linkedStores: linkedPaneStores,
 		workspaceId,
 		isLayoutReady: isLayoutReady && isRightLayoutReady,
 	});
-	useSyncChatSessionTabs({
-		store,
-		linkedStores: linkedPaneStores,
-		workspaceId,
-		isLayoutReady: isLayoutReady && isRightLayoutReady,
-	});
+	const onTabRenamed = useTabSessionNames({ workspaceId });
 	useConsumeOpenUrlRequest({
 		viewer: viewerTarget,
 		url: openUrl,
@@ -824,6 +819,7 @@ function WorkspaceContent() {
 										renderTabIcon={(tab) => (
 											<WorkspaceTabIcon tab={tab} workspaceId={workspaceId} />
 										)}
+										onTabRenamed={onTabRenamed}
 										renderTabAccessory={(tab) => (
 											<NotificationStatusIndicator
 												sources={getNotificationSourcesForTab(tab)}

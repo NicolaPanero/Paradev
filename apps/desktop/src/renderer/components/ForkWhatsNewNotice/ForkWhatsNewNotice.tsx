@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-chat-links-session-cleanup-2026-12";
+export const FORK_WHATS_NEW_ID = "paradev-upstream-2-0-13-2026-12";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -31,11 +31,9 @@ export function ForkWhatsNewNotice() {
 	const [seen, setSeen] = useState(() => hasSeenForkWhatsNew(localStorage));
 	if (seen) return null;
 	const highlights = [
-		t({ message: "Open a new chat with Command-Shift-A." }),
-		t({
-			message: "Command-click a chat link to open it in your default browser.",
-		}),
-		t({ message: "Deleting a session also cleans up its chat attachments." }),
+		t({ message: "Quote selected text in a chat reply." }),
+		t({ message: "Keep workspace tab names in sync across devices." }),
+		t({ message: "Cancel a workspace deletion while it is in progress." }),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

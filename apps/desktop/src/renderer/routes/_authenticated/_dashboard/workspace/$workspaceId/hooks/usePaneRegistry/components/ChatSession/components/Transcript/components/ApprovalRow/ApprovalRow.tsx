@@ -18,6 +18,7 @@ import { ForkPlanCard } from "../ForkPlanCard";
 import { ToolContentList } from "../ToolContentList";
 import { ApprovalReason } from "./components/ApprovalReason";
 import { AskerLabel } from "./components/AskerLabel";
+import { LinkCard } from "./components/LinkCard";
 import { OptionButtons } from "./components/OptionButtons";
 import { QuestionAnswers } from "./components/QuestionAnswers";
 import { QuestionForm } from "./components/QuestionForm";
@@ -77,6 +78,13 @@ export function ApprovalRow({
 	const Icon = command ? SquareTerminal : ShieldQuestion;
 	const card = item.form ? (
 		<QuestionForm form={item.form} item={item} onRespond={onRespond} />
+	) : item.link ? (
+		<LinkCard
+			afterTarget={afterTarget}
+			item={item}
+			onRespond={onRespond}
+			url={item.link.url}
+		/>
 	) : (
 		<div
 			className={cn(

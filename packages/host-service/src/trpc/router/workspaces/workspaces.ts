@@ -16,6 +16,7 @@ import {
 	forkLinkPreparedPrWorkspace,
 	forkPreparePrWorkspace,
 } from "../../../fork-integrations/fork-prepare-pr-workspace";
+import { primeLaunchCatalogs } from "../../../model-catalog/catalog";
 import {
 	addForkBranchWorktree,
 	applyForkFolderBranchPlan,
@@ -688,6 +689,9 @@ export const workspacesRouter = router({
 			}
 		})
 		.mutation(async ({ ctx, input }) => {
+			await primeLaunchCatalogs(ctx.db, input.agents ?? [], {
+				projectId: input.projectId,
+			});
 			for (const launch of input.agents ?? []) {
 				validateAgentLaunchOptions(
 					ctx.db,
@@ -1525,6 +1529,9 @@ export const workspacesRouter = router({
 					message: "createEnqueued requires a client-minted `id`",
 				});
 			}
+			await primeLaunchCatalogs(ctx.db, input.agents ?? [], {
+				projectId: input.projectId,
+			});
 			for (const launch of input.agents ?? []) {
 				validateAgentLaunchOptions(
 					ctx.db,
