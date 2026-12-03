@@ -24,6 +24,18 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   vengono fermati durante l’operazione. Guida e limiti:
   [docs/fork-portable-backup.md](docs/fork-portable-backup.md).
 
+- **Settings → Fork → Private development host** collega il Mac a un host
+  Linux ARM64 (Ubuntu 24.04) raggiunto tramite Tailscale Serve, senza API e relay
+  Paradev. L’host esegue host-service, Git, Claude Code, Codex e txcript; i suoi
+  progetti e workspace compaiono nella barra laterale anche con le funzioni Pro
+  nascoste. Ogni dispositivo si collega con un codice monouso generato sull’host.
+  Lo stesso indirizzo apre un client web per il telefono: workspace, chat in
+  streaming, approvazioni, allegati, diff Git, import di chat native e passaggio
+  di una chat a un altro agente. La release pubblica
+  `paradev-private-host-linux-arm64.tar.gz` con `SHA256SUMS`. Installazione,
+  account degli agenti, aggiornamento e ripristino:
+  [docs/fork-private-host.md](docs/fork-private-host.md).
+
 - **Settings → Fork → Connections** configura GitHub, Bitbucket Cloud e Jira Cloud.
   Le stesse schede sono disponibili nell'onboarding. Jira e Bitbucket accettano
   token personali oppure un servizio OAuth compatibile; un broker può collegarli

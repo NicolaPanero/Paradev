@@ -8,6 +8,10 @@ export function forkToolPath(
 ) {
 	const path = platform === "win32" ? win32 : posix;
 	const name = `${tool}${platform === "win32" ? ".exe" : ""}`;
+	if (platform === "linux") {
+		const standalone = path.resolve(path.dirname(execPath), "../bin", name);
+		if (exists(standalone)) return standalone;
+	}
 	const bundled =
 		platform === "darwin"
 			? path.join(

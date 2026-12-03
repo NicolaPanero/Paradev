@@ -51,6 +51,7 @@ export function getHostServiceHeaders(hostUrl: string): Record<string, string> {
 		return headers;
 	}
 	// Relay: use JWT
+	if (!usesRelayJwt(hostUrl)) return headers;
 	const jwt = getJwt();
 	if (jwt) headers.Authorization = `Bearer ${jwt}`;
 	if (!isTelemetryEnabled()) headers[TELEMETRY_HEADER] = "off";
@@ -59,7 +60,10 @@ export function getHostServiceHeaders(hostUrl: string): Record<string, string> {
 
 /** True when the host is reached through the relay, with the user's JWT. */
 export function usesRelayJwt(hostUrl: string): boolean {
-	return !secrets.has(hostUrl);
+	return (
+		!/^https:\/\/[^/]+\.ts\.net(?::\d+)?$/.test(hostUrl) &&
+		!secrets.has(hostUrl)
+	);
 }
 
 /**
@@ -81,5 +85,5 @@ export async function resolveHostServiceHeaders(
  * read the same bearer from the `token` query param instead.
  */
 export function getHostServiceWsToken(hostUrl: string): string | null {
-	return secrets.get(hostUrl) ?? getJwt();
+	return secrets.get(hostUrl) ?? (usesRelayJwt(hostUrl) ? getJwt() : null);
 }

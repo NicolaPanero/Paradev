@@ -1,0 +1,64 @@
+:root {
+	color-scheme: light dark;
+	font:
+		16px / 1.5 system-ui,
+		sans-serif;
+}
+body {
+	margin: 0;
+}
+main {
+	max-width: 48rem;
+	margin: auto;
+	padding: 1rem;
+}
+header,
+.row {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+}
+h1 {
+	font-size: 1.55rem;
+}
+label {
+	display: grid;
+	gap: 0.3rem;
+	flex: 1;
+}
+form,
+.row,
+#dashboard > label,
+article {
+	margin: 1rem 0;
+}
+input,
+select,
+textarea,
+button {
+	box-sizing: border-box;
+	font: inherit;
+	border: 1px solid #8888;
+	border-radius: 0.4rem;
+	padding: 0.5rem;
+}
+input,
+select,
+textarea {
+	width: 100%;
+}
+button {
+	cursor: pointer;
+	margin: 0.35rem 0;
+}
+pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font: inherit;
+}
+article {
+	border-top: 1px solid #8885;
+}
+#status:empty {
+	display: none;
+}

@@ -1,0 +1,54 @@
+# Private development host
+
+The Linux ARM64 package runs the Paradev++ host service, its SQLite databases and PTY daemon under one development user. The Mac app and the mobile web client connect to the same HTTPS origin. Git, Claude Code and Codex run on that user's machine. The Mac app uses its usual account for the desktop shell. The host and the browser pairing flow run independently of the Paradev API and relay.
+
+## Install on Ubuntu 24.04 ARM64
+
+Download `paradev-private-host-linux-arm64.tar.gz` and `SHA256SUMS` from the same Paradev++ release. Record the full release tag. The package includes Node, native bindings, the Claude and Codex ACP adapters, txcript and its transfer helper. The host needs Git. Install the agent CLIs under the service account and check `claude --version` and `codex --version`. The current adapter floors are Claude Code 2.1.226 and Codex 0.159.0.
+
+Run the following as the development user, from the download directory, with `release_tag` set to the tag you downloaded.
+
+```bash
+sha256sum --check SHA256SUMS
+root="$HOME/.local/opt/paradev-private-host"
+mkdir -p "$root" "$HOME/.config/systemd/user" "$HOME/.config/paradev-private-host"
+mkdir "$root/${release_tag:?set release_tag to the download tag}"
+tar -xzf paradev-private-host-linux-arm64.tar.gz -C "$root/$release_tag"
+ln -s "$root/$release_tag" "$root/current"
+install -m 644 "$root/current/share/private-host/paradev-private-host.service" "$HOME/.config/systemd/user/"
+```
+
+Check `tailscale serve status` for existing routes. Choose an unused HTTPS port, set the exact origin in `~/.config/paradev-private-host/service.env` and include the directory containing the agent CLIs in the service PATH. For example, replace the hostname and user in this file.
+
+```ini
+PRIVATE_ORIGIN=https://dev.example-tailnet.ts.net:8443
+PATH=/home/dev/.local/bin:/usr/local/bin:/usr/bin:/bin
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now paradev-private-host
+tailscale serve --bg --https=8443 http://127.0.0.1:48270
+```
+
+Tailscale Serve terminates TLS inside the tailnet. Limit access to the machine and chosen port in the tailnet policy. The gateway listens on loopback port 48270 and host-service on loopback port 48271. For unattended operation, enable lingering for the service user according to the host's login policy. [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+
+## Connect and develop
+
+Generate a separate code for each device with `~/.local/opt/paradev-private-host/current/bin/paradev-private-host pair`. A code works once and expires in five minutes. On the Mac, open **Settings → Fork Settings**, enter the service's HTTPS origin and code, and choose **Connect**. The private computer appears in the workspace device picker. On a phone, open that HTTPS origin with Tailscale connected and enter a new code. The browser uses a Secure, HttpOnly cookie. The Mac encrypts its credential through Electron's system keychain integration.
+
+Chats use a separate agent account on the host, as on the Mac. Before the first chat, open a repository on the host and choose **Manage agent accounts** under **Settings → Fork Settings → Private development host** in the Mac app. Choose **Add account** for Claude Code or Codex and run the sign-in command that the dialog shows in a terminal of a workspace on the host. The account appears when the host detects the new login. An account that uses an API key in the agent configuration needs no sign-in.
+
+In the web client, enter the absolute path to a Git repository on the host. Pick a workspace and agent, then choose **New chat**. The host retains chat history and continues running an agent while the client is closed. **Import native chat** lists history the selected CLI makes available for that directory and account. A completed Claude Remote Control session must exist in the Claude profile on this host. **Continue with selected agent** creates a distinct native session on the target agent and keeps the original. The web client also supports attachments up to 8 MiB each, approval options, streamed responses and tracked staged/unstaged diffs. The desktop app provides the interactive terminal.
+
+Run `paradev-private-host devices` from the installation's bin directory to list device IDs. Use `paradev-private-host revoke DEVICE_ID` on the host to revoke a credential. Device credentials last 30 days. Pair again on expiry. Disconnect in Mac settings removes the local credential.
+
+## Update and recover
+
+Wait for active turns and terminal jobs to finish. Stop the user service, then back up `~/.paradev-private` including SQLite sidecar files. Back up the repositories, worktrees, attachments and native agent profiles separately. Keep the backup private because it contains device and agent data. Record the current installation target with `readlink "$root/current"`.
+
+Verify the new release checksum and extract it under its own tag. Change the symlink atomically with `ln -s "$root/$release_tag" "$root/current.next" && mv -Tf "$root/current.next" "$root/current"`. Install the matching service unit and reload systemd if the unit changed. Start the service and open an existing workspace and chat from a paired device. To roll back a migrated database, stop the service, preserve the failed state separately, restore the matching pre-upgrade backup and point the symlink back to the previous tag before starting the service.
+
+## Build and test
+
+On an ARM64 Docker builder, from a clean checkout, build with `git archive HEAD | docker buildx build --platform linux/arm64 -f scripts/fork/private-host/Dockerfile --output type=local,dest=out -`. The release workflow builds on Ubuntu 24.04 ARM64 and exercises the packaged binaries with an isolated home, a Git repository and a synthetic native Claude transcript. The development user's provider logins and device access are configured at installation.

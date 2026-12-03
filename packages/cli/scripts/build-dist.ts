@@ -59,6 +59,7 @@ const RUNTIME_PACKAGES = [
 	"@parcel/watcher",
 	"@xterm/headless",
 	"@agentclientprotocol/claude-agent-acp",
+	"@agentclientprotocol/codex-acp",
 ] as const;
 
 /**

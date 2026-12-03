@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Paradev++ · Private host</title>
+		<link rel="stylesheet" href="/style.css" />
+	</head>
+	<body>
+		<main>
+			<header><h1>Paradev++</h1><span>Private host</span></header>
+			<p id="status" role="status"></p>
+			<form id="pairing" hidden>
+				<label>Device pairing code<input name="code" type="password" required autocomplete="off" /></label>
+				<button type="submit">Connect</button>
+			</form>
+			<section id="dashboard" hidden>
+				<form id="repo">
+					<label>Repository on the host<input name="path" placeholder="/home/user/projects/repository" required /></label>
+					<button type="submit">Open repository</button>
+				</form>
+				<label>Workspace<select id="workspace"></select></label>
+				<div class="row">
+					<label>Agent<select id="agent"></select></label>
+					<button type="button" id="new">New chat</button>
+				</div>
+				<label>Chat<select id="session"></select></label>
+				<button type="button" id="older" hidden>Earlier messages</button>
+				<section id="transcript" aria-label="Conversation"></section>
+				<form id="composer">
+					<label>Message<textarea name="message" rows="3"></textarea></label>
+					<label>Attachment<input name="attachment" type="file" /></label>
+					<button type="submit">Send</button>
+				</form>
+				<button type="button" id="transfer">Continue with selected agent</button>
+				<button type="button" id="discover">Import native chat</button>
+				<div id="native-sessions"></div>
+				<button type="button" id="diff">Show Git diff</button>
+				<pre id="patch"></pre>
+			</section>
+		</main>
+		<script type="module" src="/client.js"></script>
+	</body>
+</html>

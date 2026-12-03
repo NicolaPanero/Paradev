@@ -83,12 +83,17 @@ export function DevicePicker({
 		localHostIsOnline,
 		otherHosts: knownOtherHosts,
 	} = useWorkspaceHostOptions();
-	const otherHosts = showProFeatures ? knownOtherHosts : [];
+	const otherHosts = knownOtherHosts;
 	useEffect(() => {
-		if (!showProFeatures && hostId !== null && hostId !== machineId) {
+		if (
+			!showProFeatures &&
+			hostId !== null &&
+			hostId !== machineId &&
+			!otherHosts.some((host) => host.id === hostId)
+		) {
 			onSelectHostId(machineId);
 		}
-	}, [hostId, machineId, onSelectHostId, showProFeatures]);
+	}, [hostId, machineId, onSelectHostId, showProFeatures, otherHosts]);
 	const isLocal = hostId === null || hostId === machineId;
 	const selectedLabel =
 		hostId === CLOUD_HOST_ID
@@ -114,7 +119,7 @@ export function DevicePicker({
 		: isCloud
 			? null
 			: (otherHosts.find((host) => host.id === hostId)?.isOnline ?? false);
-	if (!showProFeatures) return null;
+	if (!showProFeatures && !otherHosts.length) return null;
 
 	return (
 		<DropdownMenu>

@@ -49,10 +49,9 @@ export function useRemoteHostStatus(
 		[hostRows, organizationId, filterMachineId],
 	);
 
-	const hostUrl = `${relayUrl}/hosts/${buildHostRoutingKey(
-		organizationId,
-		hostId,
-	)}`;
+	const hostUrl =
+		hostRow?.privateUrl ??
+		`${relayUrl}/hosts/${buildHostRoutingKey(organizationId, hostId)}`;
 
 	const infoQuery = useHostServiceInfo(hostUrl, workspace != null && !isLocal);
 
