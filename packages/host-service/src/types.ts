@@ -23,6 +23,7 @@ export interface HostServiceRuntime {
 	pageWatch: PageWatchManager;
 	chat?: () => ChatRuntime;
 	chatSync?: ChatSync;
+	forkCleanupSessionAttachments?: (scopeId: string) => string[];
 	closeChats?: (scopeId: string) => Promise<void>;
 	closedMidTurn?: {
 		list(): ClosedMidTurnChat[];
