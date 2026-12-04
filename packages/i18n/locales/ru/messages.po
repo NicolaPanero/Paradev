@@ -317,6 +317,10 @@ msgstr "{0, plural, one {# работает} few {# работают} many {# р
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {# рабочая область} few {# рабочие области} many {# рабочих областей} other {# рабочей области}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {# браузер запрашивает доступ к вашему частному серверу.} few {# браузера запрашивают доступ к вашему частному серверу.} many {# браузеров запрашивают доступ к вашему частному серверу.} other {# браузера запрашивают доступ к вашему частному серверу.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {# работающий агент всё ещё использует прежний аккаунт. Переключение действует только для новых запусков.} few {# работающих агента всё ещё используют прежний аккаунт. Переключение действует только для новых запусков.} many {# работающих агентов всё ещё используют прежний аккаунт. Переключение действует только для новых запусков.} other {# работающего агента всё ещё использует прежний аккаунт. Переключение действует только для новых запусков.}}"
@@ -1854,6 +1858,9 @@ msgstr "Лучший встроенный браузер: смотрите св�
 msgid "A breakdown by category is available for Claude."
 msgstr "Разбивка по категориям доступна для Claude."
 
+msgid "A browser is asking to open your private development host."
+msgstr "Браузер запрашивает доступ к вашему частному серверу разработки."
+
 msgid "A build of this environment is already running"
 msgstr "Сборка этого окружения уже выполняется"
 
@@ -3307,11 +3314,20 @@ msgstr "Применить рекомендуемые настройки"
 msgid "Approve"
 msgstr "Одобрить"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Одобряйте браузер телефона из приложения для Mac."
+
 msgid "Approve edits"
 msgstr "Одобрять правки"
 
 msgid "Approve for me"
 msgstr "Одобрять за меня"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "Одобряйте или отзывайте браузеры, которые могут открыть этот сервер. Перед одобрением сравните код."
+
+msgid "Approve this browser?"
+msgstr "Одобрить этот браузер?"
 
 msgid "approved"
 msgstr "одобрил(а)"
@@ -3618,6 +3634,9 @@ msgstr "Разрешите Paradev действовать от вашего им
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Разрешите Paradev действовать от вашего имени."
+
+msgid "Authorized browsers"
+msgstr "Одобренные браузеры"
 
 msgid "Authorizing..."
 msgstr "Авторизация..."
@@ -4135,6 +4154,9 @@ msgstr "Смотреть рабочие области"
 
 msgid "Browser"
 msgstr "Браузер"
+
+msgid "Browser access"
+msgstr "Доступ из браузера"
 
 msgid "Browser Connection was refused"
 msgstr "В соединении браузера отказано"
@@ -5422,6 +5444,9 @@ msgstr "Блок кода"
 msgid "Code Block"
 msgstr "Блок кода"
 
+msgid "Code to compare"
+msgstr "Код для сравнения"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "Агентов-программистов"
@@ -5607,6 +5632,9 @@ msgstr "Рабочий email"
 
 msgid "Compare"
 msgstr "Сравнение"
+
+msgid "Compare code"
+msgstr "Сравнить код"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Сравнение Paradev | Сравнения и руководства по AI-кодингу"
@@ -6721,6 +6749,9 @@ msgstr "Не удалось отменить"
 msgid "Could not update {name}"
 msgstr "Не удалось обновить {name}"
 
+msgid "Could not update browser access. Try again."
+msgstr "Не удалось обновить доступ из браузера. Повторите попытку."
+
 msgid "Could not update plugin"
 msgstr "Не удалось обновить плагин"
 
@@ -6729,6 +6760,9 @@ msgstr "Не удалось обновить навык"
 
 msgid "Could not update the branch"
 msgstr "Не удалось обновить ветку"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "Не удалось обновить этот запрос. Возможно, срок его действия истёк. Повторите попытку."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "Экспериментальные облачные ВМ у вашего
 msgid "Expired"
 msgstr "Истёк"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "Истекает {0}"
+
 msgid "Expires {expiry}"
 msgstr "Истекает {expiry}"
 
@@ -11159,6 +11197,9 @@ msgstr "Если CLI ещё не установлен, установите ег
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "Если в запланированное время компьютер выключен или спит, запуск начнётся после пробуждения в пределах этого окна, иначе он пропускается. Часовой пояс: {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "Если цифры отличаются или вы не открывали сервер в браузере, выберите «Отклонить»."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "Если решите перейти, сохраните ветки и экспортируйте нужные данные. Экспорт не импортирует чаты Conductor в {companyName}."
 
@@ -12034,9 +12075,6 @@ msgstr "Продолжить ждать"
 msgid "Keep working"
 msgstr "Продолжить работу"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "Синхронизируйте имена вкладок рабочего пространства между устройствами."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "Сохраняет разговор, модель и разрешения. Используются только аккаунты с подпиской и проверенной квотой."
 
@@ -12122,6 +12160,10 @@ msgstr "Последние 6 месяцев"
 
 msgid "Last active"
 msgstr "Последней активности"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "Последняя активность {0}"
 
 msgid "Last activity"
 msgstr "Последняя активность"
@@ -14137,6 +14179,9 @@ msgstr "Без исполнителя"
 msgid "No attachments"
 msgstr "Вложений нет"
 
+msgid "No authorized browsers."
+msgstr "Нет одобренных браузеров."
+
 msgid "No authors found."
 msgstr "Авторы не найдены."
 
@@ -14509,6 +14554,9 @@ msgstr "Способ оплаты не указан"
 
 msgid "No pending invitations"
 msgstr "Нет ожидающих приглашений"
+
+msgid "No pending requests."
+msgstr "Нет ожидающих запросов."
 
 msgid "No people found."
 msgstr "Люди не найдены."
@@ -16589,6 +16637,9 @@ msgstr "Пиковый темп"
 msgid "Pending Invitations"
 msgstr "Ожидающие приглашения"
 
+msgid "Pending requests"
+msgstr "Ожидающие запросы"
+
 msgid "People"
 msgstr "Люди"
 
@@ -18466,6 +18517,9 @@ msgstr "Тело запроса"
 
 msgid "Request changes"
 msgstr "Запросить изменения"
+
+msgid "Request expires"
+msgstr "Запрос истекает"
 
 msgid "requested changes"
 msgstr "запросил(а) изменения"
@@ -22268,6 +22322,9 @@ msgstr "Машина запустилась с {actual} vCPU вместо {wante
 msgid "The breakdown updates when the agent finishes."
 msgstr "Разбивка обновится, когда агент закончит."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "Браузер показывает те же четыре цифры. Одобряйте, только если они совпадают."
+
 msgid "The build is no longer running"
 msgstr "Сборка больше не выполняется"
 
@@ -22973,6 +23030,9 @@ msgstr "Эта установка GitHub уже подключена к друг
 
 msgid "This host"
 msgstr "Этот хост"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "Этот сервер пока не может одобрять браузеры. Обновите сервер и подключитесь снова."
 
 msgid "This host has not reported a version yet."
 msgstr "Этот хост ещё не сообщил версию."

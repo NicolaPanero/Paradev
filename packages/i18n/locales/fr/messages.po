@@ -317,6 +317,10 @@ msgstr "{0, plural, one {# en cours} other {# en cours}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {# espace de travail} other {# espaces de travail}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {Un navigateur demande à ouvrir votre hôte privé.} other {# navigateurs demandent à ouvrir votre hôte privé.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {Un agent en cours utilise encore le compte précédent. Le changement ne s'applique qu'aux nouveaux lancements.} other {# agents en cours utilisent encore le compte précédent. Le changement ne s'applique qu'aux nouveaux lancements.}}"
@@ -1854,6 +1858,9 @@ msgstr "Un meilleur navigateur intégré : prévisualisez vos changements et cli
 msgid "A breakdown by category is available for Claude."
 msgstr "Le détail par catégorie est disponible pour Claude."
 
+msgid "A browser is asking to open your private development host."
+msgstr "Un navigateur demande à ouvrir votre hôte de développement privé."
+
 msgid "A build of this environment is already running"
 msgstr "Une compilation de cet environnement est déjà en cours"
 
@@ -3307,11 +3314,20 @@ msgstr "Appliquer les réglages recommandés"
 msgid "Approve"
 msgstr "Approuver"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Approuvez un navigateur de téléphone depuis l’app Mac."
+
 msgid "Approve edits"
 msgstr "Approuver les modifications"
 
 msgid "Approve for me"
 msgstr "Approuver pour moi"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "Approuvez ou révoquez les navigateurs autorisés à ouvrir cet hôte. Comparez le code avant d’approuver."
+
+msgid "Approve this browser?"
+msgstr "Approuver ce navigateur ?"
 
 msgid "approved"
 msgstr "a approuvé"
@@ -3618,6 +3634,9 @@ msgstr "Autorisez Paradev afin que vos plugins, automatisations et déclencheurs
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Autorisez Paradev à agir en votre nom."
+
+msgid "Authorized browsers"
+msgstr "Navigateurs autorisés"
 
 msgid "Authorizing..."
 msgstr "Autorisation..."
@@ -4135,6 +4154,9 @@ msgstr "Parcourir les espaces de travail"
 
 msgid "Browser"
 msgstr "Navigateur"
+
+msgid "Browser access"
+msgstr "Accès depuis un navigateur"
 
 msgid "Browser Connection was refused"
 msgstr "La connexion du navigateur a été refusée"
@@ -5422,6 +5444,9 @@ msgstr "Bloc de code"
 msgid "Code Block"
 msgstr "Bloc de code"
 
+msgid "Code to compare"
+msgstr "Code à comparer"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "d'agents de code"
@@ -5607,6 +5632,9 @@ msgstr "E-mail professionnel"
 
 msgid "Compare"
 msgstr "Comparer"
+
+msgid "Compare code"
+msgstr "Comparer le code"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Comparer Paradev | Comparatifs et guides du code assisté par IA"
@@ -6721,6 +6749,9 @@ msgstr "Impossible d’annuler"
 msgid "Could not update {name}"
 msgstr "Impossible de mettre à jour {name}"
 
+msgid "Could not update browser access. Try again."
+msgstr "Impossible de mettre à jour l’accès depuis un navigateur. Réessayez."
+
 msgid "Could not update plugin"
 msgstr "Impossible de mettre à jour le plugin"
 
@@ -6729,6 +6760,9 @@ msgstr "Impossible de mettre à jour la compétence"
 
 msgid "Could not update the branch"
 msgstr "Impossible de mettre à jour la branche"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "Impossible de mettre à jour cette demande. Elle a peut-être expiré. Réessayez."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "VM cloud expérimentales chez votre propre fournisseur"
 msgid "Expired"
 msgstr "Expiré"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "Expire {0}"
+
 msgid "Expires {expiry}"
 msgstr "Expire le {expiry}"
 
@@ -11159,6 +11197,9 @@ msgstr "Si la CLI n’est pas encore installée, installez-la sur l’ordinateur
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "Si l'ordinateur est éteint ou en veille à l'heure prévue, l'exécution démarre à son réveil dans cette fenêtre, sinon elle est ignorée. Fuseau horaire : {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "Si les chiffres diffèrent ou si vous n’avez pas ouvert l’hôte dans un navigateur, choisissez Refuser."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "Si vous changez d'outil, sauvegardez vos branches et exportez les données à conserver. Les exports n'importent pas les conversations Conductor dans {companyName}."
 
@@ -12034,9 +12075,6 @@ msgstr "Continuer à attendre"
 msgid "Keep working"
 msgstr "Continuer à travailler"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "Synchronisez les noms des onglets de l’espace de travail entre vos appareils."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "Conserve la conversation, le modèle et les permissions. Seuls les comptes avec abonnement et quota vérifié sont utilisés."
 
@@ -12122,6 +12160,10 @@ msgstr "6 derniers mois"
 
 msgid "Last active"
 msgstr "Dernière activité"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "Dernière activité {0}"
 
 msgid "Last activity"
 msgstr "Dernière activité"
@@ -14137,6 +14179,9 @@ msgstr "Aucun assigné"
 msgid "No attachments"
 msgstr "Aucune pièce jointe"
 
+msgid "No authorized browsers."
+msgstr "Aucun navigateur autorisé."
+
 msgid "No authors found."
 msgstr "Aucun auteur trouvé."
 
@@ -14509,6 +14554,9 @@ msgstr "Aucun moyen de paiement enregistré"
 
 msgid "No pending invitations"
 msgstr "Aucune invitation en attente"
+
+msgid "No pending requests."
+msgstr "Aucune demande en attente."
 
 msgid "No people found."
 msgstr "Aucune personne trouvée."
@@ -16589,6 +16637,9 @@ msgstr "Rythme maximal"
 msgid "Pending Invitations"
 msgstr "Invitations en attente"
 
+msgid "Pending requests"
+msgstr "Demandes en attente"
+
 msgid "People"
 msgstr "Personnes"
 
@@ -18466,6 +18517,9 @@ msgstr "Corps de la requête"
 
 msgid "Request changes"
 msgstr "Demander des modifications"
+
+msgid "Request expires"
+msgstr "La demande expire"
 
 msgid "requested changes"
 msgstr "a demandé des modifications"
@@ -22268,6 +22322,9 @@ msgstr "La machine a redémarré avec {actual} vCPU au lieu de {wanted}. Redéma
 msgid "The breakdown updates when the agent finishes."
 msgstr "Le détail se met à jour quand l’agent a terminé."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "Le navigateur affiche les mêmes quatre chiffres. N’approuvez que s’ils correspondent."
+
 msgid "The build is no longer running"
 msgstr "La compilation n'est plus en cours"
 
@@ -22973,6 +23030,9 @@ msgstr "Cette installation GitHub est déjà connectée à une autre organisatio
 
 msgid "This host"
 msgstr "Cet hôte"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "Cet hôte ne peut pas encore approuver de navigateurs. Mettez l’hôte à jour, puis reconnectez-vous."
 
 msgid "This host has not reported a version yet."
 msgstr "Cet hôte n'a pas encore signalé de version."

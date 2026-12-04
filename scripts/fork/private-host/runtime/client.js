@@ -3,6 +3,7 @@ const uuid = () => crypto.randomUUID();
 let sessions = [];
 let busy = false;
 let generation = 0;
+class Unauthorized extends Error {}
 async function api(name, data = {}) {
 	const response = await fetch(`/${name}`, {
 		method: "POST",
@@ -10,8 +11,8 @@ async function api(name, data = {}) {
 		body: JSON.stringify(data),
 	});
 	if (response.status === 401) {
-		el("dashboard").hidden = true;
-		el("pairing").hidden = false;
+		showAccess();
+		throw new Unauthorized("Pair this device");
 	}
 	const body = await response.text();
 	let parsed;
@@ -52,7 +53,8 @@ async function load(preferredWorkspace, preferredSession) {
 			.map((a) => [a.id, a.label]),
 		el("agent").value,
 	);
-	el("pairing").hidden = true;
+	endRequest();
+	el("access").hidden = true;
 	el("dashboard").hidden = false;
 	el("patch").textContent = "";
 	await list(preferredSession);
@@ -260,11 +262,149 @@ async function run(action) {
 	try {
 		await action();
 	} catch (e) {
-		el("status").textContent = hostMessages[e.message] ?? e.message;
+		if (!(e instanceof Unauthorized))
+			el("status").textContent = hostMessages[e.message] ?? e.message;
 	} finally {
 		busy = false;
 	}
 }
+const requestKey = "paradev-access-request";
+const pollMs = 2000;
+const maxPollMs = 15000;
+const accessText = {
+	idle: "Ask the Paradev++ app on your computer to approve this device.",
+	waiting: "Waiting for approval on your computer.",
+	approved: "Approved. Opening the dashboard.",
+	denied: "The request was denied.",
+	expired: "The request expired before approval.",
+};
+const startLabel = {
+	idle: "Request access",
+	denied: "Request again",
+	expired: "Request again",
+	approved: "Open dashboard",
+};
+let phase = "idle";
+let pollTimer;
+let pollRun = 0;
+let pollNow = () => {};
+function setAccess(next, code = "") {
+	phase = next;
+	el("dashboard").hidden = true;
+	el("access").hidden = false;
+	el("request-state").textContent = accessText[next];
+	el("request-code").textContent = code;
+	el("request-code-box").hidden = next !== "waiting";
+	el("request-warning").hidden = true;
+	el("request-start").textContent = startLabel[next] ?? "";
+	el("request-start").hidden = next === "waiting" || next === "approved";
+	el("request-cancel").hidden = next !== "waiting";
+}
+function showAccess() {
+	if (phase !== "waiting" || el("access").hidden) setAccess("idle");
+}
+function endRequest() {
+	pollRun++;
+	clearTimeout(pollTimer);
+	pollNow = () => {};
+	sessionStorage.removeItem(requestKey);
+}
+function storedRequest() {
+	try {
+		const request = JSON.parse(sessionStorage.getItem(requestKey) ?? "null");
+		return typeof request?.ticket === "string" ? request : null;
+	} catch {
+		return null;
+	}
+}
+async function accessCall(name, data) {
+	const response = await fetch(`/${name}`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(data),
+	});
+	let body = null;
+	try {
+		body = JSON.parse(await response.text());
+	} catch {}
+	return { ok: response.ok, status: response.status, body };
+}
+async function checkAccess(ticket) {
+	try {
+		const { ok, status, body } = await accessCall("check-access", { ticket });
+		if (ok)
+			return ["pending", "approved", "denied", "expired"].includes(body?.status)
+				? body.status
+				: "retry";
+		return status === 408 || status === 429 || status >= 500
+			? "retry"
+			: "expired";
+	} catch {
+		return "retry";
+	}
+}
+async function enterDashboard() {
+	setAccess("approved");
+	try {
+		await load(
+			sessionStorage.getItem("workspace"),
+			sessionStorage.getItem("session"),
+		);
+	} catch (e) {
+		if (e instanceof Unauthorized) return;
+		report(e);
+		el("request-start").hidden = false;
+	}
+}
+function follow(request) {
+	endRequest();
+	sessionStorage.setItem(requestKey, JSON.stringify(request));
+	const id = pollRun;
+	let failures = 0;
+	let checking = false;
+	setAccess("waiting", request.code ?? "");
+	const tick = async () => {
+		if (checking) return;
+		checking = true;
+		const status = await checkAccess(request.ticket);
+		checking = false;
+		if (id !== pollRun) return;
+		if (status === "retry" || status === "pending") {
+			failures = status === "retry" ? failures + 1 : 0;
+			el("request-warning").hidden = !failures;
+			pollTimer = setTimeout(tick, Math.min(pollMs * 2 ** failures, maxPollMs));
+			return;
+		}
+		endRequest();
+		if (status === "approved") await enterDashboard();
+		else setAccess(status);
+	};
+	pollNow = () => {
+		clearTimeout(pollTimer);
+		tick();
+	};
+	tick();
+}
+async function requestAccess() {
+	let result;
+	try {
+		result = await accessCall("request-access", {});
+	} catch {
+		throw Error("Cannot reach the host. Check the connection and try again.");
+	}
+	if (result.status === 429)
+		throw Error("Too many requests. Wait a moment and try again.");
+	if (!result.ok || typeof result.body?.ticket !== "string")
+		throw Error("The host could not start the request. Try again.");
+	const { ticket, code, expiresAt } = result.body;
+	follow({ ticket, code, expiresAt });
+}
+el("request-start").onclick = () =>
+	phase === "approved" ? run(enterDashboard) : run(requestAccess);
+el("request-cancel").onclick = () => {
+	endRequest();
+	setAccess("idle");
+};
 function form(id, action) {
 	el(id).onsubmit = (e) => {
 		e.preventDefault();
@@ -489,9 +629,18 @@ el("discover").onclick = () =>
 		}
 	});
 document.addEventListener("visibilitychange", () => {
-	if (!document.hidden && !el("dashboard").hidden)
+	if (document.hidden) return;
+	if (!el("dashboard").hidden)
 		run(() => load(el("workspace").value, el("session").value));
+	else if (phase === "waiting" && !el("access").hidden) pollNow();
+	else if (el("access").hidden) run(restore);
 });
-await run(() =>
-	load(sessionStorage.getItem("workspace"), sessionStorage.getItem("session")),
-);
+window.addEventListener("online", () => {
+	if (phase === "waiting" && !el("access").hidden) pollNow();
+	else if (el("access").hidden && el("dashboard").hidden) run(restore);
+});
+const restore = () =>
+	load(sessionStorage.getItem("workspace"), sessionStorage.getItem("session"));
+await run(restore);
+const resumed = storedRequest();
+if (resumed && !el("access").hidden) follow(resumed);

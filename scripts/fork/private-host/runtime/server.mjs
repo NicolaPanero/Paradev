@@ -6,13 +6,10 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { accessRequests, browserToken } from "./access.mjs";
 import { deviceStore } from "./devices.mjs";
-import {
-	desktopHeaders,
-	desktopOrigin,
-	proxyHttp,
-	proxySocket,
-} from "./proxy.mjs";
+import { createGateway } from "./gateway.mjs";
+import { desktopOrigin, proxySocket } from "./proxy.mjs";
 
 process.umask(0o077);
 const state = join(homedir(), ".paradev-private");
@@ -49,152 +46,17 @@ async function serve(origin) {
 	const organizationId = readFileSync(identityPath, "utf8");
 	const secret = randomBytes(32).toString("hex");
 	const backend = "http://127.0.0.1:48271";
-	const routes = new Map(
-		Object.entries({
-			workspaces: ["workspace.list"],
-			importRepo: ["project.create", true],
-			openWorkspace: ["workspaces.create", true],
-			agents: ["settings.agentConfigs.list"],
-			chats: ["listSessions", false, true],
-			start: ["createSession", true, true],
-			send: ["prompt", true, true],
-			history: ["getItems", false, true],
-			respond: ["respondToApproval", true, true],
-			changes: ["getTurnChanges", false, true],
-			transfer: ["sessionTransfer.prepareFromChat", true],
-			lineage: ["sessionTransfer.lineage"],
-			upload: ["attachments.upload", true],
-			diff: ["git.getDiffPatch"],
-			discover: ["discoverSessions", false, true],
+	const access = accessRequests(devices);
+	const server = createServer(
+		createGateway({
+			origin,
+			devices,
+			access,
+			organizationId,
+			secret,
+			backend,
 		}),
 	);
-	const browserToken = (req) =>
-		req.headers.cookie?.match(
-			/(?:^|; *)__Host-paradev=([\w-]{43})(?:;|$)/,
-		)?.[1];
-	const web = {
-		"/": "index.html",
-		"/client.js": "client.js",
-		"/style.css": "style.css",
-	};
-	const server = createServer(async (req, res) => {
-		const reply = (status, body, type = "text/plain; charset=utf-8") => {
-			res.writeHead(status, {
-				"Content-Type": type,
-				"Cache-Control": "no-store",
-				"X-Content-Type-Options": "nosniff",
-				"Content-Security-Policy":
-					"default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
-			});
-			res.end(body);
-		};
-		try {
-			if (req.headers.host !== origin.host)
-				return reply(403, "Unexpected host");
-			if (!req.url.startsWith("/") || req.url.startsWith("//"))
-				return reply(400, "Invalid path");
-			if (req.method === "OPTIONS" && desktopOrigin(req.headers.origin)) {
-				res.writeHead(204, desktopHeaders(req.headers.origin));
-				return res.end();
-			}
-			if (req.headers.authorization) {
-				if (
-					!desktopOrigin(req.headers.origin) ||
-					!devices.valid(req.headers.authorization.slice(7), "desktop") ||
-					!req.headers.authorization.startsWith("Bearer ")
-				)
-					return reply(403, "Forbidden");
-				if (req.url === "/private-host")
-					return reply(
-						200,
-						JSON.stringify({
-							protocol: 1,
-							organizationId,
-							capabilities: ["workspaces", "chat", "terminal", "transfer"],
-						}),
-						"application/json",
-					);
-				return proxyHttp(req, res, secret);
-			}
-			if (req.method === "GET" && Object.hasOwn(web, req.url)) {
-				const name = web[req.url];
-				return reply(
-					200,
-					readFileSync(new URL(name, import.meta.url)),
-					{
-						"index.html": "text/html; charset=utf-8",
-						"client.js": "text/javascript",
-						"style.css": "text/css",
-					}[name],
-				);
-			}
-			if (
-				req.method !== "POST" ||
-				req.headers.origin !== origin.origin ||
-				req.headers["content-type"] !== "application/json"
-			)
-				return reply(403, "Forbidden");
-			const pairing = req.url === "/pair" || req.url === "/pair-desktop";
-			if (!pairing && !devices.valid(browserToken(req), "browser"))
-				return reply(401, "Pair this device");
-			const limit = req.url === "/upload" ? 12 * 1024 * 1024 : 1024 * 1024;
-			const chunks = [];
-			let bytes = 0;
-			for await (const chunk of req) {
-				bytes += chunk.length;
-				if (bytes > limit) return reply(413, "Request too large");
-				chunks.push(chunk);
-			}
-			const data = JSON.parse(Buffer.concat(chunks).toString() || "{}");
-			if (pairing) {
-				const desktop = req.url === "/pair-desktop";
-				const token = devices.exchange(
-					data?.code,
-					desktop ? "desktop" : "browser",
-				);
-				if (!token) return reply(403, "Invalid or expired code");
-				if (desktop)
-					return reply(
-						200,
-						JSON.stringify({ protocol: 1, organizationId, token }),
-						"application/json",
-					);
-				res.setHeader(
-					"Set-Cookie",
-					`__Host-paradev=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000`,
-				);
-				return reply(200, "{}", "application/json");
-			}
-			const route = routes.get(req.url?.slice(1));
-			if (!route) return reply(404, "Unknown operation");
-			const [procedure, mutation, chat] = route;
-			const url = new URL(
-				(chat ? "/chat-v3/trpc/" : "/trpc/") + procedure,
-				backend,
-			);
-			const json = JSON.stringify(chat ? data : { json: data });
-			if (!mutation) url.searchParams.set("input", json);
-			const result = await fetch(url, {
-				method: mutation ? "POST" : "GET",
-				headers: {
-					authorization: `Bearer ${secret}`,
-					"content-type": "application/json",
-				},
-				body: mutation ? json : undefined,
-				redirect: "error",
-			});
-			if (req.url === "/agents" && result.ok) {
-				const body = await result.json();
-				body.result.data.json = body.result.data.json.map(
-					({ id, presetId, label }) => ({ id, presetId, label }),
-				);
-				return reply(200, JSON.stringify(body), "application/json");
-			}
-			return reply(result.status, await result.text(), "application/json");
-		} catch (e) {
-			return reply(e instanceof SyntaxError ? 400 : 502, "Request failed");
-		}
-	});
 	server.on("upgrade", (req, socket, head) => {
 		if (
 			req.headers.host !== origin.host ||

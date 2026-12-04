@@ -317,6 +317,10 @@ msgstr "{0, plural, one {# bekerja} other {# bekerja}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {# workspace} other {# workspace}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {# browser meminta akses ke host pribadi Anda.} other {# browser meminta akses ke host pribadi Anda.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {# agen yang sedang berjalan masih memakai akun sebelumnya. Pergantian hanya berlaku untuk peluncuran baru.} other {# agen yang sedang berjalan masih memakai akun sebelumnya. Pergantian hanya berlaku untuk peluncuran baru.}}"
@@ -1854,6 +1858,9 @@ msgstr "Browser dalam aplikasi yang lebih baik: lihat pratinjau perubahan Anda d
 msgid "A breakdown by category is available for Claude."
 msgstr "Rincian per kategori tersedia untuk Claude."
 
+msgid "A browser is asking to open your private development host."
+msgstr "Sebuah browser meminta akses ke host pengembangan pribadi Anda."
+
 msgid "A build of this environment is already running"
 msgstr "Build environment ini sedang berjalan"
 
@@ -3307,11 +3314,20 @@ msgstr "Terapkan pengaturan yang disarankan"
 msgid "Approve"
 msgstr "Setujui"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Setujui browser ponsel dari aplikasi Mac."
+
 msgid "Approve edits"
 msgstr "Setujui suntingan"
 
 msgid "Approve for me"
 msgstr "Setujui untuk saya"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "Setujui atau cabut browser yang dapat membuka host ini. Bandingkan kodenya sebelum menyetujui."
+
+msgid "Approve this browser?"
+msgstr "Setujui browser ini?"
 
 msgid "approved"
 msgstr "menyetujui"
@@ -3618,6 +3634,9 @@ msgstr "Izinkan Paradev agar plugin, otomatisasi, dan pemicu Anda dapat bertinda
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Izinkan Paradev bertindak atas nama Anda."
+
+msgid "Authorized browsers"
+msgstr "Browser yang diizinkan"
 
 msgid "Authorizing..."
 msgstr "Mengotorisasi..."
@@ -4135,6 +4154,9 @@ msgstr "Jelajahi workspace"
 
 msgid "Browser"
 msgstr "Browser"
+
+msgid "Browser access"
+msgstr "Akses browser"
 
 msgid "Browser Connection was refused"
 msgstr "Koneksi browser ditolak"
@@ -5422,6 +5444,9 @@ msgstr "Blok kode"
 msgid "Code Block"
 msgstr "Blok Kode"
 
+msgid "Code to compare"
+msgstr "Kode untuk dibandingkan"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "Agen Coding"
@@ -5607,6 +5632,9 @@ msgstr "Email perusahaan"
 
 msgid "Compare"
 msgstr "Bandingkan"
+
+msgid "Compare code"
+msgstr "Bandingkan kode"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Bandingkan Paradev | Perbandingan dan Panduan AI Coding"
@@ -6721,6 +6749,9 @@ msgstr "Tidak bisa mengurungkan"
 msgid "Could not update {name}"
 msgstr "Tidak bisa memperbarui {name}"
 
+msgid "Could not update browser access. Try again."
+msgstr "Tidak dapat memperbarui akses browser. Coba lagi."
+
 msgid "Could not update plugin"
 msgstr "Tidak bisa memperbarui plugin"
 
@@ -6729,6 +6760,9 @@ msgstr "Tidak bisa memperbarui skill"
 
 msgid "Could not update the branch"
 msgstr "Tidak bisa memperbarui branch"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "Tidak dapat memperbarui permintaan ini. Mungkin sudah kedaluwarsa. Coba lagi."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "VM cloud eksperimental di penyedia Anda sendiri"
 msgid "Expired"
 msgstr "Kedaluwarsa"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "Kedaluwarsa {0}"
+
 msgid "Expires {expiry}"
 msgstr "Kedaluwarsa {expiry}"
 
@@ -11159,6 +11197,9 @@ msgstr "Jika CLI belum terpasang, pasang di komputer tempat agen ini akan dijala
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "Jika komputer mati atau tidur pada waktu terjadwal, run dimulai saat komputer bangun dalam rentang ini; jika tidak, run dilewati. Zona waktu: {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "Jika angkanya berbeda atau Anda tidak membuka host di browser, pilih Tolak."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "Jika memilih pindah, simpan branch dan ekspor data yang ingin disimpan. Ekspor tidak mengimpor percakapan Conductor ke {companyName}."
 
@@ -12034,9 +12075,6 @@ msgstr "Tunggu saja"
 msgid "Keep working"
 msgstr "Lanjut bekerja"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "Sinkronkan nama tab ruang kerja antarperangkat."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "Mempertahankan percakapan, model, dan izin ini. Hanya akun berlangganan dengan kuota terverifikasi yang digunakan."
 
@@ -12122,6 +12160,10 @@ msgstr "6 bulan terakhir"
 
 msgid "Last active"
 msgstr "Terakhir aktif"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "Terakhir aktif {0}"
 
 msgid "Last activity"
 msgstr "Aktivitas terakhir"
@@ -14137,6 +14179,9 @@ msgstr "Tanpa penerima tugas"
 msgid "No attachments"
 msgstr "Tidak ada lampiran"
 
+msgid "No authorized browsers."
+msgstr "Tidak ada browser yang diizinkan."
+
 msgid "No authors found."
 msgstr "Tidak ada penulis ditemukan."
 
@@ -14509,6 +14554,9 @@ msgstr "Tidak ada metode pembayaran tersimpan"
 
 msgid "No pending invitations"
 msgstr "Tidak ada undangan tertunda"
+
+msgid "No pending requests."
+msgstr "Tidak ada permintaan yang tertunda."
 
 msgid "No people found."
 msgstr "Tidak ada orang ditemukan."
@@ -16589,6 +16637,9 @@ msgstr "Laju puncak"
 msgid "Pending Invitations"
 msgstr "Undangan Tertunda"
 
+msgid "Pending requests"
+msgstr "Permintaan tertunda"
+
 msgid "People"
 msgstr "Orang"
 
@@ -18466,6 +18517,9 @@ msgstr "Body Permintaan"
 
 msgid "Request changes"
 msgstr "Minta perubahan"
+
+msgid "Request expires"
+msgstr "Permintaan kedaluwarsa"
 
 msgid "requested changes"
 msgstr "meminta perubahan"
@@ -22268,6 +22322,9 @@ msgstr "Mesin aktif kembali dengan {actual} vCPU, bukan {wanted}. Mulai ulang un
 msgid "The breakdown updates when the agent finishes."
 msgstr "Rincian diperbarui saat agen selesai."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "Browser menampilkan empat angka yang sama. Setujui hanya jika angkanya cocok."
+
 msgid "The build is no longer running"
 msgstr "Build tidak lagi berjalan"
 
@@ -22973,6 +23030,9 @@ msgstr "Instalasi GitHub ini sudah terhubung ke organisasi Paradev lain. Putuska
 
 msgid "This host"
 msgstr "Host ini"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "Host ini belum dapat menyetujui browser. Perbarui host, lalu hubungkan kembali."
 
 msgid "This host has not reported a version yet."
 msgstr "Host ini belum melaporkan versi."

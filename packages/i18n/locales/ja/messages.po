@@ -317,6 +317,10 @@ msgstr "{0, plural, one {実行中#件} other {実行中#件}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {#件のワークスペース} other {#件のワークスペース}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {#件のブラウザがプライベートホストへのアクセスを求めています。} other {#件のブラウザがプライベートホストへのアクセスを求めています。}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {実行中の#件のエージェントはまだ以前のアカウントを使用しています。切り替えが適用されるのは新規起動のみです。} other {実行中の#件のエージェントはまだ以前のアカウントを使用しています。切り替えが適用されるのは新規起動のみです。}}"
@@ -1854,6 +1858,9 @@ msgstr "アプリ内ブラウザを改良します。変更をプレビューし
 msgid "A breakdown by category is available for Claude."
 msgstr "カテゴリ別の内訳は Claude で利用できます。"
 
+msgid "A browser is asking to open your private development host."
+msgstr "ブラウザがプライベート開発ホストへのアクセスを求めています。"
+
 msgid "A build of this environment is already running"
 msgstr "この環境のビルドはすでに実行中です"
 
@@ -3307,11 +3314,20 @@ msgstr "推奨設定を適用"
 msgid "Approve"
 msgstr "承認"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "スマートフォンのブラウザを Mac アプリから承認できます。"
+
 msgid "Approve edits"
 msgstr "編集を承認"
 
 msgid "Approve for me"
 msgstr "自動で承認"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "このホストを開けるブラウザを承認または取り消します。承認する前にコードを照合してください。"
+
+msgid "Approve this browser?"
+msgstr "このブラウザを承認しますか？"
 
 msgid "approved"
 msgstr "が承認しました"
@@ -3618,6 +3634,9 @@ msgstr "プラグイン、オートメーション、トリガーがあなたに
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Paradev があなたに代わって操作することを承認します。"
+
+msgid "Authorized browsers"
+msgstr "承認済みのブラウザ"
 
 msgid "Authorizing..."
 msgstr "許可中..."
@@ -4135,6 +4154,9 @@ msgstr "ワークスペースを見る"
 
 msgid "Browser"
 msgstr "ブラウザ"
+
+msgid "Browser access"
+msgstr "ブラウザからのアクセス"
 
 msgid "Browser Connection was refused"
 msgstr "ブラウザの接続が拒否されました"
@@ -5422,6 +5444,9 @@ msgstr "コードブロック"
 msgid "Code Block"
 msgstr "Code Block"
 
+msgid "Code to compare"
+msgstr "照合するコード"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "コードを書こう"
@@ -5607,6 +5632,9 @@ msgstr "会社のメールアドレス"
 
 msgid "Compare"
 msgstr "比較"
+
+msgid "Compare code"
+msgstr "コードを照合"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Paradevを比較 | AIコーディングの比較とガイド"
@@ -6721,6 +6749,9 @@ msgstr "取り消せませんでした"
 msgid "Could not update {name}"
 msgstr "{name} を更新できませんでした"
 
+msgid "Could not update browser access. Try again."
+msgstr "ブラウザからのアクセスを更新できませんでした。もう一度お試しください。"
+
 msgid "Could not update plugin"
 msgstr "プラグインを更新できませんでした"
 
@@ -6729,6 +6760,9 @@ msgstr "スキルを更新できませんでした"
 
 msgid "Could not update the branch"
 msgstr "ブランチを更新できませんでした"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "このリクエストを更新できませんでした。期限切れの可能性があります。もう一度お試しください。"
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "自分のプロバイダー上の実験的なクラウド VM"
 msgid "Expired"
 msgstr "期限切れ"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "有効期限: {0}"
+
 msgid "Expires {expiry}"
 msgstr "{expiry}に有効期限切れ"
 
@@ -11159,6 +11197,9 @@ msgstr "CLIがまだインストールされていない場合は、サインイ
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "予定時刻にコンピューターの電源が切れているかスリープ中の場合、この時間内に復帰すれば実行が開始され、それ以外はスキップされます。タイムゾーン: {timeZone}。"
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "数字が異なる場合や、ブラウザでホストを開いていない場合は「拒否」を選択してください。"
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "移行する場合は、ブランチを保存し、残したいデータをエクスポートしてください。エクスポートではConductorのチャットを{companyName}にインポートできません。"
 
@@ -12034,9 +12075,6 @@ msgstr "待ち続ける"
 msgid "Keep working"
 msgstr "作業を続ける"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "ワークスペースのタブ名がデバイス間で同期されます。"
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "会話、モデル、権限を維持します。利用枠を確認できたサブスクリプションのアカウントのみ使用します。"
 
@@ -12122,6 +12160,10 @@ msgstr "直近6か月"
 
 msgid "Last active"
 msgstr "最終アクティブ"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "最終アクティブ: {0}"
 
 msgid "Last activity"
 msgstr "最終アクティビティ"
@@ -14137,6 +14179,9 @@ msgstr "担当者なし"
 msgid "No attachments"
 msgstr "添付ファイルなし"
 
+msgid "No authorized browsers."
+msgstr "承認済みのブラウザはありません。"
+
 msgid "No authors found."
 msgstr "作成者が見つかりません。"
 
@@ -14509,6 +14554,9 @@ msgstr "登録された支払い方法はありません"
 
 msgid "No pending invitations"
 msgstr "保留中の招待はありません"
+
+msgid "No pending requests."
+msgstr "保留中のリクエストはありません。"
 
 msgid "No people found."
 msgstr "該当するユーザーがいません。"
@@ -16589,6 +16637,9 @@ msgstr "最速ペース"
 msgid "Pending Invitations"
 msgstr "保留中の招待"
 
+msgid "Pending requests"
+msgstr "保留中のリクエスト"
+
 msgid "People"
 msgstr "メンバー"
 
@@ -18466,6 +18517,9 @@ msgstr "リクエストボディ"
 
 msgid "Request changes"
 msgstr "変更をリクエスト"
+
+msgid "Request expires"
+msgstr "リクエストの有効期限"
 
 msgid "requested changes"
 msgstr "が変更をリクエストしました"
@@ -22268,6 +22322,9 @@ msgstr "マシンは {wanted} vCPU ではなく {actual} vCPU で起動しまし
 msgid "The breakdown updates when the agent finishes."
 msgstr "内訳はエージェントの処理完了後に更新されます。"
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "ブラウザには同じ 4 桁の数字が表示されます。一致する場合のみ承認してください。"
+
 msgid "The build is no longer running"
 msgstr "ビルドは実行されていません"
 
@@ -22973,6 +23030,9 @@ msgstr "このGitHubインストールは別のParadev組織にすでに接続�
 
 msgid "This host"
 msgstr "このホスト"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "このホストはまだブラウザを承認できません。ホストを更新してから再接続してください。"
 
 msgid "This host has not reported a version yet."
 msgstr "このホストはまだバージョンを報告していません。"

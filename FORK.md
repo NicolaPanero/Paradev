@@ -28,7 +28,10 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   Linux ARM64 (Ubuntu 24.04) raggiunto tramite Tailscale Serve, senza API e relay
   Paradev. L’host esegue host-service, Git, Claude Code, Codex e txcript; i suoi
   progetti e workspace compaiono nella barra laterale anche con le funzioni Pro
-  nascoste. Ogni dispositivo si collega con un codice monouso generato sull’host.
+  nascoste. Il Mac si collega con un codice monouso generato sull’host. Dal
+  telefono puoi richiedere l’accesso e confrontare il numero mostrato sui due
+  schermi prima di approvare dal Mac. Puoi revocare un browser dalle impostazioni.
+  La sessione del browser scade dopo 30 giorni di inattività.
   Lo stesso indirizzo apre un client web per il telefono: workspace, chat in
   streaming, approvazioni, allegati, diff Git, import di chat native e passaggio
   di una chat a un altro agente. La release pubblica

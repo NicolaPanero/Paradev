@@ -317,6 +317,10 @@ msgstr "{0, plural, one {#個執行中} other {#個執行中}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {#個工作區} other {#個工作區}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {# 個瀏覽器要求開啟你的私人主機。} other {# 個瀏覽器要求開啟你的私人主機。}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {#個執行中的代理程式仍在使用先前的帳戶。切換只對新啟動生效。} other {#個執行中的代理程式仍在使用先前的帳戶。切換只對新啟動生效。}}"
@@ -1854,6 +1858,9 @@ msgstr "更好用的應用程式內瀏覽器：預覽改動，點選任意元素
 msgid "A breakdown by category is available for Claude."
 msgstr "依類別細分適用於 Claude。"
 
+msgid "A browser is asking to open your private development host."
+msgstr "有瀏覽器要求開啟你的私人開發主機。"
+
 msgid "A build of this environment is already running"
 msgstr "此環境已有建置正在執行"
 
@@ -3307,11 +3314,20 @@ msgstr "套用建議設定"
 msgid "Approve"
 msgstr "批准"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "在 Mac 應用程式中批准手機瀏覽器。"
+
 msgid "Approve edits"
 msgstr "批准編輯"
 
 msgid "Approve for me"
 msgstr "替我批准"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "批准或吊銷可開啟此主機的瀏覽器。批准前請核對代碼。"
+
+msgid "Approve this browser?"
+msgstr "批准此瀏覽器？"
 
 msgid "approved"
 msgstr "已核准"
@@ -3618,6 +3634,9 @@ msgstr "授權 Paradev，讓您的外掛、自動化與觸發器能代表您執�
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "授權 Paradev 代表你執行操作。"
+
+msgid "Authorized browsers"
+msgstr "已授權的瀏覽器"
 
 msgid "Authorizing..."
 msgstr "正在授權..."
@@ -4135,6 +4154,9 @@ msgstr "瀏覽工作區"
 
 msgid "Browser"
 msgstr "瀏覽器"
+
+msgid "Browser access"
+msgstr "瀏覽器存取"
 
 msgid "Browser Connection was refused"
 msgstr "瀏覽器連線被拒絕"
@@ -5422,6 +5444,9 @@ msgstr "程式碼塊"
 msgid "Code Block"
 msgstr "程式碼塊"
 
+msgid "Code to compare"
+msgstr "待核對的代碼"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "程式代理程式大軍"
@@ -5607,6 +5632,9 @@ msgstr "公司電子郵件"
 
 msgid "Compare"
 msgstr "對比"
+
+msgid "Compare code"
+msgstr "核對代碼"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "比較 Paradev | AI 編碼對照與指南"
@@ -6721,6 +6749,9 @@ msgstr "無法撤銷"
 msgid "Could not update {name}"
 msgstr "無法更新 {name}"
 
+msgid "Could not update browser access. Try again."
+msgstr "無法更新瀏覽器存取。請再試一次。"
+
 msgid "Could not update plugin"
 msgstr "無法更新外掛"
 
@@ -6729,6 +6760,9 @@ msgstr "無法更新技能"
 
 msgid "Could not update the branch"
 msgstr "無法更新分支"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "無法更新此要求。它可能已過期。請再試一次。"
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "在你自己的雲端供應商上執行的實驗性雲端虛擬機"
 msgid "Expired"
 msgstr "已過期"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "到期時間：{0}"
+
 msgid "Expires {expiry}"
 msgstr "{expiry}到期"
 
@@ -11159,6 +11197,9 @@ msgstr "如果尚未安裝 CLI，請先在執行此代理程式的電腦上安�
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "如果電腦在排定時間處於關機或睡眠狀態，在此時間範圍內喚醒時會開始執行，否則略過。時區：{timeZone}。"
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "如果數字不一致，或你沒有在瀏覽器中開啟主機，請選擇「拒絕」。"
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "如果決定遷移，請儲存分支並匯出要保留的資料。匯出檔無法將 Conductor 聊天匯入 {companyName}。"
 
@@ -12034,9 +12075,6 @@ msgstr "繼續等待"
 msgid "Keep working"
 msgstr "繼續工作"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "在裝置之間同步工作區分頁名稱。"
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "保留此對話、模型與權限。僅使用額度已驗證的訂閱帳戶。"
 
@@ -12122,6 +12160,10 @@ msgstr "最近6個月"
 
 msgid "Last active"
 msgstr "最近活躍"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "上次活動：{0}"
 
 msgid "Last activity"
 msgstr "最近活動"
@@ -14137,6 +14179,9 @@ msgstr "無負責人"
 msgid "No attachments"
 msgstr "沒有附件"
 
+msgid "No authorized browsers."
+msgstr "沒有已授權的瀏覽器。"
+
 msgid "No authors found."
 msgstr "未找到作者。"
 
@@ -14509,6 +14554,9 @@ msgstr "未登記支付方式"
 
 msgid "No pending invitations"
 msgstr "沒有待處理的邀請"
+
+msgid "No pending requests."
+msgstr "沒有待處理的要求。"
 
 msgid "No people found."
 msgstr "未找到成員。"
@@ -16589,6 +16637,9 @@ msgstr "峰值速度"
 msgid "Pending Invitations"
 msgstr "待處理邀請"
 
+msgid "Pending requests"
+msgstr "待處理的要求"
+
 msgid "People"
 msgstr "人員"
 
@@ -18466,6 +18517,9 @@ msgstr "請求體"
 
 msgid "Request changes"
 msgstr "要求變更"
+
+msgid "Request expires"
+msgstr "要求到期時間"
 
 msgid "requested changes"
 msgstr "要求變更"
@@ -22268,6 +22322,9 @@ msgstr "機器以 {actual} vCPU 啟動，而非 {wanted} vCPU。請重新啟動�
 msgid "The breakdown updates when the agent finishes."
 msgstr "細分會在代理完成後更新。"
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "瀏覽器會顯示相同的四位數字。只有一致時才批准。"
+
 msgid "The build is no longer running"
 msgstr "建置已不在執行"
 
@@ -22973,6 +23030,9 @@ msgstr "這個GitHub安裝已連線到另一個Paradev組織。請先在那裡�
 
 msgid "This host"
 msgstr "此主機"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "此主機尚不能批准瀏覽器。請更新主機，然後重新連線。"
 
 msgid "This host has not reported a version yet."
 msgstr "此主機尚未回報版本。"

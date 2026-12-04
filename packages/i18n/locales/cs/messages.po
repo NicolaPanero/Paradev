@@ -317,6 +317,10 @@ msgstr "{0, plural, one {# pracuje} few {# pracují} many {# pracuje} other {# p
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {# pracovní prostor} few {# pracovní prostory} many {# pracovního prostoru} other {# pracovních prostorů}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {Prohlížeč žádá o otevření vašeho soukromého hostitele.} few {# prohlížeče žádají o otevření vašeho soukromého hostitele.} many {# prohlížeče žádá o otevření vašeho soukromého hostitele.} other {# prohlížečů žádá o otevření vašeho soukromého hostitele.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {# běžící agent stále používá předchozí účet. Přepnutí platí jen pro nová spuštění.} few {# běžící agenti stále používají předchozí účet. Přepnutí platí jen pro nová spuštění.} many {# běžícího agenta stále používá předchozí účet. Přepnutí platí jen pro nová spuštění.} other {# běžících agentů stále používá předchozí účet. Přepnutí platí jen pro nová spuštění.}}"
@@ -1854,6 +1858,9 @@ msgstr "Lepší vestavěný prohlížeč: prohlédněte si své změny a kliknut
 msgid "A breakdown by category is available for Claude."
 msgstr "Rozpis podle kategorií je dostupný pro Claude."
 
+msgid "A browser is asking to open your private development host."
+msgstr "Prohlížeč žádá o otevření vašeho soukromého vývojového hostitele."
+
 msgid "A build of this environment is already running"
 msgstr "Sestavení tohoto prostředí už probíhá"
 
@@ -3307,11 +3314,20 @@ msgstr "Použít doporučená nastavení"
 msgid "Approve"
 msgstr "Schválit"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Schvalte prohlížeč v telefonu z aplikace pro Mac."
+
 msgid "Approve edits"
 msgstr "Schvalovat úpravy"
 
 msgid "Approve for me"
 msgstr "Schvalovat za mě"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "Schvalujte nebo zneplatněte prohlížeče, které mohou otevřít tohoto hostitele. Před schválením porovnejte kód."
+
+msgid "Approve this browser?"
+msgstr "Schválit tento prohlížeč?"
 
 msgid "approved"
 msgstr "schválil(a)"
@@ -3618,6 +3634,9 @@ msgstr "Autorizujte Paradev, aby vaše pluginy, automatizace a spouštěče mohl
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Autorizujte Paradev, aby jednal vaším jménem."
+
+msgid "Authorized browsers"
+msgstr "Schválené prohlížeče"
 
 msgid "Authorizing..."
 msgstr "Autorizuji..."
@@ -4135,6 +4154,9 @@ msgstr "Procházet pracovní prostory"
 
 msgid "Browser"
 msgstr "Prohlížeč"
+
+msgid "Browser access"
+msgstr "Přístup z prohlížeče"
 
 msgid "Browser Connection was refused"
 msgstr "Spojení prohlížeče bylo odmítnuto"
@@ -5422,6 +5444,9 @@ msgstr "Blok kódu"
 msgid "Code Block"
 msgstr "Blok kódu"
 
+msgid "Code to compare"
+msgstr "Kód k porovnání"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "Kódovacích agentů"
@@ -5607,6 +5632,9 @@ msgstr "Firemní e-mail"
 
 msgid "Compare"
 msgstr "Srovnání"
+
+msgid "Compare code"
+msgstr "Porovnat kód"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Porovnat Paradev | Srovnání a průvodci AI kódováním"
@@ -6721,6 +6749,9 @@ msgstr "Nepodařilo se vrátit zpět"
 msgid "Could not update {name}"
 msgstr "{name} se nepodařilo aktualizovat"
 
+msgid "Could not update browser access. Try again."
+msgstr "Přístup z prohlížeče se nepodařilo aktualizovat. Zkuste to znovu."
+
 msgid "Could not update plugin"
 msgstr "Plugin se nepodařilo aktualizovat"
 
@@ -6729,6 +6760,9 @@ msgstr "Skill se nepodařilo aktualizovat"
 
 msgid "Could not update the branch"
 msgstr "Nepodařilo se aktualizovat větev"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "Tuto žádost se nepodařilo aktualizovat. Možná vypršela. Zkuste to znovu."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "Experimentální cloudové VM u vašeho vlastního poskytovatele"
 msgid "Expired"
 msgstr "Vypršelo"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "Vyprší {0}"
+
 msgid "Expires {expiry}"
 msgstr "Platnost vyprší {expiry}"
 
@@ -11159,6 +11197,9 @@ msgstr "Pokud CLI ještě není nainstalováno, před přihlášením jej nainst
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "Pokud je počítač v naplánovaný čas vypnutý nebo v režimu spánku, běh začne po probuzení v rámci tohoto okna, jinak se přeskočí. Časové pásmo: {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "Pokud se číslice liší nebo jste hostitele v prohlížeči neotevřeli, zvolte Odmítnout."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "Pokud se rozhodnete přejít, uložte větve a exportujte data, která chcete zachovat. Exporty neimportují chaty Conductor do {companyName}."
 
@@ -12034,9 +12075,6 @@ msgstr "Počkat dál"
 msgid "Keep working"
 msgstr "Pokračovat v práci"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "Synchronizujte názvy karet pracovního prostoru mezi zařízeními."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "Zachová konverzaci, model a oprávnění. Používá pouze účty s předplatným a ověřenou kvótou."
 
@@ -12122,6 +12160,10 @@ msgstr "Posledních 6 měsíců"
 
 msgid "Last active"
 msgstr "Poslední aktivita"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "Naposledy aktivní {0}"
 
 msgid "Last activity"
 msgstr "Poslední aktivita"
@@ -14137,6 +14179,9 @@ msgstr "Bez řešitele"
 msgid "No attachments"
 msgstr "Žádné přílohy"
 
+msgid "No authorized browsers."
+msgstr "Žádné schválené prohlížeče."
+
 msgid "No authors found."
 msgstr "Nenalezeni žádní autoři."
 
@@ -14509,6 +14554,9 @@ msgstr "Není uložený žádný způsob platby"
 
 msgid "No pending invitations"
 msgstr "Žádné čekající pozvánky"
+
+msgid "No pending requests."
+msgstr "Žádné čekající žádosti."
 
 msgid "No people found."
 msgstr "Nenalezeny žádné osoby."
@@ -16589,6 +16637,9 @@ msgstr "Nejvyšší tempo"
 msgid "Pending Invitations"
 msgstr "Čekající pozvánky"
 
+msgid "Pending requests"
+msgstr "Čekající žádosti"
+
 msgid "People"
 msgstr "Lidé"
 
@@ -18466,6 +18517,9 @@ msgstr "Tělo požadavku"
 
 msgid "Request changes"
 msgstr "Požádat o změny"
+
+msgid "Request expires"
+msgstr "Žádost vyprší"
 
 msgid "requested changes"
 msgstr "požádal(a) o změny"
@@ -22268,6 +22322,9 @@ msgstr "Stroj se spustil s {actual} vCPU místo {wanted}. Restartujte ho a zkust
 msgid "The breakdown updates when the agent finishes."
 msgstr "Rozpis se aktualizuje, až agent skončí."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "Prohlížeč zobrazuje stejné čtyři číslice. Schvalte jen tehdy, když se shodují."
+
 msgid "The build is no longer running"
 msgstr "Sestavení už neběží"
 
@@ -22973,6 +23030,9 @@ msgstr "Tato instalace GitHubu je už připojená k jiné organizaci Paradev. Od
 
 msgid "This host"
 msgstr "Tento host"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "Tento hostitel zatím neumí schvalovat prohlížeče. Aktualizujte hostitele a znovu se připojte."
 
 msgid "This host has not reported a version yet."
 msgstr "Tento hostitel zatím nenahlásil verzi."

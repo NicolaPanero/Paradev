@@ -317,6 +317,10 @@ msgstr "{0, plural, one {작업 중 #개} other {작업 중 #개}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {워크스페이스 #개} other {워크스페이스 #개}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {브라우저 #개가 개인 호스트를 열려고 요청하고 있습니다.} other {브라우저 #개가 개인 호스트를 열려고 요청하고 있습니다.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {실행 중인 에이전트 #개가 아직 이전 계정을 사용하고 있습니다. 전환은 새 실행에만 적용됩니다.} other {실행 중인 에이전트 #개가 아직 이전 계정을 사용하고 있습니다. 전환은 새 실행에만 적용됩니다.}}"
@@ -1854,6 +1858,9 @@ msgstr "더 나은 인앱 브라우저입니다. 변경 사항을 미리 보고,
 msgid "A breakdown by category is available for Claude."
 msgstr "카테고리별 분석은 Claude에서 사용할 수 있습니다."
 
+msgid "A browser is asking to open your private development host."
+msgstr "브라우저가 개인 개발 호스트를 열려고 요청하고 있습니다."
+
 msgid "A build of this environment is already running"
 msgstr "이 환경의 빌드가 이미 실행 중입니다"
 
@@ -3307,11 +3314,20 @@ msgstr "권장 설정 적용"
 msgid "Approve"
 msgstr "승인"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Mac 앱에서 휴대폰 브라우저를 승인하세요."
+
 msgid "Approve edits"
 msgstr "편집 승인"
 
 msgid "Approve for me"
 msgstr "대신 승인"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "이 호스트를 열 수 있는 브라우저를 승인하거나 해지합니다. 승인하기 전에 코드를 비교하세요."
+
+msgid "Approve this browser?"
+msgstr "이 브라우저를 승인할까요?"
 
 msgid "approved"
 msgstr "승인함"
@@ -3618,6 +3634,9 @@ msgstr "플러그인, 자동화, 트리거가 사용자를 대신해 작동할 �
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Paradev가 사용자를 대신해 작업하도록 승인하세요."
+
+msgid "Authorized browsers"
+msgstr "승인된 브라우저"
 
 msgid "Authorizing..."
 msgstr "승인하는 중..."
@@ -4135,6 +4154,9 @@ msgstr "워크스페이스 둘러보기"
 
 msgid "Browser"
 msgstr "브라우저"
+
+msgid "Browser access"
+msgstr "브라우저 액세스"
 
 msgid "Browser Connection was refused"
 msgstr "브라우저 연결이 거부되었습니다"
@@ -5422,6 +5444,9 @@ msgstr "코드 블록"
 msgid "Code Block"
 msgstr "코드 블록"
 
+msgid "Code to compare"
+msgstr "비교할 코드"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "실행하세요"
@@ -5607,6 +5632,9 @@ msgstr "회사 이메일"
 
 msgid "Compare"
 msgstr "비교"
+
+msgid "Compare code"
+msgstr "코드 비교"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Paradev 비교 | AI 코딩 비교와 가이드"
@@ -6721,6 +6749,9 @@ msgstr "실행 취소할 수 없습니다"
 msgid "Could not update {name}"
 msgstr "{name}을(를) 업데이트할 수 없습니다"
 
+msgid "Could not update browser access. Try again."
+msgstr "브라우저 액세스를 업데이트하지 못했습니다. 다시 시도하세요."
+
 msgid "Could not update plugin"
 msgstr "플러그인을 업데이트할 수 없습니다"
 
@@ -6729,6 +6760,9 @@ msgstr "스킬을 업데이트할 수 없습니다"
 
 msgid "Could not update the branch"
 msgstr "브랜치를 업데이트할 수 없습니다"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "이 요청을 업데이트하지 못했습니다. 만료되었을 수 있습니다. 다시 시도하세요."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "자체 제공업체에서 실행하는 실험적 클라우드 VM"
 msgid "Expired"
 msgstr "만료됨"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "만료: {0}"
+
 msgid "Expires {expiry}"
 msgstr "{expiry}에 만료"
 
@@ -11159,6 +11197,9 @@ msgstr "CLI가 아직 설치되지 않았다면 로그인하기 전에 이 에�
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "예약된 시간에 컴퓨터가 꺼져 있거나 잠자기 상태이면, 이 시간 안에 깨어날 때 실행이 시작되고 그렇지 않으면 건너뜁니다. 시간대: {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "숫자가 다르거나 브라우저에서 호스트를 열지 않았다면 거부를 선택하세요."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "이전하기로 결정하면 브랜치를 저장하고 보관할 데이터를 내보내세요. 내보내기 파일로 Conductor 채팅을 {companyName}에 가져올 수는 없습니다."
 
@@ -12034,9 +12075,6 @@ msgstr "계속 기다리기"
 msgid "Keep working"
 msgstr "계속 작업"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "기기 간에 워크스페이스 탭 이름을 동기화할 수 있습니다."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "대화, 모델 및 권한을 유지합니다. 할당량이 확인된 구독 계정만 사용합니다."
 
@@ -12122,6 +12160,10 @@ msgstr "최근 6개월"
 
 msgid "Last active"
 msgstr "최근 활동"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "마지막 활동: {0}"
 
 msgid "Last activity"
 msgstr "마지막 활동"
@@ -14137,6 +14179,9 @@ msgstr "담당자 없음"
 msgid "No attachments"
 msgstr "첨부 파일 없음"
 
+msgid "No authorized browsers."
+msgstr "승인된 브라우저가 없습니다."
+
 msgid "No authors found."
 msgstr "작성자를 찾을 수 없습니다."
 
@@ -14509,6 +14554,9 @@ msgstr "등록된 결제 수단 없음"
 
 msgid "No pending invitations"
 msgstr "대기 중인 초대가 없습니다"
+
+msgid "No pending requests."
+msgstr "대기 중인 요청이 없습니다."
 
 msgid "No people found."
 msgstr "사용자를 찾을 수 없습니다."
@@ -16589,6 +16637,9 @@ msgstr "최고 속도"
 msgid "Pending Invitations"
 msgstr "대기 중인 초대"
 
+msgid "Pending requests"
+msgstr "대기 중인 요청"
+
 msgid "People"
 msgstr "사람"
 
@@ -18466,6 +18517,9 @@ msgstr "요청 본문"
 
 msgid "Request changes"
 msgstr "변경 요청"
+
+msgid "Request expires"
+msgstr "요청 만료"
 
 msgid "requested changes"
 msgstr "변경 요청함"
@@ -22268,6 +22322,9 @@ msgstr "머신이 {wanted} vCPU가 아닌 {actual} vCPU로 시작되었습니다
 msgid "The breakdown updates when the agent finishes."
 msgstr "분석은 에이전트 작업이 끝나면 업데이트됩니다."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "브라우저에 같은 네 자리 숫자가 표시됩니다. 일치할 때만 승인하세요."
+
 msgid "The build is no longer running"
 msgstr "빌드가 더 이상 실행 중이 아닙니다"
 
@@ -22973,6 +23030,9 @@ msgstr "이 GitHub 설치는 이미 다른 Paradev 조직에 연결되어 있습
 
 msgid "This host"
 msgstr "이 호스트"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "이 호스트는 아직 브라우저를 승인할 수 없습니다. 호스트를 업데이트한 후 다시 연결하세요."
 
 msgid "This host has not reported a version yet."
 msgstr "이 호스트는 아직 버전을 보고하지 않았습니다."

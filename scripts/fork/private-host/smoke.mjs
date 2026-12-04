@@ -18,14 +18,14 @@ const cli = (...args) =>
 		[join(prefix, "share/private-host/server.mjs"), ...args],
 		{ encoding: "utf8" },
 	).trim();
-const call = (path, data, extra = {}) =>
+const call = (path, data, extra = {}, method = "POST") =>
 	new Promise((resolve, reject) => {
 		const req = request(
 			{
 				hostname: "127.0.0.1",
 				port: 48270,
 				path,
-				method: "POST",
+				method,
 				headers: { ...headers, ...extra },
 			},
 			(res) => {
@@ -38,7 +38,7 @@ const call = (path, data, extra = {}) =>
 			},
 		);
 		req.on("error", reject);
-		req.end(JSON.stringify(data));
+		req.end(method === "GET" ? undefined : JSON.stringify(data));
 	});
 function decode(response) {
 	assert.equal(response.status, 200, response.text);
@@ -142,6 +142,46 @@ assert.notEqual(moved.targetSessionId, sourceSessionId);
 assert(readFileSync(moved.reference, "utf8").includes(constraint));
 assert.equal(readFileSync(reference, "utf8"), turns);
 const native = decode(await call("/pair-desktop", { code: cli("pair") }));
+const admin = { origin: "null", authorization: `Bearer ${native.token}` };
+const browserRequest = decode(await call("/request-access", {}));
+const pendingAccess = await call("/check-access", {
+	ticket: browserRequest.ticket,
+});
+assert.equal(decode(pendingAccess).status, "pending");
+assert.equal(
+	pendingAccess.headers["set-cookie"]?.some((value) =>
+		value.startsWith("__Host-paradev="),
+	) ?? false,
+	false,
+);
+const access = () => call("/browser-access", {}, admin, "GET").then(decode);
+const pending = (await access()).pending.find(
+	(row) => row.code === browserRequest.code,
+);
+assert.ok(pending);
+const approve = `/browser-access/approve/${pending.id}`;
+assert.notEqual((await call(approve, {}, { cookie })).status, 200);
+decode(await call(approve, {}, admin));
+const accepted = await call("/check-access", { ticket: browserRequest.ticket });
+assert.equal(decode(accepted).status, "approved");
+const browserCookie = accepted.headers["set-cookie"]
+	.find((value) => value.startsWith("__Host-paradev="))
+	.split(";")[0];
+assert.equal(
+	(await call("/workspaces", {}, { cookie: browserCookie })).status,
+	200,
+);
+const browserId =
+	createHash("sha256").update(browserCookie.split("=")[1]).digest("hex") +
+	".browser";
+assert.ok(
+	(await access()).browsers.some((browser) => browser.id === browserId),
+);
+decode(await call(`/browser-access/revoke/${browserId}`, {}, admin));
+assert.equal(
+	(await call("/workspaces", {}, { cookie: browserCookie })).status,
+	401,
+);
 assert.equal(native.protocol, 1);
 assert.equal(workspace.hostId, native.organizationId);
 async function nativeRequest() {
@@ -197,5 +237,5 @@ assert.equal(await nativeRequest(), 403);
 cli("revoke", `${id(cookie.split("=")[1])}.browser`);
 assert.equal((await call("/workspaces", {}, { cookie })).status, 401);
 console.log(
-	"Passed pairing, replay, origin, agent profiles, project, workspace, chat list, attachment, Git diff, Claude-to-Codex transcript transfer, native HTTP, WebSocket and revocation.",
+	"Passed pairing, replay, origin, agent profiles, project, workspace, chat list, attachment, Git diff, Claude-to-Codex transcript transfer, native HTTP, WebSocket, browser approval and revocation.",
 );

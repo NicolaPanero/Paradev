@@ -10,10 +10,27 @@
 		<main>
 			<header><h1>Paradev++</h1><span>Private host</span></header>
 			<p id="status" role="status"></p>
-			<form id="pairing" hidden>
-				<label>Device pairing code<input name="code" type="password" required autocomplete="off" /></label>
-				<button type="submit">Connect</button>
-			</form>
+			<section id="access" hidden>
+				<h2>Connect this device</h2>
+				<p id="request-state" aria-live="polite"></p>
+				<div id="request-code-box" class="code-box" hidden>
+					<span>Code shown on this device</span>
+					<output id="request-code" class="code"></output>
+					<span>It must match the code on your computer. Deny the request if it does not.</span>
+				</div>
+				<p id="request-warning" hidden>Connection problem. Trying again.</p>
+				<div class="row">
+					<button type="button" id="request-start"></button>
+					<button type="button" id="request-cancel" hidden>Cancel</button>
+				</div>
+				<details>
+					<summary>Use a pairing code instead</summary>
+					<form id="pairing">
+						<label>Device pairing code<input name="code" type="password" required autocomplete="off" /></label>
+						<button type="submit">Connect</button>
+					</form>
+				</details>
+			</section>
 			<section id="dashboard" hidden>
 				<form id="repo">
 					<label>Repository on the host<input name="path" placeholder="/home/user/projects/repository" required /></label>

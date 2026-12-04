@@ -35,13 +35,32 @@ Tailscale Serve terminates TLS inside the tailnet. Limit access to the machine a
 
 ## Connect and develop
 
-Generate a separate code for each device with `~/.local/opt/paradev-private-host/current/bin/paradev-private-host pair`. A code works once and expires in five minutes. On the Mac, open **Settings → Fork Settings**, enter the service's HTTPS origin and code, and choose **Connect**. The private computer appears in the workspace device picker. On a phone, open that HTTPS origin with Tailscale connected and enter a new code. The browser uses a Secure, HttpOnly cookie. The Mac encrypts its credential through Electron's system keychain integration.
+Generate a code for the Mac with `~/.local/opt/paradev-private-host/current/bin/paradev-private-host pair`. A code works once and expires in five minutes. On the Mac, open **Settings → Fork Settings**, enter the service's HTTPS origin and code, and choose **Connect**. The private computer appears in the workspace device picker. The Mac encrypts its credential through Electron's system keychain integration. Disconnect in Mac settings removes the local credential.
+
+The connected Mac is the trusted desktop. It approves every other browser. A host that reports the `browser-approval` capability supports this. If the capability is missing, the Mac settings show that the host cannot approve browsers. Update the host, then reconnect the Mac.
+
+### Connect a phone or other browser
+
+1. Connect Tailscale on the phone and open the HTTPS origin of the host.
+2. Choose **Request access**. The page shows a four-digit code and waits for approval.
+3. The Mac app shows the request with the same four digits and a short description of the browser. Compare the digits. Choose **Approve** only if they match. Choose **Deny** if they differ or you did not make the request.
+4. When you approve, the phone opens the dashboard by itself. If you deny, or the request expires, the page says so and **Request again** starts a new request.
+
+A request expires after a few minutes if nobody answers. Refreshing the page keeps waiting for the same request in that tab. A short loss of connection on the phone does not cancel the request. The page retries until the connection returns. **Cancel** stops waiting on the phone only. The request stays in the Mac list until it expires.
+
+**Use a pairing code instead** on the request page keeps the manual flow. Run `paradev-private-host pair` on the host and enter the code. A code works once and expires in five minutes. Use it when no Mac is available to approve.
+
+### Manage browsers
+
+In the Mac app, open **Settings → Fork Settings → Browser access**. It lists pending requests and the authorized browsers with their last activity. A prompt also appears when a request arrives. **Approve** and **Deny** act on a pending request. **Revoke** removes an approved browser. The browser returns to the request page on its next action and cannot open streams or send requests. A revoked browser needs a new approval.
+
+An approved browser keeps a Secure, HttpOnly cookie. Its session slides. Each time the browser uses the host, the 30-day period starts again. A browser that stays idle for 30 days loses access and asks again. A browser in daily use stays signed in until you revoke it.
+
+On the host, `paradev-private-host devices` lists device IDs, and `paradev-private-host revoke DEVICE_ID` revokes a Mac or browser credential. Use the Mac app for browsers when you can. It shows the description and last activity.
 
 Chats use a separate agent account on the host, as on the Mac. Before the first chat, open a repository on the host and choose **Manage agent accounts** under **Settings → Fork Settings → Private development host** in the Mac app. Choose **Add account** for Claude Code or Codex and run the sign-in command that the dialog shows in a terminal of a workspace on the host. The account appears when the host detects the new login. An account that uses an API key in the agent configuration needs no sign-in.
 
 In the web client, enter the absolute path to a Git repository on the host. Pick a workspace and agent, then choose **New chat**. The host retains chat history and continues running an agent while the client is closed. **Import native chat** lists history the selected CLI makes available for that directory and account. A completed Claude Remote Control session must exist in the Claude profile on this host. **Continue with selected agent** creates a distinct native session on the target agent and keeps the original. The web client also supports attachments up to 8 MiB each, approval options, streamed responses and tracked staged/unstaged diffs. The desktop app provides the interactive terminal.
-
-Run `paradev-private-host devices` from the installation's bin directory to list device IDs. Use `paradev-private-host revoke DEVICE_ID` on the host to revoke a credential. Device credentials last 30 days. Pair again on expiry. Disconnect in Mac settings removes the local credential.
 
 ## Update and recover
 

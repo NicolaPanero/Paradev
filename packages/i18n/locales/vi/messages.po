@@ -317,6 +317,10 @@ msgstr "{0, plural, one {# đang chạy} other {# đang chạy}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {# workspace} other {# workspace}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {# trình duyệt đang yêu cầu mở máy chủ riêng của bạn.} other {# trình duyệt đang yêu cầu mở máy chủ riêng của bạn.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {# agent đang chạy vẫn dùng tài khoản trước. Việc chuyển chỉ áp dụng cho lần khởi chạy mới.} other {# agent đang chạy vẫn dùng tài khoản trước. Việc chuyển chỉ áp dụng cho lần khởi chạy mới.}}"
@@ -1854,6 +1858,9 @@ msgstr "Trình duyệt trong ứng dụng tốt hơn: xem trước thay đổi v
 msgid "A breakdown by category is available for Claude."
 msgstr "Phân tích theo danh mục có sẵn cho Claude."
 
+msgid "A browser is asking to open your private development host."
+msgstr "Một trình duyệt đang yêu cầu mở máy chủ phát triển riêng của bạn."
+
 msgid "A build of this environment is already running"
 msgstr "Một bản build của environment này đang chạy"
 
@@ -3307,11 +3314,20 @@ msgstr "Áp dụng thiết lập đề xuất"
 msgid "Approve"
 msgstr "Duyệt"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Duyệt trình duyệt trên điện thoại từ ứng dụng Mac."
+
 msgid "Approve edits"
 msgstr "Duyệt chỉnh sửa"
 
 msgid "Approve for me"
 msgstr "Duyệt giúp tôi"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "Duyệt hoặc thu hồi các trình duyệt có thể mở máy chủ này. Hãy so sánh mã trước khi duyệt."
+
+msgid "Approve this browser?"
+msgstr "Duyệt trình duyệt này?"
 
 msgid "approved"
 msgstr "đã phê duyệt"
@@ -3618,6 +3634,9 @@ msgstr "Ủy quyền cho Paradev để các plugin, tự động hóa và trình
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Cho phép Paradev thay mặt bạn thực hiện thao tác."
+
+msgid "Authorized browsers"
+msgstr "Trình duyệt đã được duyệt"
 
 msgid "Authorizing..."
 msgstr "Đang cấp quyền..."
@@ -4135,6 +4154,9 @@ msgstr "Duyệt workspace"
 
 msgid "Browser"
 msgstr "Trình duyệt"
+
+msgid "Browser access"
+msgstr "Truy cập từ trình duyệt"
 
 msgid "Browser Connection was refused"
 msgstr "Kết nối của trình duyệt bị từ chối"
@@ -5422,6 +5444,9 @@ msgstr "Khối mã"
 msgid "Code Block"
 msgstr "Code Block"
 
+msgid "Code to compare"
+msgstr "Mã cần so sánh"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "Agent lập trình"
@@ -5607,6 +5632,9 @@ msgstr "Email công ty"
 
 msgid "Compare"
 msgstr "So sánh"
+
+msgid "Compare code"
+msgstr "So sánh mã"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "So sánh Paradev | So sánh và hướng dẫn lập trình AI"
@@ -6721,6 +6749,9 @@ msgstr "Không thể hoàn tác"
 msgid "Could not update {name}"
 msgstr "Không thể cập nhật {name}"
 
+msgid "Could not update browser access. Try again."
+msgstr "Không thể cập nhật quyền truy cập từ trình duyệt. Hãy thử lại."
+
 msgid "Could not update plugin"
 msgstr "Không thể cập nhật plugin"
 
@@ -6729,6 +6760,9 @@ msgstr "Không thể cập nhật skill"
 
 msgid "Could not update the branch"
 msgstr "Không thể cập nhật nhánh"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "Không thể cập nhật yêu cầu này. Có thể yêu cầu đã hết hạn. Hãy thử lại."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "Máy ảo cloud thử nghiệm trên nhà cung cấp của riêng bạn"
 msgid "Expired"
 msgstr "Đã hết hạn"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "Hết hạn {0}"
+
 msgid "Expires {expiry}"
 msgstr "Hết hạn {expiry}"
 
@@ -11159,6 +11197,9 @@ msgstr "Nếu CLI chưa được cài đặt, hãy cài đặt trên máy tính 
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "Nếu máy tính tắt hoặc đang ngủ vào giờ đã lên lịch, lần chạy sẽ bắt đầu khi máy thức dậy trong khoảng thời gian này, nếu không sẽ bị bỏ qua. Múi giờ: {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "Nếu các chữ số khác nhau hoặc bạn không mở máy chủ trong trình duyệt, hãy chọn Từ chối."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "Nếu quyết định chuyển, hãy lưu các nhánh và xuất dữ liệu bạn muốn giữ. Tệp xuất không nhập các cuộc trò chuyện Conductor vào {companyName}."
 
@@ -12034,9 +12075,6 @@ msgstr "Tiếp tục chờ"
 msgid "Keep working"
 msgstr "Tiếp tục làm"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "Đồng bộ tên thẻ không gian làm việc giữa các thiết bị."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "Giữ nguyên cuộc trò chuyện, mô hình và quyền. Chỉ dùng tài khoản đăng ký có hạn mức đã xác minh."
 
@@ -12122,6 +12160,10 @@ msgstr "6 tháng qua"
 
 msgid "Last active"
 msgstr "Hoạt động gần nhất"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "Hoạt động lần cuối {0}"
 
 msgid "Last activity"
 msgstr "Hoạt động gần nhất"
@@ -14137,6 +14179,9 @@ msgstr "Không có người phụ trách"
 msgid "No attachments"
 msgstr "Không có tệp đính kèm"
 
+msgid "No authorized browsers."
+msgstr "Không có trình duyệt nào đã được duyệt."
+
 msgid "No authors found."
 msgstr "Không tìm thấy tác giả nào."
 
@@ -14509,6 +14554,9 @@ msgstr "Chưa có phương thức thanh toán nào được lưu"
 
 msgid "No pending invitations"
 msgstr "Không có lời mời nào đang chờ"
+
+msgid "No pending requests."
+msgstr "Không có yêu cầu nào đang chờ."
 
 msgid "No people found."
 msgstr "Không tìm thấy ai."
@@ -16589,6 +16637,9 @@ msgstr "Tốc độ đỉnh"
 msgid "Pending Invitations"
 msgstr "Lời mời đang chờ"
 
+msgid "Pending requests"
+msgstr "Yêu cầu đang chờ"
+
 msgid "People"
 msgstr "Mọi người"
 
@@ -18466,6 +18517,9 @@ msgstr "Thân yêu cầu"
 
 msgid "Request changes"
 msgstr "Yêu cầu thay đổi"
+
+msgid "Request expires"
+msgstr "Yêu cầu hết hạn"
 
 msgid "requested changes"
 msgstr "đã yêu cầu thay đổi"
@@ -22268,6 +22322,9 @@ msgstr "Máy khởi động lại với {actual} vCPU thay vì {wanted}. Hãy kh
 msgid "The breakdown updates when the agent finishes."
 msgstr "Phân tích sẽ cập nhật khi tác tử hoàn tất."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "Trình duyệt hiển thị cùng bốn chữ số. Chỉ duyệt khi các chữ số khớp nhau."
+
 msgid "The build is no longer running"
 msgstr "Bản build không còn chạy nữa"
 
@@ -22973,6 +23030,9 @@ msgstr "Bản cài đặt GitHub này đã kết nối với một tổ chức P
 
 msgid "This host"
 msgstr "Host này"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "Máy chủ này chưa thể duyệt trình duyệt. Hãy cập nhật máy chủ rồi kết nối lại."
 
 msgid "This host has not reported a version yet."
 msgstr "Máy chủ này chưa báo cáo phiên bản."

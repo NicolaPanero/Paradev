@@ -3,6 +3,11 @@ import { join } from "node:path";
 import { app, safeStorage } from "electron";
 import { z } from "zod";
 import { publicProcedure, router } from "..";
+import {
+	browserAccessDecision,
+	decideBrowserAccess,
+	listBrowserAccess,
+} from "./fork-private-host-browser-access";
 
 const endpoint = z
 	.string()
@@ -51,11 +56,25 @@ export const forkPrivateHostRouter = router({
 					response.ok &&
 					info.protocol === 1 &&
 					info.organizationId === host.organizationId,
+				browserApproval:
+					Array.isArray(info.capabilities) &&
+					info.capabilities.includes("browser-approval"),
 			};
 		} catch {
-			return { ...host, online: false };
+			return { ...host, online: false, browserApproval: false };
 		}
 	}),
+	browserAccess: publicProcedure.query(async () => {
+		const host = configured();
+		return host ? listBrowserAccess(host) : null;
+	}),
+	decideBrowserAccess: publicProcedure
+		.input(browserAccessDecision)
+		.mutation(async ({ input }) => {
+			const host = configured();
+			if (!host) throw Error("Private host is not connected");
+			await decideBrowserAccess(host, input);
+		}),
 	configure: publicProcedure
 		.input(
 			z

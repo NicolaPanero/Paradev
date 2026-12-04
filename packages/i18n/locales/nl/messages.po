@@ -317,6 +317,10 @@ msgstr "{0, plural, one {# bezig} other {# bezig}}"
 msgid "{0, plural, one {# workspace} other {# workspaces}}"
 msgstr "{0, plural, one {# werkruimte} other {# werkruimtes}}"
 
+#. placeholder {0}: pending.length
+msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
+msgstr "{0, plural, one {Een browser vraagt toegang tot je privéhost.} other {# browsers vragen toegang tot je privéhost.}}"
+
 #. placeholder {0}: shown?.count ?? 0
 msgid "{0, plural, one {A running agent still uses the previous account. The switch only reaches new launches.} other {# running agents still use the previous account. The switch only reaches new launches.}}"
 msgstr "{0, plural, one {Eén draaiende agent gebruikt nog het vorige account. De wissel geldt alleen voor nieuwe starts.} other {# draaiende agents gebruiken nog het vorige account. De wissel geldt alleen voor nieuwe starts.}}"
@@ -1854,6 +1858,9 @@ msgstr "Een betere ingebouwde browser: bekijk je wijzigingen en klik op elk elem
 msgid "A breakdown by category is available for Claude."
 msgstr "Een uitsplitsing per categorie is beschikbaar voor Claude."
 
+msgid "A browser is asking to open your private development host."
+msgstr "Een browser vraagt toegang tot je privéontwikkelhost."
+
 msgid "A build of this environment is already running"
 msgstr "Er loopt al een build van deze omgeving"
 
@@ -3307,11 +3314,20 @@ msgstr "Aanbevolen instellingen toepassen"
 msgid "Approve"
 msgstr "Goedkeuren"
 
+msgid "Approve a phone browser from the Mac app."
+msgstr "Keur een telefoonbrowser goed vanuit de Mac-app."
+
 msgid "Approve edits"
 msgstr "Bewerkingen goedkeuren"
 
 msgid "Approve for me"
 msgstr "Voor mij goedkeuren"
+
+msgid "Approve or revoke the browsers that can open this host. Compare the code before you approve."
+msgstr "Keur browsers die deze host mogen openen goed of trek ze in. Vergelijk de code voordat je goedkeurt."
+
+msgid "Approve this browser?"
+msgstr "Deze browser goedkeuren?"
 
 msgid "approved"
 msgstr "heeft goedgekeurd"
@@ -3618,6 +3634,9 @@ msgstr "Autoriseer Paradev zodat je plug-ins, automatiseringen en triggers namen
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Geef Paradev toestemming om namens jou te handelen."
+
+msgid "Authorized browsers"
+msgstr "Goedgekeurde browsers"
 
 msgid "Authorizing..."
 msgstr "Autoriseren..."
@@ -4135,6 +4154,9 @@ msgstr "Werkruimtes bekijken"
 
 msgid "Browser"
 msgstr "Browser"
+
+msgid "Browser access"
+msgstr "Browsertoegang"
 
 msgid "Browser Connection was refused"
 msgstr "De browserverbinding is geweigerd"
@@ -5422,6 +5444,9 @@ msgstr "Codeblok"
 msgid "Code Block"
 msgstr "Codeblok"
 
+msgid "Code to compare"
+msgstr "Code om te vergelijken"
+
 #. Homepage headline, line 2 of 2, after “Run an Army of”.
 msgid "Coding Agents"
 msgstr "Coding agents"
@@ -5607,6 +5632,9 @@ msgstr "Zakelijk e-mailadres"
 
 msgid "Compare"
 msgstr "Vergelijken"
+
+msgid "Compare code"
+msgstr "Code vergelijken"
 
 msgid "Compare Paradev | AI Coding Comparisons and Guides"
 msgstr "Paradev vergelijken | AI-codeervergelijkingen en gidsen"
@@ -6721,6 +6749,9 @@ msgstr "Ongedaan maken mislukt"
 msgid "Could not update {name}"
 msgstr "Kan {name} niet bijwerken"
 
+msgid "Could not update browser access. Try again."
+msgstr "Browsertoegang kan niet worden bijgewerkt. Probeer het opnieuw."
+
 msgid "Could not update plugin"
 msgstr "Kan plugin niet bijwerken"
 
@@ -6729,6 +6760,9 @@ msgstr "Kan skill niet bijwerken"
 
 msgid "Could not update the branch"
 msgstr "Kan de branch niet bijwerken"
+
+msgid "Could not update this request. It may have expired. Try again."
+msgstr "Dit verzoek kan niet worden bijgewerkt. Het is mogelijk verlopen. Probeer het opnieuw."
 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.credentialUnverified"
@@ -9192,6 +9226,10 @@ msgstr "Experimentele cloud-VM's bij je eigen provider"
 msgid "Expired"
 msgstr "Verlopen"
 
+#. placeholder {0}: formatRelativeTime(item.expiresAt)
+msgid "Expires {0}"
+msgstr "Verloopt {0}"
+
 msgid "Expires {expiry}"
 msgstr "Verloopt op {expiry}"
 
@@ -11159,6 +11197,9 @@ msgstr "Als de CLI nog niet is geïnstalleerd, installeer deze dan op de compute
 msgid "If the computer is off or asleep at the scheduled time, the run starts when it wakes within this window, otherwise it is skipped. Time zone: {timeZone}."
 msgstr "Als de computer op het geplande tijdstip uit staat of slaapt, start de run bij het ontwaken binnen dit venster; anders wordt hij overgeslagen. Tijdzone: {timeZone}."
 
+msgid "If the digits differ or you did not open the host in a browser, choose Deny."
+msgstr "Kies Weigeren als de cijfers verschillen of als je de host niet in een browser hebt geopend."
+
 msgid "If you choose to move, save your branches and export the data you want to keep. Exports do not import Conductor chats into {companyName}."
 msgstr "Als je overstapt, sla je branches op en exporteer de gegevens die je wilt bewaren. Exports importeren geen Conductor-chats in {companyName}."
 
@@ -12034,9 +12075,6 @@ msgstr "Blijven wachten"
 msgid "Keep working"
 msgstr "Doorwerken"
 
-msgid "Keep workspace tab names in sync across devices."
-msgstr "Synchroniseer namen van werkruimtetabbladen tussen apparaten."
-
 msgid "Keeps this conversation, model and permissions. Only subscription accounts with verified quota are used."
 msgstr "Behoudt dit gesprek, model en machtigingen. Alleen abonnementsaccounts met een geverifieerd quotum worden gebruikt."
 
@@ -12122,6 +12160,10 @@ msgstr "Laatste 6 maanden"
 
 msgid "Last active"
 msgstr "Laatst actief"
+
+#. placeholder {0}: formatRelativeTime(item.lastActive)
+msgid "Last active {0}"
+msgstr "Laatst actief {0}"
 
 msgid "Last activity"
 msgstr "Laatste activiteit"
@@ -14137,6 +14179,9 @@ msgstr "Geen toegewezen persoon"
 msgid "No attachments"
 msgstr "Geen bijlagen"
 
+msgid "No authorized browsers."
+msgstr "Geen goedgekeurde browsers."
+
 msgid "No authors found."
 msgstr "Geen auteurs gevonden."
 
@@ -14509,6 +14554,9 @@ msgstr "Geen betaalmethode bekend"
 
 msgid "No pending invitations"
 msgstr "Geen openstaande uitnodigingen"
+
+msgid "No pending requests."
+msgstr "Geen openstaande verzoeken."
 
 msgid "No people found."
 msgstr "Geen personen gevonden."
@@ -16589,6 +16637,9 @@ msgstr "Piektempo"
 msgid "Pending Invitations"
 msgstr "Openstaande uitnodigingen"
 
+msgid "Pending requests"
+msgstr "Openstaande verzoeken"
+
 msgid "People"
 msgstr "Personen"
 
@@ -18466,6 +18517,9 @@ msgstr "Request body"
 
 msgid "Request changes"
 msgstr "Wijzigingen aanvragen"
+
+msgid "Request expires"
+msgstr "Verzoek verloopt"
 
 msgid "requested changes"
 msgstr "heeft wijzigingen aangevraagd"
@@ -22268,6 +22322,9 @@ msgstr "De machine kwam terug met {actual} vCPU in plaats van {wanted}. Start he
 msgid "The breakdown updates when the agent finishes."
 msgstr "De uitsplitsing wordt bijgewerkt als de agent klaar is."
 
+msgid "The browser shows the same four digits. Approve only if they match."
+msgstr "De browser toont dezelfde vier cijfers. Keur alleen goed als ze overeenkomen."
+
 msgid "The build is no longer running"
 msgstr "De build wordt niet meer uitgevoerd"
 
@@ -22973,6 +23030,9 @@ msgstr "Deze GitHub-installatie is al gekoppeld aan een andere Paradev-organisat
 
 msgid "This host"
 msgstr "Deze host"
+
+msgid "This host cannot approve browsers yet. Update the host, then reconnect."
+msgstr "Deze host kan nog geen browsers goedkeuren. Werk de host bij en maak opnieuw verbinding."
 
 msgid "This host has not reported a version yet."
 msgstr "Deze host heeft nog geen versie gemeld."

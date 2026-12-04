@@ -62,3 +62,33 @@ article {
 #status:empty {
 	display: none;
 }
+h2 {
+	font-size: 1.25rem;
+}
+.code-box {
+	display: grid;
+	gap: 0.3rem;
+	justify-items: center;
+	margin: 1rem 0;
+	padding: 1rem;
+	text-align: center;
+	border: 1px solid #8885;
+	border-radius: 0.6rem;
+}
+.code-box[hidden] {
+	display: none;
+}
+.code {
+	font:
+		700 2.75rem / 1.2 ui-monospace,
+		monospace;
+	letter-spacing: 0.3em;
+	margin-right: -0.3em;
+}
+#request-warning {
+	color: #b45309;
+}
+summary {
+	cursor: pointer;
+	margin: 1rem 0 0.5rem;
+}

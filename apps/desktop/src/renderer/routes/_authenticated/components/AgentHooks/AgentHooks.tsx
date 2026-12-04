@@ -1,3 +1,4 @@
+import { ForkBrowserAccessPrompt } from "renderer/components/ForkBrowserAccess";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { useCliTerminalScriptImport } from "./hooks/useCliTerminalScriptImport";
 import { useDefaultTerminalPresets } from "./hooks/useDefaultTerminalPresets";
@@ -17,5 +18,5 @@ export function AgentHooks() {
 	usePlaceProjectsInSidebar();
 	usePlaceWorktreesInSidebar();
 	useForkPlacePrivateHost();
-	return null;
+	return <ForkBrowserAccessPrompt />;
 }
