@@ -63,6 +63,9 @@ const rpc = async (name, data = {}) =>
 const agents = await rpc("agents");
 assert(agents.some((a) => a.presetId === "claude"));
 assert(agents.some((a) => a.presetId === "codex"));
+assert(
+	Array.isArray(await rpc("accounts", { agent: "claude", isolated: true })),
+);
 const project = await rpc("importRepo", {
 	name: "smoke",
 	mode: { kind: "importLocal", repoPath: repository },
@@ -80,6 +83,9 @@ if (!workspace) {
 	);
 }
 assert(workspace);
+assert(
+	Array.isArray(await rpc("sessionAccounts", { workspaceId: workspace.id })),
+);
 assert(Array.isArray(await rpc("chats", { workspaceId: workspace.id })));
 writeFileSync(join(repository, "tracked"), "changed\n");
 assert.match(

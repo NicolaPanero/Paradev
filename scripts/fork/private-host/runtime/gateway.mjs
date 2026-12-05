@@ -18,6 +18,9 @@ const routes = new Map(
 		importRepo: ["project.create", true],
 		openWorkspace: ["workspaces.create", true],
 		agents: ["settings.agentConfigs.list"],
+		accounts: ["agents.accountOptions"],
+		sessionAccounts: ["terminalAgents.listByWorkspace"],
+		models: ["agents.modelCatalog"],
 		chats: ["listSessions", false, true],
 		start: ["createSession", true, true],
 		send: ["prompt", true, true],
@@ -223,6 +226,16 @@ export function createGateway({
 				body: mutation ? json : undefined,
 				redirect: "error",
 			});
+			if (req.url === "/sessionAccounts" && result.ok) {
+				const body = await result.json();
+				body.result.data.json = body.result.data.json
+					.filter((binding) => binding.account)
+					.map(({ terminalId, account }) => ({
+						terminalId,
+						selection: account.selection,
+					}));
+				return reply(200, JSON.stringify(body), JSON_TYPE);
+			}
 			if (req.url === "/agents" && result.ok) {
 				const body = await result.json();
 				body.result.data.json = body.result.data.json.map(

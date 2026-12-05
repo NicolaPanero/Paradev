@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-private-host-browser-access-2026-12";
+export const FORK_WHATS_NEW_ID = "paradev-private-host-chat-choices-2026-12";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -32,10 +32,12 @@ export function ForkWhatsNewNotice() {
 	if (seen) return null;
 	const highlights = [
 		t({ message: "Connect to your private development host." }),
-		t({ message: "Open the host's chats from a phone browser." }),
+		t({
+			message: "Chat on the host from a phone, with your account and model.",
+		}),
 		t({ message: "Approve a phone browser from the Mac app." }),
+		t({ message: "See which chats run on the private host." }),
 		t({ message: "Continue a host chat with another agent." }),
-		t({ message: "Quote selected text in a chat reply." }),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

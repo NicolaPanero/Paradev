@@ -1,6 +1,7 @@
 const el = (id) => document.getElementById(id);
 const uuid = () => crypto.randomUUID();
 let sessions = [];
+let agents = [];
 let busy = false;
 let generation = 0;
 class Unauthorized extends Error {}
@@ -37,10 +38,11 @@ function select(id, options, preferred) {
 	if (options.some(([value]) => value === preferred)) input.value = preferred;
 }
 async function load(preferredWorkspace, preferredSession) {
-	const [workspaces, agents] = await Promise.all([
+	const [workspaces, configs] = await Promise.all([
 		api("workspaces"),
 		api("agents"),
 	]);
+	agents = configs;
 	select(
 		"workspace",
 		workspaces.map((w) => [w.id, w.name]),
@@ -57,8 +59,99 @@ async function load(preferredWorkspace, preferredSession) {
 	el("access").hidden = true;
 	el("dashboard").hidden = false;
 	el("patch").textContent = "";
+	choices().catch(report);
 	await list(preferredSession);
 }
+const choicesKey = "paradev-launch-choices";
+let choiceRun = 0;
+function savedChoices() {
+	try {
+		return JSON.parse(localStorage.getItem(choicesKey) ?? "{}") ?? {};
+	} catch {
+		return {};
+	}
+}
+function rememberChoice(name) {
+	const agent = el("agent").value;
+	if (!agent) return;
+	const saved = savedChoices();
+	saved[agent] = { ...saved[agent], [name]: el(name).value };
+	for (const key of Object.keys(saved).slice(0, -8)) delete saved[key];
+	localStorage.setItem(choicesKey, JSON.stringify(saved));
+}
+function launchPending(pending) {
+	el("new").disabled = pending;
+	el("transfer").disabled = pending;
+}
+async function choices() {
+	const id = ++choiceRun;
+	const agent = agents.find((a) => a.id === el("agent").value);
+	launchPending(true);
+	el("account").disabled = true;
+	select("account", [["", "Host default"]], "");
+	select("model", [["", "Default model"]], "");
+	if (!agent) return;
+	const preferred = savedChoices()[agent.id] ?? {};
+	try {
+		const accounts = await api("accounts", {
+			agent: agent.presetId,
+			isolated: true,
+		});
+		if (id !== choiceRun) return;
+		select(
+			"account",
+			[
+				["", "Host default"],
+				...accounts
+					.filter((a) => a.selection && !a.reconnect)
+					.map((a) => [a.selection, a.label]),
+			],
+			preferred.account,
+		);
+	} catch (error) {
+		if (id !== choiceRun) return;
+		report(error);
+	}
+	el("account").disabled = false;
+	await models(id, agent.id, preferred.model);
+}
+async function models(id, agentId, preferred) {
+	launchPending(true);
+	select("model", [["", "Loading models…"]], "");
+	el("model").disabled = true;
+	try {
+		const catalog = await api("models", {
+			agent: agentId,
+			accountSelection: el("account").value || undefined,
+			workspaceId: el("workspace").value || undefined,
+		});
+		if (id !== choiceRun) return;
+		const option = catalog.configOptions?.find((o) => o.category === "model");
+		select(
+			"model",
+			[
+				["", "Default model"],
+				...(option?.options ?? []).map((o) => [o.id, o.label]),
+			],
+			preferred,
+		);
+	} catch (error) {
+		if (id !== choiceRun) return;
+		select("model", [["", "Default model"]], "");
+		report(error);
+	} finally {
+		if (id === choiceRun) {
+			el("model").disabled = false;
+			launchPending(false);
+		}
+	}
+}
+el("agent").onchange = () => choices().catch(report);
+el("account").onchange = () => {
+	rememberChoice("account");
+	models(++choiceRun, el("agent").value, el("model").value).catch(report);
+};
+el("model").onchange = () => rememberChoice("model");
 async function list(preferred) {
 	const workspaceId = el("workspace").value;
 	sessions = workspaceId ? await api("chats", { workspaceId }) : [];
@@ -439,13 +532,27 @@ form("repo", async (data) => {
 	}
 	await load(workspace?.id);
 });
+async function sessionAccount(workspaceId, source) {
+	const bindings = await api("sessionAccounts", { workspaceId });
+	return bindings.find(
+		(b) => b.terminalId === (source.terminalId ?? source.launchTerminalId),
+	)?.selection;
+}
 async function start(transfer) {
 	const workspaceId = el("workspace").value;
 	if (!workspaceId) throw Error("Open a workspace first.");
-	const target = (await api("agents")).find((a) => a.id === el("agent").value);
+	const target = agents.find((a) => a.id === el("agent").value);
 	if (!target) throw Error("Select an agent.");
+	const accountSelection = el("account").value || undefined;
+	const modelId = el("model").value || undefined;
 	await operation(
-		[workspaceId, target.id, transfer ? el("session").value : "new"].join("|"),
+		JSON.stringify([
+			workspaceId,
+			target.id,
+			accountSelection,
+			modelId,
+			transfer ? el("session").value : "new",
+		]),
 		async ({ terminalId, commandId, transferId }) => {
 			const input = {
 				workspaceId,
@@ -453,6 +560,8 @@ async function start(transfer) {
 				terminalId,
 				harness: `${target.presetId}-acp`,
 				agentConfigId: target.id,
+				accountSelection,
+				modelId,
 			};
 			if (transfer) {
 				const source = sessions.find(
@@ -477,7 +586,9 @@ async function start(transfer) {
 						sourceTerminalId: source.terminalId ?? source.launchTerminalId,
 						sourceSessionId: source.harnessSessionId,
 						sourceConfigId,
+						sourceAccountSelection: await sessionAccount(workspaceId, source),
 						targetConfigId: target.id,
+						targetAccountSelection: accountSelection,
 						targetTerminalId: terminalId,
 					});
 				} catch (error) {
@@ -517,7 +628,10 @@ el("transfer").onclick = () =>
 		await list(id);
 		await start(true);
 	});
-el("workspace").onchange = () => run(() => list());
+el("workspace").onchange = () => {
+	choices().catch(report);
+	run(() => list());
+};
 el("session").onchange = () => run(history);
 form("composer", async (data) => {
 	let sessionId = el("session").value;
@@ -526,6 +640,10 @@ form("composer", async (data) => {
 	if (source && !source.live) {
 		if (!source.harnessSessionId)
 			throw Error("No saved agent session to resume.");
+		const accountSelection = await sessionAccount(
+			el("workspace").value,
+			source,
+		);
 		const resumed = await operation(
 			`resume|${sessionId}`,
 			({ commandId, terminalId }) =>
@@ -535,6 +653,7 @@ form("composer", async (data) => {
 					terminalId: source.launchTerminalId ?? terminalId,
 					harness: source.harness,
 					agentConfigId: source.agentConfigId ?? undefined,
+					accountSelection,
 					resume: {
 						harnessSessionId: source.harnessSessionId,
 						replacesSessionId: sessionId,
