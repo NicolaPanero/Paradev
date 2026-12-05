@@ -3,6 +3,7 @@ const uuid = () => crypto.randomUUID();
 let sessions = [];
 let agents = [];
 let busy = false;
+let toEnd = false;
 let generation = 0;
 class Unauthorized extends Error {}
 async function api(name, data = {}) {
@@ -188,6 +189,7 @@ async function history() {
 	if (!page.ok) throw Error(page.reset);
 	for (const envelope of page.envelopes) apply(envelope);
 	before = page.nextBefore;
+	toEnd = true;
 	render(sessionId);
 	function listen() {
 		if (current !== generation) return;
@@ -246,6 +248,9 @@ function report(e) {
 	el("status").textContent = hostMessages[e.message] ?? e.message;
 }
 function render(sessionId) {
+	const page = document.documentElement;
+	const follow = toEnd || scrollY + innerHeight >= page.scrollHeight - 160;
+	toEnd = false;
 	el("older").hidden = !before;
 	const rows = [];
 	for (const item of items.values()) {
@@ -260,6 +265,7 @@ function render(sessionId) {
 		)
 			continue;
 		const row = document.createElement("article");
+		row.dataset.kind = item.kind;
 		const title = document.createElement("strong");
 		title.textContent =
 			item.kind === "user_message"
@@ -303,6 +309,8 @@ function render(sessionId) {
 		rows.push(row);
 	}
 	el("transcript").replaceChildren(...rows);
+	if (follow && !el("dashboard").hidden)
+		requestAnimationFrame(() => scrollTo({ top: page.scrollHeight }));
 }
 el("older").onclick = () =>
 	run(async () => {
@@ -621,7 +629,11 @@ async function start(transfer) {
 		},
 	);
 }
-el("new").onclick = () => run(() => start(false));
+el("new").onclick = () =>
+	run(async () => {
+		await start(false);
+		el("new").closest("details").open = false;
+	});
 el("transfer").onclick = () =>
 	run(async () => {
 		const id = el("session").value;
@@ -703,7 +715,22 @@ form("composer", async (data) => {
 			api("send", { sessionId, commandId, clientId: commandId, content }),
 	);
 	el("composer").reset();
+	el("attachment-name").textContent = "";
 });
+el("composer").attachment.onchange = (e) => {
+	el("attachment-name").textContent = e.target.files[0]?.name ?? "";
+};
+el("composer").message.onkeydown = (e) => {
+	if (
+		e.key === "Enter" &&
+		!e.shiftKey &&
+		!e.isComposing &&
+		matchMedia("(pointer: fine)").matches
+	) {
+		e.preventDefault();
+		el("composer").requestSubmit();
+	}
+};
 el("discover").onclick = () =>
 	run(async () => {
 		const workspaceId = el("workspace").value;
