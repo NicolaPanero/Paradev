@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useHostProjects } from "renderer/hooks/host-projects/useHostProjects";
 import { useRelayUrl } from "renderer/hooks/useRelayUrl";
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
+import { forkPrivateHostUrl } from "renderer/lib/fork-private-host-route";
 import type { PaneViewerData } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import { useVisibleSidebarWorkspaceIds } from "renderer/routes/_authenticated/hooks/useVisibleSidebarWorkspaceIds";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
@@ -259,5 +260,7 @@ function getHostUrlForWorkspace({
 	if (machineId && hostId === machineId) {
 		return activeHostUrl;
 	}
+	const privateUrl = forkPrivateHostUrl(hostId);
+	if (privateUrl) return privateUrl;
 	return `${relayUrl}/hosts/${buildHostRoutingKey(organizationId, hostId)}`;
 }

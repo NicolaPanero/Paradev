@@ -98,6 +98,7 @@ import { useRestoreUnsentPrompts } from "./hooks/useRestoreUnsentPrompts";
 import { useStoredHistory } from "./hooks/useStoredHistory";
 import { useSubagentNavigation } from "./hooks/useSubagentNavigation";
 import { useSubagentTarget } from "./hooks/useSubagentTarget";
+import { contentDraft } from "./utils/contentDraft";
 import { escapeBack } from "./utils/escapeBack";
 import { settledToolCalls } from "./utils/settledToolCalls";
 import { setupEnvironmentId } from "./utils/setupEnvironmentLink";
@@ -107,10 +108,6 @@ const RESUME_FOLLOW_PX = 24;
 const NO_COMMANDS: AvailableCommand[] = [];
 const NO_CONFIG_OPTIONS: SessionConfigOption[] = [];
 const NO_APPROVALS: ReturnType<typeof useApprovals> = [];
-
-function contentText(content: UserContent[]): string {
-	return userMessageText({ content });
-}
 
 export function SessionView({
 	presetId,
@@ -252,10 +249,8 @@ export function SessionView({
 	const draftOf = useCallback(
 		(entry: OutboxEntry): ComposerDraft =>
 			sentDrafts.current.get(entry.clientId) ??
-			handedOverDrafts.current.get(JSON.stringify(entry.content)) ?? {
-				segments: [{ type: "text", text: contentText(entry.content) }],
-				attachments: [],
-			},
+			handedOverDrafts.current.get(JSON.stringify(entry.content)) ??
+			contentDraft(entry.content),
 		[],
 	);
 	useEffect(() => {
@@ -404,6 +399,10 @@ export function SessionView({
 	const queuedPrompts = useStableList(displayedQueue);
 
 	const focusComposer = useCallback(() => composerRef.current?.focus(), []);
+	const quoteInComposer = useCallback(
+		(text: string) => composerRef.current?.addQuote(text),
+		[],
+	);
 	const openFind = useCallback(() => transcriptRef.current?.openFind(), []);
 	const [revealMessageId, setRevealMessageId] = useState<string | null>(null);
 	const clearRevealMessage = useCallback(() => setRevealMessageId(null), []);
@@ -623,13 +622,7 @@ export function SessionView({
 	});
 	const restoreUnsent = useCallback(
 		(content: UserContent[], originKey: string) =>
-			restoreDraft(
-				{
-					segments: [{ type: "text", text: contentText(content) }],
-					attachments: [],
-				},
-				originKey,
-			),
+			restoreDraft(contentDraft(content), originKey),
 		[restoreDraft],
 	);
 	const onStopTask = useCallback(
@@ -862,6 +855,7 @@ export function SessionView({
 	// sizes to its content and leaves the right of the pane empty.
 	return (
 		<ChatPaneActionsProvider
+			sessionId={client.sessionId}
 			editMessage={editMessage}
 			editableMessageIds={editableIds}
 			openDiff={openDiff}
@@ -934,6 +928,7 @@ export function SessionView({
 													}
 													onLoadOlder={loadOlder}
 													onRequestItemBodies={session.requestItemBodies}
+													onQuote={quoteInComposer}
 													onRespond={onRespond}
 													onMessageRevealed={clearRevealMessage}
 													onRetryPrompt={session.retryPrompt}
@@ -954,7 +949,6 @@ export function SessionView({
 							<TranscriptLoadState
 								empty={timeline.length === 0 && transcriptOutbox.length === 0}
 								loading={!loaded}
-								unreachable={session.unreachable}
 							/>
 						)}
 						{!focusedSubagentId && rail.length > 1 && (

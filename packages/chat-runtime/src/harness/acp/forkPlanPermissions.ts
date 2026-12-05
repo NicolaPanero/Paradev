@@ -14,6 +14,9 @@ export function forkPlanAllowOption(
 	];
 	if (
 		call?.kind === "switch_mode" ||
+		request.options.some((option) =>
+			option.optionId.startsWith("exit-plan-"),
+		) ||
 		names.some(
 			(name) =>
 				name &&

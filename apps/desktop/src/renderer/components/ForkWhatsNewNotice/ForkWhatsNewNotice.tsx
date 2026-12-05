@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-chat-links-session-cleanup-2026-12";
+export const FORK_WHATS_NEW_ID = "paradev-private-host-chat-choices-2026-12";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -31,11 +31,13 @@ export function ForkWhatsNewNotice() {
 	const [seen, setSeen] = useState(() => hasSeenForkWhatsNew(localStorage));
 	if (seen) return null;
 	const highlights = [
-		t({ message: "Open a new chat with Command-Shift-A." }),
+		t({ message: "Connect to your private development host." }),
 		t({
-			message: "Command-click a chat link to open it in your default browser.",
+			message: "Chat on the host from a phone, with your account and model.",
 		}),
-		t({ message: "Deleting a session also cleans up its chat attachments." }),
+		t({ message: "Approve a phone browser from the Mac app." }),
+		t({ message: "See which chats run on the private host." }),
+		t({ message: "Continue a host chat with another agent." }),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

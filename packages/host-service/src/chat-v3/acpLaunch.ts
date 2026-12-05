@@ -12,6 +12,13 @@ function resolveAdapterEntry(packageName: string): string {
 	return join(dirname(pkgJson), "dist/index.js");
 }
 
+export function withEnvDefaults(
+	env: NodeJS.ProcessEnv,
+	defaults: Record<string, string> | undefined,
+): NodeJS.ProcessEnv {
+	return { ...defaults, ...env };
+}
+
 export async function resolveAcpLaunch(
 	db: HostDb,
 	options: Parameters<HarnessFactory>[0],
@@ -21,15 +28,16 @@ export async function resolveAcpLaunch(
 	const entry = ACP_HARNESSES[options.harness];
 	if (!entry) throw new Error("Unsupported ACP harness");
 	const cli = await resolveForkAcpCli(db, entry, options, projectId, signal);
-	const loginCommand = agentLoginCommand(entry.binary, cli.env);
+	const env = withEnvDefaults(cli.env, entry.envDefaults);
+	const loginCommand = agentLoginCommand(entry.binary, env);
 	const identity = { command: cli.command, version: cli.version };
-	if (!entry.adapter) return { ...cli, loginCommand, identity };
+	if (!entry.adapter) return { ...cli, env, loginCommand, identity };
 	return {
 		identity,
 		command: process.execPath,
-		args: [resolveAdapterEntry(entry.adapter), ...entry.args],
+		args: [resolveAdapterEntry(entry.adapter), ...cli.args],
 		env: {
-			...cli.env,
+			...env,
 			...entry.adapterEnv,
 			ELECTRON_RUN_AS_NODE: "1",
 			[entry.executableEnv]: cli.command,

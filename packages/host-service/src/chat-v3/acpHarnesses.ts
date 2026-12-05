@@ -36,6 +36,7 @@ export function acpHarnessFactory(
 					...(discovery
 						? { startupTimeoutMs: discovery.startupTimeoutMs }
 						: {}),
+					replanFromModeId: entry.replanFromModeId,
 					forkAtMessage: entry.forkAtMessage === true,
 					forkCursorModelSelection: harness === "cursor-acp",
 					forkGrokContextUsage: harness === "grok-acp",

@@ -1,7 +1,9 @@
 import {
+	findModelLevel,
 	getAgentEfforts,
 	getAgentModelSupport,
 } from "@superset/shared/agent-models";
+import { useEffect } from "react";
 import type { AgentSelectAgent } from "renderer/components/AgentSelect";
 import { useForkCreationAccount } from "renderer/components/ForkAccountPicker";
 import { useAgentEffortPreference } from "renderer/hooks/useAgentEffortPreference";
@@ -69,6 +71,22 @@ export function useForkCreationSelections(input: {
 				forkAccount.available),
 	});
 	const runtime = preference.catalogs[input.agent];
+	const { selectedModel: preferredModel, setSelectedModel } = preference;
+	const { setSelectedEffort } = effort;
+	const catalogModels = runtime?.models;
+	useEffect(() => {
+		if (forkModel || !preferredModel || !catalogModels) return;
+		const level = findModelLevel(catalogModels, preferredModel);
+		if (!level) return;
+		setSelectedModel(level.model.id);
+		setSelectedEffort(level.effort.id);
+	}, [
+		forkModel,
+		preferredModel,
+		catalogModels,
+		setSelectedModel,
+		setSelectedEffort,
+	]);
 	const models = forkModel
 		? forkCatalog.models
 		: (preference.modelSupport?.models ?? []);
@@ -83,12 +101,21 @@ export function useForkCreationSelections(input: {
 		);
 	const efforts = forkModel
 		? forkCatalog.efforts
-		: preset && knownEffortModel
-			? getAgentEfforts(preset, selectedModel ?? undefined)
-			: [];
-	const effortForLaunch = efforts.some((o) => o.id === effort.selectedEffort)
-		? effort.selectedEffort
-		: null;
+		: preference.catalogEfforts?.length
+			? preference.catalogEfforts
+			: preset && knownEffortModel
+				? getAgentEfforts(preset, selectedModel ?? undefined)
+				: [];
+	const selectedLevel = efforts.find(
+		(option) => option.id === effort.selectedEffort,
+	);
+	const effortModel =
+		!forkModel &&
+		selectedLevel &&
+		"model" in selectedLevel &&
+		typeof selectedLevel.model === "string"
+			? selectedLevel.model
+			: undefined;
 	return {
 		...preference,
 		selectedModel,
@@ -96,7 +123,8 @@ export function useForkCreationSelections(input: {
 			? undefined
 			: preference.defaultEffortLabel,
 		...effort,
-		effortForLaunch,
+		modelForLaunch: effortModel ?? selectedModel,
+		effortForLaunch: effortModel ? null : (selectedLevel?.id ?? null),
 		forkAccount,
 		catalog: {
 			models,

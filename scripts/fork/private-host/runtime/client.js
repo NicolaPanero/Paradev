@@ -1,0 +1,792 @@
+const el = (id) => document.getElementById(id);
+const uuid = () => crypto.randomUUID();
+let sessions = [];
+let agents = [];
+let busy = false;
+let toEnd = false;
+let generation = 0;
+class Unauthorized extends Error {}
+async function api(name, data = {}) {
+	const response = await fetch(`/${name}`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(data),
+	});
+	if (response.status === 401) {
+		showAccess();
+		throw new Unauthorized("Pair this device");
+	}
+	const body = await response.text();
+	let parsed;
+	try {
+		parsed = JSON.parse(body);
+	} catch {
+		throw Error(body);
+	}
+	if (!response.ok)
+		throw Error(
+			parsed.error?.json?.message ??
+				parsed.error?.message ??
+				"Host request failed",
+		);
+	return parsed.result?.data?.json ?? parsed.result?.data ?? parsed;
+}
+function select(id, options, preferred) {
+	const input = el(id);
+	input.replaceChildren(
+		...options.map(([value, name]) => new Option(name, value)),
+	);
+	if (options.some(([value]) => value === preferred)) input.value = preferred;
+}
+async function load(preferredWorkspace, preferredSession) {
+	const [workspaces, configs] = await Promise.all([
+		api("workspaces"),
+		api("agents"),
+	]);
+	agents = configs;
+	select(
+		"workspace",
+		workspaces.map((w) => [w.id, w.name]),
+		preferredWorkspace,
+	);
+	select(
+		"agent",
+		agents
+			.filter((a) => ["codex", "claude"].includes(a.presetId))
+			.map((a) => [a.id, a.label]),
+		el("agent").value,
+	);
+	endRequest();
+	el("access").hidden = true;
+	el("dashboard").hidden = false;
+	el("patch").textContent = "";
+	choices().catch(report);
+	await list(preferredSession);
+}
+const choicesKey = "paradev-launch-choices";
+let choiceRun = 0;
+function savedChoices() {
+	try {
+		return JSON.parse(localStorage.getItem(choicesKey) ?? "{}") ?? {};
+	} catch {
+		return {};
+	}
+}
+function rememberChoice(name) {
+	const agent = el("agent").value;
+	if (!agent) return;
+	const saved = savedChoices();
+	saved[agent] = { ...saved[agent], [name]: el(name).value };
+	for (const key of Object.keys(saved).slice(0, -8)) delete saved[key];
+	localStorage.setItem(choicesKey, JSON.stringify(saved));
+}
+function launchPending(pending) {
+	el("new").disabled = pending;
+	el("transfer").disabled = pending;
+}
+async function choices() {
+	const id = ++choiceRun;
+	const agent = agents.find((a) => a.id === el("agent").value);
+	launchPending(true);
+	el("account").disabled = true;
+	select("account", [["", "Host default"]], "");
+	select("model", [["", "Default model"]], "");
+	if (!agent) return;
+	const preferred = savedChoices()[agent.id] ?? {};
+	try {
+		const accounts = await api("accounts", {
+			agent: agent.presetId,
+			isolated: true,
+		});
+		if (id !== choiceRun) return;
+		select(
+			"account",
+			[
+				["", "Host default"],
+				...accounts
+					.filter((a) => a.selection && !a.reconnect)
+					.map((a) => [a.selection, a.label]),
+			],
+			preferred.account,
+		);
+	} catch (error) {
+		if (id !== choiceRun) return;
+		report(error);
+	}
+	el("account").disabled = false;
+	await models(id, agent.id, preferred.model);
+}
+async function models(id, agentId, preferred) {
+	launchPending(true);
+	select("model", [["", "Loading models…"]], "");
+	el("model").disabled = true;
+	try {
+		const catalog = await api("models", {
+			agent: agentId,
+			accountSelection: el("account").value || undefined,
+			workspaceId: el("workspace").value || undefined,
+		});
+		if (id !== choiceRun) return;
+		const option = catalog.configOptions?.find((o) => o.category === "model");
+		select(
+			"model",
+			[
+				["", "Default model"],
+				...(option?.options ?? []).map((o) => [o.id, o.label]),
+			],
+			preferred,
+		);
+	} catch (error) {
+		if (id !== choiceRun) return;
+		select("model", [["", "Default model"]], "");
+		report(error);
+	} finally {
+		if (id === choiceRun) {
+			el("model").disabled = false;
+			launchPending(false);
+		}
+	}
+}
+el("agent").onchange = () => choices().catch(report);
+el("account").onchange = () => {
+	rememberChoice("account");
+	models(++choiceRun, el("agent").value, el("model").value).catch(report);
+};
+el("model").onchange = () => rememberChoice("model");
+async function list(preferred) {
+	const workspaceId = el("workspace").value;
+	sessions = workspaceId ? await api("chats", { workspaceId }) : [];
+	select(
+		"session",
+		sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
+		preferred,
+	);
+	await history();
+}
+let stream, retry, before;
+let items = new Map();
+let cursor = null;
+const pendingKey = "paradev-pending-command";
+
+async function history() {
+	const current = ++generation;
+	clearTimeout(retry);
+	if (stream) {
+		stream.onclose = null;
+		stream.close();
+		stream = null;
+	}
+	items = new Map();
+	before = null;
+	cursor = null;
+	const sessionId = el("session").value;
+	sessionStorage.setItem("workspace", el("workspace").value);
+	sessionStorage.setItem("session", sessionId);
+	render(sessionId);
+	if (!sessionId) return;
+	const page = await api("history", { sessionId, limit: 200 });
+	if (current !== generation) return;
+	if (!page.ok) throw Error(page.reset);
+	for (const envelope of page.envelopes) apply(envelope);
+	before = page.nextBefore;
+	toEnd = true;
+	render(sessionId);
+	function listen() {
+		if (current !== generation) return;
+		const url = new URL(
+			`/stream/${encodeURIComponent(sessionId)}`,
+			location.origin,
+		);
+		url.protocol = "wss:";
+		if (cursor) url.searchParams.set("since", `${cursor.epoch}:${cursor.seq}`);
+		stream = new WebSocket(url);
+		stream.onmessage = ({ data }) => {
+			if (current !== generation) return;
+			const envelope = JSON.parse(data);
+			if (envelope.reset) {
+				history().catch(report);
+				return;
+			}
+			apply(envelope);
+			render(sessionId);
+		};
+		stream.onclose = () => {
+			if (current === generation) retry = setTimeout(listen, 2000);
+		};
+	}
+	listen();
+}
+function apply(envelope) {
+	if (envelope.cursor) {
+		if (
+			cursor?.epoch === envelope.cursor.epoch &&
+			cursor.seq >= envelope.cursor.seq
+		)
+			return;
+		cursor = envelope.cursor;
+	}
+	const item = envelope.event?.item;
+	if (item) items.set(item.id, item);
+	const delta = envelope.delta;
+	if (delta?.type === "text") {
+		const previous = items.get(delta.itemId) ?? {
+			id: delta.itemId,
+			kind: "agent_message",
+			text: "",
+		};
+		items.set(delta.itemId, {
+			...previous,
+			text: (previous.text ?? "") + delta.append,
+		});
+	}
+}
+const hostMessages = {
+	account_selection_unavailable:
+		"This agent has no account on the host. In the Mac app, choose Manage agent accounts in the private host settings, then Add account, and run the sign-in command in a terminal of a workspace on this host.",
+};
+function report(e) {
+	el("status").textContent = hostMessages[e.message] ?? e.message;
+}
+function render(sessionId) {
+	const page = document.documentElement;
+	const follow = toEnd || scrollY + innerHeight >= page.scrollHeight - 160;
+	toEnd = false;
+	el("older").hidden = !before;
+	const rows = [];
+	for (const item of items.values()) {
+		if (
+			![
+				"user_message",
+				"agent_message",
+				"approval_request",
+				"notice",
+				"tool_call",
+			].includes(item.kind)
+		)
+			continue;
+		const row = document.createElement("article");
+		row.dataset.kind = item.kind;
+		const title = document.createElement("strong");
+		title.textContent =
+			item.kind === "user_message"
+				? "You"
+				: item.kind === "agent_message"
+					? "Agent"
+					: (item.title ?? item.kind);
+		const body = document.createElement("pre");
+		const text =
+			item.text ??
+			item.reason ??
+			item.message ??
+			item.content?.map((c) => c.text ?? c.name ?? c.output ?? "").join("\n") ??
+			"";
+		body.textContent = hostMessages[text.trim()] ?? text;
+		row.append(title, body);
+		if (item.kind === "approval_request" && item.status === "pending") {
+			const choices = item.options?.map((option) => [
+				option.label,
+				{ type: "option", optionId: option.optionId },
+			]) ?? [
+				["Allow once", { type: "accept" }],
+				["Decline", { type: "decline" }],
+			];
+			for (const [label, decision] of choices) {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.textContent = label;
+				button.onclick = () =>
+					run(() =>
+						api("respond", {
+							sessionId,
+							commandId: uuid(),
+							approvalId: item.id,
+							decision,
+						}),
+					);
+				row.append(button);
+			}
+		}
+		rows.push(row);
+	}
+	el("transcript").replaceChildren(...rows);
+	if (follow && !el("dashboard").hidden)
+		requestAnimationFrame(() => scrollTo({ top: page.scrollHeight }));
+}
+el("older").onclick = () =>
+	run(async () => {
+		const sessionId = el("session").value;
+		const current = generation;
+		const page = await api("history", { sessionId, before, limit: 200 });
+		if (generation !== current || !page.ok) return;
+		const older = new Map();
+		for (const envelope of page.envelopes) {
+			const item = envelope.event.item;
+			if (item) older.set(item.id, item);
+		}
+		items = new Map([...older, ...items]);
+		before = page.nextBefore;
+		render(sessionId);
+	});
+el("diff").onclick = () =>
+	run(async () => {
+		const workspaceId = el("workspace").value;
+		const patches = await Promise.all(
+			["staged", "unstaged"].map((category) =>
+				api("diff", { workspaceId, category }),
+			),
+		);
+		el("patch").textContent =
+			patches
+				.map((p) => p.patch)
+				.filter(Boolean)
+				.join("\n") || "No tracked changes";
+	});
+async function operation(key, action) {
+	let pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? "null");
+	if (!pending || pending.key !== key) {
+		pending = {
+			key,
+			commandId: uuid(),
+			transferId: uuid(),
+			terminalId: uuid(),
+		};
+		sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+	}
+	const result = await action(pending);
+	sessionStorage.removeItem(pendingKey);
+	return result;
+}
+async function run(action) {
+	if (busy) return;
+	busy = true;
+	el("status").textContent = "";
+	try {
+		await action();
+	} catch (e) {
+		if (!(e instanceof Unauthorized))
+			el("status").textContent = hostMessages[e.message] ?? e.message;
+	} finally {
+		busy = false;
+	}
+}
+const requestKey = "paradev-access-request";
+const pollMs = 2000;
+const maxPollMs = 15000;
+const accessText = {
+	idle: "Ask the Paradev++ app on your computer to approve this device.",
+	waiting: "Waiting for approval on your computer.",
+	approved: "Approved. Opening the dashboard.",
+	denied: "The request was denied.",
+	expired: "The request expired before approval.",
+};
+const startLabel = {
+	idle: "Request access",
+	denied: "Request again",
+	expired: "Request again",
+	approved: "Open dashboard",
+};
+let phase = "idle";
+let pollTimer;
+let pollRun = 0;
+let pollNow = () => {};
+function setAccess(next, code = "") {
+	phase = next;
+	el("dashboard").hidden = true;
+	el("access").hidden = false;
+	el("request-state").textContent = accessText[next];
+	el("request-code").textContent = code;
+	el("request-code-box").hidden = next !== "waiting";
+	el("request-warning").hidden = true;
+	el("request-start").textContent = startLabel[next] ?? "";
+	el("request-start").hidden = next === "waiting" || next === "approved";
+	el("request-cancel").hidden = next !== "waiting";
+}
+function showAccess() {
+	if (phase !== "waiting" || el("access").hidden) setAccess("idle");
+}
+function endRequest() {
+	pollRun++;
+	clearTimeout(pollTimer);
+	pollNow = () => {};
+	sessionStorage.removeItem(requestKey);
+}
+function storedRequest() {
+	try {
+		const request = JSON.parse(sessionStorage.getItem(requestKey) ?? "null");
+		return typeof request?.ticket === "string" ? request : null;
+	} catch {
+		return null;
+	}
+}
+async function accessCall(name, data) {
+	const response = await fetch(`/${name}`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(data),
+	});
+	let body = null;
+	try {
+		body = JSON.parse(await response.text());
+	} catch {}
+	return { ok: response.ok, status: response.status, body };
+}
+async function checkAccess(ticket) {
+	try {
+		const { ok, status, body } = await accessCall("check-access", { ticket });
+		if (ok)
+			return ["pending", "approved", "denied", "expired"].includes(body?.status)
+				? body.status
+				: "retry";
+		return status === 408 || status === 429 || status >= 500
+			? "retry"
+			: "expired";
+	} catch {
+		return "retry";
+	}
+}
+async function enterDashboard() {
+	setAccess("approved");
+	try {
+		await load(
+			sessionStorage.getItem("workspace"),
+			sessionStorage.getItem("session"),
+		);
+	} catch (e) {
+		if (e instanceof Unauthorized) return;
+		report(e);
+		el("request-start").hidden = false;
+	}
+}
+function follow(request) {
+	endRequest();
+	sessionStorage.setItem(requestKey, JSON.stringify(request));
+	const id = pollRun;
+	let failures = 0;
+	let checking = false;
+	setAccess("waiting", request.code ?? "");
+	const tick = async () => {
+		if (checking) return;
+		checking = true;
+		const status = await checkAccess(request.ticket);
+		checking = false;
+		if (id !== pollRun) return;
+		if (status === "retry" || status === "pending") {
+			failures = status === "retry" ? failures + 1 : 0;
+			el("request-warning").hidden = !failures;
+			pollTimer = setTimeout(tick, Math.min(pollMs * 2 ** failures, maxPollMs));
+			return;
+		}
+		endRequest();
+		if (status === "approved") await enterDashboard();
+		else setAccess(status);
+	};
+	pollNow = () => {
+		clearTimeout(pollTimer);
+		tick();
+	};
+	tick();
+}
+async function requestAccess() {
+	let result;
+	try {
+		result = await accessCall("request-access", {});
+	} catch {
+		throw Error("Cannot reach the host. Check the connection and try again.");
+	}
+	if (result.status === 429)
+		throw Error("Too many requests. Wait a moment and try again.");
+	if (!result.ok || typeof result.body?.ticket !== "string")
+		throw Error("The host could not start the request. Try again.");
+	const { ticket, code, expiresAt } = result.body;
+	follow({ ticket, code, expiresAt });
+}
+el("request-start").onclick = () =>
+	phase === "approved" ? run(enterDashboard) : run(requestAccess);
+el("request-cancel").onclick = () => {
+	endRequest();
+	setAccess("idle");
+};
+function form(id, action) {
+	el(id).onsubmit = (e) => {
+		e.preventDefault();
+		run(() => action(new FormData(e.target)));
+	};
+}
+form("pairing", async (data) => {
+	await api("pair", { code: data.get("code").trim() });
+	el("pairing").reset();
+	await load();
+});
+form("repo", async (data) => {
+	const path = data.get("path").trim();
+	const project = await api("importRepo", {
+		name: path.split("/").filter(Boolean).at(-1),
+		mode: { kind: "importLocal", repoPath: path },
+	});
+	let workspace = (await api("workspaces")).find(
+		(w) =>
+			w.projectId === project.projectId && w.worktreePath === project.repoPath,
+	);
+	if (!workspace) {
+		await api("openWorkspace", {
+			projectId: project.projectId,
+			checkout: "local",
+		});
+		workspace = (await api("workspaces")).find(
+			(w) =>
+				w.projectId === project.projectId &&
+				w.worktreePath === project.repoPath,
+		);
+	}
+	await load(workspace?.id);
+});
+async function sessionAccount(workspaceId, source) {
+	const bindings = await api("sessionAccounts", { workspaceId });
+	return bindings.find(
+		(b) => b.terminalId === (source.terminalId ?? source.launchTerminalId),
+	)?.selection;
+}
+async function start(transfer) {
+	const workspaceId = el("workspace").value;
+	if (!workspaceId) throw Error("Open a workspace first.");
+	const target = agents.find((a) => a.id === el("agent").value);
+	if (!target) throw Error("Select an agent.");
+	const accountSelection = el("account").value || undefined;
+	const modelId = el("model").value || undefined;
+	await operation(
+		JSON.stringify([
+			workspaceId,
+			target.id,
+			accountSelection,
+			modelId,
+			transfer ? el("session").value : "new",
+		]),
+		async ({ terminalId, commandId, transferId }) => {
+			const input = {
+				workspaceId,
+				commandId,
+				terminalId,
+				harness: `${target.presetId}-acp`,
+				agentConfigId: target.id,
+				accountSelection,
+				modelId,
+			};
+			if (transfer) {
+				const source = sessions.find(
+					(s) => s.sessionId === el("session").value,
+				);
+				if (
+					!source?.harnessSessionId ||
+					!(source.terminalId ?? source.launchTerminalId) ||
+					source.status !== "idle"
+				)
+					throw Error("Wait for a completed turn before switching agents.");
+				const sourceConfigId =
+					source.agentConfigId ??
+					(await api("agents")).find(
+						(a) => `${a.presetId}-acp` === source.harness,
+					)?.id;
+				let result;
+				try {
+					result = await api("transfer", {
+						workspaceId,
+						transferId,
+						sourceTerminalId: source.terminalId ?? source.launchTerminalId,
+						sourceSessionId: source.harnessSessionId,
+						sourceConfigId,
+						sourceAccountSelection: await sessionAccount(workspaceId, source),
+						targetConfigId: target.id,
+						targetAccountSelection: accountSelection,
+						targetTerminalId: terminalId,
+					});
+				} catch (error) {
+					if (error.message !== "transfer_already_recorded") throw error;
+					let cursor;
+					do {
+						const page = await api("lineage", {
+							workspaceId,
+							limit: 100,
+							cursor,
+						});
+						const edge = page.items.find(
+							(edge) =>
+								edge.id === transferId &&
+								edge.target.lastTerminalId === terminalId,
+						);
+						if (edge) {
+							result = { targetSessionId: edge.target.sessionId };
+							break;
+						}
+						cursor = page.nextCursor;
+					} while (cursor);
+					if (!result) throw error;
+				}
+				input.resume = { harnessSessionId: result.targetSessionId };
+				input.strictResume = true;
+			}
+			const created = await api("start", input);
+			await list(created.sessionId);
+		},
+	);
+}
+el("new").onclick = () =>
+	run(async () => {
+		await start(false);
+		el("new").closest("details").open = false;
+	});
+el("transfer").onclick = () =>
+	run(async () => {
+		const id = el("session").value;
+		await list(id);
+		await start(true);
+	});
+el("workspace").onchange = () => {
+	choices().catch(report);
+	run(() => list());
+};
+el("session").onchange = () => run(history);
+form("composer", async (data) => {
+	let sessionId = el("session").value;
+	if (!sessionId) throw Error("Open a chat first.");
+	const source = sessions.find((s) => s.sessionId === sessionId);
+	if (source && !source.live) {
+		if (!source.harnessSessionId)
+			throw Error("No saved agent session to resume.");
+		const accountSelection = await sessionAccount(
+			el("workspace").value,
+			source,
+		);
+		const resumed = await operation(
+			`resume|${sessionId}`,
+			({ commandId, terminalId }) =>
+				api("start", {
+					workspaceId: el("workspace").value,
+					commandId,
+					terminalId: source.launchTerminalId ?? terminalId,
+					harness: source.harness,
+					agentConfigId: source.agentConfigId ?? undefined,
+					accountSelection,
+					resume: {
+						harnessSessionId: source.harnessSessionId,
+						replacesSessionId: sessionId,
+					},
+					strictResume: true,
+				}),
+		);
+		sessionId = resumed.sessionId;
+		await list(sessionId);
+	}
+	const content = [];
+	const text = data.get("message").trim();
+	if (text) content.push({ type: "text", text });
+	const file = data.get("attachment");
+	if (file?.name) {
+		if (file.size > 8 * 1024 * 1024)
+			throw Error("Maximum attachment size: 8 MiB");
+		const encoded = await new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onerror = () => reject(reader.error);
+			reader.onload = () => resolve(reader.result.split(",")[1]);
+			reader.readAsDataURL(file);
+		});
+		const uploaded = await api("upload", {
+			data: { kind: "base64", data: encoded },
+			mediaType: file.type,
+			originalFilename: file.name,
+		});
+		content.push({
+			type: "attachment",
+			attachmentId: uploaded.attachmentId,
+			name: file.name,
+			mimeType: uploaded.mediaType,
+			sizeBytes: file.size,
+		});
+	}
+	if (!content.length) throw Error("Enter a message or attach a file.");
+	const digest = await crypto.subtle.digest(
+		"SHA-256",
+		new TextEncoder().encode(
+			JSON.stringify([text, file?.name, file?.size, file?.lastModified]),
+		),
+	);
+	await operation(
+		`${sessionId}|${Array.from(new Uint8Array(digest)).join("-")}`,
+		({ commandId }) =>
+			api("send", { sessionId, commandId, clientId: commandId, content }),
+	);
+	el("composer").reset();
+	el("attachment-name").textContent = "";
+});
+el("composer").attachment.onchange = (e) => {
+	el("attachment-name").textContent = e.target.files[0]?.name ?? "";
+};
+el("composer").message.onkeydown = (e) => {
+	if (
+		e.key === "Enter" &&
+		!e.shiftKey &&
+		!e.isComposing &&
+		matchMedia("(pointer: fine)").matches
+	) {
+		e.preventDefault();
+		el("composer").requestSubmit();
+	}
+};
+el("discover").onclick = () =>
+	run(async () => {
+		const workspaceId = el("workspace").value;
+		const agent = (await api("agents")).find((a) => a.id === el("agent").value);
+		if (!workspaceId || !agent)
+			throw Error("Select a workspace and an agent first.");
+		const harness = `${agent.presetId}-acp`;
+		const result = await api("discover", {
+			workspaceId,
+			harness,
+			agentConfigId: agent.id,
+		});
+		const choices = el("native-sessions");
+		choices.replaceChildren();
+		if (!result.sessions?.length) {
+			choices.textContent = "No native sessions found.";
+			return;
+		}
+		for (const session of result.sessions) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = session.title ?? session.sessionId;
+			button.onclick = () =>
+				run(async () => {
+					const created = await operation(
+						`import|${session.sessionId}`,
+						({ commandId, terminalId }) =>
+							api("start", {
+								workspaceId,
+								harness,
+								commandId,
+								terminalId,
+								agentConfigId: agent.id,
+								strictResume: true,
+								resume: { harnessSessionId: session.sessionId },
+							}),
+					);
+					choices.replaceChildren();
+					await list(created.sessionId);
+				});
+			choices.append(button);
+		}
+	});
+document.addEventListener("visibilitychange", () => {
+	if (document.hidden) return;
+	if (!el("dashboard").hidden)
+		run(() => load(el("workspace").value, el("session").value));
+	else if (phase === "waiting" && !el("access").hidden) pollNow();
+	else if (el("access").hidden) run(restore);
+});
+window.addEventListener("online", () => {
+	if (phase === "waiting" && !el("access").hidden) pollNow();
+	else if (el("access").hidden && el("dashboard").hidden) run(restore);
+});
+const restore = () =>
+	load(sessionStorage.getItem("workspace"), sessionStorage.getItem("session"));
+await run(restore);
+const resumed = storedRequest();
+if (resumed && !el("access").hidden) follow(resumed);

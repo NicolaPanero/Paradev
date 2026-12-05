@@ -33,6 +33,9 @@ export function writeWorkspacePaneLayout(
 		existing: existing?.paneLayout as
 			| WorkspaceState<PaneViewerData>
 			| undefined,
+		linked: [
+			existing?.rightPaneLayout as WorkspaceState<PaneViewerData> | undefined,
+		],
 		terminals,
 		agents,
 		hideSetupTerminals: useForkCliOptionsStore.getState().hideCliOptions,

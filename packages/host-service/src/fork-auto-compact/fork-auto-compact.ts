@@ -3,7 +3,10 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { resolveAppHomeDir } from "@superset/agent-setup";
 import { writeFileIfChanged } from "@superset/agent-setup/write-file-if-changed";
-import { type ParseError, parse as parseJsonc } from "jsonc-parser";
+import {
+	type ParseError,
+	parse as parseJsonc,
+} from "jsonc-parser/lib/esm/main.js";
 
 const units = {
 	claude: "percent",

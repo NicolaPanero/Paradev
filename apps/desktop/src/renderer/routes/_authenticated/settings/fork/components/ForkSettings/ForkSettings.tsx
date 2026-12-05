@@ -15,7 +15,9 @@ import {
 	SETTING_ITEM_ID,
 } from "../../../utils/settings-search";
 import { ForkAttachmentRetention } from "./components/ForkAttachmentRetention";
+import { ForkBrowserAccessSettings } from "./components/ForkBrowserAccessSettings";
 import { ForkMcpServers } from "./components/ForkMcpServers";
+import { ForkPrivateHostSettings } from "./components/ForkPrivateHostSettings";
 
 export function ForkSettings() {
 	const { t } = useLingui();
@@ -147,7 +149,11 @@ export function ForkSettings() {
 				</SettingsSection>
 			)}
 			{matches.some((item) => item.id === "fork-connections") && (
-				<ForkIntegrations />
+				<>
+					<ForkPrivateHostSettings />
+					<ForkBrowserAccessSettings />
+					<ForkIntegrations />
+				</>
 			)}
 			{matches.some((item) => item.id === SETTING_ITEM_ID.FORK_MCP_SERVERS) && (
 				<ForkMcpServers />

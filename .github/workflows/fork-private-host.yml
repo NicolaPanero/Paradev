@@ -1,0 +1,103 @@
+name: Fork private host ARM64
+on:
+  pull_request:
+    branches: [fork/main]
+    paths:
+      - 'scripts/fork/private-host/**'
+      - 'scripts/fork/txcript-version.json'
+      - '.github/workflows/fork-private-host.yml'
+      - 'packages/host-service/**'
+      - 'packages/cli/scripts/build-dist.ts'
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  transfer:
+    if: github.repository == 'NicolaPanero/Paradev'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+      - id: pin
+        run: echo "tag=$(jq -er .tag scripts/fork/txcript-version.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: binaries
+        with:
+          path: transfer-bin
+          key: fork-private-ubuntu24-arm64-v1-${{ steps.pin.outputs.tag }}
+      - if: steps.binaries.outputs.cache-hit != 'true'
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          repository: NicolaPanero/txcript
+          ref: refs/tags/${{ steps.pin.outputs.tag }}
+          path: engine
+      - if: steps.binaries.outputs.cache-hit != 'true'
+        working-directory: engine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libclang-dev protobuf-compiler
+          cargo build --locked --release -p txcript-cli
+          cargo build --locked --release -p txcript --example superset-transfer --no-default-features --features opencode,codex_zstd
+          mkdir ../transfer-bin
+          cp target/release/txcript ../transfer-bin/txcript-cli
+          cp target/release/examples/superset-transfer ../transfer-bin/txcript-transfer
+          cp LICENSE ../transfer-bin/txcript-LICENSE
+      - shell: bash
+        env:
+          TAG: ${{ steps.pin.outputs.tag }}
+        run: |
+          transfer-bin/txcript-cli --version | grep -Fx "txcript ${TAG#v}"
+          transfer-bin/txcript-transfer capabilities | jq -e --arg version "${TAG#v}" '.engineVersion == $version and .protocolVersion == 1'
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: fork-transfer-linux-arm64
+          path: transfer-bin
+  package:
+    needs: transfer
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 22.23.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: fork-transfer-linux-arm64
+          path: transfer-bin
+      - shell: bash
+        env:
+          RELAY_URL: http://127.0.0.1:1
+          SUPERSET_API_URL: http://127.0.0.1:1
+          SUPERSET_WEB_URL: http://127.0.0.1:1
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          (cd node_modules/.bun/node-pty@*/node_modules/node-pty && npx --yes node-gyp rebuild)
+          bun run --cwd packages/cli build:dist --target=linux-arm64
+          bundle=packages/cli/dist/superset-linux-arm64
+          install -m755 transfer-bin/txcript-{cli,transfer} "$bundle/bin/"
+          install -m644 transfer-bin/txcript-LICENSE "$bundle/share/"
+          cp -R scripts/fork/private-host/runtime "$bundle/share/private-host"
+          install -m755 "$bundle/share/private-host/paradev-private-host" "$bundle/bin/"
+          bash scripts/fork/private-host/smoke.sh "$bundle"
+          mkdir artifact
+          tar -czf artifact/paradev-private-host-linux-arm64.tar.gz -C "$bundle" .
+          (cd artifact && sha256sum *.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: fork-package-private-host-linux-arm64
+          path: artifact
+          if-no-files-found: error
