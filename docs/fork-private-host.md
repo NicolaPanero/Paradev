@@ -37,7 +37,7 @@ For a separate mobile hostname, set `PRIVATE_WEB_ORIGIN=https://mobile.example.c
 
 ## Connect and develop
 
-Generate a code for the Mac with `~/.local/opt/paradev-private-host/current/bin/paradev-private-host pair`. A code works once and expires in five minutes. On the Mac, open **Settings → Fork Settings**, enter the service's HTTPS origin and code, and choose **Connect**. The private computer appears in the workspace device picker. The Mac encrypts its credential through Electron's system keychain integration. Disconnect in Mac settings removes the local credential.
+Generate a code for the Mac with `~/.local/opt/paradev-private-host/current/bin/paradev-private-host pair`. A code works once and expires in five minutes. On the Mac, open **Settings → Fork Settings**, enter the service's HTTPS origin and code, and choose **Connect**. The private computer appears in the workspace device picker. The Mac encrypts its credential through Electron's system keychain integration. Disconnect in Mac settings removes the local credential. The Mac connection also slides: each request from the app starts the 30-day period again, so a Mac in regular use keeps its connection. A Mac that stays away from the host for 30 days needs a new pairing code.
 
 The connected Mac is the trusted desktop. It approves every other browser. A host that reports the `browser-approval` capability supports this. If the capability is missing, the Mac settings show that the host cannot approve browsers. Update the host, then reconnect the Mac.
 

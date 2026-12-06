@@ -389,16 +389,20 @@ test("touch never recreates a browser that the CLI revoked", () => {
 	expect(devices.valid(token, "browser")).toBe(false);
 });
 
-test("desktop credentials keep their fixed expiry", () => {
-	const devices = deviceStore(root, { now });
-	const token = devices.exchange(devices.pair(), "desktop");
-	const file = join(root, "devices", `${hash(token)}.desktop`);
-	const expiry = readFileSync(file, "utf8");
+test("desktop credentials expire only after 30 days without use", async () => {
+	const g = gateway();
+	const device = g.devices.list().find((file) => file.endsWith(".desktop"));
+	const file = join(root, "devices", String(device));
 	time += 29 * DAY;
-	expect(devices.touch(token)).toBe(false);
-	expect(readFileSync(file, "utf8")).toBe(expiry);
-	time += DAY;
-	expect(devices.valid(token, "desktop")).toBe(false);
+	expect((await g.desktop("GET", "/private-host")).status).toBe(200);
+	expect(readFileSync(file, "utf8")).toBe(String(time + 30 * DAY));
+	time += 29 * DAY;
+	expect((await g.desktop("GET", "/private-host")).status).toBe(200);
+	time += 30 * DAY;
+	expect((await g.desktop("GET", "/private-host")).status).toBe(403);
+	const other = g.devices.exchange(g.devices.pair(), "desktop");
+	expect(g.devices.touch(other, "browser")).toBe(false);
+	expect(g.devices.touch(other, "desktop")).toBe(true);
 });
 
 test("the desktop revokes a browser and its cookie stops working", async () => {
