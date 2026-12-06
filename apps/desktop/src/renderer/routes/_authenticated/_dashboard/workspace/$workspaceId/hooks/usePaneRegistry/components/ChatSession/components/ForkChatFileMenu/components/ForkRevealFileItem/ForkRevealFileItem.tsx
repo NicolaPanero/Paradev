@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ContextMenuItem } from "@superset/ui/context-menu";
 import { toast } from "@superset/ui/sonner";
 import { workspaceTrpc } from "@superset/workspace-client";
+import { useForkIsRemoteWorkspace } from "renderer/components/ForkLocalOnly";
 import { useRecentlyViewedFiles } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useRecentlyViewedFiles";
 import { useRevealInFinder } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useRevealInFinder";
 import { locatePath } from "../../../../../ChatPane/hooks/useOpenChatLink/utils/locatePath";
@@ -19,6 +20,8 @@ export function ForkRevealFileItem({
 	const hostClient = workspaceTrpc.useUtils().client;
 	const { recentFiles } = useRecentlyViewedFiles(workspaceId);
 	const revealInFinder = useRevealInFinder(workspaceId);
+	const isRemote = useForkIsRemoteWorkspace(workspaceId);
+	if (isRemote) return null;
 	return (
 		<ContextMenuItem
 			onSelect={() =>

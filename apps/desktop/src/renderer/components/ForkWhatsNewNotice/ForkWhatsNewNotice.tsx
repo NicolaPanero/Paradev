@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-private-host-pairing-2026-12";
+export const FORK_WHATS_NEW_ID = "paradev-private-host-manage-2026-12";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -31,11 +31,19 @@ export function ForkWhatsNewNotice() {
 	const [seen, setSeen] = useState(() => hasSeenForkWhatsNew(localStorage));
 	if (seen) return null;
 	const highlights = [
-		t({ message: "Get the Mac pairing code over SSH with one button." }),
 		t({
-			message: "The Mac stays connected to the private host while you use it.",
+			message:
+				"Projects and sessions of the private host have their own sidebar section.",
 		}),
-		t({ message: "Approve a phone browser from the Mac app." }),
+		t({
+			message:
+				"Create, clone and delete projects on the private host from the Mac or a phone.",
+		}),
+		t({ message: "Start a session without a project from the phone." }),
+		t({
+			message:
+				"Deleting on the host also removes its worktrees and, if you choose, the folder.",
+		}),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

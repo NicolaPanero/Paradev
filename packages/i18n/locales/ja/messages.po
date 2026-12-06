@@ -90,6 +90,9 @@ msgstr "（編集済み）"
 msgid "(no output)"
 msgstr "（出力なし）"
 
+msgid "(not possible: {refusalText})"
+msgstr "（できません: {refusalText}）"
+
 msgid "(you)"
 msgstr "（自分）"
 
@@ -461,6 +464,7 @@ msgstr "{0}が{actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1} 保留中"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "{0}の操作"
@@ -1418,6 +1422,9 @@ msgstr "{productName} は、Union Square Ventures がリードし、Y Combinator
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName} は 2026 年 10 月まで {formerName} という名前でした。"
 
+msgid "{projectName} deleted from the host"
+msgstr "{projectName} をホストから削除しました"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, other {# 件の PR}}"
 
@@ -1913,6 +1920,9 @@ msgstr "{where}には「{firstName}」という名前のファイルがすでに
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "アプリ全体のクラッシュ、ハング、再接続の失敗を集中的につぶします。"
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "Git リポジトリでないフォルダーは初期化されます。"
+
 msgid "A friend or colleague"
 msgstr "友人・同僚"
 
@@ -2320,6 +2330,10 @@ msgstr "メンバーを追加"
 
 msgid "Add more…"
 msgstr "さらに追加…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "{0} に追加"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "サイドバーのメニューから追加して始めましょう。"
@@ -2931,6 +2945,9 @@ msgstr "ローカルブランチも削除"
 msgid "Also delete local branches"
 msgstr "ローカルブランチも削除"
 
+msgid "Also delete the folder"
+msgstr "フォルダーも削除"
+
 msgid "Also edit the channel and its members"
 msgstr "チャンネルとメンバーも編集できます"
 
@@ -3066,6 +3083,9 @@ msgstr "その他の AI アシスタント"
 
 msgid "another device"
 msgstr "別のデバイス"
+
+msgid "another project uses it"
+msgstr "別のプロジェクトが使っています"
 
 msgid "Another row already uses this name."
 msgstr "この名前はほかの行で使われています。"
@@ -3313,9 +3333,6 @@ msgstr "推奨設定を適用"
 
 msgid "Approve"
 msgstr "承認"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "スマートフォンのブラウザを Mac アプリから承認できます。"
 
 msgid "Approve edits"
 msgstr "編集を承認"
@@ -4797,6 +4814,9 @@ msgstr "PRのチェックアウトにはプロジェクトが必要です"
 msgid "Checking pull requests in {what}"
 msgstr "{what} のプルリクエストを確認中"
 
+msgid "Checking the project on the host…"
+msgstr "ホストのプロジェクトを確認しています…"
+
 msgid "Checking with the provider."
 msgstr "プロバイダーで確認しています。"
 
@@ -4938,8 +4958,14 @@ msgstr "モデルを選択"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "AWS Marketplace が請求する組織を選択してください。1 つのサブスクリプションには 1 つの組織をリンクできます。"
 
+msgid "Choose the parent folder"
+msgstr "親フォルダーを選択"
+
 msgid "Choose the primary repository"
 msgstr "メインのリポジトリを選択"
+
+msgid "Choose the project folder"
+msgstr "プロジェクトフォルダーを選択"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "アプリ内ブラウザから消去する項目を選択してください。"
@@ -4955,6 +4981,9 @@ msgstr "コメント、デザインモード、Pages から起動したエージ
 
 msgid "Choose your default skin tone"
 msgstr "デフォルトの肌の色を選択"
+
+msgid "Choose…"
+msgstr "選択…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "これを選ぶと、ここに保存されている {label} の認証情報は削除されます。"
@@ -7332,6 +7361,9 @@ msgstr "任意のターミナルやスクリプトから、ワークスペース
 msgid "Create your account"
 msgstr "アカウントを作成しましょう"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "Mac やスマートフォンから、プライベートホストのプロジェクトを作成・クローン・削除できます。"
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "ターミナルセッションの作成、一覧、入力の送信、画面の読み取り、終了ができます。"
 
@@ -7786,6 +7818,9 @@ msgstr "{0}を削除しますか?"
 msgid "Delete {name}?"
 msgstr "{name}を削除しますか?"
 
+msgid "Delete {projectName} from the host"
+msgstr "{projectName} をホストから削除"
+
 msgid "Delete account"
 msgstr "アカウントを削除"
 
@@ -8016,6 +8051,9 @@ msgstr "{name}を削除中..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "オートメーションを削除中"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "ホストで削除すると worktree も削除され、選べばフォルダーも削除されます。"
 
 msgid "Deleting organization..."
 msgstr "組織を削除中..."
@@ -10135,6 +10173,9 @@ msgstr "フォルダが見つかりません"
 msgid "Folder links"
 msgstr "フォルダリンク"
 
+msgid "Folder on the host"
+msgstr "ホスト上のフォルダー"
+
 msgid "Folder view"
 msgstr "フォルダ表示"
 
@@ -10504,9 +10545,6 @@ msgstr "サポートを受ける"
 
 msgid "Get the best out of Pro"
 msgstr "Proを最大限に活用する"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "Mac のペアリングコードをボタン1つで SSH から取得できます。"
 
 msgid "Get the mobile app"
 msgstr "モバイルアプリを入手"
@@ -11840,14 +11878,26 @@ msgstr "次の操作を行えます:"
 msgid "It can't be brought back."
 msgstr "元に戻すことはできません。"
 
+msgid "it contains the host data"
+msgstr "ホストのデータが含まれています"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "\"{profileName}\" プロファイルの Cookie をアプリ内ブラウザにコピーします。エージェントはその後、あなたがログインしているサイトで操作できます。"
+
+msgid "it is a system or home folder"
+msgstr "システムまたはホームフォルダーです"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "このサブスクリプションは、あなたがメンバーではない組織にすでにリンクされています。組織のオーナーに招待を依頼してください。"
 
+msgid "it is already missing"
+msgstr "すでに存在しません"
+
 msgid "It is linked to {organization}."
 msgstr "{organization} にリンクされています。"
+
+msgid "it is not a Git repository"
+msgstr "Git リポジトリではありません"
 
 msgid "It keeps the title from your prompt."
 msgstr "プロンプトから付けたタイトルのままになります。"
@@ -13968,6 +14018,13 @@ msgstr "新しいユーザーには{organizationName}への招待メールが届
 msgid "New project"
 msgstr "新規プロジェクト"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "{0} に新しいプロジェクト"
+
+msgid "New project on this host…"
+msgstr "このホストに新しいプロジェクト…"
+
 msgid "New push to branch"
 msgstr "ブランチへの新規プッシュ"
 
@@ -13976,6 +14033,9 @@ msgstr "プロジェクトのワークスペースにリンクされたプルリ
 
 msgid "New session"
 msgstr "新規セッション"
+
+msgid "New session on this host"
+msgstr "このホストに新しいセッション"
 
 msgid "New shell"
 msgstr "新しいシェル"
@@ -14021,6 +14081,10 @@ msgstr "新規ワークスペース"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "新規ワークスペース({shortcutText})"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "{0} に新しい workspace"
 
 msgid "New workspace in {name}"
 msgstr "{name} に新規ワークスペース"
@@ -15038,6 +15102,9 @@ msgstr "再実行が必要なものはありません"
 msgid "Nothing needs you right now"
 msgstr "今対応が必要なものはありません"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "このホストにはまだ何もありません。+ でプロジェクトかセッションを追加します。"
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "直近30日に公開された実績はまだありません。このマシンの利用状況が同期されるとランクが表示されます(<0>{handle}</0>として公開)。"
 
@@ -15605,6 +15672,9 @@ msgstr "ファイルを開く"
 
 msgid "Open File in New Tab"
 msgstr "新しいタブでファイルを開く"
+
+msgid "Open folder"
+msgstr "フォルダーを開く"
 
 msgid "Open folder in editor"
 msgstr "フォルダをエディタで開く"
@@ -16528,6 +16598,9 @@ msgstr "親ディレクトリ"
 msgid "Parent directory on {hostName}"
 msgstr "{hostName}上の親ディレクトリ"
 
+msgid "Parent folder on the host"
+msgstr "ホスト上の親フォルダー"
+
 msgid "Parent issue"
 msgstr "親課題"
 
@@ -17320,6 +17393,9 @@ msgstr "プロジェクトのホストに到達できません。今は名前を
 
 msgid "Projects"
 msgstr "プロジェクト"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "プライベートホストのプロジェクトとセッションはサイドバーの専用セクションに表示されます。"
 
 msgid "Prompt"
 msgstr "プロンプト"
@@ -18505,6 +18581,9 @@ msgstr "リポジトリを削除しました"
 
 msgid "Repository root"
 msgstr "リポジトリのルート"
+
+msgid "Repository URL"
+msgstr "リポジトリの URL"
 
 msgid "Repository URL or path"
 msgstr "リポジトリのURLまたはパス"
@@ -21331,6 +21410,9 @@ msgstr "実行を開始"
 msgid "Start a session"
 msgstr "セッションを開始"
 
+msgid "Start a session without a project from the phone."
+msgstr "スマートフォンからプロジェクトなしのセッションを始められます。"
+
 msgid "Start agent"
 msgstr "エージェントを開始"
 
@@ -22587,9 +22669,6 @@ msgstr "現在Macはスリープできます"
 msgid "The Mac stays awake now"
 msgstr "現在Macはスリープしません"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "Mac は使っている間、プライベートホストに接続したままになります。"
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "マージされたエージェントのPRの過半数が、レビューのみで済み、人間の編集がゼロである。"
 
@@ -22698,6 +22777,13 @@ msgstr "プライマリリポジトリは環境のリポジトリのいずれか
 
 msgid "The private host is offline."
 msgstr "プライベートホストはオフラインです。"
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "プロジェクトと {0} 個の worktree が、ローカルブランチとともにホストから削除されます。"
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "プロジェクトはホストにあります。ファイルがこの Mac に来ることはありません。"
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "プロジェクトのチェックアウトをそのまま使用: ファイルとブランチは共有されます"
@@ -22835,6 +22921,9 @@ msgstr "Theme Preview Card"
 
 msgid "Themes"
 msgstr "テーマ"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "コミットまたはプッシュされていない変更があります。失われます。"
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "これらはベースブランチでつながっているため、それぞれが 1 つ下のものにマージされます。GitHub スタックなら 1 回でまとめてマージできます。"

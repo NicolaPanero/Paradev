@@ -90,6 +90,9 @@ msgstr "（已編輯）"
 msgid "(no output)"
 msgstr "（無輸出）"
 
+msgid "(not possible: {refusalText})"
+msgstr "（無法執行：{refusalText}）"
+
 msgid "(you)"
 msgstr "（你）"
 
@@ -461,6 +464,7 @@ msgstr "{0}{actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1}待更新"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "{0}的操作"
@@ -1418,6 +1422,9 @@ msgstr "{productName} 完成了 1,150 萬美元的種子輪募資，由 Union Sq
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName} 在 2026 年 10 月之前名為 {formerName}。"
 
+msgid "{projectName} deleted from the host"
+msgstr "已從主機刪除 {projectName}"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, other {# 個 PR}}"
 
@@ -1913,6 +1920,9 @@ msgstr "{where}中已存在名為「{firstName}」的檔案。是否要替換它
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "集中清理全應用的崩潰、卡死和重連失敗。"
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "不是 Git 儲存庫的資料夾會被初始化。"
+
 msgid "A friend or colleague"
 msgstr "朋友或同事"
 
@@ -2320,6 +2330,10 @@ msgstr "新增成員"
 
 msgid "Add more…"
 msgstr "新增更多…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "在 {0} 上新增"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "從側邊欄選單中新增一個即可開始。"
@@ -2931,6 +2945,9 @@ msgstr "同時刪除本地分支"
 msgid "Also delete local branches"
 msgstr "同時刪除本地分支"
 
+msgid "Also delete the folder"
+msgstr "同時刪除資料夾"
+
 msgid "Also edit the channel and its members"
 msgstr "也可以編輯頻道及其成員"
 
@@ -3066,6 +3083,9 @@ msgstr "其他 AI 助理"
 
 msgid "another device"
 msgstr "另一臺裝置"
+
+msgid "another project uses it"
+msgstr "另一個專案正在使用它"
 
 msgid "Another row already uses this name."
 msgstr "其他列已使用此名稱。"
@@ -3313,9 +3333,6 @@ msgstr "套用建議設定"
 
 msgid "Approve"
 msgstr "批准"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "在 Mac 應用程式中批准手機瀏覽器。"
 
 msgid "Approve edits"
 msgstr "批准編輯"
@@ -4797,6 +4814,9 @@ msgstr "檢出PR需要一個專案"
 msgid "Checking pull requests in {what}"
 msgstr "正在檢查 {what} 的拉取請求"
 
+msgid "Checking the project on the host…"
+msgstr "正在檢查主機上的專案…"
+
 msgid "Checking with the provider."
 msgstr "正在向供應商驗證。"
 
@@ -4938,8 +4958,14 @@ msgstr "選擇模型"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "選擇由 AWS Marketplace 計費的組織。每個訂閱只能連結一個組織。"
 
+msgid "Choose the parent folder"
+msgstr "選擇父資料夾"
+
 msgid "Choose the primary repository"
 msgstr "選擇主要儲存庫"
+
+msgid "Choose the project folder"
+msgstr "選擇專案資料夾"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "選擇要從應用程式內瀏覽器清除的內容。"
@@ -4955,6 +4981,9 @@ msgstr "選擇從留言、設計模式和 Pages 啟動的代理程式的開啟�
 
 msgid "Choose your default skin tone"
 msgstr "選擇預設膚色"
+
+msgid "Choose…"
+msgstr "選擇…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "選擇此項會刪除此處為 {label} 儲存的所有憑證。"
@@ -7332,6 +7361,9 @@ msgstr "在任何終端機或指令碼中建立工作區、啟動 agent 並讀�
 msgid "Create your account"
 msgstr "建立你的帳戶"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "在 Mac 或手機上建立、複製和刪除私人主機上的專案。"
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "建立、列出終端會話，向其傳送輸入、讀取螢幕內容並關閉它們。"
 
@@ -7786,6 +7818,9 @@ msgstr "刪除{0}？"
 msgid "Delete {name}?"
 msgstr "刪除{name}？"
 
+msgid "Delete {projectName} from the host"
+msgstr "從主機刪除 {projectName}"
+
 msgid "Delete account"
 msgstr "刪除帳戶"
 
@@ -8016,6 +8051,9 @@ msgstr "正在刪除{name}..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "正在刪除自動化"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "在主機上刪除時也會移除其 worktree，並可選擇刪除資料夾。"
 
 msgid "Deleting organization..."
 msgstr "正在刪除組織..."
@@ -10135,6 +10173,9 @@ msgstr "資料夾不存在"
 msgid "Folder links"
 msgstr "資料夾連結"
 
+msgid "Folder on the host"
+msgstr "主機上的資料夾"
+
 msgid "Folder view"
 msgstr "資料夾檢視"
 
@@ -10504,9 +10545,6 @@ msgstr "取得支援"
 
 msgid "Get the best out of Pro"
 msgstr "充分運用 Pro"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "一鍵透過 SSH 取得 Mac 配對代碼。"
 
 msgid "Get the mobile app"
 msgstr "取得行動應用程式"
@@ -11840,14 +11878,26 @@ msgstr "它可以："
 msgid "It can't be brought back."
 msgstr "刪除後無法復原。"
 
+msgid "it contains the host data"
+msgstr "它包含主機資料"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "將你的「{profileName}」設定檔中的 Cookie 複製到應用程式內建瀏覽器中。之後代理程式可以在你已登入的網站上執行操作。"
+
+msgid "it is a system or home folder"
+msgstr "這是系統資料夾或主目錄"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "此訂閱已連結到你不是成員的組織。請該組織的擁有者邀請你。"
 
+msgid "it is already missing"
+msgstr "它已不存在"
+
 msgid "It is linked to {organization}."
 msgstr "已連結到 {organization}。"
+
+msgid "it is not a Git repository"
+msgstr "這不是 Git 儲存庫"
 
 msgid "It keeps the title from your prompt."
 msgstr "將保留根據你的提示產生的標題。"
@@ -13968,6 +14018,13 @@ msgstr "新成員會收到加入 {organizationName} 的電子郵件邀請，加�
 msgid "New project"
 msgstr "新建專案"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "在 {0} 上新增專案"
+
+msgid "New project on this host…"
+msgstr "在此主機上新增專案…"
+
 msgid "New push to branch"
 msgstr "向分支推送了新提交"
 
@@ -13976,6 +14033,9 @@ msgstr "與專案工作區連結的拉取請求收到新的審查評論時，會
 
 msgid "New session"
 msgstr "新建會話"
+
+msgid "New session on this host"
+msgstr "在此主機上新增工作階段"
 
 msgid "New shell"
 msgstr "新增 Shell"
@@ -14021,6 +14081,10 @@ msgstr "新建工作區"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "新建工作區（{shortcutText}）"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "在 {0} 中新增 workspace"
 
 msgid "New workspace in {name}"
 msgstr "在 {name} 中新建工作區"
@@ -15038,6 +15102,9 @@ msgstr "沒有需要重試的執行"
 msgid "Nothing needs you right now"
 msgstr "目前沒有需要你處理的項目"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "此主機上還沒有內容。使用 + 新增專案或工作階段。"
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "最近 30 天尚未發佈任何資料。這台機器的用量同步後即會顯示你的排名，將以 <0>{handle}</0> 發佈。"
 
@@ -15605,6 +15672,9 @@ msgstr "開啟檔案"
 
 msgid "Open File in New Tab"
 msgstr "在新分頁中開啟檔案"
+
+msgid "Open folder"
+msgstr "開啟資料夾"
 
 msgid "Open folder in editor"
 msgstr "在編輯器中開啟資料夾"
@@ -16528,6 +16598,9 @@ msgstr "父目錄"
 msgid "Parent directory on {hostName}"
 msgstr "{hostName}上的父目錄"
 
+msgid "Parent folder on the host"
+msgstr "主機上的父資料夾"
+
 msgid "Parent issue"
 msgstr "父議題"
 
@@ -17320,6 +17393,9 @@ msgstr "專案所在主機不可達，暫時無法重新命名"
 
 msgid "Projects"
 msgstr "專案"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "私人主機的專案和工作階段在側邊欄中有獨立的區塊。"
 
 msgid "Prompt"
 msgstr "提示詞"
@@ -18505,6 +18581,9 @@ msgstr "已移除儲存庫"
 
 msgid "Repository root"
 msgstr "儲存庫根目錄"
+
+msgid "Repository URL"
+msgstr "儲存庫 URL"
 
 msgid "Repository URL or path"
 msgstr "儲存庫URL或路徑"
@@ -21331,6 +21410,9 @@ msgstr "開始執行"
 msgid "Start a session"
 msgstr "開始一個會話"
 
+msgid "Start a session without a project from the phone."
+msgstr "在手機上開始不屬於專案的工作階段。"
+
 msgid "Start agent"
 msgstr "啟動代理程式"
 
@@ -22587,9 +22669,6 @@ msgstr "Mac 現在可以進入睡眠"
 msgid "The Mac stays awake now"
 msgstr "Mac 現在保持喚醒"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "只要你持續使用，Mac 就會保持與私人主機的連線。"
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "多數已合併的代理程式PR只需審查，無需任何人工修改。"
 
@@ -22698,6 +22777,13 @@ msgstr "主要儲存庫必須是此環境的儲存庫之一"
 
 msgid "The private host is offline."
 msgstr "私人主機已離線。"
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "專案及其 {0} 個 worktree 會連同本機分支從主機上移除。"
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "專案保留在主機上。它的檔案不會傳到這台 Mac。"
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "按原樣使用專案的簽出: 檔案和分支是共用的"
@@ -22835,6 +22921,9 @@ msgstr "主題預覽卡片"
 
 msgid "Themes"
 msgstr "主題"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "有尚未提交或推送的變更，它們將會遺失。"
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "它們透過基礎分支相連，因此每一個都會合併到它下面的那一個。GitHub 堆疊可一步合併全部。"

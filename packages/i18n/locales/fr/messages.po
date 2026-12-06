@@ -90,6 +90,9 @@ msgstr "(modifié)"
 msgid "(no output)"
 msgstr "(aucune sortie)"
 
+msgid "(not possible: {refusalText})"
+msgstr "(impossible : {refusalText})"
+
 msgid "(you)"
 msgstr "(vous)"
 
@@ -461,6 +464,7 @@ msgstr "{0} {actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1} en attente"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "Actions de {0}"
@@ -1418,6 +1422,9 @@ msgstr "{productName} a levé un tour de table d’amorçage de 11,5 millions de
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName} s'appelait {formerName} jusqu'en octobre 2026."
 
+msgid "{projectName} deleted from the host"
+msgstr "{projectName} supprimé de l'hôte"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, one {# PR} other {# PR}}"
 
@@ -1913,6 +1920,9 @@ msgstr "Un fichier nommé « {firstName} » existe déjà dans {where}. Voulez-v
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "Une réduction ciblée des plantages, des blocages et des échecs de reconnexion dans toute l'application."
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "Un dossier qui n'est pas un dépôt Git est initialisé."
+
 msgid "A friend or colleague"
 msgstr "Un ami ou un collègue"
 
@@ -2320,6 +2330,10 @@ msgstr "Ajouter un membre"
 
 msgid "Add more…"
 msgstr "Ajouter d’autres personnes…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "Ajouter sur {0}"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "Ajoutez-en un depuis le menu de la barre latérale pour commencer."
@@ -2931,6 +2945,9 @@ msgstr "Supprimer aussi la branche locale"
 msgid "Also delete local branches"
 msgstr "Supprimer aussi les branches locales"
 
+msgid "Also delete the folder"
+msgstr "Supprimer aussi le dossier"
+
 msgid "Also edit the channel and its members"
 msgstr "Peut aussi modifier le canal et ses membres"
 
@@ -3066,6 +3083,9 @@ msgstr "Un autre assistant IA"
 
 msgid "another device"
 msgstr "un autre appareil"
+
+msgid "another project uses it"
+msgstr "un autre projet l'utilise"
 
 msgid "Another row already uses this name."
 msgstr "Une autre ligne utilise déjà ce nom."
@@ -3313,9 +3333,6 @@ msgstr "Appliquer les réglages recommandés"
 
 msgid "Approve"
 msgstr "Approuver"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "Approuvez un navigateur de téléphone depuis l’app Mac."
 
 msgid "Approve edits"
 msgstr "Approuver les modifications"
@@ -4797,6 +4814,9 @@ msgstr "Récupérer une pull request nécessite un projet"
 msgid "Checking pull requests in {what}"
 msgstr "Vérification des pull requests de {what}"
 
+msgid "Checking the project on the host…"
+msgstr "Vérification du projet sur l'hôte…"
+
 msgid "Checking with the provider."
 msgstr "Vérification auprès du fournisseur."
 
@@ -4938,8 +4958,14 @@ msgstr "Choisir le modèle"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "Choisissez l’organisation qu’AWS Marketplace facturera. Chaque abonnement est lié à une seule organisation."
 
+msgid "Choose the parent folder"
+msgstr "Choisir le dossier parent"
+
 msgid "Choose the primary repository"
 msgstr "Choisir le dépôt principal"
+
+msgid "Choose the project folder"
+msgstr "Choisir le dossier du projet"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "Choisissez ce qu'il faut effacer du navigateur intégré."
@@ -4955,6 +4981,9 @@ msgstr "Choisissez où ouvrir les agents lancés depuis les commentaires, le mod
 
 msgid "Choose your default skin tone"
 msgstr "Choisissez votre teinte de peau par défaut"
+
+msgid "Choose…"
+msgstr "Choisir…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "Ce choix supprime tout identifiant enregistré ici pour {label}."
@@ -7332,6 +7361,9 @@ msgstr "Créez des espaces de travail, lancez des agents et lisez leur sortie de
 msgid "Create your account"
 msgstr "Créez votre compte"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "Créez, clonez et supprimez des projets sur l'hôte privé depuis le Mac ou un téléphone."
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "Créer, lister, alimenter en entrée, lire l'écran et fermer des sessions de terminal."
 
@@ -7786,6 +7818,9 @@ msgstr "Supprimer {0} ?"
 msgid "Delete {name}?"
 msgstr "Supprimer {name} ?"
 
+msgid "Delete {projectName} from the host"
+msgstr "Supprimer {projectName} de l'hôte"
+
 msgid "Delete account"
 msgstr "Supprimer le compte"
 
@@ -8016,6 +8051,9 @@ msgstr "Suppression de {name}..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Suppression de l'automatisation"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "La suppression sur l'hôte retire aussi ses worktrees et, si vous le souhaitez, le dossier."
 
 msgid "Deleting organization..."
 msgstr "Suppression de l'organisation..."
@@ -10135,6 +10173,9 @@ msgstr "Dossier introuvable"
 msgid "Folder links"
 msgstr "Liens vers des dossiers"
 
+msgid "Folder on the host"
+msgstr "Dossier sur l'hôte"
+
 msgid "Folder view"
 msgstr "Vue par dossiers"
 
@@ -10504,9 +10545,6 @@ msgstr "Obtenir de l'aide"
 
 msgid "Get the best out of Pro"
 msgstr "Profitez pleinement de Pro"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "Obtenez le code d'association du Mac par SSH en un clic."
 
 msgid "Get the mobile app"
 msgstr "Obtenir l’app mobile"
@@ -11840,14 +11878,26 @@ msgstr "Elle peut :"
 msgid "It can't be brought back."
 msgstr "Il ne pourra pas être restauré."
 
+msgid "it contains the host data"
+msgstr "il contient les données de l'hôte"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "Cette opération copie les cookies de votre profil « {profileName} » dans le navigateur intégré. Les agents peuvent alors agir sur les sites où vous êtes connecté."
+
+msgid "it is a system or home folder"
+msgstr "c'est un dossier système ou le dossier personnel"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "Il est déjà lié à une organisation dont vous n’êtes pas membre. Demandez à son propriétaire de vous inviter."
 
+msgid "it is already missing"
+msgstr "il n'existe déjà plus"
+
 msgid "It is linked to {organization}."
 msgstr "Il est lié à {organization}."
+
+msgid "it is not a Git repository"
+msgstr "ce n'est pas un dépôt Git"
 
 msgid "It keeps the title from your prompt."
 msgstr "Le titre issu de votre prompt est conservé."
@@ -13968,6 +14018,13 @@ msgstr "Les nouvelles personnes reçoivent une invitation par e-mail à rejoindr
 msgid "New project"
 msgstr "Nouveau projet"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "Nouveau projet sur {0}"
+
+msgid "New project on this host…"
+msgstr "Nouveau projet sur cet hôte…"
+
 msgid "New push to branch"
 msgstr "Nouveau push sur une branche"
 
@@ -13976,6 +14033,9 @@ msgstr "Les nouveaux commentaires de revue sur une pull request liée à un espa
 
 msgid "New session"
 msgstr "Nouvelle session"
+
+msgid "New session on this host"
+msgstr "Nouvelle session sur cet hôte"
 
 msgid "New shell"
 msgstr "Nouveau shell"
@@ -14021,6 +14081,10 @@ msgstr "Nouvel espace de travail"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "Nouvel espace de travail ({shortcutText})"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "Nouveau workspace dans {0}"
 
 msgid "New workspace in {name}"
 msgstr "Nouvel espace de travail dans {name}"
@@ -15038,6 +15102,9 @@ msgstr "Rien à relancer"
 msgid "Nothing needs you right now"
 msgstr "Rien ne vous attend pour l'instant"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "Rien sur cet hôte pour l'instant. Utilisez + pour ajouter un projet ou une session."
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "Rien de publié sur les 30 derniers jours pour l'instant. Votre rang apparaîtra dès que l'usage de cette machine sera synchronisé, publié sous <0>{handle}</0>."
 
@@ -15605,6 +15672,9 @@ msgstr "Ouvrir le fichier"
 
 msgid "Open File in New Tab"
 msgstr "Ouvrir le fichier dans un nouvel onglet"
+
+msgid "Open folder"
+msgstr "Ouvrir un dossier"
 
 msgid "Open folder in editor"
 msgstr "Ouvrir le dossier dans l'éditeur"
@@ -16528,6 +16598,9 @@ msgstr "Répertoire parent"
 msgid "Parent directory on {hostName}"
 msgstr "Répertoire parent sur {hostName}"
 
+msgid "Parent folder on the host"
+msgstr "Dossier parent sur l'hôte"
+
 msgid "Parent issue"
 msgstr "Ticket parent"
 
@@ -17320,6 +17393,9 @@ msgstr "L'hôte du projet est injoignable. Impossible de renommer pour le moment
 
 msgid "Projects"
 msgstr "Projets"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "Les projets et sessions de l'hôte privé ont leur propre section dans la barre latérale."
 
 msgid "Prompt"
 msgstr "Prompt"
@@ -18505,6 +18581,9 @@ msgstr "Dépôt supprimé"
 
 msgid "Repository root"
 msgstr "Racine du dépôt"
+
+msgid "Repository URL"
+msgstr "URL du dépôt"
 
 msgid "Repository URL or path"
 msgstr "URL ou chemin du dépôt"
@@ -21331,6 +21410,9 @@ msgstr "Quelqu'un a modifié ce ticket dans Jira pendant que vous le modifiiez. 
 msgid "Start a session"
 msgstr "Démarrer une session"
 
+msgid "Start a session without a project from the phone."
+msgstr "Démarrez une session sans projet depuis le téléphone."
+
 msgid "Start agent"
 msgstr "Démarrer l’agent"
 
@@ -22587,9 +22669,6 @@ msgstr "Le Mac peut se mettre en veille maintenant"
 msgid "The Mac stays awake now"
 msgstr "Le Mac reste éveillé maintenant"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "Le Mac reste connecté à l'hôte privé tant que vous l'utilisez."
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "La majorité des PR d'agents fusionnées ne demandent qu'une revue, sans aucune retouche humaine."
 
@@ -22698,6 +22777,13 @@ msgstr "Le dépôt principal doit faire partie des dépôts de l'environnement"
 
 msgid "The private host is offline."
 msgstr "L’hôte privé est hors ligne."
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "Le projet et ses {0} worktrees sont retirés de l'hôte, avec leurs branches locales."
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "Le projet reste sur l'hôte. Ses fichiers n'arrivent jamais sur ce Mac."
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "Le checkout du projet tel quel: les fichiers et la branche sont partagés"
@@ -22835,6 +22921,9 @@ msgstr "Theme Preview Card"
 
 msgid "Themes"
 msgstr "Thèmes"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "Des modifications ne sont pas commitées ou poussées. Elles seront perdues."
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "Elles sont liées par leur branche de base : chacune est fusionnée dans celle du dessous. Un stack GitHub les fusionne en une seule étape."

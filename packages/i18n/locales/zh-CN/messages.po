@@ -90,6 +90,9 @@ msgstr "（已编辑）"
 msgid "(no output)"
 msgstr "（无输出）"
 
+msgid "(not possible: {refusalText})"
+msgstr "（无法执行：{refusalText}）"
+
 msgid "(you)"
 msgstr "（你）"
 
@@ -461,6 +464,7 @@ msgstr "{0}{actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1}待更新"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "{0}的操作"
@@ -1418,6 +1422,9 @@ msgstr "{productName} 完成了 1150 万美元的种子轮融资，由 Union Squ
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName} 在 2026 年 10 月之前名为 {formerName}。"
 
+msgid "{projectName} deleted from the host"
+msgstr "已从主机删除 {projectName}"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, other {# 个 PR}}"
 
@@ -1913,6 +1920,9 @@ msgstr "{where}中已存在名为「{firstName}」的文件。是否要替换它
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "集中清理全应用的崩溃、卡死和重连失败。"
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "不是 Git 仓库的文件夹会被初始化。"
+
 msgid "A friend or colleague"
 msgstr "朋友或同事"
 
@@ -2320,6 +2330,10 @@ msgstr "添加成员"
 
 msgid "Add more…"
 msgstr "添加更多…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "在 {0} 上添加"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "从侧边栏菜单中添加一个即可开始。"
@@ -2931,6 +2945,9 @@ msgstr "同时删除本地分支"
 msgid "Also delete local branches"
 msgstr "同时删除本地分支"
 
+msgid "Also delete the folder"
+msgstr "同时删除文件夹"
+
 msgid "Also edit the channel and its members"
 msgstr "还可以编辑频道及其成员"
 
@@ -3066,6 +3083,9 @@ msgstr "其他 AI 助手"
 
 msgid "another device"
 msgstr "另一台设备"
+
+msgid "another project uses it"
+msgstr "另一个项目正在使用它"
 
 msgid "Another row already uses this name."
 msgstr "其他行已使用此名称。"
@@ -3313,9 +3333,6 @@ msgstr "应用推荐设置"
 
 msgid "Approve"
 msgstr "批准"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "在 Mac 应用中批准手机浏览器。"
 
 msgid "Approve edits"
 msgstr "批准编辑"
@@ -4797,6 +4814,9 @@ msgstr "检出PR需要一个项目"
 msgid "Checking pull requests in {what}"
 msgstr "正在检查 {what} 的拉取请求"
 
+msgid "Checking the project on the host…"
+msgstr "正在检查主机上的项目…"
+
 msgid "Checking with the provider."
 msgstr "正在向提供商核验。"
 
@@ -4938,8 +4958,14 @@ msgstr "选择模型"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "选择由 AWS Marketplace 计费的组织。每个订阅只能关联一个组织。"
 
+msgid "Choose the parent folder"
+msgstr "选择父文件夹"
+
 msgid "Choose the primary repository"
 msgstr "选择主仓库"
+
+msgid "Choose the project folder"
+msgstr "选择项目文件夹"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "选择要从应用内浏览器清除的内容。"
@@ -4955,6 +4981,9 @@ msgstr "选择从评论、设计模式和 Pages 启动的智能体的打开位�
 
 msgid "Choose your default skin tone"
 msgstr "选择默认肤色"
+
+msgid "Choose…"
+msgstr "选择…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "选择此项会删除此处为 {label} 保存的所有凭据。"
@@ -7332,6 +7361,9 @@ msgstr "在任意终端或脚本中创建工作区、启动智能体并读取其
 msgid "Create your account"
 msgstr "创建你的账户"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "在 Mac 或手机上创建、克隆和删除私有主机上的项目。"
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "创建、列出终端会话，向其发送输入、读取屏幕内容并关闭它们。"
 
@@ -7786,6 +7818,9 @@ msgstr "删除{0}？"
 msgid "Delete {name}?"
 msgstr "删除{name}？"
 
+msgid "Delete {projectName} from the host"
+msgstr "从主机删除 {projectName}"
+
 msgid "Delete account"
 msgstr "删除账户"
 
@@ -8016,6 +8051,9 @@ msgstr "正在删除{name}..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "正在删除自动化"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "在主机上删除时也会移除其 worktree，并可选择删除文件夹。"
 
 msgid "Deleting organization..."
 msgstr "正在删除组织..."
@@ -10135,6 +10173,9 @@ msgstr "文件夹不存在"
 msgid "Folder links"
 msgstr "文件夹链接"
 
+msgid "Folder on the host"
+msgstr "主机上的文件夹"
+
 msgid "Folder view"
 msgstr "文件夹视图"
 
@@ -10504,9 +10545,6 @@ msgstr "获取支持"
 
 msgid "Get the best out of Pro"
 msgstr "充分利用 Pro"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "一键通过 SSH 获取 Mac 配对代码。"
 
 msgid "Get the mobile app"
 msgstr "获取移动应用"
@@ -11840,14 +11878,26 @@ msgstr "它可以："
 msgid "It can't be brought back."
 msgstr "删除后无法恢复。"
 
+msgid "it contains the host data"
+msgstr "它包含主机数据"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "将你的 \"{profileName}\" 配置文件中的 Cookie 复制到应用内浏览器中。之后智能体可以在你已登录的网站上执行操作。"
+
+msgid "it is a system or home folder"
+msgstr "这是系统文件夹或主目录"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "该订阅已关联到你不是成员的组织。请让该组织的所有者邀请你。"
 
+msgid "it is already missing"
+msgstr "它已不存在"
+
 msgid "It is linked to {organization}."
 msgstr "已关联到 {organization}。"
+
+msgid "it is not a Git repository"
+msgstr "这不是 Git 仓库"
 
 msgid "It keeps the title from your prompt."
 msgstr "将保留根据你的提示生成的标题。"
@@ -13968,6 +14018,13 @@ msgstr "新成员会收到加入 {organizationName} 的邮件邀请，加入后�
 msgid "New project"
 msgstr "新建项目"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "在 {0} 上新建项目"
+
+msgid "New project on this host…"
+msgstr "在此主机上新建项目…"
+
 msgid "New push to branch"
 msgstr "向分支推送了新提交"
 
@@ -13976,6 +14033,9 @@ msgstr "与项目工作区关联的拉取请求收到新的审查评论时，会
 
 msgid "New session"
 msgstr "新建会话"
+
+msgid "New session on this host"
+msgstr "在此主机上新建会话"
 
 msgid "New shell"
 msgstr "新建 Shell"
@@ -14021,6 +14081,10 @@ msgstr "新建工作区"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "新建工作区（{shortcutText}）"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "在 {0} 中新建 workspace"
 
 msgid "New workspace in {name}"
 msgstr "在 {name} 中新建工作区"
@@ -15038,6 +15102,9 @@ msgstr "没有需要重试的运行"
 msgid "Nothing needs you right now"
 msgstr "目前没有需要你处理的内容"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "此主机上还没有内容。使用 + 添加项目或会话。"
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "最近30天还没有已公开的数据。待本机用量同步后，你的排名就会显示，将以<0>{handle}</0>身份公开。"
 
@@ -15605,6 +15672,9 @@ msgstr "打开文件"
 
 msgid "Open File in New Tab"
 msgstr "在新标签页中打开文件"
+
+msgid "Open folder"
+msgstr "打开文件夹"
 
 msgid "Open folder in editor"
 msgstr "在编辑器中打开文件夹"
@@ -16528,6 +16598,9 @@ msgstr "父目录"
 msgid "Parent directory on {hostName}"
 msgstr "{hostName}上的父目录"
 
+msgid "Parent folder on the host"
+msgstr "主机上的父文件夹"
+
 msgid "Parent issue"
 msgstr "父事务"
 
@@ -17320,6 +17393,9 @@ msgstr "项目所在主机不可达，暂时无法重命名"
 
 msgid "Projects"
 msgstr "项目"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "私有主机的项目和会话在侧边栏中有单独的区域。"
 
 msgid "Prompt"
 msgstr "提示词"
@@ -18505,6 +18581,9 @@ msgstr "已移除仓库"
 
 msgid "Repository root"
 msgstr "仓库根目录"
+
+msgid "Repository URL"
+msgstr "仓库 URL"
 
 msgid "Repository URL or path"
 msgstr "仓库URL或路径"
@@ -21331,6 +21410,9 @@ msgstr "开始运行"
 msgid "Start a session"
 msgstr "开始一个会话"
 
+msgid "Start a session without a project from the phone."
+msgstr "在手机上开始一个不属于项目的会话。"
+
 msgid "Start agent"
 msgstr "启动代理"
 
@@ -22587,9 +22669,6 @@ msgstr "Mac 现在可以睡眠"
 msgid "The Mac stays awake now"
 msgstr "Mac 现在保持唤醒"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "只要你在使用，Mac 就会保持与私有主机的连接。"
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "多数已合并的智能体PR只需审查，无需任何人工修改。"
 
@@ -22698,6 +22777,13 @@ msgstr "主仓库必须是该环境的仓库之一"
 
 msgid "The private host is offline."
 msgstr "私有主机已离线。"
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "项目及其 {0} 个 worktree 将连同本地分支从主机上移除。"
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "项目保存在主机上。它的文件不会传到这台 Mac。"
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "按原样使用项目的检出: 文件和分支是共享的"
@@ -22835,6 +22921,9 @@ msgstr "主题预览卡片"
 
 msgid "Themes"
 msgstr "主题"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "有未提交或未推送的更改，它们将会丢失。"
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "它们通过基础分支相连，因此每一个都会合并到它下面的那一个。GitHub 堆栈可一步合并全部。"

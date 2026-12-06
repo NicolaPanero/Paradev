@@ -1,6 +1,7 @@
 const el = (id) => document.getElementById(id);
 const uuid = () => crypto.randomUUID();
 let sessions = [];
+let allWorkspaces = [];
 let agents = [];
 let busy = false;
 let toEnd = false;
@@ -44,11 +45,13 @@ async function load(preferredWorkspace, preferredSession) {
 		api("agents"),
 	]);
 	agents = configs;
+	allWorkspaces = workspaces;
 	select(
 		"workspace",
 		workspaces.map((w) => [w.id, w.name]),
 		preferredWorkspace,
 	);
+	showWorkspaceName();
 	select(
 		"agent",
 		agents
@@ -161,6 +164,7 @@ async function list(preferred) {
 		sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
 		preferred,
 	);
+	el("delete-chat").disabled = !el("session").value;
 	await history();
 }
 let stream, retry, before;
@@ -517,29 +521,6 @@ form("pairing", async (data) => {
 	el("pairing").reset();
 	await load();
 });
-form("repo", async (data) => {
-	const path = data.get("path").trim();
-	const project = await api("importRepo", {
-		name: path.split("/").filter(Boolean).at(-1),
-		mode: { kind: "importLocal", repoPath: path },
-	});
-	let workspace = (await api("workspaces")).find(
-		(w) =>
-			w.projectId === project.projectId && w.worktreePath === project.repoPath,
-	);
-	if (!workspace) {
-		await api("openWorkspace", {
-			projectId: project.projectId,
-			checkout: "local",
-		});
-		workspace = (await api("workspaces")).find(
-			(w) =>
-				w.projectId === project.projectId &&
-				w.worktreePath === project.repoPath,
-		);
-	}
-	await load(workspace?.id);
-});
 async function sessionAccount(workspaceId, source) {
 	const bindings = await api("sessionAccounts", { workspaceId });
 	return bindings.find(
@@ -641,10 +622,14 @@ el("transfer").onclick = () =>
 		await start(true);
 	});
 el("workspace").onchange = () => {
+	showWorkspaceName();
 	choices().catch(report);
 	run(() => list());
 };
-el("session").onchange = () => run(history);
+el("session").onchange = () => {
+	el("delete-chat").disabled = !el("session").value;
+	run(history);
+};
 form("composer", async (data) => {
 	let sessionId = el("session").value;
 	if (!sessionId) throw Error("Open a chat first.");
@@ -773,6 +758,746 @@ el("discover").onclick = () =>
 				});
 			choices.append(button);
 		}
+	});
+function node(tag, props = {}, ...children) {
+	const element = document.createElement(tag);
+	for (const [key, value] of Object.entries(props)) {
+		if (key === "class") element.className = value;
+		else if (key.startsWith("on")) element[key] = value;
+		else if (value === true) element.setAttribute(key, "");
+		else if (value !== false && value != null) element.setAttribute(key, value);
+	}
+	element.append(...children.flat().filter((child) => child != null));
+	return element;
+}
+const icons = {
+	trash: "M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5",
+	plus: "M12 5v14M5 12h14",
+	folder: "M3.5 6.5h6l2 2h9v10h-17z",
+	back: "M15 5l-7 7 7 7",
+};
+function icon(name) {
+	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	svg.setAttribute("viewBox", "0 0 24 24");
+	svg.setAttribute("aria-hidden", "true");
+	const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+	path.setAttribute("d", icons[name]);
+	svg.append(path);
+	return svg;
+}
+function showWorkspaceName() {
+	const current = allWorkspaces.find((w) => w.id === el("workspace").value);
+	el("workspace-name").textContent = current
+		? current.projectName
+			? `${current.projectName} · ${current.name}`
+			: current.name
+		: "Choose…";
+	el("delete-chat").disabled = !el("session").value;
+}
+const sheet = el("sheet");
+let sheetError;
+function openSheet(title, ...content) {
+	sheetError = node("p", { class: "sheet-error", role: "alert" });
+	el("sheet-body").replaceChildren(
+		node(
+			"header",
+			{ class: "sheet-head" },
+			node("h2", { id: "sheet-title" }, title),
+			node(
+				"button",
+				{ type: "button", class: "ghost", onclick: () => sheet.close() },
+				"Close",
+			),
+		),
+		sheetError,
+		...content.flat().filter((child) => child != null),
+	);
+	if (!sheet.open) sheet.showModal();
+}
+let sheetBusy = false;
+async function sheetRun(action) {
+	if (sheetBusy) return;
+	sheetBusy = true;
+	sheetError.textContent = "";
+	sheet.classList.add("working");
+	try {
+		await action();
+	} catch (e) {
+		if (!(e instanceof Unauthorized)) sheetError.textContent = e.message;
+	} finally {
+		sheetBusy = false;
+		sheet.classList.remove("working");
+	}
+}
+async function openWorkspace(id) {
+	sheet.close();
+	await load(id);
+}
+function workspaceRow(workspace) {
+	const current = workspace.id === el("workspace").value;
+	return node(
+		"li",
+		{ class: current ? "row current" : "row" },
+		node(
+			"button",
+			{
+				type: "button",
+				class: "row-main",
+				onclick: () => run(() => openWorkspace(workspace.id)),
+			},
+			node("span", { class: "row-title" }, workspace.name),
+			node(
+				"span",
+				{ class: "row-sub" },
+				workspace.type === "local"
+					? "Main checkout"
+					: workspace.type === "session"
+						? "Session"
+						: (workspace.branch ?? "Worktree"),
+			),
+		),
+		node(
+			"button",
+			{
+				type: "button",
+				class: "icon-button danger",
+				title: "Delete",
+				"aria-label": `Delete ${workspace.name}`,
+				onclick: () => sheetRun(() => deleteWorkspace(workspace)),
+			},
+			icon("trash"),
+		),
+	);
+}
+async function showProjects() {
+	const [projects, workspaces] = await Promise.all([
+		api("projects"),
+		api("workspaces"),
+	]);
+	allWorkspaces = workspaces;
+	const sessionsList = workspaces.filter((w) => !w.projectId);
+	const groups = projects
+		.slice()
+		.sort((a, b) => a.name.localeCompare(b.name))
+		.map((project) =>
+			node(
+				"section",
+				{ class: "group" },
+				node(
+					"div",
+					{ class: "group-head" },
+					node(
+						"div",
+						{ class: "group-title" },
+						node("strong", {}, project.name),
+						node("span", { class: "row-sub" }, project.repoPath),
+					),
+					node(
+						"button",
+						{
+							type: "button",
+							class: "icon-button",
+							title: "New workspace",
+							"aria-label": `New workspace in ${project.name}`,
+							onclick: () => showNewWorkspace(project),
+						},
+						icon("plus"),
+					),
+					node(
+						"button",
+						{
+							type: "button",
+							class: "icon-button danger",
+							title: "Delete project",
+							"aria-label": `Delete project ${project.name}`,
+							onclick: () => sheetRun(() => showDeleteProject(project)),
+						},
+						icon("trash"),
+					),
+				),
+				node(
+					"ul",
+					{ class: "rows" },
+					workspaces
+						.filter((w) => w.projectId === project.id)
+						.map(workspaceRow),
+				),
+			),
+		);
+	openSheet(
+		"Projects on this host",
+		node(
+			"div",
+			{ class: "sheet-actions" },
+			node(
+				"button",
+				{ type: "button", class: "primary", onclick: () => showNewProject() },
+				"New project",
+			),
+			node(
+				"button",
+				{
+					type: "button",
+					class: "secondary",
+					onclick: () => sheetRun(newSession),
+				},
+				"New session",
+			),
+		),
+		node(
+			"section",
+			{ class: "group" },
+			node(
+				"div",
+				{ class: "group-head" },
+				node(
+					"div",
+					{ class: "group-title" },
+					node("strong", {}, "Sessions"),
+					node("span", { class: "row-sub" }, "Chats without a project"),
+				),
+			),
+			sessionsList.length
+				? node("ul", { class: "rows" }, sessionsList.map(workspaceRow))
+				: node("p", { class: "hint" }, "No sessions yet."),
+		),
+		groups.length
+			? groups
+			: node("p", { class: "hint" }, "No projects yet. Create one above."),
+	);
+}
+el("workspace-button").onclick = () => run(showProjects);
+async function newSession() {
+	const created = await api("newSession", { id: uuid() });
+	await openWorkspace(created.workspace.id);
+}
+async function deleteWorkspace(workspace) {
+	const info = await api("inspectWorkspace", { workspaceId: workspace.id });
+	const warnings = [
+		info.hasChanges && "it has changes that are not committed",
+		info.hasUnpushedCommits && "it has commits that are not pushed",
+	].filter(Boolean);
+	const what =
+		workspace.type === "local" || info.sharesProjectCheckout
+			? "It is removed from the list. The project folder stays."
+			: workspace.type === "session"
+				? "Its folder on the host is deleted."
+				: "Its worktree folder and local branch on the host are deleted.";
+	if (
+		!confirm(
+			`Delete "${workspace.name}"? ${what}${
+				warnings.length ? `\n\nWarning: ${warnings.join(" and ")}.` : ""
+			}`,
+		)
+	)
+		return;
+	await api("deleteWorkspace", {
+		workspaceId: workspace.id,
+		deleteBranch: true,
+		force: warnings.length > 0,
+	});
+	if (workspace.id === el("workspace").value) {
+		sessionStorage.removeItem("workspace");
+		await load();
+	}
+	await showProjects();
+}
+const folderRefusals = {
+	"system-folder": "it is a system or home folder",
+	"contains-app-data": "it contains the host data",
+	"shared-with-project": "another project uses it",
+	"not-a-repository": "it is not a Git repository",
+	missing: "it is already missing",
+	"not-absolute": "the path is not absolute",
+};
+async function showDeleteProject(project) {
+	const info = await api("inspectProject", { projectId: project.id });
+	const canDelete = !info.folderRefusal;
+	const checkbox = node("input", {
+		type: "checkbox",
+		checked: canDelete,
+		disabled: !canDelete,
+	});
+	const warnings = [
+		info.hasChanges && "There are changes that are not committed.",
+		info.hasUnpushedCommits && "There are commits that are not pushed.",
+	].filter(Boolean);
+	openSheet(
+		`Delete ${project.name}`,
+		node(
+			"p",
+			{ class: "lead" },
+			`The project and its ${info.worktreeCount} worktree${
+				info.worktreeCount === 1 ? "" : "s"
+			} are removed from this host.`,
+		),
+		node(
+			"label",
+			{ class: "check" },
+			checkbox,
+			node(
+				"span",
+				{},
+				"Also delete the folder ",
+				node("code", {}, info.repoPath),
+				canDelete
+					? ""
+					: ` (not possible: ${folderRefusals[info.folderRefusal]})`,
+			),
+		),
+		warnings.length
+			? node(
+					"p",
+					{ class: "warning" },
+					warnings.join(" "),
+					" They will be lost.",
+				)
+			: null,
+		node(
+			"div",
+			{ class: "sheet-actions" },
+			node(
+				"button",
+				{
+					type: "button",
+					class: "danger-button",
+					onclick: () =>
+						sheetRun(async () => {
+							await api("deleteProject", {
+								projectId: project.id,
+								deleteFolder: checkbox.checked,
+								force: warnings.length > 0,
+							});
+							const current = allWorkspaces.find(
+								(w) => w.id === el("workspace").value,
+							);
+							if (current?.projectId === project.id) {
+								sessionStorage.removeItem("workspace");
+								await load();
+							}
+							await showProjects();
+						}),
+				},
+				"Delete project",
+			),
+			node(
+				"button",
+				{ type: "button", class: "ghost", onclick: () => run(showProjects) },
+				"Cancel",
+			),
+		),
+	);
+}
+function showNewWorkspace(project) {
+	const name = node("input", {
+		name: "name",
+		placeholder: "Optional",
+		autocapitalize: "off",
+		spellcheck: "false",
+	});
+	const checkout = node(
+		"select",
+		{},
+		new Option("New branch in its own worktree", "worktree"),
+		new Option("Main checkout of the project", "local"),
+	);
+	openSheet(
+		`New workspace in ${project.name}`,
+		node(
+			"div",
+			{ class: "stack" },
+			node(
+				"label",
+				{ class: "field" },
+				node("span", { class: "caption" }, "Name and branch"),
+				name,
+			),
+			node(
+				"label",
+				{ class: "field" },
+				node("span", { class: "caption" }, "Where"),
+				checkout,
+			),
+			node(
+				"div",
+				{ class: "sheet-actions" },
+				node(
+					"button",
+					{
+						type: "button",
+						class: "primary",
+						onclick: () =>
+							sheetRun(async () => {
+								const typed = name.value.trim();
+								if (checkout.value === "local") {
+									const existing = allWorkspaces.find(
+										(w) => w.projectId === project.id && w.type === "local",
+									);
+									if (existing) return openWorkspace(existing.id);
+								}
+								const created = await api("openWorkspace", {
+									projectId: project.id,
+									checkout: checkout.value,
+									...(typed && checkout.value === "worktree"
+										? { name: typed, branch: typed }
+										: {}),
+								});
+								const id =
+									created?.workspace?.id ??
+									(await api("workspaces")).find(
+										(w) => w.projectId === project.id,
+									)?.id;
+								await openWorkspace(id);
+							}),
+					},
+					"Create workspace",
+				),
+				node(
+					"button",
+					{ type: "button", class: "ghost", onclick: () => run(showProjects) },
+					"Back",
+				),
+			),
+		),
+	);
+}
+async function pickFolder(title, start, onPick) {
+	let current = start;
+	const render = async () => {
+		const listing = await api("browse", { path: current }).catch((error) => {
+			if (!current) throw error;
+			current = undefined;
+			return api("browse", {});
+		});
+		current = listing.path;
+		openSheet(
+			title,
+			node(
+				"div",
+				{ class: "crumb" },
+				node(
+					"button",
+					{
+						type: "button",
+						class: "icon-button",
+						disabled: !listing.parentPath,
+						"aria-label": "Parent folder",
+						onclick: () =>
+							sheetRun(async () => {
+								current = listing.parentPath;
+								await render();
+							}),
+					},
+					icon("back"),
+				),
+				node("code", {}, listing.path),
+			),
+			node(
+				"ul",
+				{ class: "rows folders" },
+				listing.entries
+					.filter((entry) => entry.isDirectory)
+					.map((entry) =>
+						node(
+							"li",
+							{ class: "row" },
+							node(
+								"button",
+								{
+									type: "button",
+									class: "row-main",
+									onclick: () =>
+										sheetRun(async () => {
+											current = `${listing.path.replace(/\/$/, "")}/${entry.name}`;
+											await render();
+										}),
+								},
+								node(
+									"span",
+									{ class: "row-title" },
+									icon("folder"),
+									entry.name,
+								),
+							),
+						),
+					),
+			),
+			node(
+				"div",
+				{ class: "sheet-actions sticky" },
+				node(
+					"button",
+					{ type: "button", class: "primary", onclick: () => onPick(current) },
+					"Use this folder",
+				),
+				node(
+					"button",
+					{
+						type: "button",
+						class: "secondary",
+						onclick: () =>
+							sheetRun(async () => {
+								const name = prompt("Name of the new folder")?.trim();
+								if (!name) return;
+								if (/[/\\]/.test(name) || name === "." || name === "..")
+									throw Error("Enter a folder name without slashes.");
+								const created = await api("ensureFolder", {
+									path: `${current.replace(/\/$/, "")}/${name}`,
+								});
+								current = created.path;
+								await render();
+							}),
+					},
+					"New folder",
+				),
+				node(
+					"button",
+					{ type: "button", class: "ghost", onclick: () => showNewProject() },
+					"Back",
+				),
+			),
+		);
+	};
+	await sheetRun(render);
+}
+const projectDraft = { mode: "folder", parentDir: "", url: "", name: "" };
+function repoName(url) {
+	return (
+		url
+			.trim()
+			.replace(/\.git$/, "")
+			.split(/[/:]/)
+			.filter(Boolean)
+			.at(-1) ?? ""
+	);
+}
+async function createProject(mode, name) {
+	const project = await api("createProject", { name, mode });
+	const workspaces = await api("workspaces");
+	let workspace = workspaces.find(
+		(w) => w.projectId === project.projectId && w.type === "local",
+	);
+	if (!workspace) {
+		const created = await api("openWorkspace", {
+			projectId: project.projectId,
+			checkout: "local",
+		});
+		workspace =
+			created?.workspace ??
+			(await api("workspaces")).find((w) => w.projectId === project.projectId);
+	}
+	await openWorkspace(workspace?.id);
+}
+async function showNewProject(mode = projectDraft.mode) {
+	projectDraft.mode = mode;
+	if (!projectDraft.parentDir) {
+		const home = await api("browse", {}).catch(() => null);
+		projectDraft.parentDir = home ? `${home.homePath}/projects` : "";
+	}
+	const tabs = node(
+		"div",
+		{ class: "tabs", role: "tablist" },
+		[
+			["folder", "Open folder"],
+			["clone", "Clone"],
+			["empty", "Empty"],
+		].map(([value, label]) =>
+			node(
+				"button",
+				{
+					type: "button",
+					role: "tab",
+					"aria-selected": String(value === mode),
+					class: value === mode ? "tab active" : "tab",
+					onclick: () => sheetRun(() => showNewProject(value)),
+				},
+				label,
+			),
+		),
+	);
+	const parentField = () =>
+		node(
+			"div",
+			{ class: "field" },
+			node("span", { class: "caption" }, "Parent folder on the host"),
+			node(
+				"button",
+				{
+					type: "button",
+					class: "secondary path-button",
+					onclick: () =>
+						pickFolder(
+							"Choose the parent folder",
+							projectDraft.parentDir,
+							(path) => {
+								projectDraft.parentDir = path;
+								sheetRun(() => showNewProject());
+							},
+						),
+				},
+				icon("folder"),
+				node("code", {}, projectDraft.parentDir || "Choose…"),
+			),
+		);
+	let body;
+	if (mode === "folder") {
+		body = node(
+			"div",
+			{ class: "stack" },
+			node(
+				"p",
+				{ class: "lead" },
+				"Pick a folder on the host. A folder that is not a Git repository is initialized.",
+			),
+			node(
+				"button",
+				{
+					type: "button",
+					class: "primary",
+					onclick: () =>
+						pickFolder(
+							"Choose the project folder",
+							projectDraft.parentDir,
+							(path) =>
+								sheetRun(() =>
+									createProject(
+										{ kind: "importLocal", repoPath: path, initIfNeeded: true },
+										path.split("/").filter(Boolean).at(-1),
+									),
+								),
+						),
+				},
+				"Browse folders",
+			),
+		);
+	} else if (mode === "clone") {
+		const url = node("input", {
+			value: projectDraft.url,
+			placeholder: "https://github.com/owner/repository.git",
+			autocapitalize: "off",
+			autocorrect: "off",
+			spellcheck: "false",
+			list: "repo-suggestions",
+			oninput: (e) => {
+				projectDraft.url = e.target.value;
+			},
+		});
+		const suggestions = node("datalist", { id: "repo-suggestions" });
+		api("repos")
+			.then((repos) => {
+				for (const repo of repos ?? [])
+					suggestions.append(
+						new Option(
+							repo.fullName ?? repo.name ?? "",
+							repo.cloneUrl ?? repo.url ?? "",
+						),
+					);
+			})
+			.catch(() => {});
+		body = node(
+			"div",
+			{ class: "stack" },
+			node(
+				"label",
+				{ class: "field" },
+				node("span", { class: "caption" }, "Repository URL"),
+				url,
+				suggestions,
+			),
+			parentField(),
+			node(
+				"button",
+				{
+					type: "button",
+					class: "primary",
+					onclick: () =>
+						sheetRun(async () => {
+							const value = url.value.trim();
+							if (!value) throw Error("Enter a repository URL.");
+							if (!projectDraft.parentDir)
+								throw Error("Choose a parent folder.");
+							await api("ensureFolder", { path: projectDraft.parentDir });
+							await createProject(
+								{
+									kind: "clone",
+									parentDir: projectDraft.parentDir,
+									url: value,
+								},
+								repoName(value),
+							);
+							projectDraft.url = "";
+						}),
+				},
+				"Clone repository",
+			),
+		);
+	} else {
+		const name = node("input", {
+			value: projectDraft.name,
+			placeholder: "my-project",
+			autocapitalize: "off",
+			spellcheck: "false",
+			oninput: (e) => {
+				projectDraft.name = e.target.value;
+			},
+		});
+		body = node(
+			"div",
+			{ class: "stack" },
+			node(
+				"label",
+				{ class: "field" },
+				node("span", { class: "caption" }, "Project name"),
+				name,
+			),
+			parentField(),
+			node(
+				"button",
+				{
+					type: "button",
+					class: "primary",
+					onclick: () =>
+						sheetRun(async () => {
+							const value = name.value.trim();
+							if (!value) throw Error("Enter a project name.");
+							if (!projectDraft.parentDir)
+								throw Error("Choose a parent folder.");
+							await api("ensureFolder", { path: projectDraft.parentDir });
+							await createProject(
+								{ kind: "empty", parentDir: projectDraft.parentDir },
+								value,
+							);
+							projectDraft.name = "";
+						}),
+				},
+				"Create project",
+			),
+		);
+	}
+	openSheet(
+		"New project",
+		tabs,
+		body,
+		node(
+			"button",
+			{ type: "button", class: "ghost", onclick: () => run(showProjects) },
+			"Back to projects",
+		),
+	);
+}
+el("delete-chat").onclick = () =>
+	run(async () => {
+		const sessionId = el("session").value;
+		const chat = sessions.find((s) => s.sessionId === sessionId);
+		if (!chat) return;
+		if (
+			!confirm(
+				`Delete the chat "${chat.title ?? chat.harness}" and its history on the host?`,
+			)
+		)
+			return;
+		await api("deleteChat", { sessionId });
+		await list();
 	});
 document.addEventListener("visibilitychange", () => {
 	if (document.hidden) return;

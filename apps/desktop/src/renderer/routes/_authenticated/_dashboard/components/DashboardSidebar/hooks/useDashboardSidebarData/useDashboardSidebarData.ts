@@ -44,6 +44,7 @@ import type {
 	DashboardSidebarProject,
 	DashboardSidebarWorkspace,
 } from "../../types";
+import { useForkPrivateHostSidebarSplit } from "../useForkPrivateHostSidebarSplit";
 import {
 	applyCloudSidebarPinnedRows,
 	applyCloudSidebarRows,
@@ -866,7 +867,7 @@ export function useDashboardSidebarData() {
 	);
 	const pinnedWorkspaces = useJsonStable(decoratedPinnedWorkspaces);
 
-	return {
+	return useForkPrivateHostSidebarSplit({
 		groups,
 		hiddenProjects: allHiddenProjects,
 		pinnedWorkspaces,
@@ -875,5 +876,5 @@ export function useDashboardSidebarData() {
 		githubStatus,
 		refreshWorkspacePullRequest,
 		toggleProjectCollapsed,
-	};
+	});
 }

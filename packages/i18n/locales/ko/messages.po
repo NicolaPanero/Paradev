@@ -90,6 +90,9 @@ msgstr "(수정됨)"
 msgid "(no output)"
 msgstr "(출력 없음)"
 
+msgid "(not possible: {refusalText})"
+msgstr "(불가능: {refusalText})"
+
 msgid "(you)"
 msgstr "(나)"
 
@@ -461,6 +464,7 @@ msgstr "{0} {actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1} 대기 중"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "{0} 작업"
@@ -1418,6 +1422,9 @@ msgstr "{productName} 팀은 Union Square Ventures가 리드하고 Y Combinator�
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName}의 이름은 2026년 10월까지 {formerName}였습니다."
 
+msgid "{projectName} deleted from the host"
+msgstr "{projectName}을(를) 호스트에서 삭제했습니다"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, other {PR #개}}"
 
@@ -1913,6 +1920,9 @@ msgstr "{where}에 '{firstName}'(이)라는 파일이 이미 있습니다. 바�
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "앱 전반의 크래시, 멈춤, 재연결 실패를 집중적으로 줄입니다."
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "Git 저장소가 아닌 폴더는 초기화됩니다."
+
 msgid "A friend or colleague"
 msgstr "친구 또는 동료"
 
@@ -2320,6 +2330,10 @@ msgstr "멤버 추가"
 
 msgid "Add more…"
 msgstr "더 추가…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "{0}에 추가"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "사이드바 메뉴에서 하나 추가해 시작하세요."
@@ -2931,6 +2945,9 @@ msgstr "로컬 브랜치도 삭제"
 msgid "Also delete local branches"
 msgstr "로컬 브랜치도 삭제"
 
+msgid "Also delete the folder"
+msgstr "폴더도 삭제"
+
 msgid "Also edit the channel and its members"
 msgstr "채널과 멤버도 편집할 수 있습니다"
 
@@ -3066,6 +3083,9 @@ msgstr "다른 AI 어시스턴트"
 
 msgid "another device"
 msgstr "다른 기기"
+
+msgid "another project uses it"
+msgstr "다른 프로젝트가 사용 중입니다"
 
 msgid "Another row already uses this name."
 msgstr "다른 행에서 이미 이 이름을 사용합니다."
@@ -3313,9 +3333,6 @@ msgstr "권장 설정 적용"
 
 msgid "Approve"
 msgstr "승인"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "Mac 앱에서 휴대폰 브라우저를 승인하세요."
 
 msgid "Approve edits"
 msgstr "편집 승인"
@@ -4797,6 +4814,9 @@ msgstr "PR을 체크아웃하려면 프로젝트가 필요합니다"
 msgid "Checking pull requests in {what}"
 msgstr "{what}의 풀 리퀘스트 확인 중"
 
+msgid "Checking the project on the host…"
+msgstr "호스트에서 프로젝트를 확인하는 중…"
+
 msgid "Checking with the provider."
 msgstr "제공업체에서 확인하는 중입니다."
 
@@ -4938,8 +4958,14 @@ msgstr "모델 선택"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "AWS Marketplace가 청구할 조직을 선택하세요. 구독 하나에는 조직 하나만 연결할 수 있습니다."
 
+msgid "Choose the parent folder"
+msgstr "상위 폴더 선택"
+
 msgid "Choose the primary repository"
 msgstr "기본 리포지토리 선택"
+
+msgid "Choose the project folder"
+msgstr "프로젝트 폴더 선택"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "인앱 브라우저에서 삭제할 항목을 선택하세요."
@@ -4955,6 +4981,9 @@ msgstr "댓글, 디자인 모드 및 Pages에서 시작한 에이전트를 열 �
 
 msgid "Choose your default skin tone"
 msgstr "기본 피부색 선택"
+
+msgid "Choose…"
+msgstr "선택…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "이 옵션을 선택하면 여기에 저장된 {label}의 자격 증명이 모두 삭제됩니다."
@@ -7332,6 +7361,9 @@ msgstr "어떤 터미널이나 스크립트에서든 워크스페이스를 만�
 msgid "Create your account"
 msgstr "계정을 만드세요"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "Mac이나 휴대폰에서 비공개 호스트의 프로젝트를 만들고 복제하고 삭제할 수 있습니다."
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "터미널 세션을 만들고, 나열하고, 입력을 보내고, 화면을 읽고, 닫습니다."
 
@@ -7786,6 +7818,9 @@ msgstr "{0}을(를) 삭제할까요?"
 msgid "Delete {name}?"
 msgstr "{name}을(를) 삭제할까요?"
 
+msgid "Delete {projectName} from the host"
+msgstr "호스트에서 {projectName} 삭제"
+
 msgid "Delete account"
 msgstr "계정 삭제"
 
@@ -8016,6 +8051,9 @@ msgstr "{name}을(를) 삭제하는 중..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "자동화 삭제 중"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "호스트에서 삭제하면 worktree도 제거되고, 선택하면 폴더도 제거됩니다."
 
 msgid "Deleting organization..."
 msgstr "조직을 삭제하는 중..."
@@ -10135,6 +10173,9 @@ msgstr "폴더가 없습니다"
 msgid "Folder links"
 msgstr "폴더 링크"
 
+msgid "Folder on the host"
+msgstr "호스트의 폴더"
+
 msgid "Folder view"
 msgstr "폴더 보기"
 
@@ -10504,9 +10545,6 @@ msgstr "지원 받기"
 
 msgid "Get the best out of Pro"
 msgstr "Pro를 최대한 활용하기"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "버튼 하나로 SSH를 통해 Mac 페어링 코드를 가져옵니다."
 
 msgid "Get the mobile app"
 msgstr "모바일 앱 받기"
@@ -11840,14 +11878,26 @@ msgstr "가능한 작업:"
 msgid "It can't be brought back."
 msgstr "되돌릴 수 없습니다."
 
+msgid "it contains the host data"
+msgstr "호스트 데이터가 들어 있습니다"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "\"{profileName}\" 프로필의 쿠키를 앱 내 브라우저로 복사합니다. 그러면 에이전트가 로그인된 사이트에서 작업할 수 있습니다."
+
+msgid "it is a system or home folder"
+msgstr "시스템 또는 홈 폴더입니다"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "이 구독은 회원이 아닌 조직에 이미 연결되어 있습니다. 조직 소유자에게 초대를 요청하세요."
 
+msgid "it is already missing"
+msgstr "이미 없습니다"
+
 msgid "It is linked to {organization}."
 msgstr "{organization}에 연결되어 있습니다."
+
+msgid "it is not a Git repository"
+msgstr "Git 저장소가 아닙니다"
 
 msgid "It keeps the title from your prompt."
 msgstr "프롬프트에서 가져온 제목이 유지됩니다."
@@ -13968,6 +14018,13 @@ msgstr "새로운 사람은 {organizationName} 가입 초대 이메일을 받습
 msgid "New project"
 msgstr "새 프로젝트"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "{0}에 새 프로젝트"
+
+msgid "New project on this host…"
+msgstr "이 호스트에 새 프로젝트…"
+
 msgid "New push to branch"
 msgstr "브랜치에 새 푸시"
 
@@ -13976,6 +14033,9 @@ msgstr "프로젝트 워크스페이스에 연결된 풀 리퀘스트에 새 리
 
 msgid "New session"
 msgstr "새 세션"
+
+msgid "New session on this host"
+msgstr "이 호스트에 새 세션"
 
 msgid "New shell"
 msgstr "새 셸"
@@ -14021,6 +14081,10 @@ msgstr "새 워크스페이스"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "새 워크스페이스 ({shortcutText})"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "{0}에 새 workspace"
 
 msgid "New workspace in {name}"
 msgstr "{name}에 새 워크스페이스"
@@ -15038,6 +15102,9 @@ msgstr "재시도가 필요한 항목이 없습니다"
 msgid "Nothing needs you right now"
 msgstr "지금 확인할 항목이 없습니다"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "이 호스트에는 아직 아무것도 없습니다. +로 프로젝트나 세션을 추가하세요."
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "최근 30일 동안 게시된 사용량이 아직 없습니다. 이 기기의 사용량이 동기화되면 <0>{handle}</0>(으)로 게시되며 순위가 표시됩니다."
 
@@ -15605,6 +15672,9 @@ msgstr "파일 열기"
 
 msgid "Open File in New Tab"
 msgstr "새 탭에서 파일 열기"
+
+msgid "Open folder"
+msgstr "폴더 열기"
 
 msgid "Open folder in editor"
 msgstr "에디터에서 폴더 열기"
@@ -16528,6 +16598,9 @@ msgstr "상위 디렉터리"
 msgid "Parent directory on {hostName}"
 msgstr "{hostName}의 상위 디렉터리"
 
+msgid "Parent folder on the host"
+msgstr "호스트의 상위 폴더"
+
 msgid "Parent issue"
 msgstr "상위 이슈"
 
@@ -17320,6 +17393,9 @@ msgstr "프로젝트 호스트에 연결할 수 없습니다. 지금은 이름�
 
 msgid "Projects"
 msgstr "프로젝트"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "비공개 호스트의 프로젝트와 세션은 사이드바의 별도 섹션에 표시됩니다."
 
 msgid "Prompt"
 msgstr "프롬프트"
@@ -18505,6 +18581,9 @@ msgstr "리포지토리를 제거했습니다"
 
 msgid "Repository root"
 msgstr "리포지토리 루트"
+
+msgid "Repository URL"
+msgstr "저장소 URL"
 
 msgid "Repository URL or path"
 msgstr "리포지토리 URL 또는 경로"
@@ -21331,6 +21410,9 @@ msgstr "실행 시작"
 msgid "Start a session"
 msgstr "세션 시작"
 
+msgid "Start a session without a project from the phone."
+msgstr "휴대폰에서 프로젝트 없이 세션을 시작할 수 있습니다."
+
 msgid "Start agent"
 msgstr "에이전트 시작"
 
@@ -22587,9 +22669,6 @@ msgstr "지금은 Mac이 잠자기 상태로 전환될 수 있습니다"
 msgid "The Mac stays awake now"
 msgstr "지금은 Mac이 깨어 있습니다"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "Mac은 사용하는 동안 비공개 호스트에 계속 연결됩니다."
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "머지된 에이전트 PR의 대부분이 사람의 수정 없이 리뷰만으로 끝납니다."
 
@@ -22698,6 +22777,13 @@ msgstr "기본 저장소는 환경의 저장소 중 하나여야 합니다"
 
 msgid "The private host is offline."
 msgstr "개인 호스트가 오프라인입니다."
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "프로젝트와 worktree {0}개가 로컬 브랜치와 함께 호스트에서 제거됩니다."
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "프로젝트는 호스트에 있습니다. 파일은 이 Mac으로 오지 않습니다."
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "프로젝트의 체크아웃을 그대로 사용: 파일과 브랜치가 공유됩니다"
@@ -22835,6 +22921,9 @@ msgstr "테마 미리 보기 카드"
 
 msgid "Themes"
 msgstr "테마"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "커밋하거나 푸시하지 않은 변경 사항이 있습니다. 사라집니다."
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "베이스 브랜치로 연결되어 있어 각각 바로 아래 항목에 머지됩니다. GitHub 스택은 한 번에 모두 머지합니다."

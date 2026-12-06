@@ -4,6 +4,7 @@ import {
 	DropdownMenuSeparator,
 } from "@superset/ui/dropdown-menu";
 import { ExternalLink } from "lucide-react";
+import { ForkLocalOnly } from "renderer/components/ForkLocalOnly";
 import { PathActionsMenuItems } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/PathActionsMenuItems";
 import { toAbsoluteWorkspacePath } from "shared/absolute-paths";
 
@@ -30,13 +31,15 @@ export function FolderContextMenuItems({
 		: undefined;
 	return (
 		<>
-			<DropdownMenuItem
-				onSelect={() => onOpenInEditor?.(relativePath)}
-				disabled={!onOpenInEditor}
-			>
-				<ExternalLink />
-				<Trans>Open in Editor</Trans>
-			</DropdownMenuItem>
+			<ForkLocalOnly>
+				<DropdownMenuItem
+					onSelect={() => onOpenInEditor?.(relativePath)}
+					disabled={!onOpenInEditor}
+				>
+					<ExternalLink />
+					<Trans>Open in Editor</Trans>
+				</DropdownMenuItem>
+			</ForkLocalOnly>
 			{absolutePath && (
 				<>
 					<DropdownMenuSeparator />

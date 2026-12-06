@@ -14,6 +14,7 @@ import {
 	Trash2,
 	Undo2,
 } from "lucide-react";
+import { ForkLocalOnly } from "renderer/components/ForkLocalOnly";
 import {
 	modifierLabel,
 	useChangesSidebarFilePolicy,
@@ -114,18 +115,20 @@ export function FileRowContextMenuItems({
 				<SquarePlus />
 				<Trans>Open File in New Tab</Trans>
 			</DropdownMenuItem>
-			<DropdownMenuItem
-				onSelect={() => onOpenInEditor?.(file.path)}
-				disabled={!onOpenInEditor}
-			>
-				<ExternalLink />
-				<Trans>Open in Editor</Trans>
-				{externalTier && (
-					<DropdownMenuShortcut>
-						{modifierLabel(externalTier)}
-					</DropdownMenuShortcut>
-				)}
-			</DropdownMenuItem>
+			<ForkLocalOnly>
+				<DropdownMenuItem
+					onSelect={() => onOpenInEditor?.(file.path)}
+					disabled={!onOpenInEditor}
+				>
+					<ExternalLink />
+					<Trans>Open in Editor</Trans>
+					{externalTier && (
+						<DropdownMenuShortcut>
+							{modifierLabel(externalTier)}
+						</DropdownMenuShortcut>
+					)}
+				</DropdownMenuItem>
+			</ForkLocalOnly>
 			{absolutePath && (
 				<>
 					<DropdownMenuSeparator />

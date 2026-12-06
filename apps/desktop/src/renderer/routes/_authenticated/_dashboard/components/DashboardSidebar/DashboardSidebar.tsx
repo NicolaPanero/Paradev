@@ -49,6 +49,7 @@ import { DashboardSidebarSectionRenameProvider } from "./components/DashboardSid
 import { DashboardSidebarSessionsSection } from "./components/DashboardSidebarSessionsSection";
 import { DashboardSidebarShellHeader } from "./components/DashboardSidebarShellHeader";
 import { DashboardSidebarWorkspacesHeader } from "./components/DashboardSidebarWorkspacesHeader";
+import { ForkPrivateHostSidebarSection } from "./components/ForkPrivateHostSidebarSection";
 import { useGettingStartedCard } from "./components/GettingStartedCard";
 import { useSetupScriptCard } from "./components/SetupScriptCard";
 import {
@@ -176,6 +177,7 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 		githubStatus,
 		refreshWorkspacePullRequest,
 		toggleProjectCollapsed,
+		forkPrivateHost,
 	} = useDashboardSidebarData();
 	const {
 		deleteSection,
@@ -499,6 +501,12 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 					onShow={showHiddenProject}
 				/>
 			)}
+			<ForkPrivateHostSidebarSection
+				host={forkPrivateHost}
+				isCollapsed={isCollapsed}
+				workspaceShortcutLabels={workspaceShortcutLabels}
+				onWorkspaceHover={refreshWorkspacePullRequest}
+			/>
 			{!isCollapsed && isFilterActive && hasNoMatches && (
 				<div className="select-text cursor-text px-4 py-2 text-xs text-muted-foreground">
 					{trimmedFilterQuery !== ""
