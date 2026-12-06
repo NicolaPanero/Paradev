@@ -34,7 +34,7 @@ export function useWorkspaceHostTarget(
 ): WorkspaceHostTarget {
 	const { machineId, activeHostUrl } = useLocalHostService();
 	const relayUrl = useRelayUrl();
-	const { workspaces, isReady } = useHostWorkspaces();
+	const { workspaces, isReady, cache } = useHostWorkspaces();
 	const { targets: sandboxes, isReady: sandboxesReady } = useSandboxAccess();
 
 	const match = workspaces.find((w) => w.id === workspaceId) ?? null;
@@ -72,7 +72,8 @@ export function useWorkspaceHostTarget(
 			status: "ready",
 			kind: "remote",
 			hostId: match.hostId,
-			url: `${relayUrl}/hosts/${routingKey}`,
+			url:
+				cache.resolveHostUrl(match.hostId) ?? `${relayUrl}/hosts/${routingKey}`,
 		};
 	}, [
 		workspaceId,
@@ -82,6 +83,7 @@ export function useWorkspaceHostTarget(
 		sandboxesReady,
 		machineId,
 		activeHostUrl,
+		cache,
 		relayUrl,
 	]);
 }

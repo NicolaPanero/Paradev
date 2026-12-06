@@ -63,12 +63,14 @@ export function useWorkspaceHostOptions(): UseWorkspaceHostOptionsResult {
 		return hostRows
 			.filter(
 				(host) =>
-					host.organizationId === (activeOrganizationId ?? "") &&
-					accessibleHostIds.has(host.machineId),
+					host.privateUrl ||
+					(host.organizationId === (activeOrganizationId ?? "") &&
+						accessibleHostIds.has(host.machineId)),
 			)
 			.map((host) => ({
 				machineId: host.machineId,
 				name: host.name,
+				privateUrl: host.privateUrl,
 				isOnline: host.isOnline,
 				isConnecting: host.isConnecting,
 				version: host.version,
@@ -83,7 +85,11 @@ export function useWorkspaceHostOptions(): UseWorkspaceHostOptionsResult {
 	const otherHosts = useMemo(
 		() =>
 			accessibleHosts
-				.filter((host) => showProFeatures && host.machineId !== machineId)
+				.filter(
+					(host) =>
+						(showProFeatures || host.privateUrl) &&
+						host.machineId !== machineId,
+				)
 				.map((host) => ({
 					id: host.machineId,
 					name: host.name,

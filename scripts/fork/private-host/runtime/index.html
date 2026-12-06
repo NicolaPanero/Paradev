@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+		<meta name="theme-color" content="#151110" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="Paradev++" />
+		<title>Paradev++ · Private host</title>
+		<link rel="stylesheet" href="/style.css" />
+	</head>
+	<body>
+		<div class="glow" aria-hidden="true"></div>
+		<main>
+			<header class="bar">
+				<h1 class="brand"><svg class="mark" viewBox="19.84 65.5 144.26 58.6" role="img" aria-label="Paradev++"><title>Paradev++</title><path d="M42.0256 67.5455H51.1165V76.6364H42.0256V67.5455ZM32.9347 67.5455H42.0256V76.6364H32.9347V67.5455ZM32.9347 76.6364H42.0256V85.7273H32.9347V76.6364ZM23.8438 85.7273H32.9347V94.8182H23.8438V85.7273ZM23.8438 94.8182H32.9347V103.909H23.8438V94.8182ZM32.9347 103.909H42.0256V113H32.9347V103.909ZM32.9347 113H42.0256V122.091H32.9347V113ZM42.0256 113H51.1165V122.091H42.0256V113ZM78.3537 67.5455H87.4446V76.6364H78.3537V67.5455ZM69.2628 67.5455H78.3537V76.6364H69.2628V67.5455ZM69.2628 76.6364H78.3537V85.7273H69.2628V76.6364ZM60.1719 85.7273H69.2628V94.8182H60.1719V85.7273ZM60.1719 94.8182H69.2628V103.909H60.1719V94.8182ZM69.2628 103.909H78.3537V113H69.2628V103.909ZM69.2628 113H78.3537V122.091H69.2628V113ZM78.3537 113H87.4446V122.091H78.3537V113ZM96.5 67.5455H105.591V76.6364H96.5V67.5455ZM105.591 76.6364H114.682V85.7273H105.591V76.6364ZM114.682 85.7273H123.773V94.8182H114.682V85.7273ZM105.591 103.909H114.682V113H105.591V103.909ZM96.5 113H105.591V122.091H96.5V113ZM114.682 94.8182H123.773V103.909H114.682V94.8182ZM105.591 113H114.682V122.091H105.591V113ZM105.591 67.5455H114.682V76.6364H105.591V67.5455ZM132.828 67.5455H141.919V76.6364H132.828V67.5455ZM141.919 76.6364H151.01V85.7273H141.919V76.6364ZM151.01 85.7273H160.101V94.8182H151.01V85.7273ZM141.919 103.909H151.01V113H141.919V103.909ZM132.828 113H141.919V122.091H132.828V113ZM151.01 94.8182H160.101V103.909H151.01V94.8182ZM141.919 113H151.01V122.091H141.919V113ZM141.919 67.5455H151.01V76.6364H141.919V67.5455Z" /><path class="plus" d="M88.5 84.5h7v7h7v7h-7v7h-7v-7h-7v-7h7v-7Z" /></svg></h1>
+				<span class="host"><i class="dot" aria-hidden="true"></i>Private host</span>
+			</header>
+			<p id="status" role="status"></p>
+			<section id="access" class="card" hidden>
+				<h2>Connect this device</h2>
+				<p id="request-state" class="lead" aria-live="polite"></p>
+				<div id="request-code-box" class="code-box" hidden>
+					<span class="caption">Code shown on this device</span>
+					<output id="request-code" class="code"></output>
+					<span class="hint">It must match the code on your computer. Deny the request if it does not.</span>
+				</div>
+				<p id="request-warning" class="warning" hidden>Connection problem. Trying again.</p>
+				<div class="stack">
+					<button type="button" id="request-start" class="primary"></button>
+					<button type="button" id="request-cancel" class="ghost" hidden>Cancel</button>
+				</div>
+				<details class="fold">
+					<summary>Use a pairing code instead</summary>
+					<form id="pairing" class="stack">
+						<label class="field"><span class="caption">Device pairing code</span><input name="code" type="password" required autocomplete="off" /></label>
+						<button type="submit" class="primary">Connect</button>
+					</form>
+				</details>
+			</section>
+			<section id="dashboard" hidden>
+				<nav class="pickers" aria-label="Workspace and chat">
+					<label class="pill"><span class="caption">Workspace</span><select id="workspace"></select></label>
+					<label class="pill"><span class="caption">Chat</span><select id="session"></select></label>
+				</nav>
+				<details class="panel">
+					<summary><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>New chat<span class="sub">Agent, account and model</span></summary>
+					<div class="panel-body">
+						<div class="grid">
+							<label class="field wide"><span class="caption">Agent</span><select id="agent"></select></label>
+							<label class="field"><span class="caption">Account</span><select id="account"></select></label>
+							<label class="field"><span class="caption">Model</span><select id="model"></select></label>
+						</div>
+						<button type="button" id="new" class="primary">Start new chat</button>
+						<button type="button" id="transfer" class="secondary">Continue with selected agent</button>
+						<button type="button" id="discover" class="ghost">Import native chat</button>
+						<div id="native-sessions" class="choices"></div>
+					</div>
+				</details>
+				<details class="panel">
+					<summary><span class="glyph"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2" /><circle cx="6" cy="18" r="2.2" /><circle cx="18" cy="8" r="2.2" /><path d="M6 8.2v7.6M18 10.2c0 4-6 3-11 6" /></svg></span>Repository<span class="sub">Open a folder, see changes</span></summary>
+					<div class="panel-body">
+						<form id="repo" class="inline">
+							<label class="field"><span class="caption">Repository on the host</span><input name="path" placeholder="/home/user/projects/repository" required autocapitalize="off" autocorrect="off" spellcheck="false" /></label>
+							<button type="submit" class="secondary">Open</button>
+						</form>
+						<button type="button" id="diff" class="ghost">Show Git diff</button>
+						<pre id="patch"></pre>
+					</div>
+				</details>
+				<button type="button" id="older" class="ghost small" hidden>Earlier messages</button>
+				<section id="transcript" aria-label="Conversation" aria-live="polite"></section>
+				<form id="composer" class="composer">
+					<output id="attachment-name" class="attachment-name"></output>
+					<div class="composer-row">
+						<label class="icon-button attach" title="Attach a file">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" /></svg>
+							<span class="sr">Attachment</span>
+							<input name="attachment" type="file" />
+						</label>
+						<label class="message"><span class="sr">Message</span><textarea name="message" rows="1" placeholder="Message the agent…"></textarea></label>
+						<button type="submit" class="send" aria-label="Send">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" /></svg>
+						</button>
+					</div>
+				</form>
+			</section>
+		</main>
+		<script type="module" src="/client.js"></script>
+	</body>
+</html>

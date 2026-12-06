@@ -14,6 +14,7 @@ import {
 	type WorkspaceStoreContext,
 } from "../../../../workspaces/local-workspace-store";
 import { gitConfigWrite } from "../../git/utils/config-write";
+import { isWorktreeBeingDeleted } from "../../workspace-cleanup/worktrees-being-deleted";
 import { requireLocalProject } from "./local-project";
 import { requireIndependentWorktree } from "./require-independent-worktree";
 import type { GitClient } from "./types";
@@ -81,6 +82,12 @@ export async function adoptExistingWorktree(
 	const project = requireLocalProject(ctx, projectId);
 	await assertForkGroupAdoption(ctx, projectId, worktreePath);
 	requireIndependentWorktree(project.repoPath, worktreePath);
+	if (isWorktreeBeingDeleted(worktreePath)) {
+		throw new TRPCError({
+			code: "CONFLICT",
+			message: `The worktree for ${branch} is still being deleted. Try again once the delete finishes.`,
+		});
+	}
 	if (existingWorkspaceId) {
 		const existing = getLocalWorkspace(ctx.db, existingWorkspaceId);
 		if (
@@ -101,6 +108,7 @@ export async function adoptExistingWorktree(
 		api: ctx.api,
 		organizationId: ctx.organizationId,
 		clientMachineId: ctx.clientMachineId,
+		telemetryOff: ctx.telemetryOff,
 		userId: ctx.userId,
 	};
 

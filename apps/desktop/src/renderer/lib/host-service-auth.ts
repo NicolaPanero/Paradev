@@ -1,5 +1,7 @@
+import { TELEMETRY_HEADER } from "@superset/shared/constants";
 import { SUPERSET_USER_ID_HEADER } from "@superset/shared/host-routing";
 import { getJwt, hasExpiredJwt, waitForFreshJwt } from "./auth-client";
+import { isTelemetryEnabled } from "./telemetry";
 
 const RELAY_TOKEN_WAIT_MS = 5_000;
 
@@ -49,14 +51,19 @@ export function getHostServiceHeaders(hostUrl: string): Record<string, string> {
 		return headers;
 	}
 	// Relay: use JWT
+	if (!usesRelayJwt(hostUrl)) return headers;
 	const jwt = getJwt();
 	if (jwt) headers.Authorization = `Bearer ${jwt}`;
+	if (!isTelemetryEnabled()) headers[TELEMETRY_HEADER] = "off";
 	return headers;
 }
 
 /** True when the host is reached through the relay, with the user's JWT. */
 export function usesRelayJwt(hostUrl: string): boolean {
-	return !secrets.has(hostUrl);
+	return (
+		!/^https:\/\/[^/]+\.ts\.net(?::\d+)?$/.test(hostUrl) &&
+		!secrets.has(hostUrl)
+	);
 }
 
 /**
@@ -78,5 +85,5 @@ export async function resolveHostServiceHeaders(
  * read the same bearer from the `token` query param instead.
  */
 export function getHostServiceWsToken(hostUrl: string): string | null {
-	return secrets.get(hostUrl) ?? getJwt();
+	return secrets.get(hostUrl) ?? (usesRelayJwt(hostUrl) ? getJwt() : null);
 }

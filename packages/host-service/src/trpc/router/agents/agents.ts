@@ -7,6 +7,7 @@ import {
 	buildAgentModeArgs,
 	buildAgentModelArgs,
 	buildAgentModelEnv,
+	type CatalogEffort,
 	getAgentEffortSupport,
 	getAgentEfforts,
 	getAgentModelSupport,
@@ -33,8 +34,12 @@ import { acpHarnessForPreset } from "../../../chat-v3/acpCatalogue";
 import type { HostDb } from "../../../db";
 import { workspaces } from "../../../db/schema";
 import { forkAutoCompactLaunch } from "../../../fork-auto-compact/fork-auto-compact";
-import { discoverAgentModels } from "../../../model-catalog/catalog";
+import {
+	discoverAgentModels,
+	primeLaunchCatalog,
+} from "../../../model-catalog/catalog";
 import { refreshModelMetadata } from "../../../model-catalog/metadata";
+import { reportedEfforts } from "../../../model-catalog/reported";
 import { sessionModelCatalog } from "../../../model-catalog/session";
 import { createTerminalSessionInternal } from "../../../terminal/terminal";
 import type {
@@ -231,6 +236,7 @@ export function validateAgentEffortSelection(
 	label: string,
 	effort: string | undefined,
 	model?: string,
+	reported?: readonly CatalogEffort[],
 	choices?: Array<{ id: string }>,
 ): void {
 	if (!effort) return;
@@ -247,7 +253,7 @@ export function validateAgentEffortSelection(
 	// Some efforts only exist on some of the agent's models (Codex's Luna
 	// models stop at max; cursor-agent only has a ladder for some models),
 	// so the accepted set follows the selected model.
-	const efforts = getAgentEfforts(presetId, model);
+	const efforts = getAgentEfforts(presetId, model, reported);
 	if (efforts.length === 0) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
@@ -416,6 +422,7 @@ export function validateAgentLaunchOptions(
 			config.label,
 			input.effort,
 			input.model,
+			reportedEfforts(db, config.id, input.model),
 			forkCatalogChoices(input)?.efforts,
 		);
 	}
@@ -458,11 +465,13 @@ export function buildTerminalAgentLaunch(
 		input.model,
 		forkCatalogChoices(input)?.models,
 	);
+	const reported = reportedEfforts(db, config.id, input.model);
 	validateAgentEffortSelection(
 		launchPresetId,
 		config.label,
 		input.effort,
 		input.model,
+		reported,
 		forkCatalogChoices(input)?.efforts,
 	);
 	validateAgentModeSelection(launchPresetId, config.label, input.mode);
@@ -496,10 +505,10 @@ export function buildTerminalAgentLaunch(
 	const prompt = buildAttachmentBlock(input.prompt, resolvedAttachments);
 	const modelArgs =
 		forkCatalogChoices(input)?.modelArgs ??
-		buildAgentModelArgs(launchPresetId, input.model, input.effort);
+		buildAgentModelArgs(launchPresetId, input.model, input.effort, reported);
 	const effortArgs =
 		forkCatalogChoices(input)?.effortArgs ??
-		buildAgentEffortArgs(launchPresetId, input.effort, input.model);
+		buildAgentEffortArgs(launchPresetId, input.effort, input.model, reported);
 	const modeArgs = buildAgentModeArgs(launchPresetId, input.mode);
 	const compact = forkAutoCompactLaunch(
 		config,
@@ -916,6 +925,7 @@ export async function runAgentInWorkspace(
 			message: `Workspace ${input.workspaceId} not found on this host — it may have been deleted.`,
 		});
 	}
+	await primeLaunchCatalog(ctx.db, input);
 	input = await applyForkLaunchChoices(ctx.db, input);
 	// Ahead of the launch path: continuing costs no pty and no trust seeding.
 	const continued = await continueAgent(ctx, input);

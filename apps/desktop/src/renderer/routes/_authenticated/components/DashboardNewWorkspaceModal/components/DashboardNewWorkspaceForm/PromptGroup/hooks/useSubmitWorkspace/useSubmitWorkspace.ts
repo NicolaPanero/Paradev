@@ -21,6 +21,7 @@ import { useDashboardNewWorkspaceDraft } from "../../../../../DashboardNewWorksp
 import type { WorkspaceCreateAgent } from "../../types";
 import type { UseUploadAttachmentsApi } from "../useUploadAttachments";
 import { resolveNames } from "./resolveNames";
+import { launchEffort } from "./utils/launchEffort";
 
 interface Overrides {
 	cloudEnvironmentId?: string;
@@ -53,6 +54,7 @@ export function useSubmitWorkspace(
 	},
 	folderBaseBranches?: Record<string, string>,
 	confirmFolderBases?: () => Promise<boolean>,
+	hostLaunchesChatWithEffort = false,
 ) {
 	const { t } = useLingui();
 	const navigate = useNavigate();
@@ -235,6 +237,7 @@ export function useSubmitWorkspace(
 						{
 							prompt: userPrompt.trim(),
 							modelId: isSelectedAgent ? selectedModel : null,
+							effortId: isSelectedAgent ? selectedEffort : null,
 							modeId: isSelectedAgent ? selectedMode : null,
 						},
 					);
@@ -309,7 +312,10 @@ export function useSubmitWorkspace(
 							attachmentIds:
 								attachmentIds.length > 0 ? attachmentIds : undefined,
 							model: selectedModel ?? undefined,
-							effort: selectedEffort ?? undefined,
+							effort: launchEffort(selectedEffort, {
+								openAsChat,
+								hostLaunchesChatWithEffort,
+							}),
 							modelCatalog: "agent" as const,
 							accountSelection: accountLaunch?.selection,
 							mode: selectedMode ?? undefined,
@@ -449,6 +455,7 @@ export function useSubmitWorkspace(
 			t,
 			uploadAttachments,
 			cloudEnvironmentId,
+			hostLaunchesChatWithEffort,
 		],
 	);
 

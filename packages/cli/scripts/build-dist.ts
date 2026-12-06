@@ -59,6 +59,7 @@ const RUNTIME_PACKAGES = [
 	"@parcel/watcher",
 	"@xterm/headless",
 	"@agentclientprotocol/claude-agent-acp",
+	"@agentclientprotocol/codex-acp",
 ] as const;
 
 /**
@@ -475,7 +476,7 @@ async function main(): Promise<void> {
 		{ recursive: true },
 	);
 	cpSync(
-		resolve(import.meta.dir, "../../../plugins/superset"),
+		resolve(import.meta.dir, "../../../plugins/paradev"),
 		join(agentTemplatesDest, "plugin"),
 		{ recursive: true },
 	);
