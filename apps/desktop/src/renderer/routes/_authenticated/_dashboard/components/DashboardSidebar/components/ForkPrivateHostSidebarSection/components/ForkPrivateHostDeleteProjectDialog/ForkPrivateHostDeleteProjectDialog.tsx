@@ -11,6 +11,7 @@ import {
 } from "@superset/ui/dialog";
 import { toast } from "@superset/ui/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 
@@ -20,6 +21,7 @@ interface ForkPrivateHostDeleteProjectDialogProps {
 	hostUrl: string;
 	projectId: string;
 	projectName: string;
+	workspaceIds: string[];
 }
 
 export function ForkPrivateHostDeleteProjectDialog({
@@ -28,8 +30,11 @@ export function ForkPrivateHostDeleteProjectDialog({
 	hostUrl,
 	projectId,
 	projectName,
+	workspaceIds,
 }: ForkPrivateHostDeleteProjectDialogProps) {
 	const { t } = useLingui();
+	const navigate = useNavigate();
+	const params = useParams({ strict: false }) as { workspaceId?: string };
 	const client = getHostServiceClientByUrl(hostUrl);
 	const impact = useQuery({
 		queryKey: ["fork-private-host-project-impact", hostUrl, projectId],
@@ -55,6 +60,8 @@ export function ForkPrivateHostDeleteProjectDialog({
 		onSuccess: () => {
 			toast.success(t({ message: `${projectName} deleted from the host` }));
 			onOpenChange(false);
+			if (params.workspaceId && workspaceIds.includes(params.workspaceId))
+				void navigate({ to: "/" });
 		},
 	});
 	const refusal = impact.data?.folderRefusal;

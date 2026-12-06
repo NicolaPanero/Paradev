@@ -164,6 +164,11 @@ export function ForkPrivateHostProjectGroup({
 				hostUrl={host.url}
 				projectId={project.id}
 				projectName={project.name}
+				workspaceIds={project.children.flatMap((child) =>
+					child.type === "workspace"
+						? [child.workspace.id]
+						: child.section.workspaces.map((workspace) => workspace.id),
+				)}
 			/>
 		</div>
 	);
