@@ -8,6 +8,7 @@ import {
 	decideBrowserAccess,
 	listBrowserAccess,
 } from "./fork-private-host-browser-access";
+import { pairingCodeOverSsh, sshTarget } from "./fork-private-host-ssh-code";
 
 const endpoint = z
 	.string()
@@ -75,6 +76,9 @@ export const forkPrivateHostRouter = router({
 			if (!host) throw Error("Private host is not connected");
 			await decideBrowserAccess(host, input);
 		}),
+	pairingCodeOverSsh: publicProcedure
+		.input(z.object({ target: sshTarget }))
+		.mutation(({ input }) => pairingCodeOverSsh(input.target)),
 	configure: publicProcedure
 		.input(
 			z
