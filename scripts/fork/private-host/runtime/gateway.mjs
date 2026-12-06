@@ -60,8 +60,14 @@ function manageBrowsers(devices, access, method, [, action, target]) {
 	return access.decide(target, action === "approve") ? [200, {}] : [404];
 }
 
+export function requestOrigin(host, origin, webOrigin) {
+	if (host === origin.host) return origin;
+	if (webOrigin && host === webOrigin.host) return webOrigin;
+}
+
 export function createGateway({
 	origin,
+	webOrigin,
 	devices,
 	access,
 	organizationId,
@@ -86,16 +92,22 @@ export function createGateway({
 			res.end(body);
 		};
 		try {
-			if (req.headers.host !== origin.host)
-				return reply(403, "Unexpected host");
+			const site = requestOrigin(req.headers.host, origin, webOrigin);
+			if (!site) return reply(403, "Unexpected host");
+			const desktopHost = site === origin;
 			if (!req.url.startsWith("/") || req.url.startsWith("//"))
 				return reply(400, "Invalid path");
-			if (req.method === "OPTIONS" && desktopOrigin(req.headers.origin)) {
+			if (
+				desktopHost &&
+				req.method === "OPTIONS" &&
+				desktopOrigin(req.headers.origin)
+			) {
 				res.writeHead(204, desktopHeaders(req.headers.origin));
 				return res.end();
 			}
 			if (req.headers.authorization) {
 				if (
+					!desktopHost ||
 					!desktopOrigin(req.headers.origin) ||
 					!req.headers.authorization.startsWith("Bearer ") ||
 					!devices.valid(req.headers.authorization.slice(7), "desktop")
@@ -149,11 +161,13 @@ export function createGateway({
 			}
 			if (
 				req.method !== "POST" ||
-				req.headers.origin !== origin.origin ||
+				req.headers.origin !== site.origin ||
 				req.headers["content-type"] !== JSON_TYPE
 			)
 				return reply(403, "Forbidden");
 			const pairing = req.url === "/pair" || req.url === "/pair-desktop";
+			if (!desktopHost && req.url === "/pair-desktop")
+				return reply(403, "Forbidden");
 			const open = OPEN_PATHS.has(req.url);
 			const token = browserToken(req);
 			if (!pairing && !open) {

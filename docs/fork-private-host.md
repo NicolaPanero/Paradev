@@ -1,6 +1,6 @@
 # Private development host
 
-The Linux ARM64 package runs the Paradev++ host service, its SQLite databases and PTY daemon under one development user. The Mac app and the mobile web client connect to the same HTTPS origin. Git, Claude Code and Codex run on that user's machine. The Mac app uses its usual account for the desktop shell. The host and the browser pairing flow run independently of the Paradev API and relay.
+The Linux ARM64 package runs the Paradev++ host service, its SQLite databases and PTY daemon under one development user. The Mac app and the mobile web client can share an HTTPS origin or use separate private origins. Git, Claude Code and Codex run on that user's machine. The Mac app uses its usual account for the desktop shell. The host and the browser pairing flow run independently of the Paradev API and relay.
 
 ## Install on Ubuntu 24.04 ARM64
 
@@ -32,6 +32,8 @@ tailscale serve --bg --https=8443 http://127.0.0.1:48270
 ```
 
 Tailscale Serve terminates TLS inside the tailnet. Limit access to the machine and chosen port in the tailnet policy. The gateway listens on loopback port 48270 and host-service on loopback port 48271. For unattended operation, enable lingering for the service user according to the host's login policy. [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+
+For a separate mobile hostname, set `PRIVATE_WEB_ORIGIN=https://mobile.example.com` in the same service environment file and restart the user service. Point its DNS record at the host's Tailscale IP. Bind the TLS reverse proxy to that IP and forward to `http://127.0.0.1:48270`, preserving Host and Origin for both HTTP and WebSocket requests. Use DNS-01 for certificate issuance. Keep the Tailscale Serve URL in Fork Settings. A browser on the new hostname requests its own approval.
 
 ## Connect and develop
 

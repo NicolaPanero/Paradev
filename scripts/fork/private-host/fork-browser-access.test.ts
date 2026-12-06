@@ -39,12 +39,13 @@ afterEach(() => {
 	rmSync(root, { recursive: true });
 });
 
-function gateway() {
+function gateway(webOrigin?: URL) {
 	const devices = deviceStore(root, { now });
 	const access = accessRequests(devices, { now });
 	const server = createServer(
 		createGateway({
 			origin,
+			webOrigin,
 			devices,
 			access,
 			organizationId: "org",
@@ -467,4 +468,21 @@ test("a browser paired by the CLI code keeps working with a label", async () => 
 	);
 	expect(response.status).toBe(200);
 	expect(g.devices.browsers()[0].label).toBe("Chrome on Android");
+});
+
+test("a configured web host accepts only its own browser origin", async () => {
+	const web = new URL("https://mobile.example.com");
+	const g = gateway(web);
+	const headers = { host: web.host, origin: web.origin };
+	expect((await g.browser("/request-access", {}, headers)).status).toBe(200);
+	expect(
+		(await g.browser("/request-access", {}, { host: web.host })).status,
+	).toBe(403);
+	expect(
+		(await g.browser("/request-access", {}, { origin: web.origin })).status,
+	).toBe(403);
+	expect((await g.browser("/pair-desktop", {}, headers)).status).toBe(403);
+	expect((await gateway().browser("/request-access", {}, headers)).status).toBe(
+		403,
+	);
 });

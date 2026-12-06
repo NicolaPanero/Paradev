@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { accessRequests, browserToken } from "./access.mjs";
 import { deviceStore } from "./devices.mjs";
-import { createGateway } from "./gateway.mjs";
+import { createGateway, requestOrigin } from "./gateway.mjs";
 import { desktopOrigin, proxySocket } from "./proxy.mjs";
 
 process.umask(0o077);
@@ -26,7 +26,16 @@ else if (command === "serve") {
 		arg !== origin.origin
 	)
 		throw Error("Expected an HTTPS origin");
-	await serve(origin);
+	const configured = process.env.PRIVATE_WEB_ORIGIN;
+	const webOrigin = configured ? new URL(configured) : undefined;
+	if (
+		webOrigin &&
+		(webOrigin.protocol !== "https:" ||
+			configured !== webOrigin.origin ||
+			webOrigin.hostname.includes("*"))
+	)
+		throw Error("Expected an exact HTTPS web origin");
+	await serve(origin, webOrigin);
 } else {
 	console.error(
 		"Usage: paradev-private-host pair | devices | revoke DEVICE | serve https://HOST",
@@ -34,7 +43,7 @@ else if (command === "serve") {
 	process.exitCode = 2;
 }
 
-async function serve(origin) {
+async function serve(origin, webOrigin) {
 	const prefix = fileURLToPath(new URL("../../", import.meta.url));
 	const identityPath = join(state, "identity");
 
@@ -50,6 +59,7 @@ async function serve(origin) {
 	const server = createServer(
 		createGateway({
 			origin,
+			webOrigin,
 			devices,
 			access,
 			organizationId,
@@ -58,22 +68,19 @@ async function serve(origin) {
 		}),
 	);
 	server.on("upgrade", (req, socket, head) => {
-		if (
-			req.headers.host !== origin.host ||
-			!req.url.startsWith("/") ||
-			req.url.startsWith("//")
-		)
+		const site = requestOrigin(req.headers.host, origin, webOrigin);
+		if (!site || !req.url.startsWith("/") || req.url.startsWith("//"))
 			return socket.destroy();
 		let path;
 		try {
-			path = new URL(req.url, origin);
+			path = new URL(req.url, site);
 		} catch {
 			return socket.destroy();
 		}
 		const browser = /^\/stream\/([a-zA-Z0-9_-]+)$/.exec(path.pathname);
 		if (browser) {
 			const valid = () => devices.valid(browserToken(req), "browser");
-			if (req.headers.origin !== origin.origin || !valid())
+			if (req.headers.origin !== site.origin || !valid())
 				return socket.destroy();
 			const params = new URLSearchParams({ deltas: "text" });
 			const since = path.searchParams.get("since");
@@ -89,7 +96,8 @@ async function serve(origin) {
 		}
 		const token = path.searchParams.get("token");
 		const valid = () => devices.valid(token, "desktop");
-		if (!desktopOrigin(req.headers.origin) || !valid()) return socket.destroy();
+		if (site !== origin || !desktopOrigin(req.headers.origin) || !valid())
+			return socket.destroy();
 		path.searchParams.delete("token");
 		proxySocket(req, socket, head, path.pathname + path.search, secret, valid);
 	});
