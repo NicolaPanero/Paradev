@@ -10,6 +10,7 @@ import { ACCEPTED_PROTOCOL_SCHEMES } from "@superset/shared/constants";
 import type { Configuration } from "electron-builder";
 import { forkAppDisplayName } from "./fork-display-name";
 import { forkIdentity } from "./fork-identity";
+import { forkMacSign } from "./fork-mac-sign";
 import pkg from "./package.json";
 import {
 	packagedAsarUnpackGlobs,
@@ -174,6 +175,7 @@ const config: Configuration = {
 		hardenedRuntime: true,
 		gatekeeperAssess: false,
 		notarize: true,
+		...(isFork ? { sign: forkMacSign } : {}),
 		entitlements: join(pkg.resources, "build/entitlements.mac.plist"),
 		entitlementsInherit: join(
 			pkg.resources,
