@@ -5,6 +5,7 @@ export function desktopOrigin(origin) {
 	return (
 		origin === undefined ||
 		origin === "null" ||
+		origin === "file://" ||
 		/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
 	);
 }

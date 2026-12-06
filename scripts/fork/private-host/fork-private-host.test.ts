@@ -45,6 +45,8 @@ test("revoked and expired credentials stop working", () => {
 test("desktop credentials are accepted only from the app, not from web pages", () => {
 	expect(desktopOrigin(undefined)).toBe(true);
 	expect(desktopOrigin("null")).toBe(true);
+	expect(desktopOrigin("file://")).toBe(true);
+	expect(desktopOrigin("file://evil")).toBe(false);
 	expect(desktopOrigin("http://localhost:41005")).toBe(true);
 	expect(desktopOrigin("https://dev.example.ts.net")).toBe(false);
 	expect(desktopOrigin("https://example.com")).toBe(false);
