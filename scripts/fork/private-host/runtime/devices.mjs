@@ -109,11 +109,12 @@ export function deviceStore(state, { now = Date.now } = {}) {
 		issueBrowser(label) {
 			return issue("browser", BROWSER_LIFETIME, label);
 		},
-		touch(token) {
+		touch(token, kind = "browser") {
 			if (typeof token !== "string" || !TOKEN.test(token)) return false;
+			const lifetime = kind === "desktop" ? DESKTOP_LIFETIME : BROWSER_LIFETIME;
 			let fd;
 			try {
-				fd = openSync(join(dir, `${id(token)}.browser`), "r+");
+				fd = openSync(join(dir, `${id(token)}.${kind}`), "r+");
 			} catch {
 				return false;
 			}
@@ -121,7 +122,7 @@ export function deviceStore(state, { now = Date.now } = {}) {
 				const current = Number(readFileSync(fd, "utf8").trim());
 				const time = now();
 				if (!(current > time)) return false;
-				const next = String(time + BROWSER_LIFETIME);
+				const next = String(time + lifetime);
 				if (Number(next) > current) {
 					writeSync(fd, next, 0);
 					if (next.length < String(current).length)

@@ -110,7 +110,7 @@ export function createGateway({
 					!desktopHost ||
 					!desktopOrigin(req.headers.origin) ||
 					!req.headers.authorization.startsWith("Bearer ") ||
-					!devices.valid(req.headers.authorization.slice(7), "desktop")
+					!devices.touch(req.headers.authorization.slice(7), "desktop")
 				)
 					return reply(403, "Forbidden");
 				if (req.url === "/private-host")

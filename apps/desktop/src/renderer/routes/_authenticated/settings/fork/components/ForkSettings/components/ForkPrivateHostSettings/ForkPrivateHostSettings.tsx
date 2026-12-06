@@ -5,6 +5,7 @@ import { Label } from "@superset/ui/label";
 import { useState } from "react";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { ForkPrivateHostAccountsLink } from "./components/ForkPrivateHostAccountsLink";
+import { ForkPrivateHostSshCode } from "./components/ForkPrivateHostSshCode";
 import { privateHostInput } from "./privateHostInput";
 
 export function ForkPrivateHostSettings() {
@@ -81,31 +82,34 @@ export function ForkPrivateHostSettings() {
 					</div>
 				</div>
 			) : (
-				<div className="flex items-center gap-2">
-					<Input
-						id="fork-private-host-url"
-						type="url"
-						required
-						placeholder="https://host.tailnet.ts.net"
-						value={url}
-						onChange={(event) => setUrl(event.target.value)}
-					/>
-					<Input
-						aria-label={t({ message: "Pairing code" })}
-						placeholder={t({ message: "Pairing code" })}
-						type="password"
-						autoComplete="off"
-						required
-						value={code}
-						onChange={(event) => setCode(event.target.value)}
-					/>
-					<Button
-						type="submit"
-						disabled={!url.trim() || !code.trim() || configure.isPending}
-					>
-						<Trans>Connect</Trans>
-					</Button>
-				</div>
+				<>
+					<div className="flex items-center gap-2">
+						<Input
+							id="fork-private-host-url"
+							type="url"
+							required
+							placeholder="https://host.tailnet.ts.net"
+							value={url}
+							onChange={(event) => setUrl(event.target.value)}
+						/>
+						<Input
+							aria-label={t({ message: "Pairing code" })}
+							placeholder={t({ message: "Pairing code" })}
+							type="password"
+							autoComplete="off"
+							required
+							value={code}
+							onChange={(event) => setCode(event.target.value)}
+						/>
+						<Button
+							type="submit"
+							disabled={!url.trim() || !code.trim() || configure.isPending}
+						>
+							<Trans>Connect</Trans>
+						</Button>
+					</div>
+					<ForkPrivateHostSshCode url={url} onCode={setCode} />
+				</>
 			)}
 			{error && (
 				<p role="alert" className="text-xs text-destructive">

@@ -96,7 +96,11 @@ async function serve(origin, webOrigin) {
 		}
 		const token = path.searchParams.get("token");
 		const valid = () => devices.valid(token, "desktop");
-		if (site !== origin || !desktopOrigin(req.headers.origin) || !valid())
+		if (
+			site !== origin ||
+			!desktopOrigin(req.headers.origin) ||
+			!devices.touch(token, "desktop")
+		)
 			return socket.destroy();
 		path.searchParams.delete("token");
 		proxySocket(req, socket, head, path.pathname + path.search, secret, valid);
