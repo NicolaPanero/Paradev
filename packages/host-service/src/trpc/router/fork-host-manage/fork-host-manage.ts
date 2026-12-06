@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, normalize, relative } from "node:path";
 import { resolveAppHomeDir } from "@superset/agent-setup/paths";
@@ -18,7 +18,12 @@ import {
 } from "../../../projects/project-deletion";
 import type { HostServiceContext } from "../../../types";
 import { machineOnlyProcedure, protectedProcedure, router } from "../../index";
+import { getHostWorktreeBaseDir } from "../settings/worktree-location";
 import { cleanupGitOps } from "../workspace-cleanup/git-ops";
+import {
+	projectWorktreesFolderCandidates,
+	projectWorktreesRoot,
+} from "../workspace-creation/shared/worktree-paths";
 import { projectFolderRefusal } from "./projectFolderSafety";
 
 const projectInput = z.object({ projectId: z.string().uuid() });
@@ -161,6 +166,12 @@ export const forkHostManageRouter = router({
 				}
 			}
 			await purgeDeletedProject(ctx, row.id);
+			const base = row.worktreeBaseDir ?? getHostWorktreeBaseDir(ctx);
+			for (const folder of projectWorktreesFolderCandidates(row)) {
+				try {
+					rmdirSync(projectWorktreesRoot(folder, base));
+				} catch {}
+			}
 			if (input.deleteFolder && state.folderRefusal === null)
 				rmSync(row.repoPath, { recursive: true, force: true });
 			return {

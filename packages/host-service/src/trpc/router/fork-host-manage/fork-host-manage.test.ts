@@ -27,9 +27,12 @@ function setup(state = { hasChanges: false, hasUnpushedCommits: false }) {
 	const dir = mkdtempSync(join(root, "case-"));
 	const repoPath = join(dir, "repo");
 	mkdirSync(join(repoPath, ".git"), { recursive: true });
-	const worktreePath = join(dir, "feature");
-	mkdirSync(worktreePath);
-	db.insert(projects).values({ id: PROJECT_ID, repoPath, name: "demo" }).run();
+	const worktreeBaseDir = join(dir, "worktrees");
+	const worktreePath = join(worktreeBaseDir, "demo", "feature");
+	mkdirSync(worktreePath, { recursive: true });
+	db.insert(projects)
+		.values({ id: PROJECT_ID, repoPath, name: "demo", worktreeBaseDir })
+		.run();
 	db.insert(workspaces)
 		.values({
 			id: "feature",
@@ -59,11 +62,11 @@ function setup(state = { hasChanges: false, hasUnpushedCommits: false }) {
 		},
 	} as unknown as HostServiceContext;
 	const api = createCallerFactory(forkHostManageRouter)(ctx);
-	return { db, dir, repoPath, worktreePath, api };
+	return { db, dir, repoPath, worktreePath, worktreeBaseDir, api };
 }
 
 test("deletes the project, its worktree and its folder", async () => {
-	const { db, repoPath, worktreePath, api } = setup();
+	const { db, repoPath, worktreePath, worktreeBaseDir, api } = setup();
 	expect(await api.inspectProject({ projectId: PROJECT_ID })).toMatchObject({
 		repoPath,
 		folderRefusal: null,
@@ -77,6 +80,8 @@ test("deletes the project, its worktree and its folder", async () => {
 	expect(result.folderDeleted).toBe(true);
 	expect(existsSync(repoPath)).toBe(false);
 	expect(existsSync(worktreePath)).toBe(false);
+	expect(existsSync(join(worktreeBaseDir, "demo"))).toBe(false);
+	expect(existsSync(worktreeBaseDir)).toBe(true);
 	expect(db.select().from(projects).all()).toEqual([]);
 	expect(db.select().from(workspaces).all()).toEqual([]);
 });
