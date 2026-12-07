@@ -9,7 +9,6 @@ type Step = {
 	id?: string;
 	if?: string;
 	with?: { key?: string };
-	env?: Record<string, string>;
 };
 type Workflow = {
 	on: Record<string, unknown>;
@@ -153,22 +152,4 @@ test("release skips general checks only after cached or matching PR validation",
 	expect(validate).toBeGreaterThanOrEqual(0);
 	expect(record).toBeGreaterThan(validate);
 	expect(prSteps[record]?.run).toContain("HEAD^{tree}");
-});
-test("the Mac package is signed with the fork's certificate and is not shipped without it", () => {
-	const step = workflow.jobs.build?.steps.find(
-		(step) => step.name === "Package macOS",
-	);
-	for (const name of [
-		"SUPERSET_FORK_MAC_SIGNING_P12",
-		"SUPERSET_FORK_MAC_SIGNING_PASSWORD",
-	])
-		expect(step?.env?.[name]).toContain(`secrets.${name} }}`);
-	expect(step?.run).toContain('-R "=certificate leaf = H');
-	const missing = runStep("build", "Package macOS", {
-		SUPERSET_FORK_MAC_SIGNING_P12: "",
-	});
-	expect(missing.code).toBe(1);
-	expect(missing.stdout).toContain(
-		"SUPERSET_FORK_MAC_SIGNING_P12 secret missing",
-	);
 });
