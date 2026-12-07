@@ -607,10 +607,6 @@ msgstr "{0} pada {created}"
 msgid "{0} options"
 msgstr "Opsi {0}"
 
-#. placeholder {0}: formatCurrency(gbHourPackPricePerGbHour(pack), PLAN_PRICE_CURRENCY, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-msgid "{0} per GB-hour"
-msgstr "{0} per GB-jam"
-
 #. placeholder {0}: normalizedProjectIds.length
 msgid "{0} projects"
 msgstr "{0} proyek"
@@ -1014,6 +1010,9 @@ msgstr "{count, plural, one {Lanjutkan # chat?} other {Lanjutkan # chat?}}"
 msgid "{count, plural, one {This chat hadn't finished when Paradev closed} other {These chats hadn't finished when Paradev closed}}"
 msgstr "{count, plural, one {Chat ini belum selesai saat Paradev ditutup} other {Chat-chat ini belum selesai saat Paradev ditutup}}"
 
+msgid "{count, plural, one {Up to # member} other {Up to # members}}"
+msgstr "{count, plural, other {Hingga # anggota}}"
+
 msgid "{count, plural, one {Used # source} other {Used # sources}}"
 msgstr "{count, plural, one {Memakai # sumber} other {Memakai # sumber}}"
 
@@ -1195,6 +1194,12 @@ msgstr "{level} · {gate} · {statusLabel}"
 msgid "{level} {gate}: {statusLabel}"
 msgstr "{level} {gate}: {statusLabel}"
 
+msgid "{limit, plural, one {Your next plan allows # member.} other {Your next plan allows # members.}}"
+msgstr "{limit, plural, other {Paket Anda berikutnya mengizinkan # anggota.}}"
+
+msgid "{limit, plural, one {Your plan allows # member.} other {Your plan allows # members.}}"
+msgstr "{limit, plural, other {Paket Anda mengizinkan # anggota.}}"
+
 msgid "{lines, plural, one {# line} other {# lines}}"
 msgstr "{lines, plural, other {# baris}}"
 
@@ -1215,6 +1220,10 @@ msgstr "{matchCount, plural, one {{0}} other {{1}}}"
 msgid "{MAX_SELECTED_HOSTS, plural, one {Up to # host at a time} other {Up to # hosts at a time}}"
 msgstr "{MAX_SELECTED_HOSTS, plural, other {Maksimal # host sekaligus}}"
 
+#. e.g. Up to 5 members
+msgid "{members}"
+msgstr "{members}"
+
 msgid "{messageCount, plural, one {Copying the conversation (# message)} other {Copying the conversation (# messages)}}"
 msgstr "{messageCount, plural, one {Menyalin percakapan (# pesan)} other {Menyalin percakapan (# pesan)}}"
 
@@ -1230,12 +1239,6 @@ msgstr "{minutes}m"
 
 msgid "{minutes}m {rest}s"
 msgstr "{minutes} mnt {rest} dtk"
-
-msgid "{monthlyPrice} per user/mo billed monthly, or {yearlyPrice} billed yearly. Mobile, automations, priority support."
-msgstr "{monthlyPrice} per pengguna/bulan ditagih bulanan, atau {yearlyPrice} ditagih tahunan. Seluler, otomatisasi, dukungan prioritas."
-
-msgid "{monthlyPrice} per user/mo. Mobile, automations, priority support."
-msgstr "{monthlyPrice} per pengguna/bulan. Seluler, otomatisasi, dukungan prioritas."
 
 msgid "{myFailedCount} of your automations failed their last run"
 msgstr "{myFailedCount} otomatisasi Anda gagal pada run terakhirnya"
@@ -1457,8 +1460,14 @@ msgstr "Sisa {remaining} token"
 msgid "{restoredCount, plural, one {Undid the changes to # file.} other {Undid the changes to # files.}}"
 msgstr "{restoredCount, plural, one {Perubahan pada # file dibatalkan.} other {Perubahan pada # file dibatalkan.}}"
 
+msgid "{seatLimit, plural, one {{seatsUsed} of # member} other {{seatsUsed} of # members}}"
+msgstr "{seatLimit, plural, other {{seatsUsed} dari # anggota}}"
+
 msgid "{seats, plural, one {Included with # seat} other {Included with # seats}}"
 msgstr "{seats, plural, other {Termasuk dengan # kursi}}"
+
+msgid "{seatsPending, plural, one {# invitation pending} other {# invitations pending}}"
+msgstr "{seatsPending, plural, one {# undangan tertunda} other {# undangan tertunda}}"
 
 msgid "{seconds}s"
 msgstr "{seconds} dtk"
@@ -1767,9 +1776,6 @@ msgstr "$0"
 
 msgid "$11.5M seed led by Union Square Ventures"
 msgstr "Pendanaan awal $11,5 juta yang dipimpin Union Square Ventures"
-
-msgid "1"
-msgstr "1"
 
 msgid "1 cookie · Forget this site"
 msgstr "1 cookie · lupakan situs ini"
@@ -2812,9 +2818,6 @@ msgstr "Semua sesi terminal yang terbuka akan dimatikan dan host-service yang be
 
 msgid "All pages"
 msgstr "Semua halaman"
-
-msgid "All plans"
-msgstr "Semua paket"
 
 msgid "All plugins"
 msgstr "Semua plugin"
@@ -4169,9 +4172,6 @@ msgstr "Jelajahi repo ↗"
 msgid "Browse workspaces"
 msgstr "Jelajahi workspace"
 
-msgid "Browse workspaces beside the chat on a larger screen."
-msgstr "Di layar besar, jelajahi ruang kerja di samping obrolan."
-
 msgid "Browser"
 msgstr "Browser"
 
@@ -4666,6 +4666,9 @@ msgstr "Kanal"
 
 msgid "Chat"
 msgstr "Chat"
+
+msgid "Chat attachments start uploading as soon as you add them."
+msgstr "Lampiran obrolan mulai diunggah begitu Anda menambahkannya."
 
 msgid "Chat closed"
 msgstr "Chat ditutup"
@@ -5699,6 +5702,9 @@ msgstr "Selesaikan alur CLI resmi, lalu tutup jendela ini untuk memeriksa hasiln
 msgid "Complete the transition fields, then confirm the status change."
 msgstr "Lengkapi kolom transisi, lalu konfirmasikan perubahan status."
 
+msgid "Complete weeks only, from developers on the public leaderboard. A model with fewer than {minDevelopers} developers in a week is not shown on its own for that week."
+msgstr "Hanya minggu yang sudah lengkap, dari developer di papan peringkat publik. Model yang dipakai kurang dari {minDevelopers} developer dalam seminggu tidak ditampilkan tersendiri untuk minggu itu."
+
 msgid "Completed"
 msgstr "Selesai"
 
@@ -6553,6 +6559,9 @@ msgstr "Gambar tidak dapat dimuat"
 msgid "Could not load Jira board settings."
 msgstr "Tidak dapat memuat pengaturan papan Jira."
 
+msgid "Could not load members."
+msgstr "Tidak dapat memuat anggota."
+
 msgid "Could not load origin branches. Check the connection and host version."
 msgstr "Tidak dapat memuat branch origin. Periksa koneksi dan versi host."
 
@@ -7014,9 +7023,6 @@ msgstr "Tidak bisa menjangkau cloud untuk {0}: {1}"
 
 msgid "Couldn't reach the model provider"
 msgstr "Tidak dapat menghubungi penyedia model"
-
-msgid "Couldn't reach this cloud workspace. It may still be waking up. Try again."
-msgstr "Tidak bisa menjangkau workspace cloud ini. Mungkin masih dibangunkan. Coba lagi."
 
 msgid "Couldn't reach workspace"
 msgstr "Tidak bisa menjangkau workspace"
@@ -8448,6 +8454,9 @@ msgstr "Apakah saya perlu langganan agen coding sendiri?"
 msgid "Do nothing"
 msgstr "Tidak melakukan apa pun"
 
+msgid "Do you offer a Data Processing Agreement?"
+msgstr "Apakah Anda menyediakan Perjanjian Pemrosesan Data (DPA)?"
+
 msgid "Do you proxy my model calls?"
 msgstr "Apakah Anda mem-proxy panggilan model saya?"
 
@@ -8501,12 +8510,6 @@ msgstr "Selesai — gaya chip bergaris yang dipakai presets bar kini menjadi baw
 
 msgid "Done (isShimmering=false)"
 msgstr "Selesai (isShimmering=false)"
-
-msgid "Downgrade to Free"
-msgstr "Turunkan ke Gratis"
-
-msgid "Downgrading..."
-msgstr "Menurunkan..."
 
 msgid "Download"
 msgstr "Unduh"
@@ -8595,6 +8598,9 @@ msgstr "Mengunduh..."
 
 msgid "Downloads"
 msgstr "Unduhan"
+
+msgid "DPA"
+msgstr "DPA"
 
 msgid "Draft"
 msgstr "Draf"
@@ -9115,8 +9121,8 @@ msgstr "Semua sasaran sudah berkontribusi sesuai bobotnya untuk tingkat berikutn
 msgid "Every open pull request through #{prNumber} joins the merge queue for {base}, in order. GitHub merges them when their turn comes and their checks pass."
 msgstr "Setiap pull request terbuka sampai #{prNumber} masuk ke antrean merge untuk {base} secara berurutan. GitHub me-merge-nya saat gilirannya tiba dan check-nya lulus."
 
-msgid "Every paid plan includes Paradev Mobile, automations, and priority support. Plans with cloud workspaces give your team one shared pool of GB-hours."
-msgstr "Setiap paket berbayar mencakup Paradev Mobile, otomatisasi, dan dukungan prioritas. Paket dengan ruang kerja cloud memberi tim Anda satu kumpulan GB-jam bersama."
+msgid "Every paid plan includes Paradev Mobile and automations. Plans with cloud workspaces give your team one shared pool of GB-hours."
+msgstr "Setiap paket berbayar mencakup Paradev Mobile dan otomatisasi. Paket dengan ruang kerja cloud memberi tim Anda satu kumpulan GB-jam bersama."
 
 msgid "Every publish is a version"
 msgstr "Setiap publikasi adalah satu versi"
@@ -10606,9 +10612,6 @@ msgstr "GitHub terputus"
 msgid "GitHub installation not found"
 msgstr "Instalasi GitHub tidak ditemukan"
 
-msgid "GitHub integration"
-msgstr "Integrasi GitHub"
-
 msgid "GitHub is still merging. This updates when it finishes."
 msgstr "GitHub masih me-merge. Ini akan diperbarui setelah selesai."
 
@@ -11493,6 +11496,9 @@ msgstr "Mencakup file yang diabaikan dan tidak dilacak, dependensi, riwayat Git,
 
 msgid "Includes the Paradev-specific box variant"
 msgstr "Termasuk varian box khusus Paradev"
+
+msgid "including thread replies"
+msgstr "termasuk balasan utas"
 
 msgid "Incognito Operator"
 msgstr "Operator Samaran"
@@ -12974,6 +12980,9 @@ msgstr "Logo"
 msgid "Logs"
 msgstr "Log"
 
+msgid "Long chats and workspace switches are smoother."
+msgstr "Obrolan panjang dan perpindahan ruang kerja lebih lancar."
+
 msgid "Long-horizon reliability crosses a threshold. Work assigned at 6pm is mergeable at 9am often enough that not scheduling the overnight shift feels like leaving a factory idle."
 msgstr "Keandalan jangka panjang melewati ambang batas. Pekerjaan yang diberikan jam 6 sore cukup sering bisa di-merge jam 9 pagi sehingga tidak menjadwalkan shift malam terasa seperti membiarkan pabrik menganggur."
 
@@ -13549,6 +13558,9 @@ msgstr "Penggunaan konteks model"
 msgid "Model picker scoped to the selected agent"
 msgstr "Pemilih model yang dibatasi pada agen yang dipilih"
 
+msgid "Model trends"
+msgstr "Tren model"
+
 msgid "Model volume"
 msgstr "Volume model"
 
@@ -13659,6 +13671,9 @@ msgstr "Lebih dari separuh perubahan yang di-merge ditulis agen tanpa suntingan 
 #. js-lingui-explicit-id
 msgid "serverError.plugins.ambiguousConnection"
 msgstr "Lebih dari satu koneksi {connector} cocok; putuskan yang tidak Anda inginkan."
+
+msgid "More than one Linear account is connected. Disconnect Linear, then connect the account you want."
+msgstr "Lebih dari satu akun Linear terhubung. Putuskan Linear, lalu hubungkan akun yang kamu inginkan."
 
 msgid "most developers"
 msgstr "sebagian besar developer"
@@ -14992,6 +15007,9 @@ msgstr "Saat ini tidak terdeteksi di workspace"
 msgid "Not done"
 msgstr "Belum selesai"
 
+msgid "Not enough data yet"
+msgstr "Data belum cukup"
+
 msgid "Not found"
 msgstr "Tidak ditemukan"
 
@@ -15356,6 +15374,9 @@ msgstr "Online Sekarang"
 
 msgid "Only {organizationName} admins can invite new people"
 msgstr "Hanya admin {organizationName} yang dapat mengundang orang baru"
+
+msgid "Only an organization owner can change the plan."
+msgstr "Hanya pemilik organisasi yang bisa mengubah paket."
 
 msgid "Only an organization owner can change the plan. Ask yours to upgrade."
 msgstr "Hanya pemilik organisasi yang bisa mengubah paket. Minta pemilik Anda untuk upgrade."
@@ -17829,6 +17850,9 @@ msgstr "Baca changelog ↗"
 msgid "Read the docs"
 msgstr "Baca dokumentasi"
 
+msgid "Read the DPA"
+msgstr "Baca DPA"
+
 msgid "Read the guide"
 msgstr "Baca panduan"
 
@@ -18047,9 +18071,6 @@ msgstr "Tukang Keling Tersensor"
 msgid "Redirecting to desktop app..."
 msgstr "Mengalihkan ke aplikasi desktop..."
 
-msgid "Redirecting..."
-msgstr "Mengalihkan..."
-
 msgid "Redo"
 msgstr "Redo"
 
@@ -18133,6 +18154,9 @@ msgstr "Jalankan ulang agen yang sedang berjalan untuk menggantinya."
 
 msgid "Relay access enabled, connecting to the relay…"
 msgstr "Akses relay aktif, menghubungkan ke relay…"
+
+msgid "Release"
+msgstr "Rilis"
 
 msgid "Release control"
 msgstr "Lepaskan kendali"
@@ -18587,9 +18611,6 @@ msgstr "URL atau path repositori"
 
 msgid "Request"
 msgstr "Minta"
-
-msgid "Request a trial"
-msgstr "Minta uji coba"
 
 msgid "Request Body"
 msgstr "Body Permintaan"
@@ -20418,8 +20439,14 @@ msgstr "Bagikan"
 msgid "Share designs and reports. Let your agent handle the feedback."
 msgstr "Bagikan desain dan laporan. Biarkan agen Anda menangani masukan."
 
+msgid "Share of developers"
+msgstr "Porsi developer"
+
 msgid "Share of listed models"
 msgstr "Proporsi model yang ditampilkan"
+
+msgid "Share of tokens"
+msgstr "Porsi token"
 
 msgid "Share page"
 msgstr "Bagikan halaman"
@@ -21524,7 +21551,7 @@ msgstr "Memulai workspace"
 msgid "Starting…"
 msgstr "Memulai…"
 
-#. placeholder {0}: cancelAt ? format(new Date(cancelAt), "MMMM d, yyyy") : ""
+#. placeholder {0}: nonBreaking(formatDate(new Date(cancelAt), { dateStyle: "medium" }))
 msgid "Starts {0}"
 msgstr "Mulai {0}"
 
@@ -21818,9 +21845,6 @@ msgstr "Ganti"
 
 msgid "Switch account"
 msgstr "Ganti akun"
-
-msgid "Switch between workspaces and chat from the bottom bar on your phone."
-msgstr "Di ponsel, gunakan bilah bawah untuk beralih antara ruang kerja dan obrolan."
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Beralih dari Orca ke {companyName}"
@@ -22895,6 +22919,9 @@ msgstr "Workspace belum siap. Coba lagi."
 msgid "The workspace may still have been created. This screen opens it if it appears."
 msgstr "Workspace mungkin tetap dibuat. Layar ini akan membukanya jika muncul."
 
+msgid "The workspace started while it was being saved. Try again."
+msgstr "Workspace dimulai saat sedang disimpan. Coba lagi."
+
 msgid "The workspace this automation is pinned to no longer exists on its host. Pin a different one in the automation's settings."
 msgstr "Ruang kerja yang disematkan untuk otomatisasi ini sudah tidak ada di host-nya. Sematkan ruang kerja lain di pengaturan otomatisasi."
 
@@ -23287,6 +23314,9 @@ msgstr "Path ini adalah direktori"
 
 msgid "This permanently removes the saved environment for everyone with access to it. Workspaces already running from it stay available."
 msgstr "Ini menghapus environment tersimpan secara permanen untuk semua orang yang memiliki akses. Workspace yang sudah berjalan darinya tetap tersedia."
+
+msgid "This plan allows up to {limit} members and your organization has {members}. Remove members or choose Team."
+msgstr "Paket ini mengizinkan hingga {limit} anggota dan organisasi Anda memiliki {members} anggota. Hapus anggota atau pilih Team."
 
 msgid "This port is still in use"
 msgstr "Port ini masih dipakai"
@@ -23736,6 +23766,9 @@ msgstr "Model teratas"
 msgid "Top tier. Nothing left to clear."
 msgstr "Tingkat tertinggi. Tidak ada lagi yang perlu dicapai."
 
+msgid "top-level only"
+msgstr "hanya tingkat atas"
+
 msgid "Top-up amount"
 msgstr "Jumlah isi ulang"
 
@@ -24140,6 +24173,9 @@ msgstr "Workspace tidak dikenal"
 msgid "Unlimited"
 msgstr "Tanpa batas"
 
+msgid "Unlimited members"
+msgstr "Anggota tanpa batas"
+
 msgid "Unlink"
 msgstr "Putuskan tautan"
 
@@ -24238,6 +24274,10 @@ msgstr "Berikutnya"
 
 msgid "Up Next"
 msgstr "Berikutnya"
+
+msgctxt "members"
+msgid "Up to {count}"
+msgstr "Hingga {count}"
 
 msgid "Up to {MAX_SAVED_VIEWS} saved views"
 msgstr "Maksimal {MAX_SAVED_VIEWS} tampilan tersimpan"
@@ -24417,9 +24457,6 @@ msgstr "Upgrade"
 msgid "Upgrade a dependency and fix what breaks…"
 msgstr "Upgrade satu dependensi dan perbaiki yang rusak…"
 
-msgid "Upgrade to {planName}"
-msgstr "Tingkatkan ke {planName}"
-
 msgid "Upgrade to Pro"
 msgstr "Upgrade ke Pro"
 
@@ -24440,6 +24477,9 @@ msgstr "Unggah file"
 
 msgid "Upload image…"
 msgstr "Unggah gambar…"
+
+msgid "Uploading…"
+msgstr "Mengunggah…"
 
 msgid "Uptime"
 msgstr "Waktu aktif"
@@ -25418,6 +25458,9 @@ msgstr "Aksi workspace"
 msgid "Workspace activity"
 msgstr "Aktivitas workspace"
 
+msgid "Workspace activity actions"
+msgstr "Aksi aktivitas workspace"
+
 #. placeholder {0}: currentPr.number
 msgid "Workspace activity, pull request #{0}"
 msgstr "Aktivitas workspace, pull request #{0}"
@@ -25641,6 +25684,9 @@ msgstr "Ya. Worktree yang diimpor tetap di tempatnya, jadi kedua aplikasi bisa m
 msgid "Yes. On plans with cloud workspaces, owners can buy any amount of extra GB-hours at {packPrice} per GB-hour in Settings, Billing. Bought GB-hours are used after the monthly pool and never expire, and auto top-up can buy more when they run low."
 msgstr "Ya. Pada paket dengan workspace cloud, pemilik dapat membeli GB-jam tambahan berapa pun seharga {packPrice} per GB-jam di Pengaturan, Penagihan. GB-jam yang dibeli dipakai setelah kumpulan bulanan dan tidak pernah kedaluwarsa, dan isi ulang otomatis dapat membeli lagi saat hampir habis."
 
+msgid "Yes. Our DPA applies to every organization on a paid Paradev plan. Paradev has already signed it, so you do not need to sign anything. It includes the EU Standard Contractual Clauses and the UK Addendum."
+msgstr "Ya. DPA kami berlaku untuk setiap organisasi dengan paket Paradev berbayar. Paradev sudah menandatanganinya, jadi Anda tidak perlu menandatangani apa pun. DPA ini mencakup Klausul Kontrak Standar Uni Eropa dan Adendum Inggris."
+
 msgid "Yes. Paradev has completed a SOC 2 Type II audit with an independent auditor, covering our security controls in operation over time. Request the report and review our security documentation at {trustHost}."
 msgstr "Ya. Paradev telah menyelesaikan audit SOC 2 Type II dengan auditor independen, yang mencakup kontrol keamanan kami saat beroperasi dari waktu ke waktu. Minta laporannya dan tinjau dokumentasi keamanan kami di {trustHost}."
 
@@ -25689,9 +25735,6 @@ msgstr "Anda tidak berwenang melakukan tindakan ini."
 
 msgid "You are offline"
 msgstr "Anda sedang offline"
-
-msgid "You are on the <0>{currentPlanLabel} plan</0>. If you have any questions or would like further support with your plan, <1>contact us<2/></1>."
-msgstr "Anda memakai <0>paket {currentPlanLabel}</0>. Kalau ada pertanyaan atau butuh bantuan lebih lanjut soal paket Anda, <1>hubungi kami<2/></1>."
 
 msgid "You are signed in as {email}. This account is not a member of the organization this link is for."
 msgstr "Anda masuk sebagai {email}. Akun ini bukan anggota organisasi untuk tautan ini."
@@ -25944,6 +25987,9 @@ msgstr "Organisasi Anda memasang {plugin} untuk Anda, jadi plugin ini tidak dapa
 msgid "Your organization installs this plugin for you. You can disable it, but not remove it."
 msgstr "Organisasi Anda memasang plugin ini untuk Anda. Anda dapat menonaktifkannya, tetapi tidak dapat menghapusnya."
 
+msgid "Your organization is switching to a plan that allows up to {limit} members. Keep your current plan to add more."
+msgstr "Organisasi Anda akan beralih ke paket yang mengizinkan hingga {limit} anggota. Pertahankan paket Anda saat ini untuk menambah lebih banyak."
+
 msgid "Your organization reached its environment limit."
 msgstr "Organisasi Anda telah mencapai batas lingkungan."
 
@@ -25958,6 +26004,9 @@ msgstr "Sesi Paradev Anda di browser ini telah kedaluwarsa. Masuk lagi untuk mel
 
 msgid "Your Paradev session in this browser has expired. Sign in again to continue."
 msgstr "Sesi Paradev Anda di browser ini telah kedaluwarsa. Masuk lagi untuk melanjutkan."
+
+msgid "Your plan allows up to {limit} members. Upgrade to Team to add more."
+msgstr "Paket Anda mengizinkan hingga {limit} anggota. Upgrade ke Team untuk menambah lebih banyak."
 
 msgid "Your plan does not include cloud environments."
 msgstr "Paket Anda tidak mencakup lingkungan cloud."

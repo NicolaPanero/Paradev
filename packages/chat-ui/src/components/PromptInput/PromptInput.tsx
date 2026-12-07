@@ -58,6 +58,7 @@ export function PromptInput({
 	allowEmptySubmit = false,
 	disabled = false,
 	pending = false,
+	uploading,
 	autoFocus = false,
 	onAttachmentClick,
 	chipForPaste,
@@ -98,6 +99,7 @@ export function PromptInput({
 						allowEmptySubmit={allowEmptySubmit}
 						disabled={disabled}
 						pending={pending}
+						uploading={uploading}
 						autoFocus={autoFocus}
 						onAttachmentClick={onAttachmentClick}
 						chipForPaste={chipForPaste}

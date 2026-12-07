@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 const ORIGIN = "https://superset.sh";
 
@@ -32,10 +32,21 @@ describe("proxy", () => {
 
 	test("routes only the landing URLs, in every locale, without taking the land handle", async () => {
 		for (const slug of [
+			"vibe-kanban-alternative",
+			"claude-squad-alternative",
+			"conductor-alternative",
 			"claude-code-parallel-sessions",
 			"claude-code-worktrees",
 			"codex-cli-worktrees",
 			"black-friday",
+			"claude-code-gui",
+			"codex-gui",
+			"opencode-desktop",
+			"claude-code-linux",
+			"codex-linux",
+			"claude-code-mobile",
+			"codex-mobile",
+			"open-source-coding-agents",
 		]) {
 			const path = `/land/${slug}`;
 			const query = "?utm_source=test&utm_campaign=landing&gclid=a%2Bb";
@@ -140,5 +151,20 @@ describe("proxy", () => {
 		const plain = proxy(new NextRequest(`${ORIGIN}/leaderboard`));
 		expect(plain.headers.get("vary")).toBeNull();
 		expect(plain.headers.get("link")).toBeNull();
+	});
+
+	test("runs on Markdown twins but not on skill files under .well-known", () => {
+		const matches = (path: string) =>
+			config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
+		expect(matches("/pricing.md")).toBe(true);
+		expect(matches("/Pricing")).toBe(true);
+		expect(matches("/.well-known/agent-skills/paradev-mcp/SKILL.md")).toBe(
+			false,
+		);
+		expect(
+			matches(
+				"/.well-known/agent-skills/paradev-page/references/storage-and-tools.md",
+			),
+		).toBe(false);
 	});
 });

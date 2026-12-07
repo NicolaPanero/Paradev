@@ -130,6 +130,9 @@ export function useAgentSessionLauncher({
 					agent: input.resumeSessionId
 						? { id: presetId, sessionId: input.resumeSessionId }
 						: { id: presetId },
+					// The agent's label is only the starting name; the session's
+					// generated title replaces it. titleOverride is for user renames.
+					...(label ? { chatTitle: label } : {}),
 					...(input.prompt ? { pendingPrompt: input.prompt } : {}),
 					...(input.attachments?.length
 						? { pendingAttachments: input.attachments }

@@ -4,6 +4,7 @@ import type {
 	PaneViewerData,
 } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import type { SessionInfo } from "../../components/AcpChatPane/utils/sessionInfoFromState";
+import { clearForkLegacyAgentTitle } from "../fork-legacy-agent-title";
 import { sessionInfoPaneData } from "../sessionInfoPaneData";
 
 export function syncChatSessionInfo(
@@ -20,18 +21,6 @@ export function syncChatSessionInfo(
 		title: info.title?.trim() || undefined,
 	});
 	if (next) state.setPaneData({ paneId: current.pane.id, data: next });
-	const title = (next ?? data).chatTitle;
-	if (
-		title &&
-		current.pane.titleOverride &&
-		(current.pane.titleOverride === data.agentLabel ||
-			current.pane.titleOverride === agentLabel)
-	) {
-		state.setPaneTitleOverride({
-			tabId: current.tabId,
-			paneId: current.pane.id,
-			titleOverride: undefined,
-		});
-	}
+	if ((next ?? data).chatTitle) clearForkLegacyAgentTitle(ctx, agentLabel);
 	return next;
 }

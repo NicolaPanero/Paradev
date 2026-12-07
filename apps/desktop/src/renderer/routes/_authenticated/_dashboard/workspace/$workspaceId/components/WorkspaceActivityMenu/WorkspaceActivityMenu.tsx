@@ -586,6 +586,12 @@ export function WorkspaceActivityMenu({
 		setFloating(!popoverOpen);
 	};
 
+	const hidePanel = () => {
+		triggerRef.current?.focus();
+		if (fits) setHidden(true);
+		else setFloating(false);
+	};
+
 	const handleOpenPage = (page: MenuPage, event: MouseEvent) => {
 		const action = pagePolicy.getAction(event) ?? "pane";
 		if (action === "external") {
@@ -603,7 +609,7 @@ export function WorkspaceActivityMenu({
 			return;
 		}
 		const pageData = { pageId: page.id, slug: page.slug, title: page.title };
-		if (rightPane) {
+		if (rightPane && action !== "newTab") {
 			rightPane.reveal();
 			openPagePaneInStore(rightPane.store, pageData, "tab");
 			return;
@@ -703,6 +709,7 @@ export function WorkspaceActivityMenu({
 			id={(variant === "docked") === docked ? panelId : undefined}
 			data-activity-panel
 			onKeyDown={(event) => {
+				if (!event.currentTarget.contains(event.target as Node)) return;
 				if (event.key === "Escape") {
 					if (!shipView && !composing) return;
 					event.preventDefault();
@@ -770,20 +777,24 @@ export function WorkspaceActivityMenu({
 						key="list"
 						className={cn("divide-y divide-border", VIEW_ENTER_CLASSNAME)}
 					>
-						{changes && !currentPr && (
-							<section className="py-1">
-								<ActivityMenuHeader
-									title={currentWorkspace.name}
-									canCreatePr={shipMenu.canCreatePr}
-									{...shipMenuProps}
-								/>
+						<section className="py-1">
+							<ActivityMenuHeader
+								title={currentWorkspace.name}
+								onHide={hidePanel}
+								shipActions={
+									changes && !currentPr
+										? { canCreatePr: shipMenu.canCreatePr, ...shipMenuProps }
+										: undefined
+								}
+							/>
+							{changes && !currentPr && (
 								<ChangesMenuRow
 									stats={changesStats}
 									isOpen={changes.isOpen}
 									onToggle={changes.onToggle}
 								/>
-							</section>
-						)}
+							)}
+						</section>
 						<ForkLinkedTasksGroup
 							workspaceId={workspaceId}
 							store={store}

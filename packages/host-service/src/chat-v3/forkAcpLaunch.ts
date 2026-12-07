@@ -37,6 +37,7 @@ export async function resolveForkAcpCli(
 		binary: entry.binary,
 		signal,
 		minVersion: entry.minVersion,
+		install: entry.install,
 		upgrade: entry.upgrade,
 		env: () =>
 			buildChatAgentEnv({

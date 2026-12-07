@@ -20,6 +20,7 @@ import { AcpChatPane } from "./components/AcpChatPane";
 import { AgentChatPane } from "./components/AgentChatPane";
 import { useOpenChatLink } from "./hooks/useOpenChatLink";
 import { useOpenChatPage } from "./hooks/useOpenChatPage";
+import { clearForkLegacyAgentTitle } from "./utils/fork-legacy-agent-title";
 import {
 	pendingChatPrompts,
 	prependChatPrompts,
@@ -80,11 +81,11 @@ export function ChatPane({
 				panes: [
 					{
 						kind: "chat-v3",
-						...(label ? { titleOverride: label } : {}),
 						data: {
 							terminalId: crypto.randomUUID(),
 							sessionId: null,
 							agent: { id: agentId },
+							...(label ? { chatTitle: label } : {}),
 						} satisfies ChatPaneData,
 					},
 				],
@@ -179,17 +180,12 @@ export function ChatPane({
 					if (next) latest.current = next;
 				}}
 				onSwitchAgent={({ presetId, label, model, modeId, handoffPrompt }) => {
-					if (ctx.pane.titleOverride === agentLabel) {
-						ctx.store.getState().setPaneTitleOverride({
-							tabId: ctx.tab.id,
-							paneId: ctx.pane.id,
-							titleOverride: undefined,
-						});
-					}
+					clearForkLegacyAgentTitle(ctx, agentLabel);
 					ctx.actions.updateData(
 						restartedChatPaneData(data, {
 							agentLabel: label,
 							agent: { id: presetId },
+							chatTitle: label,
 							...(model ? { chatModelId: model.id } : {}),
 							...(modeId ? { chatModeId: modeId } : {}),
 							...(handoffPrompt ? { pendingPrompt: handoffPrompt } : {}),
@@ -214,6 +210,7 @@ export function ChatPane({
 									terminalId: crypto.randomUUID(),
 									sessionId: null,
 									agent: { id: presetId },
+									chatTitle: label,
 									...(model ? { chatModelId: model.id } : {}),
 									...(modeId ? { chatModeId: modeId } : {}),
 									...(agentConfigId ? { acpAgentConfigId: agentConfigId } : {}),
