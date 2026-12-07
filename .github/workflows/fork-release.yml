@@ -197,14 +197,8 @@ jobs:
       - name: Package macOS
         if: runner.os == 'macOS' && steps.package-cache.outputs.cache-hit != 'true'
         working-directory: apps/desktop
-        env:
-          SUPERSET_FORK_MAC_SIGNING_P12: ${{ secrets.SUPERSET_FORK_MAC_SIGNING_P12 }}
-          SUPERSET_FORK_MAC_SIGNING_PASSWORD: ${{ secrets.SUPERSET_FORK_MAC_SIGNING_PASSWORD }}
         run: |
-          test -n "$SUPERSET_FORK_MAC_SIGNING_P12" || { echo "SUPERSET_FORK_MAC_SIGNING_P12 secret missing: users would be asked for permissions again"; exit 1; }
           bunx electron-builder --config electron-builder.ts --publish never --mac zip --arm64
-          expected=$(bun -e 'console.log((await import("./fork-mac-sign.ts")).FORK_MAC_SIGNING_CERT_SHA1.toLowerCase())')
-          codesign --verify --deep --strict -R "=certificate leaf = H\"$expected\"" release/mac-arm64/Paradev++.app
           zip=$(ls release/*-arm64-mac.zip | head -n 1)
           mv "$zip" release/Superset-fork-arm64.zip
       - name: Verify portable backup and restore in Electron

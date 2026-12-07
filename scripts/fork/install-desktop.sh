@@ -34,14 +34,6 @@ export SUPERSET_ENV_FILE="$env_file" SUPERSET_AUTO_UPDATE=disabled \
 env -u SUPERSET_HOME_DIR bun run prebuild
 install -m 755 "$helper_home/bin/txcript-transfer" dist/resources/bin/txcript-transfer
 install -m 755 "$helper_home/bin/txcript-cli" dist/resources/bin/txcript-cli
-# The fork's signing certificate keeps macOS permissions across updates (see
-# apps/desktop/fork-mac-sign.ts); without it the build is signed ad hoc.
-signing="$HOME/.superset-fork/signing"
-if [[ -f "$signing/paradev-signing.p12" ]]; then
-	SUPERSET_FORK_MAC_SIGNING_P12="$(base64 <"$signing/paradev-signing.p12")"
-	SUPERSET_FORK_MAC_SIGNING_PASSWORD="$(cat "$signing/paradev-signing.password")"
-	export SUPERSET_FORK_MAC_SIGNING_P12 SUPERSET_FORK_MAC_SIGNING_PASSWORD
-fi
 CSC_IDENTITY_AUTO_DISCOVERY=false env -u SUPERSET_HOME_DIR \
 	bunx electron-builder --config electron-builder.ts --publish never --dir
 
