@@ -49,10 +49,8 @@ test("motion pauses while the window is inactive and resumes when it is active",
 
 test("the wave spinner animates with CSS, so the paused-motion rule stops it", () => {
 	const view = render(<WaveSpinner />);
-	const cells = [...view.container.querySelectorAll<HTMLElement>("span span")];
-	expect(cells.length).toBe(9);
-	expect(
-		cells.every((cell) => cell.classList.contains("animate-wave-cell")),
-	).toBe(true);
+	const frames = [...view.container.querySelectorAll<HTMLElement>("span span")];
+	expect(frames.length).toBe(1);
+	expect(frames[0]?.classList.contains("animate-wave-frames")).toBe(true);
 	view.unmount();
 });

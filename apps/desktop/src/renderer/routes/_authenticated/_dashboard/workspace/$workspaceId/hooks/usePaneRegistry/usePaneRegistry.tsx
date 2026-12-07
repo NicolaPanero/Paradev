@@ -1052,6 +1052,7 @@ export function usePaneRegistry({
 					),
 				},
 				"chat-v3": {
+					keepAlive: true,
 					getIcon: (ctx) => chatPaneIcon(ctx.pane.data as ChatPaneData),
 					getTitle: () =>
 						t({

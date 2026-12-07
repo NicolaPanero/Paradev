@@ -15,6 +15,8 @@ export type AcpHarness = {
 	args: string[];
 	minVersion: string;
 	authMethodId?: string;
+	/** For a machine without the CLI; `upgrade` is used when this is absent. */
+	install?: string;
 	upgrade?: string;
 	/** The agent's own id for its unrestricted mode; chats start in it. */
 	fullAccessModeId?: string;
@@ -46,6 +48,10 @@ export const ACP_HARNESSES: Record<string, AcpHarness> = {
 		// Claude Code withholds its Artifact tools from SDK sessions unless this is set.
 		envDefaults: { CLAUDE_CODE_ARTIFACT: "1" },
 		protocolVersion: 1,
+		install:
+			process.platform === "win32"
+				? "irm https://claude.ai/install.ps1 | iex"
+				: "curl -fsSL https://claude.ai/install.sh | bash",
 		upgrade: "npm i -g @anthropic-ai/claude-code@latest",
 		fullAccessModeId: "bypassPermissions",
 		replanFromModeId: "bypassPermissions",
@@ -134,11 +140,13 @@ export const ACP_HARNESSES: Record<string, AcpHarness> = {
  */
 export function cliFloor(harness: string): {
 	minVersion: string;
+	install?: string;
 	upgrade?: string;
 } {
 	const entry = ACP_HARNESSES[harness];
 	return {
 		minVersion: entry?.minVersion ?? UNGATED_VERSION,
+		install: entry?.install,
 		upgrade: entry?.upgrade,
 	};
 }

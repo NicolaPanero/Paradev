@@ -43,6 +43,7 @@ export function Workspace<TData>({
 	renderTabBarTrailing,
 	renderBelowTabBar,
 	tabBarClassName,
+	tabBarDragGutter,
 	renderTabBar,
 	renderPaneAside,
 	onBeforeCloseTab,
@@ -162,6 +163,7 @@ export function Workspace<TData>({
 	const tabBar = (
 		<TabBar
 			className={tabBarClassName}
+			dragGutter={tabBarDragGutter}
 			store={store}
 			tabs={tabs}
 			registry={registry}

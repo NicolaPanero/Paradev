@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -310,7 +311,10 @@ export function PRStatusGroup({
 								}
 							>
 								{isBusy ? (
-									<VscLoading className="size-3 animate-spin text-muted-foreground" />
+									<SpinningIcon
+										icon={VscLoading}
+										className="size-3 animate-spin text-muted-foreground"
+									/>
 								) : (
 									<VscChevronDown className="size-3 text-muted-foreground" />
 								)}

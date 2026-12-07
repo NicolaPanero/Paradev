@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-host-web-layout-2026-12";
+export const FORK_WHATS_NEW_ID = "paradev-desktop-2.0.15-fork";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -31,11 +31,8 @@ export function ForkWhatsNewNotice() {
 	const [seen, setSeen] = useState(() => hasSeenForkWhatsNew(localStorage));
 	if (seen) return null;
 	const highlights = [
-		t({ message: "Browse workspaces beside the chat on a larger screen." }),
-		t({
-			message:
-				"Switch between workspaces and chat from the bottom bar on your phone.",
-		}),
+		t({ message: "Long chats and workspace switches are smoother." }),
+		t({ message: "Chat attachments start uploading as soon as you add them." }),
 		t({
 			message:
 				"On the private host web page, tap the agent above a chat to continue it with another agent.",
