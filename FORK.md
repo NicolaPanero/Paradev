@@ -676,7 +676,14 @@ ne mantiene una copia in `~/.superset-fork/previous-app`.
 
 La build include `txcript-transfer` e `txcript-cli` della stessa release.
 Il nome dell’asset `Superset-fork-arm64.zip` resta stabile per compatibilità
-con l’aggiornatore. La firma è ad-hoc, senza notarizzazione Apple.
+con l’aggiornatore. L’app è firmata con il certificato self-signed del fork
+(`fork-mac-sign.ts`), senza notarizzazione Apple: macOS lega permessi e
+accesso al portachiavi al certificato e non alla singola build, quindi non li
+richiede a ogni aggiornamento. La release lo legge dai secret
+`SUPERSET_FORK_MAC_SIGNING_P12` (base64) e `SUPERSET_FORK_MAC_SIGNING_PASSWORD`
+e si ferma se l’app non risulta firmata con quello; `bun run fork:install` lo
+prende da `~/.superset-fork/signing/`. Senza certificato la build resta
+ad-hoc. Un certificato nuovo fa richiedere i permessi una volta a tutti.
 Il primo passaggio da un vecchio fork installato come Superset copia una
 volta i dati ufficiali senza sovrascrivere quelli esistenti; i worktree
 restano dove sono. Il login può richiedere una nuova autenticazione.

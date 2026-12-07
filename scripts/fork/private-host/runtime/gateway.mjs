@@ -32,6 +32,17 @@ const routes = new Map(
 		upload: ["attachments.upload", true],
 		diff: ["git.getDiffPatch"],
 		discover: ["discoverSessions", false, true],
+		projects: ["project.list"],
+		browse: ["filesystem.browseHost"],
+		repos: ["project.listGitHubRepositories"],
+		createProject: ["project.create", true],
+		newSession: ["workspaces.createSession", true],
+		inspectWorkspace: ["workspaceCleanup.inspect"],
+		deleteWorkspace: ["workspaceCleanup.destroy", true],
+		inspectProject: ["forkHostManage.inspectProject"],
+		deleteProject: ["forkHostManage.destroyProject", true],
+		deleteChat: ["forkHostManage.deleteChat", true],
+		ensureFolder: ["forkHostManage.ensureFolder", true],
 	}),
 );
 const web = {

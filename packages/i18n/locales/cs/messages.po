@@ -90,6 +90,9 @@ msgstr "(upraveno)"
 msgid "(no output)"
 msgstr "(žádný výstup)"
 
+msgid "(not possible: {refusalText})"
+msgstr "(nelze: {refusalText})"
+
 msgid "(you)"
 msgstr "(vy)"
 
@@ -461,6 +464,7 @@ msgstr "{0} {actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "čeká {0} → {1}"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "Akce {0}"
@@ -1418,6 +1422,9 @@ msgstr "{productName} získal 11,5 milionu dolarů v seed kole, které vedl fond
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName} se až do října 2026 jmenoval {formerName}."
 
+msgid "{projectName} deleted from the host"
+msgstr "Projekt {projectName} byl odstraněn z hostitele"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, one {# PR} few {# PR} many {# PR} other {# PR}}"
 
@@ -1913,6 +1920,9 @@ msgstr "V {where} už existuje soubor s názvem „{firstName}“. Chcete ho nah
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "Soustředěné likvidování pádů, zaseknutí a selhání při opětovném připojení napříč aplikací."
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "Složka, která není repozitářem Git, se inicializuje."
+
 msgid "A friend or colleague"
 msgstr "Přítel nebo kolega"
 
@@ -2320,6 +2330,10 @@ msgstr "Přidat člena"
 
 msgid "Add more…"
 msgstr "Přidat další…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "Přidat na {0}"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "Začněte tím, že jednoho přidáte z nabídky v postranním panelu."
@@ -2931,6 +2945,9 @@ msgstr "Smazat i lokální větev"
 msgid "Also delete local branches"
 msgstr "Smazat i lokální větve"
 
+msgid "Also delete the folder"
+msgstr "Odstranit i složku"
+
 msgid "Also edit the channel and its members"
 msgstr "Navíc může upravovat kanál a jeho členy"
 
@@ -3066,6 +3083,9 @@ msgstr "Jiný AI asistent"
 
 msgid "another device"
 msgstr "jiné zařízení"
+
+msgid "another project uses it"
+msgstr "používá ji jiný projekt"
 
 msgid "Another row already uses this name."
 msgstr "Tento název už používá jiný řádek."
@@ -3313,9 +3333,6 @@ msgstr "Použít doporučená nastavení"
 
 msgid "Approve"
 msgstr "Schválit"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "Schvalte prohlížeč v telefonu z aplikace pro Mac."
 
 msgid "Approve edits"
 msgstr "Schvalovat úpravy"
@@ -4797,6 +4814,9 @@ msgstr "Checkout PR vyžaduje projekt"
 msgid "Checking pull requests in {what}"
 msgstr "Kontroluji pull requesty v {what}"
 
+msgid "Checking the project on the host…"
+msgstr "Kontroluji projekt na hostiteli…"
+
 msgid "Checking with the provider."
 msgstr "Ověřování u poskytovatele."
 
@@ -4938,8 +4958,14 @@ msgstr "Vybrat model"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "Vyberte organizaci, které bude AWS Marketplace účtovat. Každé předplatné je propojeno s jednou organizací."
 
+msgid "Choose the parent folder"
+msgstr "Vybrat nadřazenou složku"
+
 msgid "Choose the primary repository"
 msgstr "Vyberte hlavní repozitář"
+
+msgid "Choose the project folder"
+msgstr "Vybrat složku projektu"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "Vyberte, co se má z vestavěného prohlížeče vymazat."
@@ -4955,6 +4981,9 @@ msgstr "Vyberte, kde se otevřou agenti spuštění z komentářů, režimu náv
 
 msgid "Choose your default skin tone"
 msgstr "Vyberte výchozí odstín pleti"
+
+msgid "Choose…"
+msgstr "Vybrat…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "Touto volbou odstraníte všechny přihlašovací údaje uložené zde pro {label}."
@@ -7332,6 +7361,9 @@ msgstr "Vytvářejte pracovní prostory, spouštějte agenty a čtěte jejich v�
 msgid "Create your account"
 msgstr "Vytvořte si účet"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "Vytvářejte, klonujte a mažte projekty na soukromém hostiteli z Macu nebo telefonu."
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "Vytvářet relace terminálu, vypisovat je, posílat do nich vstup, číst obrazovku a zavírat je."
 
@@ -7786,6 +7818,9 @@ msgstr "Smazat {0}?"
 msgid "Delete {name}?"
 msgstr "Smazat {name}?"
 
+msgid "Delete {projectName} from the host"
+msgstr "Odstranit {projectName} z hostitele"
+
 msgid "Delete account"
 msgstr "Smazat účet"
 
@@ -8016,6 +8051,9 @@ msgstr "Mažu {name}..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Mažu automatizaci"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "Odstranění na hostiteli smaže i jeho worktree a podle volby také složku."
 
 msgid "Deleting organization..."
 msgstr "Mažu organizaci..."
@@ -10135,6 +10173,9 @@ msgstr "Složka chybí"
 msgid "Folder links"
 msgstr "Odkazy na složky"
 
+msgid "Folder on the host"
+msgstr "Složka na hostiteli"
+
 msgid "Folder view"
 msgstr "Zobrazení složek"
 
@@ -10504,9 +10545,6 @@ msgstr "Získat podporu"
 
 msgid "Get the best out of Pro"
 msgstr "Využijte Pro naplno"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "Získejte párovací kód pro Mac přes SSH jedním tlačítkem."
 
 msgid "Get the mobile app"
 msgstr "Získat mobilní aplikaci"
@@ -11840,14 +11878,26 @@ msgstr "Může:"
 msgid "It can't be brought back."
 msgstr "Nepůjde ho obnovit."
 
+msgid "it contains the host data"
+msgstr "obsahuje data hostitele"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "Zkopíruje soubory cookie z vašeho profilu „{profileName}“ do prohlížeče v aplikaci. Agenti pak mohou jednat na webech, kde jste přihlášeni."
+
+msgid "it is a system or home folder"
+msgstr "je to systémová nebo domovská složka"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "Je už propojeno s organizací, jejímž nejste členem. Požádejte jejího vlastníka o pozvánku."
 
+msgid "it is already missing"
+msgstr "už neexistuje"
+
 msgid "It is linked to {organization}."
 msgstr "Je propojeno s {organization}."
+
+msgid "it is not a Git repository"
+msgstr "není to repozitář Git"
 
 msgid "It keeps the title from your prompt."
 msgstr "Zůstane mu název z vašeho zadání."
@@ -13968,6 +14018,13 @@ msgstr "Noví lidé dostanou e-mailem pozvánku do {organizationName}. Uvidí to
 msgid "New project"
 msgstr "Nový projekt"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "Nový projekt na {0}"
+
+msgid "New project on this host…"
+msgstr "Nový projekt na tomto hostiteli…"
+
 msgid "New push to branch"
 msgstr "Nový push do větve"
 
@@ -13976,6 +14033,9 @@ msgstr "Nové komentáře z revize v pull requestu propojeném s pracovním pros
 
 msgid "New session"
 msgstr "Nová relace"
+
+msgid "New session on this host"
+msgstr "Nová relace na tomto hostiteli"
 
 msgid "New shell"
 msgstr "Nový shell"
@@ -14021,6 +14081,10 @@ msgstr "Nový pracovní prostor"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "Nový pracovní prostor ({shortcutText})"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "Nový workspace v {0}"
 
 msgid "New workspace in {name}"
 msgstr "Nový pracovní prostor v {name}"
@@ -15038,6 +15102,9 @@ msgstr "Není co opakovat"
 msgid "Nothing needs you right now"
 msgstr "Teď na vás nic nečeká"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "Na tomto hostiteli zatím nic není. Projekt nebo relaci přidáte tlačítkem +."
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "Za posledních 30 dní zatím nebylo nic publikováno. Vaše pozice se objeví, jakmile se synchronizuje využití z tohoto počítače; publikujete jako <0>{handle}</0>."
 
@@ -15605,6 +15672,9 @@ msgstr "Otevřít soubor"
 
 msgid "Open File in New Tab"
 msgstr "Otevřít soubor na nové kartě"
+
+msgid "Open folder"
+msgstr "Otevřít složku"
 
 msgid "Open folder in editor"
 msgstr "Otevřít složku v editoru"
@@ -16528,6 +16598,9 @@ msgstr "Nadřazený adresář"
 msgid "Parent directory on {hostName}"
 msgstr "Nadřazený adresář na {hostName}"
 
+msgid "Parent folder on the host"
+msgstr "Nadřazená složka na hostiteli"
+
 msgid "Parent issue"
 msgstr "Nadřazený úkol"
 
@@ -17320,6 +17393,9 @@ msgstr "Host projektu není dostupný. Teď nelze přejmenovat"
 
 msgid "Projects"
 msgstr "Projekty"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "Projekty a relace soukromého hostitele mají vlastní oddíl v postranním panelu."
 
 msgid "Prompt"
 msgstr "Prompt"
@@ -18505,6 +18581,9 @@ msgstr "Repozitář odebrán"
 
 msgid "Repository root"
 msgstr "Kořen repozitáře"
+
+msgid "Repository URL"
+msgstr "URL repozitáře"
 
 msgid "Repository URL or path"
 msgstr "URL nebo cesta repozitáře"
@@ -21331,6 +21410,9 @@ msgstr "Úkol byl v Jira změněn, zatímco jsi ho upravoval. Tvé uložení by 
 msgid "Start a session"
 msgstr "Spustit relaci"
 
+msgid "Start a session without a project from the phone."
+msgstr "Spusťte z telefonu relaci bez projektu."
+
 msgid "Start agent"
 msgstr "Spustit agenta"
 
@@ -22587,9 +22669,6 @@ msgstr "Mac teď může přejít do režimu spánku"
 msgid "The Mac stays awake now"
 msgstr "Mac teď zůstane vzhůru"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "Mac zůstává připojený k soukromému hostiteli, dokud ho používáte."
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "Většina sloučených PR od agentů potřebuje jen revizi, bez jediné lidské úpravy."
 
@@ -22698,6 +22777,13 @@ msgstr "Primární repozitář musí být jedním z repozitářů prostředí"
 
 msgid "The private host is offline."
 msgstr "Soukromý hostitel je offline."
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "Projekt a jeho worktree ({0}) se odstraní z hostitele i s místními větvemi."
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "Projekt zůstává na hostiteli. Jeho soubory se na tento Mac nikdy nedostanou."
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "Checkout projektu tak, jak je: soubory a větev jsou sdílené"
@@ -22835,6 +22921,9 @@ msgstr "Karta náhledu motivu"
 
 msgid "Themes"
 msgstr "Motivy"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "Jsou zde nezapsané nebo neodeslané změny. Budou ztraceny."
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "Jsou propojeny základní větví, takže se každý sloučí do toho pod ním. Stack na GitHubu je sloučí v jednom kroku."

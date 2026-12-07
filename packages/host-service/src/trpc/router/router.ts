@@ -7,6 +7,7 @@ import { browserRouter } from "./browser/browser";
 import { configRouter } from "./config";
 import { filesystemRouter } from "./filesystem";
 import { forkAttachmentsRouter } from "./fork-attachments";
+import { forkHostManageRouter } from "./fork-host-manage/fork-host-manage";
 import { forkAgentCliRouter } from "./fork-integrations/fork-agent-cli-updates";
 import {
 	forkConnectionsRouter,
@@ -49,6 +50,7 @@ export const appRouter = router({
 	forkAttachments: forkAttachmentsRouter,
 	forkConnections: forkConnectionsRouter,
 	forkMcp: forkMcpRouter,
+	forkHostManage: forkHostManageRouter,
 	forkWorktreeCleanup: forkWorktreeCleanupRouter,
 	forkScm: forkScmRouter,
 	forkTasks: forkTasksRouter,

@@ -90,6 +90,9 @@ msgstr "(đã sửa)"
 msgid "(no output)"
 msgstr "(không có đầu ra)"
 
+msgid "(not possible: {refusalText})"
+msgstr "(không thể: {refusalText})"
+
 msgid "(you)"
 msgstr "(bạn)"
 
@@ -461,6 +464,7 @@ msgstr "{0} {actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1} đang chờ"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "Hành động {0}"
@@ -1418,6 +1422,9 @@ msgstr "{productName} đã gọi được vòng hạt giống 11,5 triệu USD d
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "{productName} có tên là {formerName} cho đến tháng 10 năm 2026."
 
+msgid "{projectName} deleted from the host"
+msgstr "Đã xóa {projectName} khỏi máy chủ"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, other {# PR}}"
 
@@ -1913,6 +1920,9 @@ msgstr "Đã có tệp tên '{firstName}' trong {where}. Bạn có muốn thay t
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "Đợt tập trung xử lý crash, treo và lỗi kết nối lại trên toàn ứng dụng."
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "Thư mục không phải kho Git sẽ được khởi tạo."
+
 msgid "A friend or colleague"
 msgstr "Bạn bè hoặc đồng nghiệp"
 
@@ -2320,6 +2330,10 @@ msgstr "Thêm thành viên"
 
 msgid "Add more…"
 msgstr "Thêm nữa…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "Thêm trên {0}"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "Thêm một agent từ menu ở thanh bên để bắt đầu."
@@ -2931,6 +2945,9 @@ msgstr "Xóa luôn nhánh cục bộ"
 msgid "Also delete local branches"
 msgstr "Xóa luôn nhánh cục bộ"
 
+msgid "Also delete the folder"
+msgstr "Xóa cả thư mục"
+
 msgid "Also edit the channel and its members"
 msgstr "Có thể sửa kênh và thành viên"
 
@@ -3066,6 +3083,9 @@ msgstr "Trợ lý AI khác"
 
 msgid "another device"
 msgstr "thiết bị khác"
+
+msgid "another project uses it"
+msgstr "một dự án khác đang dùng"
 
 msgid "Another row already uses this name."
 msgstr "Một hàng khác đã dùng tên này."
@@ -3313,9 +3333,6 @@ msgstr "Áp dụng thiết lập đề xuất"
 
 msgid "Approve"
 msgstr "Duyệt"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "Duyệt trình duyệt trên điện thoại từ ứng dụng Mac."
 
 msgid "Approve edits"
 msgstr "Duyệt chỉnh sửa"
@@ -4797,6 +4814,9 @@ msgstr "Checkout một PR cần có dự án"
 msgid "Checking pull requests in {what}"
 msgstr "Đang kiểm tra pull request trong {what}"
 
+msgid "Checking the project on the host…"
+msgstr "Đang kiểm tra dự án trên máy chủ…"
+
 msgid "Checking with the provider."
 msgstr "Đang kiểm tra với nhà cung cấp."
 
@@ -4938,8 +4958,14 @@ msgstr "Chọn mô hình"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "Chọn tổ chức mà AWS Marketplace sẽ tính phí. Mỗi gói đăng ký chỉ liên kết với một tổ chức."
 
+msgid "Choose the parent folder"
+msgstr "Chọn thư mục cha"
+
 msgid "Choose the primary repository"
 msgstr "Chọn repository chính"
+
+msgid "Choose the project folder"
+msgstr "Chọn thư mục dự án"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "Chọn thứ cần xóa khỏi trình duyệt trong ứng dụng."
@@ -4955,6 +4981,9 @@ msgstr "Chọn nơi mở tác nhân được khởi chạy từ bình luận, ch
 
 msgid "Choose your default skin tone"
 msgstr "Chọn màu da mặc định"
+
+msgid "Choose…"
+msgstr "Chọn…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "Chọn mục này sẽ xóa mọi thông tin xác thực đã lưu ở đây cho {label}."
@@ -7332,6 +7361,9 @@ msgstr "Tạo workspace, khởi chạy agent và đọc kết quả của chúng
 msgid "Create your account"
 msgstr "Tạo tài khoản của bạn"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "Tạo, sao chép và xóa dự án trên máy chủ riêng từ Mac hoặc điện thoại."
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "Tạo, liệt kê, gửi input, đọc màn hình và đóng các phiên terminal."
 
@@ -7786,6 +7818,9 @@ msgstr "Xóa {0}?"
 msgid "Delete {name}?"
 msgstr "Xóa {name}?"
 
+msgid "Delete {projectName} from the host"
+msgstr "Xóa {projectName} khỏi máy chủ"
+
 msgid "Delete account"
 msgstr "Xóa tài khoản"
 
@@ -8016,6 +8051,9 @@ msgstr "Đang xóa {name}..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Đang xóa tự động hóa"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "Xóa trên máy chủ cũng gỡ các worktree và, nếu bạn chọn, cả thư mục."
 
 msgid "Deleting organization..."
 msgstr "Đang xóa tổ chức..."
@@ -10135,6 +10173,9 @@ msgstr "Thiếu thư mục"
 msgid "Folder links"
 msgstr "Liên kết thư mục"
 
+msgid "Folder on the host"
+msgstr "Thư mục trên máy chủ"
+
 msgid "Folder view"
 msgstr "Xem theo thư mục"
 
@@ -10504,9 +10545,6 @@ msgstr "Nhận hỗ trợ"
 
 msgid "Get the best out of Pro"
 msgstr "Tận dụng tối đa Pro"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "Lấy mã ghép nối Mac qua SSH chỉ với một nút."
 
 msgid "Get the mobile app"
 msgstr "Tải ứng dụng di động"
@@ -11840,14 +11878,26 @@ msgstr "Tiện ích có thể:"
 msgid "It can't be brought back."
 msgstr "Không thể khôi phục."
 
+msgid "it contains the host data"
+msgstr "nó chứa dữ liệu của máy chủ"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "Sao chép cookie từ hồ sơ \"{profileName}\" của bạn vào trình duyệt trong ứng dụng. Sau đó các agent có thể thao tác trên các trang bạn đã đăng nhập."
+
+msgid "it is a system or home folder"
+msgstr "đây là thư mục hệ thống hoặc thư mục chính"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "Gói này đã được liên kết với một tổ chức mà bạn không phải là thành viên. Hãy nhờ chủ sở hữu mời bạn."
 
+msgid "it is already missing"
+msgstr "nó đã không còn"
+
 msgid "It is linked to {organization}."
 msgstr "Đã được liên kết với {organization}."
+
+msgid "it is not a Git repository"
+msgstr "đây không phải kho Git"
 
 msgid "It keeps the title from your prompt."
 msgstr "Tiêu đề từ lời nhắc của bạn sẽ được giữ nguyên."
@@ -13968,6 +14018,13 @@ msgstr "Người mới sẽ nhận email mời tham gia {organizationName}. Họ
 msgid "New project"
 msgstr "Dự án mới"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "Dự án mới trên {0}"
+
+msgid "New project on this host…"
+msgstr "Dự án mới trên máy chủ này…"
+
 msgid "New push to branch"
 msgstr "Push mới lên nhánh"
 
@@ -13976,6 +14033,9 @@ msgstr "Bình luận review mới trên pull request liên kết với một wor
 
 msgid "New session"
 msgstr "Phiên mới"
+
+msgid "New session on this host"
+msgstr "Phiên mới trên máy chủ này"
 
 msgid "New shell"
 msgstr "Shell mới"
@@ -14021,6 +14081,10 @@ msgstr "Workspace mới"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "Workspace mới ({shortcutText})"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "Workspace mới trong {0}"
 
 msgid "New workspace in {name}"
 msgstr "Workspace mới trong {name}"
@@ -15038,6 +15102,9 @@ msgstr "Không có gì cần chạy lại"
 msgid "Nothing needs you right now"
 msgstr "Hiện không có gì cần bạn"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "Máy chủ này chưa có gì. Dùng + để thêm dự án hoặc phiên."
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "Chưa có gì được công khai trong 30 ngày qua. Thứ hạng của bạn sẽ xuất hiện khi dữ liệu sử dụng từ máy này đồng bộ, công khai dưới tên <0>{handle}</0>."
 
@@ -15605,6 +15672,9 @@ msgstr "Mở tệp"
 
 msgid "Open File in New Tab"
 msgstr "Mở tệp ở tab mới"
+
+msgid "Open folder"
+msgstr "Mở thư mục"
 
 msgid "Open folder in editor"
 msgstr "Mở thư mục trong editor"
@@ -16528,6 +16598,9 @@ msgstr "Thư mục cha"
 msgid "Parent directory on {hostName}"
 msgstr "Thư mục cha trên {hostName}"
 
+msgid "Parent folder on the host"
+msgstr "Thư mục cha trên máy chủ"
+
 msgid "Parent issue"
 msgstr "Issue cha"
 
@@ -17320,6 +17393,9 @@ msgstr "Không kết nối được host của dự án. Hiện không thể đ�
 
 msgid "Projects"
 msgstr "Dự án"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "Dự án và phiên của máy chủ riêng có mục riêng trên thanh bên."
 
 msgid "Prompt"
 msgstr "Prompt"
@@ -18505,6 +18581,9 @@ msgstr "Đã gỡ repository"
 
 msgid "Repository root"
 msgstr "Thư mục gốc của repository"
+
+msgid "Repository URL"
+msgstr "URL kho"
 
 msgid "Repository URL or path"
 msgstr "URL hoặc đường dẫn repository"
@@ -21331,6 +21410,9 @@ msgstr "Bắt đầu một lần chạy"
 msgid "Start a session"
 msgstr "Bắt đầu một phiên"
 
+msgid "Start a session without a project from the phone."
+msgstr "Bắt đầu phiên không có dự án từ điện thoại."
+
 msgid "Start agent"
 msgstr "Bắt đầu agent"
 
@@ -22587,9 +22669,6 @@ msgstr "Máy Mac giờ có thể ngủ"
 msgid "The Mac stays awake now"
 msgstr "Máy Mac giờ luôn thức"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "Mac vẫn kết nối với máy chủ riêng khi bạn còn sử dụng."
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "Phần lớn PR của agent được merge chỉ cần review, không có chỉnh sửa của con người."
 
@@ -22698,6 +22777,13 @@ msgstr "Kho lưu trữ chính phải là một trong các kho lưu trữ của m
 
 msgid "The private host is offline."
 msgstr "Máy chủ riêng đang ngoại tuyến."
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "Dự án và {0} worktree của nó bị xóa khỏi máy chủ, cùng các nhánh cục bộ."
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "Dự án nằm trên máy chủ. Tệp của nó không bao giờ đến máy Mac này."
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "Checkout của dự án như hiện có: tệp và nhánh được dùng chung"
@@ -22835,6 +22921,9 @@ msgstr "Theme Preview Card"
 
 msgid "Themes"
 msgstr "Chủ đề"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "Có thay đổi chưa commit hoặc chưa push. Chúng sẽ bị mất."
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "Chúng được liên kết qua nhánh gốc, nên mỗi cái được merge vào cái bên dưới nó. Stack của GitHub merge tất cả trong một bước."

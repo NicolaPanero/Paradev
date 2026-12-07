@@ -84,6 +84,9 @@ msgstr "(змінено)"
 msgid "(no output)"
 msgstr "(немає виводу)"
 
+msgid "(not possible: {refusalText})"
+msgstr "(неможливо: {refusalText})"
+
 msgid "(you)"
 msgstr "(ви)"
 
@@ -455,6 +458,7 @@ msgstr "{0} {actorVerb}"
 msgid "{0} → {1} pending"
 msgstr "{0} → {1} в очікуванні"
 
+#. placeholder {0}: project.name
 #. placeholder {0}: skill.name
 msgid "{0} actions"
 msgstr "Дії {0}"
@@ -1412,6 +1416,9 @@ msgstr "{productName} залучив $11,5 млн у seed-раунді на чо
 msgid "{productName} was called {formerName} until October 2026."
 msgstr "До жовтня 2026 року {productName} мав назву {formerName}."
 
+msgid "{projectName} deleted from the host"
+msgstr "Проєкт {projectName} видалено з хоста"
+
 msgid "{pullRequestCount, plural, one {# PR} other {# PRs}}"
 msgstr "{pullRequestCount, plural, one {# PR} few {# PR} many {# PR} other {# PR}}"
 
@@ -1907,6 +1914,9 @@ msgstr "У {where} уже є файл з назвою «{firstName}». Замі�
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "Цільове усунення збоїв, зависань і помилок перепідключення в усьому застосунку."
 
+msgid "A folder that is not a Git repository is initialized."
+msgstr "Папку, яка не є репозиторієм Git, буде ініціалізовано."
+
 msgid "A friend or colleague"
 msgstr "Друг або колега"
 
@@ -2314,6 +2324,10 @@ msgstr "Додати учасника"
 
 msgid "Add more…"
 msgstr "Додати ще…"
+
+#. placeholder {0}: host.name
+msgid "Add on {0}"
+msgstr "Додати на {0}"
 
 msgid "Add one from the menu in the sidebar to get started."
 msgstr "Додайте агента з меню на бічній панелі, щоб почати."
@@ -2925,6 +2939,9 @@ msgstr "Також видалити локальну гілку"
 msgid "Also delete local branches"
 msgstr "Також видалити локальні гілки"
 
+msgid "Also delete the folder"
+msgstr "Видалити й папку"
+
 msgid "Also edit the channel and its members"
 msgstr "Також змінювати канал і його учасників"
 
@@ -3060,6 +3077,9 @@ msgstr "Інший ШІ-асистент"
 
 msgid "another device"
 msgstr "інший пристрій"
+
+msgid "another project uses it"
+msgstr "її використовує інший проєкт"
 
 msgid "Another row already uses this name."
 msgstr "Ця назва вже використовується в іншому рядку."
@@ -3307,9 +3327,6 @@ msgstr "Застосувати рекомендовані налаштуванн
 
 msgid "Approve"
 msgstr "Схвалити"
-
-msgid "Approve a phone browser from the Mac app."
-msgstr "Схвалюйте браузер телефона в застосунку для Mac."
 
 msgid "Approve edits"
 msgstr "Схвалювати редагування"
@@ -4791,6 +4808,9 @@ msgstr "Щоб переключитися на PR, потрібен проєкт
 msgid "Checking pull requests in {what}"
 msgstr "Перевірка пул-реквестів у {what}"
 
+msgid "Checking the project on the host…"
+msgstr "Перевірка проєкту на хості…"
+
 msgid "Checking with the provider."
 msgstr "Перевірка в постачальника."
 
@@ -4932,8 +4952,14 @@ msgstr "Виберіть модель"
 msgid "Choose the organization that AWS Marketplace will bill. Each subscription links to one organization."
 msgstr "Виберіть організацію, якій AWS Marketplace виставлятиме рахунки. Кожна підписка прив’язується до однієї організації."
 
+msgid "Choose the parent folder"
+msgstr "Виберіть батьківську папку"
+
 msgid "Choose the primary repository"
 msgstr "Виберіть основний репозиторій"
+
+msgid "Choose the project folder"
+msgstr "Виберіть папку проєкту"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "Виберіть, що очистити у вбудованому браузері."
@@ -4949,6 +4975,9 @@ msgstr "Виберіть, де відкриваються агенти, запу
 
 msgid "Choose your default skin tone"
 msgstr "Виберіть тон шкіри за замовчуванням"
+
+msgid "Choose…"
+msgstr "Вибрати…"
 
 msgid "Choosing this removes any credential saved here for {label}."
 msgstr "Якщо вибрати це, усі збережені тут облікові дані для {label} буде видалено."
@@ -7326,6 +7355,9 @@ msgstr "Створюйте робочі простори, запускайте �
 msgid "Create your account"
 msgstr "Створіть обліковий запис"
 
+msgid "Create, clone and delete projects on the private host from the Mac or a phone."
+msgstr "Створюйте, клонуйте й видаляйте проєкти на приватному хості з Mac або телефона."
+
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "Створюйте сеанси термінала, переглядайте їх список, надсилайте в них введення, читайте їхній екран і закривайте їх."
 
@@ -7780,6 +7812,9 @@ msgstr "Видалити {0}?"
 msgid "Delete {name}?"
 msgstr "Видалити {name}?"
 
+msgid "Delete {projectName} from the host"
+msgstr "Видалити {projectName} з хоста"
+
 msgid "Delete account"
 msgstr "Видалити обліковий запис"
 
@@ -8010,6 +8045,9 @@ msgstr "Видалення {name}..."
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Видалення автоматизації"
+
+msgid "Deleting on the host also removes its worktrees and, if you choose, the folder."
+msgstr "Видалення на хості також прибирає worktree і, якщо вибрати, папку."
 
 msgid "Deleting organization..."
 msgstr "Видалення організації..."
@@ -10129,6 +10167,9 @@ msgstr "Папка відсутня"
 msgid "Folder links"
 msgstr "Посилання на папки"
 
+msgid "Folder on the host"
+msgstr "Папка на хості"
+
 msgid "Folder view"
 msgstr "Перегляд папок"
 
@@ -10498,9 +10539,6 @@ msgstr "Отримати підтримку"
 
 msgid "Get the best out of Pro"
 msgstr "Використовуйте Pro на повну"
-
-msgid "Get the Mac pairing code over SSH with one button."
-msgstr "Отримуйте код спарювання Mac через SSH однією кнопкою."
 
 msgid "Get the mobile app"
 msgstr "Отримати мобільний застосунок"
@@ -11834,14 +11872,26 @@ msgstr "Розширення зможе:"
 msgid "It can't be brought back."
 msgstr "Відновити його не вийде."
 
+msgid "it contains the host data"
+msgstr "вона містить дані хоста"
+
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "Файли cookie з вашого профілю «{profileName}» буде скопійовано у вбудований браузер застосунку. Після цього агенти зможуть діяти на сайтах, де ви ввійшли в обліковий запис."
+
+msgid "it is a system or home folder"
+msgstr "це системна або домашня папка"
 
 msgid "It is already linked to an organization you are not a member of. Ask its owner to invite you."
 msgstr "Вона вже прив’язана до організації, у якій ви не перебуваєте. Попросіть власника запросити вас."
 
+msgid "it is already missing"
+msgstr "її вже немає"
+
 msgid "It is linked to {organization}."
 msgstr "Вона прив’язана до {organization}."
+
+msgid "it is not a Git repository"
+msgstr "це не репозиторій Git"
 
 msgid "It keeps the title from your prompt."
 msgstr "Назва з вашого промпту залишиться."
@@ -13962,6 +14012,13 @@ msgstr "Нові люди отримають запрошення до {organiza
 msgid "New project"
 msgstr "Новий проєкт"
 
+#. placeholder {0}: host.name
+msgid "New project on {0}"
+msgstr "Новий проєкт на {0}"
+
+msgid "New project on this host…"
+msgstr "Новий проєкт на цьому хості…"
+
 msgid "New push to branch"
 msgstr "Новий push у гілку"
 
@@ -13970,6 +14027,9 @@ msgstr "Нові коментарі рев’ю до пул-реквесту, п
 
 msgid "New session"
 msgstr "Новий сеанс"
+
+msgid "New session on this host"
+msgstr "Новий сеанс на цьому хості"
 
 msgid "New shell"
 msgstr "Нова оболонка"
@@ -14015,6 +14075,10 @@ msgstr "Новий робочий простір"
 
 msgid "New Workspace ({shortcutText})"
 msgstr "Новий робочий простір ({shortcutText})"
+
+#. placeholder {0}: project.name
+msgid "New workspace in {0}"
+msgstr "Новий workspace у {0}"
 
 msgid "New workspace in {name}"
 msgstr "Новий робочий простір у {name}"
@@ -15032,6 +15096,9 @@ msgstr "Нічого не потребує повторної спроби"
 msgid "Nothing needs you right now"
 msgstr "Зараз нічого не чекає на вас"
 
+msgid "Nothing on this host yet. Use + to add a project or a session."
+msgstr "На цьому хості ще нічого немає. Натисніть +, щоб додати проєкт або сеанс."
+
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "За останні 30 днів ще нічого не опубліковано. Ваше місце з'явиться, щойно синхронізується використання з цього комп'ютера; публікація від імені <0>{handle}</0>."
 
@@ -15599,6 +15666,9 @@ msgstr "Відкрити файл"
 
 msgid "Open File in New Tab"
 msgstr "Відкрити файл у новій вкладці"
+
+msgid "Open folder"
+msgstr "Відкрити папку"
 
 msgid "Open folder in editor"
 msgstr "Відкрити папку в редакторі"
@@ -16522,6 +16592,9 @@ msgstr "Батьківська папка"
 msgid "Parent directory on {hostName}"
 msgstr "Батьківська папка на {hostName}"
 
+msgid "Parent folder on the host"
+msgstr "Батьківська папка на хості"
+
 msgid "Parent issue"
 msgstr "Батьківська задача"
 
@@ -17314,6 +17387,9 @@ msgstr "Хост проєкту недоступний. Зараз неможл�
 
 msgid "Projects"
 msgstr "Проєкти"
+
+msgid "Projects and sessions of the private host have their own sidebar section."
+msgstr "Проєкти й сеанси приватного хоста мають окремий розділ на бічній панелі."
 
 msgid "Prompt"
 msgstr "Промпт"
@@ -18499,6 +18575,9 @@ msgstr "Репозиторій прибрано"
 
 msgid "Repository root"
 msgstr "Корінь репозиторію"
+
+msgid "Repository URL"
+msgstr "URL репозиторію"
 
 msgid "Repository URL or path"
 msgstr "URL або шлях до репозиторію"
@@ -21325,6 +21404,9 @@ msgstr "Почати запуск"
 msgid "Start a session"
 msgstr "Почати сеанс"
 
+msgid "Start a session without a project from the phone."
+msgstr "Почніть сеанс без проєкту з телефона."
+
 msgid "Start agent"
 msgstr "Запустити агента"
 
@@ -22581,9 +22663,6 @@ msgstr "Mac тепер може перейти в режим сну"
 msgid "The Mac stays awake now"
 msgstr "Mac тепер не засинатиме"
 
-msgid "The Mac stays connected to the private host while you use it."
-msgstr "Mac залишається підключеним до приватного хоста, доки ви ним користуєтеся."
-
 msgid "The majority of merged agent PRs need review only, with zero human edits."
 msgstr "Більшість злитих PR від агентів потребують лише рев'ю, без жодної правки людиною."
 
@@ -22692,6 +22771,13 @@ msgstr "Основний репозиторій має бути одним із 
 
 msgid "The private host is offline."
 msgstr "Приватний сервер не в мережі."
+
+#. placeholder {0}: impact.data.worktreeCount
+msgid "The project and its {0} worktrees are removed from the host, with their local branches."
+msgstr "Проєкт і його worktree ({0}) буде видалено з хоста разом із локальними гілками."
+
+msgid "The project lives on the host. Its files never come to this Mac."
+msgstr "Проєкт залишається на хості. Його файли ніколи не потрапляють на цей Mac."
 
 msgid "The project's checkout as it is: files and branch are shared"
 msgstr "Робоча копія проєкту як є: файли та гілка спільні"
@@ -22829,6 +22915,9 @@ msgstr "Картка попереднього перегляду теми"
 
 msgid "Themes"
 msgstr "Теми"
+
+msgid "There are changes that are not committed or pushed. They will be lost."
+msgstr "Є незакомічені або ненадіслані зміни. Їх буде втрачено."
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "Вони пов'язані базовою гілкою, тож кожен зливається в той, що нижче. Стек GitHub зливає їх за один крок."
