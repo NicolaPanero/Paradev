@@ -39,6 +39,145 @@ function select(id, options, preferred) {
 	);
 	if (options.some(([value]) => value === preferred)) input.value = preferred;
 }
+function renderLaunchOptions(id) {
+	const select = el(id);
+	const options = Array.from(select.options, (option) => {
+		const label = option.text;
+		const input = node("input", {
+			type: "radio",
+			name: `launch-${id}`,
+			value: option.value,
+		});
+		input.checked = option.selected;
+		input.disabled = select.disabled;
+		input.onchange = () => {
+			select.value = option.value;
+			select.dispatchEvent(new Event("change"));
+		};
+		let mark;
+		if (id === "agent") {
+			mark = agentLogo(agents.find((a) => a.id === option.value)?.presetId);
+		} else if (!option.value) {
+			mark = node(
+				"span",
+				{ class: "account-avatar", "aria-hidden": "true" },
+				icon("host"),
+			);
+		} else {
+			const name = label.split("@")[0];
+			const words = name.split(/[\s._-]+/).filter(Boolean);
+			const initials =
+				words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2);
+			mark = node(
+				"span",
+				{ class: "account-avatar", "aria-hidden": "true" },
+				initials.toUpperCase(),
+			);
+		}
+		return node(
+			"label",
+			{ class: "launch-choice", "data-value": option.value },
+			input,
+			mark,
+			node("span", { class: "choice-name" }, label),
+			node("span", { class: "choice-check", "aria-hidden": "true" }, "✓"),
+		);
+	});
+	el(`${id}-options`).replaceChildren(...options);
+	if (!options.length && id === "agent")
+		el("agent-options").textContent = "No agents available on this host.";
+	if (id === "agent") showLaunchMode();
+}
+function agentLogo(preset) {
+	const mark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	const use = document.createElementNS(mark.namespaceURI, "use");
+	use.setAttribute("href", `#logo-${preset}`);
+	mark.append(use);
+	mark.setAttribute("aria-hidden", "true");
+	mark.setAttribute("class", `agent-mark ${preset}`);
+	return mark;
+}
+function chatAgent() {
+	const chat = sessions.find((s) => s.sessionId === el("session").value);
+	if (!chat) return;
+	const preset = chat.harness?.replace(/-acp$/, "");
+	const config =
+		agents.find((a) => a.id === chat.agentConfigId) ??
+		agents.find((a) => a.presetId === preset);
+	if (!config && !preset) return;
+	return {
+		chat,
+		id: config?.id,
+		preset: config?.presetId ?? preset,
+		label: config?.label ?? preset ?? "Agent",
+	};
+}
+function showChatAgent() {
+	const current = chatAgent();
+	const chip = el("switch-agent");
+	chip.hidden = !current;
+	if (!current) return;
+	chip.setAttribute(
+		"aria-label",
+		`${current.label}. Continue this chat with another agent`,
+	);
+	chip.replaceChildren(
+		agentLogo(current.preset),
+		node("span", { class: "chip-label" }, current.label),
+		icon("swap"),
+	);
+}
+const launcher = el("launcher");
+function showLaunchMode() {
+	const switching = launcher.dataset.mode === "switch";
+	const current = switching && chatAgent();
+	const target = agents.find((a) => a.id === el("agent").value);
+	el("launch-title").textContent = switching
+		? "Continue this chat"
+		: "New chat";
+	el("agent-legend").textContent = switching ? "Continue with" : "Agent";
+	el("transfer").textContent = `Continue with ${target?.label ?? "agent"}`;
+	el("new").textContent = `Start chat with ${target?.label ?? "agent"}`;
+	for (const choice of el("agent-options").children)
+		choice.classList.toggle(
+			"is-current",
+			Boolean(current) && choice.dataset.value === current.id,
+		);
+	el("switch-wait").hidden = !current || current.chat.status === "idle";
+	launchPending(el("model").disabled);
+}
+function openLauncher(mode) {
+	const current = mode === "switch" && chatAgent();
+	launcher.dataset.mode = current ? "switch" : "new";
+	el("launch-error").textContent = "";
+	el("native-sessions").replaceChildren();
+	el("launch-workspace").textContent = el("workspace-name").textContent;
+	if (current) {
+		el("switch-from").replaceChildren(
+			agentLogo(current.preset),
+			node(
+				"span",
+				{ class: "switch-chat" },
+				node("b", {}, current.chat.title ?? "Current chat"),
+				node("small", {}, `Now with ${current.label}`),
+			),
+		);
+		const other = Array.from(el("agent").options).find(
+			(option) => option.value !== current.id,
+		);
+		if (el("agent").value === current.id && other) {
+			el("agent").value = other.value;
+			el("agent").dispatchEvent(new Event("change"));
+			renderLaunchOptions("agent");
+		}
+	}
+	showLaunchMode();
+	launcher.showModal();
+}
+for (const trigger of document.querySelectorAll(".launch-chat"))
+	trigger.onclick = () => openLauncher("new");
+el("switch-agent").onclick = () => openLauncher("switch");
+el("close-launch").onclick = () => launcher.close();
 async function load(preferredWorkspace, preferredSession) {
 	const [workspaces, configs] = await Promise.all([
 		api("workspaces"),
@@ -59,9 +198,11 @@ async function load(preferredWorkspace, preferredSession) {
 			.map((a) => [a.id, a.label]),
 		el("agent").value,
 	);
+	renderLaunchOptions("agent");
 	endRequest();
 	el("access").hidden = true;
 	el("dashboard").hidden = false;
+	if (!workspaces.length) showView("workspaces");
 	el("patch").textContent = "";
 	choices().catch(report);
 	await list(preferredSession);
@@ -84,8 +225,10 @@ function rememberChoice(name) {
 	localStorage.setItem(choicesKey, JSON.stringify(saved));
 }
 function launchPending(pending) {
+	const current = chatAgent();
 	el("new").disabled = pending;
-	el("transfer").disabled = pending;
+	el("transfer").disabled =
+		pending || !current || current.chat.status !== "idle";
 }
 async function choices() {
 	const id = ++choiceRun;
@@ -93,7 +236,9 @@ async function choices() {
 	launchPending(true);
 	el("account").disabled = true;
 	select("account", [["", "Host default"]], "");
+	renderLaunchOptions("account");
 	select("model", [["", "Default model"]], "");
+	el("model").disabled = true;
 	if (!agent) return;
 	const preferred = savedChoices()[agent.id] ?? {};
 	try {
@@ -117,6 +262,7 @@ async function choices() {
 		report(error);
 	}
 	el("account").disabled = false;
+	renderLaunchOptions("account");
 	await models(id, agent.id, preferred.model);
 }
 async function models(id, agentId, preferred) {
@@ -150,7 +296,10 @@ async function models(id, agentId, preferred) {
 		}
 	}
 }
-el("agent").onchange = () => choices().catch(report);
+el("agent").onchange = () => {
+	showLaunchMode();
+	choices().catch(report);
+};
 el("account").onchange = () => {
 	rememberChoice("account");
 	models(++choiceRun, el("agent").value, el("model").value).catch(report);
@@ -164,7 +313,10 @@ async function list(preferred) {
 		sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
 		preferred,
 	);
+	if (!sessions.length) select("session", [["", "No chats yet"]], "");
+	el("session").disabled = !sessions.length;
 	el("delete-chat").disabled = !el("session").value;
+	showChatAgent();
 	await history();
 }
 let stream, retry, before;
@@ -249,11 +401,13 @@ const hostMessages = {
 		"This agent has no account on the host. In the Mac app, choose Manage agent accounts in the private host settings, then Add account, and run the sign-in command in a terminal of a workspace on this host.",
 };
 function report(e) {
-	el("status").textContent = hostMessages[e.message] ?? e.message;
+	el(launcher.open ? "launch-error" : "status").textContent =
+		hostMessages[e.message] ?? e.message;
 }
 function render(sessionId) {
-	const page = document.documentElement;
-	const follow = toEnd || scrollY + innerHeight >= page.scrollHeight - 160;
+	const page = el("chat-scroll");
+	const follow =
+		toEnd || page.scrollTop + page.clientHeight >= page.scrollHeight - 160;
 	toEnd = false;
 	el("older").hidden = !before;
 	const rows = [];
@@ -314,7 +468,7 @@ function render(sessionId) {
 	}
 	el("transcript").replaceChildren(...rows);
 	if (follow && !el("dashboard").hidden)
-		requestAnimationFrame(() => scrollTo({ top: page.scrollHeight }));
+		requestAnimationFrame(() => page.scrollTo({ top: page.scrollHeight }));
 }
 el("older").onclick = () =>
 	run(async () => {
@@ -363,12 +517,12 @@ async function operation(key, action) {
 async function run(action) {
 	if (busy) return;
 	busy = true;
+	el("launch-error").textContent = "";
 	el("status").textContent = "";
 	try {
 		await action();
 	} catch (e) {
-		if (!(e instanceof Unauthorized))
-			el("status").textContent = hostMessages[e.message] ?? e.message;
+		if (!(e instanceof Unauthorized)) report(e);
 	} finally {
 		busy = false;
 	}
@@ -394,6 +548,7 @@ let pollTimer;
 let pollRun = 0;
 let pollNow = () => {};
 function setAccess(next, code = "") {
+	launcher.close();
 	phase = next;
 	el("dashboard").hidden = true;
 	el("access").hidden = false;
@@ -607,14 +762,12 @@ async function start(transfer) {
 			}
 			const created = await api("start", input);
 			await list(created.sessionId);
+			launcher.close();
+			showView("chat");
 		},
 	);
 }
-el("new").onclick = () =>
-	run(async () => {
-		await start(false);
-		el("new").closest("details").open = false;
-	});
+el("new").onclick = () => run(() => start(false));
 el("transfer").onclick = () =>
 	run(async () => {
 		const id = el("session").value;
@@ -628,6 +781,7 @@ el("workspace").onchange = () => {
 };
 el("session").onchange = () => {
 	el("delete-chat").disabled = !el("session").value;
+	showChatAgent();
 	run(history);
 };
 form("composer", async (data) => {
@@ -755,6 +909,8 @@ el("discover").onclick = () =>
 					);
 					choices.replaceChildren();
 					await list(created.sessionId);
+					launcher.close();
+					showView("chat");
 				});
 			choices.append(button);
 		}
@@ -771,6 +927,10 @@ function node(tag, props = {}, ...children) {
 	return element;
 }
 const icons = {
+	host: "M4 5h16v9H4z M8 19h8 M12 14v5",
+	swap: "M7 7h11l-3-3M17 17H6l3 3",
+	branch:
+		"M6 8v8M17 8c0 5-11 0-11 8 M8 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M8 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M19 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
 	trash: "M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5",
 	plus: "M12 5v14M5 12h14",
 	folder: "M3.5 6.5h6l2 2h9v10h-17z",
@@ -792,6 +952,35 @@ function showWorkspaceName() {
 			? `${current.projectName} · ${current.name}`
 			: current.name
 		: "Choose…";
+	for (const trigger of document.querySelectorAll(".launch-chat"))
+		trigger.disabled = !current;
+	const groups = new Map();
+	for (const w of allWorkspaces) {
+		const key = w.projectId ?? "";
+		if (!groups.has(key)) groups.set(key, []);
+		groups.get(key).push(w);
+	}
+	el("workspace-list").replaceChildren(
+		...Array.from(groups.values(), (group) =>
+			node(
+				"section",
+				{ class: "workspace-group" },
+				node("h3", {}, icon("folder"), group[0].projectName ?? "Sessions"),
+				group.map((w) =>
+					node(
+						"button",
+						{
+							type: "button",
+							"aria-current": w.id === current?.id ? "true" : null,
+							onclick: () => run(() => openWorkspace(w.id)),
+						},
+						icon("branch"),
+						node("span", {}, w.name),
+					),
+				),
+			),
+		),
+	);
 	el("delete-chat").disabled = !el("session").value;
 }
 const sheet = el("sheet");
@@ -829,7 +1018,16 @@ async function sheetRun(action) {
 		sheet.classList.remove("working");
 	}
 }
+function showView(view) {
+	el("dashboard").dataset.view = view;
+	for (const button of document.querySelectorAll(".mobile-nav button"))
+		button.setAttribute("aria-pressed", String(button.dataset.view === view));
+}
+for (const button of document.querySelectorAll(".mobile-nav button"))
+	button.onclick = () => showView(button.dataset.view);
+
 async function openWorkspace(id) {
+	showView("chat");
 	sheet.close();
 	await load(id);
 }
@@ -875,6 +1073,7 @@ async function showProjects() {
 		api("workspaces"),
 	]);
 	allWorkspaces = workspaces;
+	showWorkspaceName();
 	const sessionsList = workspaces.filter((w) => !w.projectId);
 	const groups = projects
 		.slice()
