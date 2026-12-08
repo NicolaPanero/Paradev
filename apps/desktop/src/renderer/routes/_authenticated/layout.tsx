@@ -33,7 +33,6 @@ import { isForkProRoute } from "renderer/lib/fork-settings-visibility";
 import { reportRendererError } from "renderer/lib/report-renderer-error";
 import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
 import { navigateToWorkspaceAndThen } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
-import { ChannelsRealtime } from "renderer/routes/_authenticated/components/ChannelsRealtime";
 import { DaemonAutoUpdateFailureDialog } from "renderer/routes/_authenticated/components/DaemonAutoUpdateFailureDialog";
 import { DiffThemeSync } from "renderer/routes/_authenticated/components/DiffThemeSync";
 import { InterruptedChatsDialog } from "renderer/routes/_authenticated/components/InterruptedChatsDialog";
@@ -42,6 +41,7 @@ import { OrganizationPluginSync } from "renderer/routes/_authenticated/component
 import { ParadevShellSync } from "renderer/routes/_authenticated/components/ParadevShellSync";
 import { PendingDeletionScreen } from "renderer/routes/_authenticated/components/PendingDeletionScreen";
 import { PostHogPlanFlags } from "renderer/routes/_authenticated/components/PostHogPlanFlags";
+import { PostOnboardingSetup } from "renderer/routes/_authenticated/components/PostOnboardingSetup";
 import { RealtimeNudges } from "renderer/routes/_authenticated/components/RealtimeNudges";
 import { StarNagObserver } from "renderer/routes/_authenticated/components/StarNagObserver";
 import {
@@ -63,6 +63,7 @@ import {
 import { useSettingsStore } from "renderer/stores/settings-state";
 import { syncPersistedStoreAcrossWindows } from "renderer/stores/syncPersistedStoreAcrossWindows";
 import { MOCK_ORG_ID, NOTIFICATION_EVENTS } from "shared/constants";
+import { ChatsStoreBridge } from "./_dashboard/chats/components/ChatsStoreBridge";
 import { AgentHooks } from "./components/AgentHooks";
 import { DockBadgeController } from "./components/DockBadgeController";
 import { FileAutoSave } from "./components/FileAutoSave";
@@ -131,6 +132,7 @@ function AuthenticatedLayout() {
 	const showProFeatures = useForkProFeatures();
 
 	const isSignedIn = env.SKIP_ENV_VALIDATION || !!session?.user;
+	const isOnboarded = env.SKIP_ENV_VALIDATION || !!session?.user?.onboardedAt;
 	const activeOrganizationId = env.SKIP_ENV_VALIDATION
 		? MOCK_ORG_ID
 		: session?.session?.activeOrganizationId;
@@ -328,12 +330,17 @@ function AuthenticatedLayout() {
 									<AgentHooks />
 									<FileMenuListener />
 									<NotificationController />
+									<ChatsStoreBridge />
 									<DockBadgeController />
 									<StarNagObserver />
 									<LeaderboardAutoPublish />
-									<OrganizationPluginSync />
+									{isOnboarded && (
+										<>
+											<PostOnboardingSetup />
+											<OrganizationPluginSync />
+										</>
+									)}
 									<RealtimeNudges />
-									<ChannelsRealtime />
 									<DaemonAutoUpdateFailureDialog />
 									<ForkAgentCliUpdateNotice />
 									<ForkWorktreeCleanupStartup />

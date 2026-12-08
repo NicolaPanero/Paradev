@@ -4,6 +4,7 @@ import {
 	runningTurnId as findRunningTurnId,
 	latestSessionUsage,
 	type OutboxEntry,
+	type PromptSteer,
 	presetForAnyHarness,
 	type SessionSnapshot,
 	userMessageText,
@@ -36,6 +37,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { env } from "renderer/env.renderer";
 import type { TerminalAgentBinding } from "renderer/hooks/host-service/useTerminalAgentBindings";
 import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
+import { useChatSendMode } from "renderer/hooks/useChatSendMode";
 import { usePluginMentionOptions } from "renderer/hooks/usePluginMentionOptions";
 import { useStableList } from "renderer/hooks/useStableList";
 import { useChatTurnSnapshotsEnabled } from "renderer/stores/chat-turn-snapshots";
@@ -59,6 +61,7 @@ import { modelDisplayName } from "../../utils/modelDisplayName";
 import { promptHistory } from "../../utils/promptHistory";
 import { railMessages } from "../../utils/railMessages";
 import { splitOutbox } from "../../utils/splitOutbox";
+import { type StartFailure, startFailure } from "../../utils/startFailure";
 import { unrunPrompt } from "../../utils/unrunPrompt";
 import {
 	type AgentChoice,
@@ -136,6 +139,7 @@ export function SessionView({
 	onUserPrompt,
 	onTextBranch,
 	onSessionState,
+	onStartFailed,
 	openDiff,
 	openFile,
 	openPage,
@@ -166,6 +170,8 @@ export function SessionView({
 	onPendingPromptsSent: () => void;
 	onLaunchPromptDelivered?: () => void;
 	onSessionState?: (session: SessionState | null, promptTitle?: string) => void;
+	/** The agent failed to start, before it answered anything. */
+	onStartFailed?: (failure: StartFailure | null) => void;
 	/** The mode the user picked, so a resumed session can start in it again. */
 	onModeChange?: (modeId: string) => void;
 	onSwitchAccount?: SwitchAccount;
@@ -340,6 +346,14 @@ export function SessionView({
 		onSessionState?.(sessionState ?? null, promptTitle);
 	}, [sessionState, promptTitle, onSessionState]);
 
+	const failedStart = useMemo(
+		() => (onStartFailed ? startFailure(session.snapshot, outbox) : null),
+		[onStartFailed, session.snapshot, outbox],
+	);
+	useEffect(() => {
+		onStartFailed?.(failedStart);
+	}, [failedStart, onStartFailed]);
+
 	const runningTurnId = useMemo(
 		() => findRunningTurnId(session.snapshot.turns),
 		[session.snapshot.turns],
@@ -396,7 +410,7 @@ export function SessionView({
 		}
 		return null;
 	}, [snapshotItems]);
-	useLaunchPromptDelivered(snapshotItems, onLaunchPromptDelivered);
+	useLaunchPromptDelivered(session.snapshot.turns, onLaunchPromptDelivered);
 	const queuedPrompts = useStableList(displayedQueue);
 
 	const focusComposer = useCallback(() => composerRef.current?.focus(), []);
@@ -418,6 +432,10 @@ export function SessionView({
 	const enterDrawer = useCallback(
 		(options: { actionableOnly: boolean }) =>
 			drawerRef.current?.focusLast(options) ?? false,
+		[],
+	);
+	const steerFirstQueued = useCallback(
+		() => drawerRef.current?.steerFirst(),
 		[],
 	);
 	const timelineRef = useRef(timeline);
@@ -582,7 +600,7 @@ export function SessionView({
 	const sendKeepingDraft = useCallback(
 		(
 			content: UserContent[],
-			options: { expectedTurnId: string } | undefined,
+			options: PromptSteer | undefined,
 			draft: ComposerDraft,
 		) => {
 			const entry = sendPrompt(content, options);
@@ -591,6 +609,7 @@ export function SessionView({
 		},
 		[sendPrompt],
 	);
+	const softSteer = useChatSendMode() === "steer";
 	const onSend = useMainSend({
 		approvals: session.history === "loaded" ? approvals : NO_APPROVALS,
 		holdPrompt,
@@ -600,6 +619,7 @@ export function SessionView({
 		respondToApproval,
 		runningTurnId,
 		sendPrompt: sendKeepingDraft,
+		softSteer,
 	});
 	const canCompact = sessionState?.availableCommands?.some(
 		(command) => command.name === "compact",
@@ -1033,6 +1053,7 @@ export function SessionView({
 						onCancelTurn={onCancelTurn}
 						escapeGoesBack={focusedSubagentId !== null}
 						onEnterDrawer={enterDrawer}
+						onSteerQueued={subagent.target ? undefined : steerFirstQueued}
 						onSend={subagent.onSend}
 						target={subagent.target}
 						onDraftBlocked={

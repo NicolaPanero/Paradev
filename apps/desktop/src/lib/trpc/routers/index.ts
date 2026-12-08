@@ -6,6 +6,7 @@ import { createAuthRouter } from "./auth";
 import { createAutoUpdateRouter } from "./auto-update";
 import { createBrowserRouter } from "./browser/browser";
 import { createBrowserHistoryRouter } from "./browser-history";
+import { createCodingAgentsRouter } from "./coding-agents";
 import { createDeviceRouter } from "./device";
 import { createDictationRouter } from "./dictation";
 import { createDownloadsRouter } from "./downloads";
@@ -22,6 +23,7 @@ import { createPaneLayoutRouter } from "./pane-layout/pane-layout";
 import { createPermissionsRouter } from "./permissions";
 import { createPluginsRouter } from "./plugins";
 import { createPortForwardsRouter } from "./port-forwards";
+import { createPostOnboardingSetupRouter } from "./post-onboarding-setup";
 import { createResourceMetricsRouter } from "./resource-metrics";
 import { createRingtoneRouter } from "./ringtone";
 import { createScreenshotsRouter } from "./screenshots";
@@ -47,11 +49,13 @@ export const createAppRouter = (getWindow: () => BrowserWindow | null) => {
 		window: createWindowRouter(),
 		viewerGithub: createViewerGithubRouter(),
 		terminal: createTerminalRouter(),
+		codingAgents: createCodingAgentsRouter(),
 		notifications: createNotificationsRouter(getWindow),
 		paneLayout: createPaneLayoutRouter(),
 		permissions: createPermissionsRouter(),
 		plugins: createPluginsRouter(),
 		portForwards: createPortForwardsRouter(),
+		postOnboardingSetup: createPostOnboardingSetupRouter(),
 		resourceMetrics: createResourceMetricsRouter(),
 		menu: createMenuRouter(),
 		external: createExternalRouter(),

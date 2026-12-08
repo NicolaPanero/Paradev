@@ -17,7 +17,7 @@ import { FaBitbucket, FaGithub, FaJira } from "react-icons/fa";
 import { HiEllipsisHorizontal } from "react-icons/hi2";
 import { ForkSegmentedControl } from "renderer/components/ForkSegmentedControl";
 import { electronTrpc } from "renderer/lib/electron-trpc";
-import { GhAuthDialog } from "renderer/routes/_authenticated/onboarding/components/GhAuthDialog";
+import { GitHubCliDialog } from "renderer/routes/_authenticated/components/GitHubCliDialog";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { useForkGithubDiscovery } from "../../hooks/useForkGithubDiscovery";
 import { ForkGithubCliSetup } from "./components/ForkGithubCliSetup";
@@ -484,13 +484,15 @@ export function ForkConnectionCard({
 					{action.error.message}
 				</p>
 			)}
-			<GhAuthDialog
+			<GitHubCliDialog
 				open={ghOpen}
-				mode={gh.data?.installed ? "auth" : "install"}
-				onOpenChange={setGhOpen}
-				onExit={() => {
-					void gh.refetch();
-					action.mutate("enable");
+				startWith={gh.data?.installed ? "auth" : "install"}
+				onOpenChange={(open) => {
+					setGhOpen(open);
+					if (open) return;
+					void gh.refetch().then(({ data }) => {
+						if (data?.authenticated) action.mutate("enable");
+					});
 				}}
 			/>
 		</section>

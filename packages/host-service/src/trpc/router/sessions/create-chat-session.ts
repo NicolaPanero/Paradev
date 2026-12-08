@@ -20,6 +20,7 @@ export function createChatSession(
 	input: CreateChatSessionInput,
 	cwd: string,
 	terminalId: string = crypto.randomUUID(),
+	sessionId?: string,
 	fork?: {
 		agentConfigId?: string;
 		accountSelection?: string | null;
@@ -36,6 +37,7 @@ export function createChatSession(
 			? { agentConfigId: target.agentConfigId }
 			: {}),
 		terminalId,
+		...(sessionId ? { sessionId } : {}),
 		...fork,
 		...(input.model ? { modelId: input.model } : {}),
 		...(input.effort ? { effortId: input.effort } : {}),

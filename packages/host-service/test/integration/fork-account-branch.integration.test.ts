@@ -168,10 +168,7 @@ test("an imported chat can explicitly use the system login while another profile
 	}
 });
 
-test.each([
-	"gemini",
-	"agy",
-])("%s chat uses a separate profile while tools keep the user's HOME", async (provider) => {
+test("a Gemini chat uses a separate profile while tools keep the user's HOME", async () => {
 	const scenario = await createBasicScenario();
 	let previousEnv: Record<string, string> | undefined;
 	try {
@@ -187,11 +184,11 @@ test.each([
 			db: scenario.host.db,
 			isAuthenticated: true,
 		} as HostServiceContext);
-		const preset = getPresetById(provider);
-		if (!preset) throw new Error(`missing ${provider} preset`);
+		const preset = getPresetById("gemini");
+		if (!preset) throw new Error("missing gemini preset");
 		const { description: _description, ...body } = preset;
 		const gemini =
-			(await caller.list()).find((c) => c.presetId === provider) ??
+			(await caller.list()).find((c) => c.presetId === "gemini") ??
 			(await caller.add(body));
 		if (!gemini) throw new Error("missing Gemini config");
 		const environment = await buildChatAgentEnv({
@@ -200,17 +197,9 @@ test.each([
 			workspaceId: scenario.workspaceId,
 			agentConfigId: gemini.id,
 		});
-		expect(
-			environment[provider === "gemini" ? "GEMINI_CLI_HOME" : "GEMINI_HOME"],
-		).not.toBe("/terminal/login");
-		expect(
-			environment[
-				provider === "gemini" ? "GEMINI_CLI_HOME" : "GEMINI_HOME"
-			]?.replaceAll("\\", "/"),
-		).toEndWith(
-			provider === "gemini"
-				? "/accounts/gemini/chat"
-				: "/accounts/antigravity/chat/.gemini",
+		expect(environment.GEMINI_CLI_HOME).not.toBe("/terminal/login");
+		expect(environment.GEMINI_CLI_HOME?.replaceAll("\\", "/")).toEndWith(
+			"/accounts/gemini/chat",
 		);
 		expect(environment.HOME).toBe("/user/home");
 	} finally {

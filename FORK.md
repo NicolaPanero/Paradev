@@ -859,18 +859,13 @@ Gemini usa il CLI ufficiale (`gemini --acp`) e il login Google; il profilo
 predefinito delle chat è separato dal login del terminale tramite
 `GEMINI_CLI_HOME`. Un valore esplicitamente configurato resta utilizzabile.
 
-Antigravity usa il [server ACP ufficiale Google](https://github.com/agentclientprotocol/registry/tree/main/antigravity-acp),
-fissato alla versione 1.3.0. Alla prima apertura viene scaricato da Google per
-la piattaforma corrente; gli avvii successivi usano la cache locale. Non viene
-avviato il CLI `agy` al posto del server ACP. Il login proposto è Google OAuth. Lo stato della chat è separato dal CLI
-tramite `GEMINI_HOME`; i comandi degli strumenti mantengono il loro `HOME`.
+Antigravity usa, come upstream da 2.0.16, il server ACP del CLI installato
+(`agy acp`, versione 1.5.13 o successiva) con il login del CLI (`agy acp --login`).
+Chat e terminale condividono lo stato del CLI. Il fork non scarica più il server
+ACP di Google 1.3.0 e non tiene un profilo separato in `GEMINI_HOME`.
 
 I test automatici verificano registrazione, identità della configurazione,
-modelli Gemini, login ACP prima di apertura/ripresa, profilo Gemini separato,
-URL delle distribuzioni, cache concorrente e fallimenti dell'installazione.
-Il server Antigravity macOS arm64 è stato inoltre avviato in un ambiente
-isolato per verificare `initialize`, versione, login Google e ripresa delle
-sessioni, senza autenticare un account o inviare prompt.
+modelli Gemini, login ACP prima di apertura/ripresa e profilo Gemini separato.
 
 Le funzionalità di account gestiti, quota, reset e continuazione automatica
 non sono estese agli account Google. La continuazione automatica resta per

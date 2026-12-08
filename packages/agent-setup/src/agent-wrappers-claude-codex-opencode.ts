@@ -14,6 +14,7 @@ import {
 import { getArtifactGuardScriptPath } from "./artifact-guard-hook";
 import { getTemplatePath } from "./config";
 import { FORK_CLAUDE_MCP_EXEC, withForkCodexMcpArgs } from "./fork-mcp-wrapper";
+import { managedAgentBinaryPath } from "./managed-agent-binaries";
 import {
 	buildNestedDesiredEntries,
 	cleanNestedHookDefinition,
@@ -329,6 +330,7 @@ export function createClaudeWrapper(): void {
 			"default-claude-config-dir",
 			"SUPERSET_AMBIENT_CLAUDE_CONFIG_DIR",
 		),
+		fallbackBinary: managedAgentBinaryPath("claude"),
 	});
 	createWrapper("claude", script);
 }
@@ -349,6 +351,7 @@ export function createCodexWrapper(): void {
 				"default-codex-home",
 				"SUPERSET_AMBIENT_CODEX_HOME",
 			),
+			fallbackBinary: managedAgentBinaryPath("codex"),
 		},
 	);
 	createWrapper("codex", script);

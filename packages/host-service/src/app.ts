@@ -54,7 +54,6 @@ import type { ApiAuthProvider } from "./providers/auth";
 import type { HostAuthProvider } from "./providers/host-auth";
 import { AgentJobRunner } from "./runtime/agent-jobs";
 import { runArchivedWorkspaceReconcile } from "./runtime/archived-workspace-reconcile";
-import { caught } from "./runtime/box-log-filter";
 import { registerBrowserCdpRoute } from "./runtime/browser-bridge/browser-cdp-route";
 import { WorkspaceFilesystemManager } from "./runtime/filesystem";
 import type { GitCredentialProvider } from "./runtime/git";
@@ -127,6 +126,8 @@ export interface CreateAppOptions {
 		hostAuth: HostAuthProvider;
 		credentials: GitCredentialProvider;
 	};
+	/** The CLI or an automation called; the desktop sends no launch source. */
+	onClientRequest?: () => void;
 	/**
 	 * Test-harness override hooks. Production never sets these — `createApp`
 	 * builds each subsystem itself when omitted. `db` is overridden so tests
@@ -160,6 +161,7 @@ export interface CreateAppResult {
 	>;
 	onPullRequestLinked: (listener: () => void) => () => void;
 	terminalAgentStore: TerminalAgentStore;
+	agentJobs: AgentJobRunner;
 	dispose: () => Promise<void>;
 }
 
@@ -260,12 +262,13 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 			],
 		}),
 	);
-	app.use("*", (c, next) =>
-		withLaunchSource(
-			parseLaunchSource(c.req.header(SUPERSET_LAUNCH_SOURCE_HEADER)),
-			next,
-		),
-	);
+	app.use("*", (c, next) => {
+		const source = parseLaunchSource(
+			c.req.header(SUPERSET_LAUNCH_SOURCE_HEADER),
+		);
+		if (source) options.onClientRequest?.();
+		return withLaunchSource(source, next);
+	});
 
 	const eventBus = new EventBus({ db, filesystem, gitWatcher });
 	eventBus.start();
@@ -347,7 +350,6 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 
 	const agentJobs = new AgentJobRunner({
 		rootDir: join(resolveAppHomeDir(), "agent-jobs"),
-		onActivity: (workspaceId) => terminalAgentStore.noteActivity(workspaceId),
 	});
 
 	const chatSync = createChatSync({
@@ -414,10 +416,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	try {
 		chatV3.resumeAfterUpdate();
 	} catch (error) {
-		console.warn(
-			"[host-service] chat resume after update failed:",
-			caught(error),
-		);
+		console.warn("[host-service] chat resume after update failed:", error);
 	}
 
 	const stopForkJiraAutomations = startForkJiraAutomations({
@@ -447,7 +446,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	};
 	const runProjectPurge = () =>
 		purgeExpiredProjects(purgeContext).catch((err) => {
-			console.warn("[host-service] project purge failed:", caught(err));
+			console.warn("[host-service] project purge failed:", err);
 			return 0;
 		});
 	const projectPurgeTimer =
@@ -457,7 +456,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	projectPurgeTimer?.unref?.();
 	const runAttachmentSweep = () =>
 		sweepAttachmentStore().catch((err) => {
-			console.warn("[host-service] attachment sweep failed:", caught(err));
+			console.warn("[host-service] attachment sweep failed:", err);
 		});
 	const attachmentSweepTimer =
 		process.env.SUPERSET_HOST_RUN_MODE === "sandbox"
@@ -477,7 +476,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 			db,
 			eventBus,
 		}).catch((err) => {
-			console.warn("[host-service] project backfill failed:", caught(err));
+			console.warn("[host-service] project backfill failed:", err);
 		});
 		// Finish any delete the previous process crashed out of (archived row
 		// whose worktree still exists).
@@ -495,10 +494,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 			organizationId: config.organizationId,
 			isAuthenticated: true,
 		}).catch((err) => {
-			console.warn(
-				"[host-service] archived-workspace reconcile failed:",
-				caught(err),
-			);
+			console.warn("[host-service] archived-workspace reconcile failed:", err);
 		});
 		await runProjectPurge();
 		await runAttachmentSweep();
@@ -506,12 +502,12 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		// provider profiles. Last: it touches no host state the sweeps above
 		// repair, and a slow filesystem must not delay them.
 		await provisionSelectedAccounts(db).catch((err) => {
-			console.warn("[host-service] account provisioning failed:", caught(err));
+			console.warn("[host-service] account provisioning failed:", err);
 		});
 		try {
 			syncForkMcpLaunchFiles();
 		} catch (err) {
-			console.warn("[host-service] MCP launch files failed:", caught(err));
+			console.warn("[host-service] MCP launch files failed:", err);
 		}
 	})();
 
@@ -666,28 +662,22 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		try {
 			pullRequestRuntime.stop();
 		} catch (err) {
-			console.warn(
-				"[host-service] pullRequestRuntime.stop failed:",
-				caught(err),
-			);
+			console.warn("[host-service] pullRequestRuntime.stop failed:", err);
 		}
 		try {
 			pageWatch.stop();
 		} catch (err) {
-			console.warn("[host-service] pageWatch.stop failed:", caught(err));
+			console.warn("[host-service] pageWatch.stop failed:", err);
 		}
 		try {
 			await disposeLocalMobileDevices();
 		} catch (err) {
-			console.warn(
-				"[host-service] disposeLocalMobileDevices failed:",
-				caught(err),
-			);
+			console.warn("[host-service] disposeLocalMobileDevices failed:", err);
 		}
 		try {
 			await chatV3.dispose();
 		} catch (err) {
-			console.warn("[host-service] chatV3.dispose failed:", caught(err));
+			console.warn("[host-service] chatV3.dispose failed:", err);
 		}
 		// Retire the host-worker threads (and reap their in-flight git
 		// children) here rather than leaving them to process.exit(): exit joins
@@ -697,28 +687,22 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		try {
 			await getHostWorkerPool().dispose();
 		} catch (err) {
-			console.warn(
-				"[host-service] hostWorkerPool.dispose failed:",
-				caught(err),
-			);
+			console.warn("[host-service] hostWorkerPool.dispose failed:", err);
 		}
 		try {
 			await disposeUsageWorkerPool();
 		} catch (err) {
-			console.warn(
-				"[host-service] usageWorkerPool.dispose failed:",
-				caught(err),
-			);
+			console.warn("[host-service] usageWorkerPool.dispose failed:", err);
 		}
 		try {
 			eventBus.close();
 		} catch (err) {
-			console.warn("[host-service] eventBus.close failed:", caught(err));
+			console.warn("[host-service] eventBus.close failed:", err);
 		}
 		try {
 			gitWatcher.close();
 		} catch (err) {
-			console.warn("[host-service] gitWatcher.close failed:", caught(err));
+			console.warn("[host-service] gitWatcher.close failed:", err);
 		}
 		if (ownsDb) {
 			try {
@@ -789,7 +773,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 			} catch (error) {
 				console.warn(
 					"[host-service] could not record unfinished chats:",
-					caught(error),
+					error,
 				);
 			}
 		},
@@ -797,6 +781,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		onPullRequestLinked: (listener) =>
 			pullRequestRuntime.onPullRequestLinked(listener),
 		terminalAgentStore,
+		agentJobs,
 		dispose,
 	};
 }

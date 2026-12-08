@@ -5,7 +5,7 @@ import {
 	environments,
 	type SelectEnvironmentBuild,
 } from "@superset/db/schema";
-import { and, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 
 type EnvironmentRow = typeof environments.$inferSelect;
 type Transaction = Parameters<Parameters<typeof dbWs.transaction>[0]>[0];
@@ -121,8 +121,38 @@ export async function recordBuildSandbox(
 		.where(eq(environmentBuilds.id, buildId));
 }
 
-export async function failBuild(buildId: string, error: string): Promise<void> {
+export async function recordBuildSession(
+	buildId: string,
+	sessionId: string,
+): Promise<void> {
 	await db
+		.update(environmentBuilds)
+		.set({
+			providerSessionIds: sql`array_append(${environmentBuilds.providerSessionIds}, ${sessionId})`,
+		})
+		.where(
+			and(
+				eq(environmentBuilds.id, buildId),
+				sql`not (${sessionId} = any(${environmentBuilds.providerSessionIds}))`,
+			),
+		);
+}
+
+export async function recordBuildWorkflowRun(
+	buildId: string,
+	workflowRunId: string,
+): Promise<void> {
+	await db
+		.update(environmentBuilds)
+		.set({ workflowRunId })
+		.where(eq(environmentBuilds.id, buildId));
+}
+
+export async function failBuild(
+	buildId: string,
+	error: string,
+): Promise<boolean> {
+	const rows = await db
 		.update(environmentBuilds)
 		.set({ status: "failed", error, finishedAt: new Date() })
 		.where(
@@ -130,7 +160,9 @@ export async function failBuild(buildId: string, error: string): Promise<void> {
 				eq(environmentBuilds.id, buildId),
 				eq(environmentBuilds.status, "running"),
 			),
-		);
+		)
+		.returning({ id: environmentBuilds.id });
+	return rows.length > 0;
 }
 
 /**

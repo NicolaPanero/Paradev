@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-private-host-mobile-images";
+export const FORK_WHATS_NEW_ID = "paradev-2-0-16";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -31,12 +31,21 @@ export function ForkWhatsNewNotice() {
 	const [seen, setSeen] = useState(() => hasSeenForkWhatsNew(localStorage));
 	if (seen) return null;
 	const highlights = [
-		t({ message: "Open generated images directly from private host chats." }),
 		t({
-			message: "Open the side menu on your phone to choose a workspace.",
+			message:
+				"A message sent while the agent works now steers the running turn. Change this in Settings > General > Follow-up messages.",
 		}),
 		t({
-			message: "Jump to any chat in the current workspace from the same menu.",
+			message:
+				"Antigravity chats now run on the agy CLI. Install agy 1.5.13 or newer to use them.",
+		}),
+		t({
+			message:
+				"Onboarding can install Git, the GitHub CLI, Claude Code and Codex for you.",
+		}),
+		t({
+			message:
+				"Collapsed sidebar folders and projects show when they hold the open workspace.",
 		}),
 	];
 	const notice: DesktopNotice = {

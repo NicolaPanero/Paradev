@@ -12,9 +12,16 @@ import type {
 	PaneViewerData,
 } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
 import { openFilePathsIn } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/utils/openFilePathsIn";
+import {
+	attachCloudLaunch,
+	isCloudLaunchHeld,
+	releaseCloudLaunch,
+} from "renderer/stores/workspace-creates/pendingCloudLaunch";
 import { useLinkClickHint } from "../../hooks/useLinkClickHint";
+import { chatDraftKey } from "../../utils/chatDraftKey";
 import { openChatHistory } from "../../utils/chatHistoryOpen";
 import { forkedChatPaneData } from "../../utils/forkedChatPaneData";
+import { hasComposerDraft } from "../ChatSession/components/Composer/hooks/useComposerDraft";
 import type { OpenDiff } from "../ChatSession/providers/ChatPaneActionsProvider";
 import { AcpChatPane } from "./components/AcpChatPane";
 import { AgentChatPane } from "./components/AgentChatPane";
@@ -112,7 +119,11 @@ export function ChatPane({
 	};
 
 	const clearLaunchPrompt = useCallback(() => {
-		const { launchPrompt: _delivered, ...rest } = latest.current;
+		const {
+			launchPrompt: _delivered,
+			launchSessionId: _launched,
+			...rest
+		} = latest.current;
 		latest.current = rest;
 		ctx.actions.updateData(rest);
 	}, [ctx.actions]);
@@ -157,6 +168,29 @@ export function ChatPane({
 				isActive={ctx.isActive}
 				onPendingPromptsSent={clearPendingPrompts}
 				onLaunchPromptDelivered={clearLaunchPrompt}
+				onLaunchMoved={(sessionId) => {
+					latest.current = {
+						...latest.current,
+						sessionId,
+						launchSessionId: sessionId,
+					};
+					ctx.actions.updateData(latest.current);
+				}}
+				onLaunchedInTerminal={() => {
+					if (
+						pendingPrompts.length > 0 ||
+						hasComposerDraft(chatDraftKey(data.draftId ?? data.terminalId))
+					) {
+						latest.current = releaseCloudLaunch(latest.current);
+						ctx.actions.updateData(latest.current);
+						return;
+					}
+					store
+						.getState()
+						.replaceState((state) =>
+							attachCloudLaunch(state, paneId, data.terminalId),
+						);
+				}}
 				onQueuePrompt={(content) => {
 					latest.current = {
 						...latest.current,
@@ -171,6 +205,7 @@ export function ChatPane({
 				pendingPrompts={pendingPrompts}
 				agentConfigId={data.acpAgentConfigId}
 				accountSelection={data.acpAccountSelection}
+				launching={isCloudLaunchHeld(data)}
 				launchPrompt={data.launchPrompt}
 				modelId={data.chatModelId}
 				effortId={data.chatEffortId}
@@ -253,16 +288,22 @@ export function ChatPane({
 					latest.current = { ...latest.current, chatModeId };
 					ctx.actions.updateData(latest.current);
 				}}
-				onSessionCreated={(sessionId, pendingPrompt, accountSelection) =>
-					ctx.actions.updateData({
-						...latest.current,
+				onSessionCreated={(sessionId, pendingPrompt, accountSelection) => {
+					const {
+						launchPrompt: _launch,
+						launchSessionId: _launched,
+						...rest
+					} = latest.current;
+					latest.current = {
+						...rest,
 						sessionId,
 						...(accountSelection
 							? { acpAccountSelection: accountSelection }
 							: {}),
 						...(pendingPrompt ? { pendingPrompt } : {}),
-					})
-				}
+					};
+					ctx.actions.updateData(latest.current);
+				}}
 				onOpenDiff={openDiff}
 				onOpenFile={onOpenFile}
 				onOpenPage={openPage}

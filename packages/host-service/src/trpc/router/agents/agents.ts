@@ -827,13 +827,21 @@ export function launchChatAgent(
 	const chat = ctx.runtime.chat?.();
 	if (!chat?.live.supports(target.harness)) return null;
 
-	const created = createChatSession(chat, target, input, cwd, terminalId, {
-		agentConfigId: input.launchSnapshot?.config.id ?? target.agentConfigId,
-		accountSelection: input.accountSelection,
-		...(input.modelCatalog === "agent" && input.effort
-			? { forkEffort: input.effort }
-			: {}),
-	});
+	const created = createChatSession(
+		chat,
+		target,
+		input,
+		cwd,
+		terminalId,
+		undefined,
+		{
+			agentConfigId: input.launchSnapshot?.config.id ?? target.agentConfigId,
+			accountSelection: input.accountSelection,
+			...(input.modelCatalog === "agent" && input.effort
+				? { forkEffort: input.effort }
+				: {}),
+		},
+	);
 	const chatAgentId = presetForAcpHarness(target.harness);
 	return {
 		kind: "terminal",

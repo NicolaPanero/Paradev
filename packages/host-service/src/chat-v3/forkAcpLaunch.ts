@@ -6,10 +6,6 @@ import { resolveHostAgentConfig } from "../terminal-agents/agent-config";
 import type { AcpHarness } from "./acpCatalogue";
 import { resolveAgentCli } from "./agentCli";
 import { buildChatAgentEnv } from "./agentEnv";
-import {
-	antigravityDistribution,
-	resolveAntigravityRuntime,
-} from "./forkAntigravityRuntime";
 import { forkConfiguredCli } from "./forkConfiguredCli";
 import { forkLaunchChoices } from "./forkLaunchChoices";
 
@@ -28,12 +24,8 @@ export async function resolveForkAcpCli(
 	const configured = forkConfiguredCli(
 		choices.agentConfigId ? launchConfig : null,
 	);
-	const managedRuntime = entry.managedRuntime === "antigravity";
 	const cli = await resolveAgentCli({
-		command:
-			configured.command ??
-			(managedRuntime ? await resolveAntigravityRuntime() : undefined),
-		verifyVersion: !managedRuntime,
+		command: configured.command,
 		binary: entry.binary,
 		signal,
 		minVersion: entry.minVersion,
@@ -54,8 +46,6 @@ export async function resolveForkAcpCli(
 	const { env } = forkAutoCompactLaunch(launchConfig, cli.env, "acp");
 	const args = configured.model
 		? ["--model", configured.model, ...entry.args]
-		: managedRuntime
-			? antigravityDistribution(process.platform, process.arch).args
-			: entry.args;
+		: entry.args;
 	return { ...cli, args, env };
 }

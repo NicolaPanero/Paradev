@@ -5,6 +5,7 @@ import { useForkPaneActions } from "./fork-pane-actions";
 
 const actions: PaneActionConfig<null>[] = ["split", "close"].map((key) => ({
 	key,
+	label: key,
 	icon: null,
 	onClick: () => {},
 }));
