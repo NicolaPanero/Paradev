@@ -144,7 +144,9 @@ export function ApprovalRow({
 						{item.title}
 					</pre>
 				) : (
-					<p className="text-muted-foreground text-sm">{item.title}</p>
+					<p className="break-words text-muted-foreground text-sm">
+						{item.title}
+					</p>
 				))}
 			{plan && <ForkPlanCard item={plan} />}
 			{pending && (item.reason || unrestricted) && (

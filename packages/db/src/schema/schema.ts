@@ -1068,6 +1068,12 @@ export const environmentBuilds = pgTable(
 		goldenRef: text("golden_ref"),
 		/** Vercel's name for the box that becomes the golden, set before it is created; a restarted build names its last box. */
 		providerSandboxId: text("provider_sandbox_id"),
+		/** Vercel session of each box the build made; the provider serves a deleted box's session only by this id. */
+		providerSessionIds: text("provider_session_ids")
+			.array()
+			.notNull()
+			.default([]),
+		workflowRunId: text("workflow_run_id"),
 		goldenDeletedAt: timestamp("golden_deleted_at", { withTimezone: true }),
 		templateDrive: text("template_drive"),
 		templateDeletedAt: timestamp("template_deleted_at", { withTimezone: true }),
@@ -2587,6 +2593,8 @@ export const attachmentParentKind = pgEnum("attachment_parent_kind", [
 	"project_description",
 	// A file sent in a channel; the parent id is the channel_messages row's.
 	"channel_message",
+	// A file sent in a chat; the parent id is the chats.messages row's.
+	"chats_message",
 ]);
 
 /**

@@ -107,6 +107,8 @@ export const createSessionCommandSchema = createSessionInputSchema
 		interactive: z.boolean().optional(),
 		/** `null` launches on the default account and inherits no config from another chat. */
 		agentConfigId: z.string().min(1).nullable().optional(),
+		/** Taken when free; a taken id is never overwritten, the session gets a fresh one. */
+		sessionId: z.string().uuid().optional(),
 		resume: z
 			.object({
 				harnessSessionId: z.string().min(1),
@@ -682,7 +684,10 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 				const agentConfigId = launchedAgentConfigId(parsed, replacedRow);
 				const terminalId =
 					parsed.terminalId ?? inheritedTerminalId(parsed, replacedRow);
-				const sessionId = mintSessionId();
+				const sessionId =
+					parsed.sessionId && !options.sessions.get(parsed.sessionId)
+						? parsed.sessionId
+						: mintSessionId();
 				const opened = options.journal.open({
 					sessionId,
 					scopeId: parsed.scopeId,
@@ -826,7 +831,9 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 				options.live
 					.require(parsed.sessionId)
 					.prompt(parsed.content, parsed.clientId, {
-						steerTurnId: parsed.steer?.expectedTurnId,
+						steerTurnId:
+							parsed.steer?.expectedTurnId ?? parsed.softSteer?.expectedTurnId,
+						softSteer: parsed.steer === undefined,
 						snapshotWorktree: parsed.snapshotWorktree === true,
 					}),
 			);

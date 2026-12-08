@@ -50,9 +50,8 @@ export function acpHarnessFactory(
 					cwd: options.cwd,
 					resolveAttachment,
 					storeImage: storeAgentImage,
-					...(entry.fullAccessModeId
-						? { defaultModeId: entry.fullAccessModeId }
-						: {}),
+					...(entry.startModeId ? { defaultModeId: entry.startModeId } : {}),
+					...(entry.failureReply ? { failureReply: entry.failureReply } : {}),
 					...(entry.clientApprovalModes ? { clientApprovalModes: true } : {}),
 					onSpawn: (pid) => {
 						if (!discovery) agents?.spawned(options.sessionId, pid);
@@ -89,7 +88,7 @@ export function acpHarnessFactory(
 				});
 				return discovery
 					? adapter
-					: startInFullAccess(adapter, entry.fullAccessModeId);
+					: startInFullAccess(adapter, entry.startModeId);
 			},
 		);
 }

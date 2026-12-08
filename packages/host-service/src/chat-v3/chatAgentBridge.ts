@@ -283,7 +283,6 @@ export function createChatAgentBridge(
 				return;
 			}
 			if (event.type === "item") {
-				ctx.terminalAgentStore.noteActivity(chat.workspaceId);
 				const { kind, text, parentItemId } = event.item;
 				if (
 					kind === "agent_message" &&

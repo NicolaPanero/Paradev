@@ -26,6 +26,7 @@ import {
 	WorktreeLocationPicker,
 } from "../../../components/WorktreeLocationPicker";
 import { useDefaultWorktreePath } from "../../../components/WorktreeLocationPicker/useDefaultWorktreePath";
+import { GitHubCliRow } from "../GitHubCliRow";
 
 interface GitSettingsProps {
 	hostId: string | null;
@@ -203,6 +204,7 @@ export function GitSettings({ hostId: requestedHostId }: GitSettingsProps) {
 			</header>
 
 			<section>
+				{!isRemoteTarget && <GitHubCliRow />}
 				<SettingsRow
 					label={t({
 						message: "Branch prefix",

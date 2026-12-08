@@ -222,40 +222,6 @@ function claimTags(
 	});
 }
 
-const publishedAgentToolsDrives = new Set<string>();
-
-/**
- * The agents drive of the box's bundle in the box's own region: a box has no
- * other agent CLIs, so without it the box will not start. A drive a writer
- * still holds read-write mounts corrupt, so an attached one is refused; a
- * usable drive stays usable, so that answer is cached.
- */
-export async function agentToolsDrive(
-	claim: Pick<SandboxClaim, "identity">,
-	region: string,
-	getDrive: (name: string) => Promise<Pick<Drive, "currentSandboxName">> = (
-		name,
-	) => Drive.get({ ...credentials(), name }),
-): Promise<string> {
-	const drive = sandboxAgentToolsDrive(
-		region,
-		claim.identity.SUPERSET_BUNDLE_SHA,
-	);
-	if (!publishedAgentToolsDrives.has(drive)) {
-		const found = await getDrive(drive).catch((error) => {
-			throw agentToolsUnavailable(drive, error);
-		});
-		if (found.currentSandboxName) {
-			throw agentToolsUnavailable(
-				drive,
-				new Error(`attached to ${found.currentSandboxName}`),
-			);
-		}
-		publishedAgentToolsDrives.add(drive);
-	}
-	return drive;
-}
-
 function agentsMount(agentsDrive: string): SandboxMounts {
 	return { [SANDBOX_PATHS.agents]: { drive: agentsDrive, mode: "snapshot" } };
 }
@@ -275,7 +241,6 @@ export async function forkWorkspaceDrive(
 	workspaceDrive: string,
 	region: string,
 ): Promise<void> {
-	if (await findDrive(workspaceDrive)) return;
 	if (!template) {
 		await Drive.getOrCreate({
 			...credentials(),
@@ -285,10 +250,14 @@ export async function forkWorkspaceDrive(
 		return;
 	}
 	const source = await Drive.get({ ...credentials(), name: template });
-	await source.fork({ name: workspaceDrive });
+	await source.fork({ name: workspaceDrive }).catch((error) => {
+		if (!(error instanceof APIError && error.response.status === 409)) {
+			throw error;
+		}
+	});
 }
 
-const DRIVE_DETACH_POLL_MS = 1_000;
+const DRIVE_DETACH_POLL_MS = 200;
 const DRIVE_DETACH_TIMEOUT_MS = 20_000;
 
 /** A session that stops keeps its drive attached while it flushes; a mount taken meanwhile reads a torn filesystem. */
@@ -336,6 +305,7 @@ function publishedPorts(extra: readonly number[] = []): number[] {
 async function writeIdentity(
 	sandbox: Sandbox,
 	identity: SandboxIdentity,
+	alongside: (SandboxFile & { mode: number })[] = [],
 ): Promise<void> {
 	await sandbox.writeFiles([
 		{
@@ -343,6 +313,7 @@ async function writeIdentity(
 			content: renderSandboxConf(identity),
 			mode: 0o644,
 		},
+		...alongside,
 	]);
 }
 
@@ -386,12 +357,22 @@ export function claimFileWrites(
  * argv. The runner refuses to stack a second host-service on a live one, so
  * a wake that races a wake is harmless.
  */
-async function runBoot(sandbox: Sandbox, hostSecret: string): Promise<void> {
+async function runBoot(
+	sandbox: Sandbox,
+	hostSecret: string,
+	bootId: string | null | undefined,
+): Promise<void> {
 	await sandbox.runCommand({
 		cmd: "sudo",
-		args: ["--preserve-env=HOST_SERVICE_SECRET", BOOT_COMMAND],
+		args: [
+			"--preserve-env=HOST_SERVICE_SECRET,SUPERSET_SANDBOX_BOOT_ID",
+			BOOT_COMMAND,
+		],
 		detached: true,
-		env: { HOST_SERVICE_SECRET: hostSecret },
+		env: {
+			HOST_SERVICE_SECRET: hostSecret,
+			...(bootId ? { SUPERSET_SANDBOX_BOOT_ID: bootId } : {}),
+		},
 	});
 }
 
@@ -406,6 +387,7 @@ export async function provisionSandbox(args: {
 	environment: SandboxEnvironment;
 	claim: SandboxClaim;
 	kind?: Parameters<typeof claimTags>[0];
+	bootId?: string | null;
 }): Promise<{
 	providerSandboxId: string;
 	sandboxUrl: string;
@@ -429,11 +411,21 @@ export async function provisionSandbox(args: {
 		tags: claimTags(kind, args.claim.identity),
 	};
 	const mounts = {
-		...agentsMount(await agentToolsDrive(args.claim, args.environment.region)),
+		...agentsMount(
+			sandboxAgentToolsDrive(
+				args.environment.region,
+				args.claim.identity.SUPERSET_BUNDLE_SHA,
+			),
+		),
 		...(workspaceDrive ? workspaceDriveMount(workspaceDrive) : {}),
 	};
+	// What a fork onto a taken name does is not measured, so a fork still looks first.
+	const existing =
+		args.environment.sourceKind === "fork"
+			? await getSandboxToWake(args.name)
+			: null;
 	const sandbox =
-		(await getSandboxToWake(args.name)) ??
+		existing ??
 		(await Sentry.startSpan(
 			{
 				name:
@@ -463,11 +455,20 @@ export async function provisionSandbox(args: {
 							region: args.environment.region as SandboxRegion,
 							resources: { vcpus: args.claim.vcpus },
 						}),
-		));
+		).catch(async (error) => {
+			// A taken name answers 400 when the box exists and 409 while it is being made.
+			if (!(error instanceof APIError)) throw error;
+			const own = await getSandboxToWake(args.name);
+			if (!own) throw error;
+			return own;
+		}));
 	await Sentry.startSpan({ name: "start boot", op: "sandbox" }, async () => {
-		await writeIdentity(sandbox, args.claim.identity);
-		await writeClaimFiles(sandbox, args.claim);
-		await runBoot(sandbox, args.claim.hostSecret);
+		await writeIdentity(
+			sandbox,
+			args.claim.identity,
+			claimFileWrites(args.claim.files ?? [], workspaceDrive),
+		);
+		await runBoot(sandbox, args.claim.hostSecret, args.bootId);
 	});
 	return {
 		providerSandboxId: args.name,
@@ -588,6 +589,7 @@ export async function provisionOnDrive(args: {
 	environment: SandboxEnvironment;
 	claim: SandboxClaim & { workspaceDrive: string };
 	clock?: WakeClock;
+	bootId?: string | null;
 }): Promise<{
 	hostTarget: string;
 	answer: HostAnswer;
@@ -826,6 +828,8 @@ export async function wakeSandbox(args: {
 		vcpus: number;
 		resumedSession?: { sessionId: string | null; expiresAt: Date | null };
 	}) => Promise<void>;
+	/** The boot `beforeResume` authorized, read when boot starts. */
+	bootId?: () => string | null;
 	clock?: WakeClock;
 }): Promise<{
 	hostTarget: string;
@@ -882,7 +886,10 @@ export async function wakeSandbox(args: {
 			);
 		}
 		if (!wasRunning) {
-			const agentsDrive = await agentToolsDrive(args.claim, sandbox.region);
+			const agentsDrive = sandboxAgentToolsDrive(
+				sandbox.region,
+				args.claim.identity.SUPERSET_BUNDLE_SHA,
+			);
 			await providerStep("update mounts", () =>
 				sandbox.update({
 					mounts: { ...sandbox.mounts, ...agentsMount(agentsDrive) },
@@ -948,7 +955,7 @@ export async function wakeSandbox(args: {
 		);
 		if (!serving) {
 			await Sentry.startSpan({ name: "start boot", op: "sandbox" }, () =>
-				runBoot(sandbox, args.claim.hostSecret),
+				runBoot(sandbox, args.claim.hostSecret, args.bootId?.()),
 			);
 		}
 		if (resumed && args.beforeResume) {
@@ -1212,6 +1219,8 @@ async function snapshotNow(source: NonResumingSandbox): Promise<string> {
 	return waitForStopSnapshot(source.name, source.currentSnapshotId);
 }
 
+const STOP_SNAPSHOT_POLL_MS = 500;
+
 /**
  * stop() returns while the sandbox is still `stopping`; a fork taken before
  * the stop's snapshot is current boots from whatever was current before.
@@ -1228,7 +1237,7 @@ async function waitForStopSnapshot(
 		if (sandbox.status === "stopped" && current && current !== previous) {
 			return current;
 		}
-		await delay(2000);
+		await delay(STOP_SNAPSHOT_POLL_MS);
 	}
 	throw new Error(`${name} did not snapshot in time`);
 }
@@ -1254,7 +1263,7 @@ export async function createBuildBox(args: {
 	templateDrive?: string;
 	/** The template the new one forks; with none it starts empty. */
 	templateFrom?: string | null;
-}): Promise<void> {
+}): Promise<string | null> {
 	const config = {
 		...credentials(),
 		name: args.name,
@@ -1272,10 +1281,12 @@ export async function createBuildBox(args: {
 		}),
 		resources: { vcpus: GOLDEN_BOX_VCPUS },
 	};
-	if (await getSandbox(args.name)) return;
+	const existing = await getSandbox(args.name);
+	if (existing) return sessionIdOf(existing);
 	if (args.source.kind === "fork") {
-		await Sandbox.fork({ ...config, sourceSandbox: args.source.golden });
-		return;
+		return sessionIdOf(
+			await Sandbox.fork({ ...config, sourceSandbox: args.source.golden }),
+		);
 	}
 	if (args.templateDrive) {
 		await forkWorkspaceDrive(
@@ -1284,14 +1295,16 @@ export async function createBuildBox(args: {
 			args.source.region,
 		);
 	}
-	await Sandbox.create({
-		...config,
-		image: SANDBOX_IMAGE_NAME,
-		region: args.source.region as SandboxRegion,
-		...(args.templateDrive
-			? { mounts: workspaceDriveMount(args.templateDrive) }
-			: {}),
-	});
+	return sessionIdOf(
+		await Sandbox.create({
+			...config,
+			image: SANDBOX_IMAGE_NAME,
+			region: args.source.region as SandboxRegion,
+			...(args.templateDrive
+				? { mounts: workspaceDriveMount(args.templateDrive) }
+				: {}),
+		}),
+	);
 }
 
 /** What a build command left on the box; `exitCode` is null while it runs. */
@@ -1425,15 +1438,20 @@ export async function sandboxExists(
 	return (await getSandbox(providerSandboxId)) !== null;
 }
 
-/** Returns the session that is now stopped: the one it stopped, or the one it found stopped. */
+/**
+ * Returns the session that is now stopped: the one it stopped, or the one it
+ * found stopped. `wasRunning`: this call sent the stop, and the session is
+ * still stopping when it returns.
+ */
 export async function stopSandbox(
 	providerSandboxId: string,
-): Promise<{ sessionId: string | null }> {
+): Promise<{ sessionId: string | null; wasRunning: boolean }> {
 	const sandbox = await getSandbox(providerSandboxId);
-	if (!sandbox) return { sessionId: null };
+	if (!sandbox) return { sessionId: null, wasRunning: false };
 	const sessionId = sessionIdOf(sandbox);
-	if (sandbox.status === "running") await sandbox.stop();
-	return { sessionId };
+	const wasRunning = sandbox.status === "running";
+	if (wasRunning) await sandbox.stop();
+	return { sessionId, wasRunning };
 }
 
 export interface BoxSession {
@@ -1640,14 +1658,30 @@ export async function deleteDrive(
 /**
  * Best-effort: a sandbox already gone is the state we wanted. False when
  * refused. `madeByCaller`: this process or workflow made the box.
+ * `beforeDelete` gets the box's session; its failure does not stop the delete.
  */
 export async function deleteSandbox(
 	providerSandboxId: string,
-	{ madeByCaller = false }: { madeByCaller?: boolean } = {},
+	{
+		madeByCaller = false,
+		beforeDelete,
+	}: {
+		madeByCaller?: boolean;
+		beforeDelete?: (sessionId: string) => Promise<unknown>;
+	} = {},
 ): Promise<boolean> {
 	if (!deleteAllowed(`box ${providerSandboxId}`, madeByCaller)) return false;
 	const sandbox = await getSandbox(providerSandboxId);
 	if (!sandbox) return true;
+	const sessionId = sessionIdOf(sandbox);
+	if (sessionId && beforeDelete) {
+		await beforeDelete(sessionId).catch((error: unknown) =>
+			console.error(
+				`[sandbox] could not record session ${sessionId} of ${providerSandboxId}`,
+				error,
+			),
+		);
+	}
 	// Snapshots outlive a sandbox by default and keep billing storage.
 	await sandbox.delete({ deleteOrphanSnapshots: true });
 	return true;

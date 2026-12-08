@@ -11,6 +11,11 @@ import {
 	useAgentConfigs,
 	v2AgentConfigsQueryOptions,
 } from "renderer/hooks/useAgentConfigs";
+import {
+	firstHostChatPreset,
+	hostChatsWith,
+	useAskHostChatSupport,
+} from "renderer/hooks/useHostChatSupport";
 import { useTerminalAppearance } from "renderer/hooks/useTerminalAppearance";
 import { validateAccountLaunch } from "renderer/lib/fork-account-launch";
 import { terminalQueryColors } from "renderer/lib/terminal/terminal-query-colors";
@@ -81,6 +86,7 @@ export function useAgentSessionLauncher({
 	const { hostUrl } = useWorkspaceClient();
 	const { data: agentConfigs } = useAgentConfigs(hostUrl);
 	const queryClient = useQueryClient();
+	const askHostChatSupport = useAskHostChatSupport();
 
 	const openChatPane = useCallback<OpenAgentChat>(
 		async (input) => {
@@ -92,6 +98,7 @@ export function useAgentSessionLauncher({
 				configs.find((entry) => entry.presetId === input.presetId);
 			const presetId = config?.presetId;
 			if (!presetId || !acpHarnessForPreset(presetId)) return null;
+			if (!(await hostChatsWith(presetId, askHostChatSupport))) return null;
 			if (
 				!input.accountValidated &&
 				!(await validateAccountLaunch({
@@ -160,6 +167,7 @@ export function useAgentSessionLauncher({
 			store,
 			prepareAcpLaunch,
 			workspaceId,
+			askHostChatSupport,
 			t,
 		],
 	);
@@ -179,15 +187,19 @@ export function useAgentSessionLauncher({
 		const chatPresetIds = configs
 			.map((config) => config.presetId)
 			.filter((presetId) => acpHarnessForPreset(presetId));
-		const presetId = [readLastChatAgent(), "claude", ...chatPresetIds].find(
-			(candidate) => candidate && chatPresetIds.includes(candidate),
+		const presetId = await firstHostChatPreset(
+			[...new Set([readLastChatAgent(), "claude", ...chatPresetIds])].filter(
+				(candidate): candidate is string =>
+					!!candidate && chatPresetIds.includes(candidate),
+			),
+			askHostChatSupport,
 		);
 		if (!presetId) {
 			toast.error(t({ message: "No installed agent can be opened as a chat" }));
 			return null;
 		}
 		return openChatPane({ configId: "", presetId, placement: "new-tab" });
-	}, [queryClient, hostUrl, agentConfigs, openChatPane, t]);
+	}, [queryClient, hostUrl, agentConfigs, openChatPane, askHostChatSupport, t]);
 
 	const createNewAgentSession = useCallback<CreateNewAgentSession>(
 		async (input) => {

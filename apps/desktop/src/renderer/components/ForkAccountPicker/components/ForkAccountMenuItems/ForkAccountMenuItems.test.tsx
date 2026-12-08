@@ -116,6 +116,7 @@ test("picking a signed-out account opens its sign-in instead of starting a switc
 	fireEvent.click(ready.view.getByRole("menuitem", { name: /work@example/ }));
 	expect(ready.calls.chosen).toEqual(["/work"]);
 	expect(ready.calls.reconnect).toEqual([]);
+	ready.view.unmount();
 });
 
 test("Refresh inside the provider read interval says when the next update is possible", async () => {
@@ -123,8 +124,10 @@ test("Refresh inside the provider read interval says when the next update is pos
 	const { view } = await fixture(() => [recent]);
 	fireEvent.click(view.getByRole("menuitem", { name: /Refresh/ }));
 	expect(
-		await view.findByText(/Usage is read at most every 5 minutes per account/),
-	).toBeDefined();
+		await view.findAllByText(
+			/Usage is read at most every 5 minutes per account/,
+		),
+	).not.toHaveLength(0);
 });
 
 test("Refresh shows progress and says when the provider returned no newer usage", async () => {

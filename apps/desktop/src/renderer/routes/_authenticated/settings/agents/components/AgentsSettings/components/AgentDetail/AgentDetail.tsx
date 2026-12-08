@@ -32,6 +32,7 @@ import { joinArgs, parseArgs } from "renderer/lib/argv";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { getHostServiceUnavailableMessage } from "renderer/lib/host-service-unavailable";
+import { isCodingAgentId } from "renderer/routes/_authenticated/components/CodingAgentSetup";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { ForkAgentCliHelp } from "renderer/routes/_authenticated/settings/components/ForkAgentCliHelp";
 import {
@@ -40,6 +41,7 @@ import {
 	Section,
 } from "../AgentFormControls";
 import { AgentIconPicker } from "../AgentIconPicker";
+import { AgentInstallRow } from "./components/AgentInstallRow";
 
 interface AgentDetailProps {
 	config: HostAgentConfig;
@@ -280,7 +282,16 @@ export function AgentDetail({
 			/>
 
 			<div className="space-y-6">
-				<ForkAgentCliHelp agentId={config.presetId} agentLabel={config.label} />
+				{isCodingAgentId(config.presetId) ? (
+					<Section title={t({ message: "Installation" })}>
+						<AgentInstallRow agent={config.presetId} />
+					</Section>
+				) : (
+					<ForkAgentCliHelp
+						agentId={config.presetId}
+						agentLabel={config.label}
+					/>
+				)}
 				<Section
 					title={t({
 						message: "Label",

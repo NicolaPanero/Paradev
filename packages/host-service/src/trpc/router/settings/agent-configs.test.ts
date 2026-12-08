@@ -138,6 +138,7 @@ describe("agentConfigsRouter", () => {
 				"droid",
 				"amp",
 				"gemini",
+				"agy",
 				"copilot",
 			]);
 
@@ -176,7 +177,7 @@ describe("agentConfigsRouter", () => {
 
 			// No fork in their CLIs, so the menu item stays disabled rather than
 			// launching something that quietly starts fresh.
-			for (const presetId of ["amp", "gemini", "copilot", "cursor-agent"]) {
+			for (const presetId of ["amp", "agy", "copilot", "cursor-agent"]) {
 				const row = result.find((item) => item.presetId === presetId);
 				expect(row?.forkArgs).toEqual([]);
 			}

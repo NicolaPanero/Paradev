@@ -1,9 +1,14 @@
-import { delimiter, dirname, join } from "node:path";
-import { getBinDir } from "@superset/agent-setup";
+import { dirname, join } from "node:path";
+import {
+	getBinDir,
+	getToolsBinDir,
+	withPathDirs,
+} from "@superset/agent-setup/paths";
 import { eq } from "drizzle-orm";
 import type { HostDb } from "../db";
 import { workspaces } from "../db/schema";
 import { getProjectIncludingDeleted } from "../projects/local-project-store";
+import { waitForAgentIntegrations } from "../runtime/agent-integrations-ready";
 import { waitForSandboxManagedEnv } from "../runtime/sandbox-managed-env";
 import {
 	buildHostLaunchEnv,
@@ -38,16 +43,9 @@ function workspacePaths(
 	};
 }
 
-function withSupersetBinFirst(
-	env: Record<string, string>,
-): Record<string, string> {
-	const binDir = getBinDir();
-	const key =
-		Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
-	const entries = (env[key] ?? "")
-		.split(delimiter)
-		.filter((entry) => entry && entry !== binDir);
-	return { ...env, [key]: [binDir, ...entries].join(delimiter) };
+/** Paradev's wrappers first; tools the app installed last, so the user's own win. */
+function withAppPathDirs(env: Record<string, string>): Record<string, string> {
+	return withPathDirs(env, { first: [getBinDir()], last: [getToolsBinDir()] });
 }
 
 function withoutAmbientKeys(
@@ -80,7 +78,11 @@ export async function buildChatAgentEnv(options: {
 	/** The CLI the chat runs (`claude`, `codex`, …); a config applies only to its own. */
 	presetId?: string;
 }): Promise<Record<string, string>> {
-	await Promise.all([waitForTerminalBaseEnv(), waitForSandboxManagedEnv()]);
+	await Promise.all([
+		waitForTerminalBaseEnv(),
+		waitForSandboxManagedEnv(),
+		waitForAgentIntegrations(),
+	]);
 	const paths = workspacePaths(
 		options.db,
 		options.workspaceId,
@@ -141,17 +143,9 @@ export async function buildChatAgentEnv(options: {
 			"gemini",
 			"chat",
 		);
-	if (config?.presetId === "agy" && !configEnv.GEMINI_HOME)
-		configEnv.GEMINI_HOME = join(
-			dirname(getBinDir()),
-			"accounts",
-			"antigravity",
-			"chat",
-			".gemini",
-		);
 	if (config?.presetId === "cursor-agent") configEnv.CURSOR_AGENT = "1";
 	const result = withoutAmbientKeys(
-		withSupersetBinFirst({
+		withAppPathDirs({
 			...buildHostLaunchEnv({
 				cwd: options.cwd,
 				workspaceId: options.workspaceId,
