@@ -440,6 +440,26 @@ function render(sessionId) {
 			"";
 		body.textContent = hostMessages[text.trim()] ?? text;
 		row.append(title, body);
+		for (const image of item.attachments ?? []) {
+			if (image.type !== "image" || typeof image.path !== "string") continue;
+			if (
+				!/^\.(?:paradev|superset)\/attachments\/[\w.-]+-[a-f0-9]{12}\.(?:png|jpe?g|webp|gif|avif)$/i.test(
+					image.path,
+				)
+			)
+				continue;
+			const link = document.createElement("a");
+			link.className = "chat-image";
+			link.href = `/chat-image/${encodeURIComponent(el("workspace").value)}/${image.path}`;
+			link.target = "_blank";
+			link.rel = "noopener";
+			const preview = document.createElement("img");
+			preview.loading = "lazy";
+			preview.alt = image.alt || image.path.split("/").pop();
+			preview.src = link.href;
+			link.append(preview);
+			row.append(link);
+		}
 		if (item.kind === "approval_request" && item.status === "pending") {
 			const choices = item.options?.map((option) => [
 				option.label,

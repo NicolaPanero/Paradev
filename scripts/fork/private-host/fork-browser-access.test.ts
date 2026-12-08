@@ -490,3 +490,18 @@ test("a configured web host accepts only its own browser origin", async () => {
 		403,
 	);
 });
+
+test("chat images require a paired browser and a stored image filename", async () => {
+	const g = gateway();
+	const path = "/chat-image/work/.paradev/attachments/house-0123456789ab.png";
+	expect((await g.call("GET", path)).status).toBe(401);
+	const token = g.devices.exchange(g.devices.pair(), "browser");
+	const headers = { cookie: `__Host-paradev=${token}` };
+	for (const url of [
+		path.replace("house-", "../house-"),
+		path.replace(".png", ".svg"),
+		path.replace("0123456789ab", "notes"),
+	]) {
+		expect((await g.call("GET", url, { headers })).status).toBe(403);
+	}
+});
