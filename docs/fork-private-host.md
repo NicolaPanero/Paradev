@@ -4,7 +4,7 @@ The Linux ARM64 package runs the Paradev++ host service, its SQLite databases an
 
 ## Install on Ubuntu 24.04 ARM64
 
-Download `paradev-private-host-linux-arm64.tar.gz` and `SHA256SUMS` from the same Paradev++ release. Record the full release tag. The package includes Node, native bindings, the Claude and Codex ACP adapters, txcript and its transfer helper. The host needs Git. Install the agent CLIs under the service account and check `claude --version` and `codex --version`. The current adapter floors are Claude Code 2.1.226 and Codex 0.159.0.
+Download `paradev-private-host-linux-arm64.tar.gz` and `SHA256SUMS` from the same Paradev++ release. Record the full release tag. The package includes Node, native bindings, the Claude and Codex ACP adapters, txcript and its transfer helper. The host needs Git. Install the agent CLIs under the service account and check `claude --version` and `codex --version`. The current adapter floors are Claude Code 2.1.226 and Codex 0.159.0. When installing Codex from standalone release archives, also install the matching `codex-code-mode-host` for the same version and architecture beside `codex`. Keep both binaries together when updating the CLI so Code Mode can launch image generation.
 
 Run the following as the development user, from the download directory, with `release_tag` set to the tag you downloaded.
 

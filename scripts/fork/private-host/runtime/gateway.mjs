@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { browserToken, describeBrowser, sessionCookie } from "./access.mjs";
+import { chatImage, imageRoute } from "./chat-image.mjs";
 import { desktopHeaders, desktopOrigin, proxyHttp } from "./proxy.mjs";
 
 const JSON_TYPE = "application/json";
@@ -93,12 +94,12 @@ export function createGateway({
 			extra = {},
 		) => {
 			res.writeHead(status, {
-				...extra,
 				"Content-Type": type,
 				"Cache-Control": "no-store",
 				"X-Content-Type-Options": "nosniff",
 				"Content-Security-Policy":
 					"default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+				...extra,
 			});
 			res.end(body);
 		};
@@ -157,6 +158,18 @@ export function createGateway({
 					);
 				}
 				return proxyHttp(req, res, secret);
+			}
+			const image = req.method === "GET" && imageRoute.exec(req.url);
+			if (image) {
+				if (!devices.valid(browserToken(req), "browser"))
+					return reply(401, "Pair this device");
+				const file = await chatImage(image, backend, secret);
+				if (!file) return reply(404, "Image unavailable");
+				return reply(200, file.bytes, file.type, {
+					"Cross-Origin-Resource-Policy": "same-origin",
+					"Content-Security-Policy":
+						"sandbox; default-src 'none'; frame-ancestors 'none'",
+				});
 			}
 			if (req.method === "GET" && Object.hasOwn(web, req.url)) {
 				const name = web[req.url];
