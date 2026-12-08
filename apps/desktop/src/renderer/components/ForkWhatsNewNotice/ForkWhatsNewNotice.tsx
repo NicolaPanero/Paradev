@@ -33,10 +33,11 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({ message: "Open generated images directly from private host chats." }),
 		t({
-			message:
-				"Switch between workspaces and chat with compact mobile controls.",
+			message: "Open the side menu on your phone to choose a workspace.",
 		}),
-		t({ message: "Turn your phone sideways to move navigation to the side." }),
+		t({
+			message: "Jump to any chat in the current workspace from the same menu.",
+		}),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

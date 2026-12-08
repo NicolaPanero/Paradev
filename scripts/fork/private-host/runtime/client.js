@@ -113,6 +113,28 @@ function chatAgent() {
 	};
 }
 function showChatAgent() {
+	const picker = el("session");
+	el("current-chat-title").textContent = picker.selectedOptions[0]?.text ?? "";
+	el("drawer-chats").hidden = !sessions.length;
+	el("chat-list").replaceChildren(
+		...sessions.map((chat) =>
+			node(
+				"button",
+				{
+					type: "button",
+					"aria-current": chat.sessionId === picker.value ? "true" : null,
+					onclick: () => {
+						navigationDrawer.close();
+						if (chat.sessionId === picker.value) return;
+						picker.value = chat.sessionId;
+						picker.dispatchEvent(new Event("change"));
+					},
+				},
+				icon("chat"),
+				node("span", {}, chat.title ?? chat.harness),
+			),
+		),
+	);
 	const current = chatAgent();
 	const chip = el("switch-agent");
 	chip.hidden = !current;
@@ -202,7 +224,7 @@ async function load(preferredWorkspace, preferredSession) {
 	endRequest();
 	el("access").hidden = true;
 	el("dashboard").hidden = false;
-	if (!workspaces.length) showView("workspaces");
+	if (!workspaces.length && phoneLayout.matches) openNavigation();
 	el("patch").textContent = "";
 	choices().catch(report);
 	await list(preferredSession);
@@ -569,6 +591,8 @@ let pollRun = 0;
 let pollNow = () => {};
 function setAccess(next, code = "") {
 	launcher.close();
+	sheet.close();
+	navigationDrawer.close();
 	phase = next;
 	el("dashboard").hidden = true;
 	el("access").hidden = false;
@@ -783,7 +807,7 @@ async function start(transfer) {
 			const created = await api("start", input);
 			await list(created.sessionId);
 			launcher.close();
-			showView("chat");
+			navigationDrawer.close();
 		},
 	);
 }
@@ -930,7 +954,7 @@ el("discover").onclick = () =>
 					choices.replaceChildren();
 					await list(created.sessionId);
 					launcher.close();
-					showView("chat");
+					navigationDrawer.close();
 				});
 			choices.append(button);
 		}
@@ -947,6 +971,7 @@ function node(tag, props = {}, ...children) {
 	return element;
 }
 const icons = {
+	chat: "M4 5h16v12H9l-5 4z M8 9h8 M8 13h5",
 	host: "M4 5h16v9H4z M8 19h8 M12 14v5",
 	swap: "M7 7h11l-3-3M17 17H6l3 3",
 	branch:
@@ -1038,18 +1063,42 @@ async function sheetRun(action) {
 		sheet.classList.remove("working");
 	}
 }
-function showView(view) {
-	el("dashboard").dataset.view = view;
-	for (const button of document.querySelectorAll(".mobile-nav button"))
-		button.setAttribute("aria-pressed", String(button.dataset.view === view));
+const navigationDrawer = el("navigation-drawer");
+const navigationButton = el("open-navigation");
+const phoneLayout = matchMedia(
+	"(width < 54rem), (orientation: landscape) and (max-height: 30rem) and (pointer: coarse)",
+);
+function placeNavigation() {
+	const pane = el("workspace-pane");
+	if (phoneLayout.matches) navigationDrawer.append(pane);
+	else {
+		navigationDrawer.close();
+		el("dashboard").prepend(pane);
+	}
 }
-for (const button of document.querySelectorAll(".mobile-nav button"))
-	button.onclick = () => showView(button.dataset.view);
+function openNavigation() {
+	if (navigationDrawer.open) return;
+	navigationDrawer.showModal();
+	navigationButton.setAttribute("aria-expanded", "true");
+	el("close-navigation").focus();
+}
+navigationButton.onclick = openNavigation;
+el("close-navigation").onclick = () => navigationDrawer.close();
+navigationDrawer.onclose = () =>
+	navigationButton.setAttribute("aria-expanded", String(navigationDrawer.open));
+navigationDrawer.onclick = (event) => {
+	if (event.target === navigationDrawer) navigationDrawer.close();
+};
+phoneLayout.addEventListener("change", placeNavigation);
+placeNavigation();
 
 async function openWorkspace(id) {
-	showView("chat");
 	sheet.close();
-	await load(id);
+	navigationDrawer.close();
+	await load(
+		id,
+		id === el("workspace").value ? el("session").value : undefined,
+	);
 }
 function workspaceRow(workspace) {
 	const current = workspace.id === el("workspace").value;
