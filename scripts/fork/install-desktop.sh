@@ -30,7 +30,8 @@ cd "$root/apps/desktop"
 # The fork's identity (see fork-identity.ts); it also overrides the workspace
 # name a Superset terminal exports.
 export SUPERSET_ENV_FILE="$env_file" SUPERSET_AUTO_UPDATE=disabled \
-	SUPERSET_WORKSPACE_NAME=fork DESKTOP_NOTIFICATIONS_PORT=51742
+	SUPERSET_WORKSPACE_NAME=fork DESKTOP_NOTIFICATIONS_PORT=51742 \
+	SAZABI_OTLP_URL_HOST_SERVICE=https://otlp.intake.sazabi.invalid
 env -u SUPERSET_HOME_DIR bun run prebuild
 install -m 755 "$helper_home/bin/txcript-transfer" dist/resources/bin/txcript-transfer
 install -m 755 "$helper_home/bin/txcript-cli" dist/resources/bin/txcript-cli
