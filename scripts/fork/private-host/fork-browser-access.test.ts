@@ -39,7 +39,7 @@ afterEach(() => {
 	rmSync(root, { recursive: true });
 });
 
-function gateway(webOrigin?: URL) {
+function gateway(webOrigin?: URL, backend = "http://127.0.0.1:1") {
 	const devices = deviceStore(root, { now });
 	const access = accessRequests(devices, { now });
 	const server = createServer(
@@ -50,7 +50,7 @@ function gateway(webOrigin?: URL) {
 			access,
 			organizationId: "org",
 			secret: "secret",
-			backend: "http://127.0.0.1:1",
+			backend,
 		}),
 	);
 	servers.push(server);
@@ -503,5 +503,92 @@ test("chat images require a paired browser and a stored image filename", async (
 		path.replace("0123456789ab", "notes"),
 	]) {
 		expect((await g.call("GET", url, { headers })).status).toBe(403);
+	}
+});
+
+test("mobile assets are available but stopping a turn needs a cookie and exact origin", async () => {
+	const web = new URL("https://mobile.example.com");
+	const calls: string[] = [];
+	const backend = createServer((req, res) => {
+		calls.push(`${req.method} ${req.url}`);
+		req.resume();
+		res.writeHead(200, { "content-type": "application/json" });
+		res.end("{}");
+	});
+	servers.push(backend);
+	await new Promise<void>((resolve) => backend.listen(0, "127.0.0.1", resolve));
+	const g = gateway(
+		web,
+		`http://127.0.0.1:${(backend.address() as AddressInfo).port}`,
+	);
+	const headers = { host: web.host, origin: web.origin };
+	for (const path of [
+		"/message.js",
+		"/mobile.js",
+		"/navigation.js",
+		"/interaction.js",
+		"/manifest.webmanifest",
+		"/icon-192.png",
+		"/icon-512.png",
+	]) {
+		const res = await g.call("GET", path, { headers });
+		expect(res.status).toBe(200);
+		expect(res.headers["cache-control"]).toBe("no-store");
+	}
+	expect((await g.browser("/stop", {}, headers)).status).toBe(401);
+	const { cookie } = await approvedCookie(g);
+	expect(
+		(
+			await g.browser(
+				"/stop",
+				{},
+				{ ...headers, cookie, origin: origin.origin },
+			)
+		).status,
+	).toBe(403);
+	expect(calls).toEqual([]);
+	expect(
+		(
+			await g.browser(
+				"/stop",
+				{ sessionId: "s", commandId: "cmd", turnId: "t" },
+				{ ...headers, cookie },
+			)
+		).status,
+	).toBe(200);
+	expect(calls).toEqual(["POST /chat-v3/trpc/cancelTurn"]);
+	for (const [path, procedure] of Object.entries({
+		mode: "setMode",
+		config: "setConfigOption",
+		removeQueued: "removeQueuedPrompt",
+		steerQueued: "steerQueuedPrompt",
+		resumeQueue: "resumeQueue",
+	})) {
+		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
+		expect(
+			(
+				await g.browser(
+					`/${path}`,
+					{},
+					{ ...headers, cookie, origin: origin.origin },
+				)
+			).status,
+		).toBe(403);
+		expect(
+			(await g.browser(`/${path}`, {}, { ...headers, cookie })).status,
+		).toBe(200);
+		expect(calls.at(-1)).toBe(`POST /chat-v3/trpc/${procedure}`);
+	}
+	for (const [path, procedure] of [
+		["chat", "chat-v3/trpc/getSession"],
+		["gitStatus", "trpc/git.getStatus"],
+		["branches", "trpc/git.listBranches"],
+		["files", "trpc/filesystem.searchFiles"],
+	]) {
+		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
+		expect(
+			(await g.browser(`/${path}`, {}, { ...headers, cookie })).status,
+		).toBe(200);
+		expect(calls.at(-1)?.split("?")[0]).toBe(`GET /${procedure}`);
 	}
 });

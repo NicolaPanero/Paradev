@@ -23,8 +23,17 @@ const routes = new Map(
 		sessionAccounts: ["terminalAgents.listByWorkspace"],
 		models: ["agents.modelCatalog"],
 		chats: ["listSessions", false, true],
+		chat: ["getSession", false, true],
 		start: ["createSession", true, true],
 		send: ["prompt", true, true],
+		stop: ["cancelTurn", true, true],
+		mode: ["setMode", true, true],
+		config: ["setConfigOption", true, true],
+		removeQueued: ["removeQueuedPrompt", true, true],
+		steerQueued: ["steerQueuedPrompt", true, true],
+		resumeQueue: ["resumeQueue", true, true],
+		branches: ["git.listBranches"],
+		files: ["filesystem.searchFiles"],
 		history: ["getItems", false, true],
 		respond: ["respondToApproval", true, true],
 		changes: ["getTurnChanges", false, true],
@@ -32,6 +41,7 @@ const routes = new Map(
 		lineage: ["sessionTransfer.lineage"],
 		upload: ["attachments.upload", true],
 		diff: ["git.getDiffPatch"],
+		gitStatus: ["git.getStatus"],
 		discover: ["discoverSessions", false, true],
 		projects: ["project.list"],
 		browse: ["filesystem.browseHost"],
@@ -48,7 +58,14 @@ const routes = new Map(
 );
 const web = {
 	"/": "index.html",
+	"/navigation.js": "navigation.js",
+	"/interaction.js": "interaction.js",
 	"/client.js": "client.js",
+	"/mobile.js": "mobile.js",
+	"/icon-512.png": "icon-512.png",
+	"/icon-192.png": "icon-192.png",
+	"/manifest.webmanifest": "manifest.webmanifest",
+	"/message.js": "message.js",
 	"/style.css": "style.css",
 };
 
@@ -98,7 +115,7 @@ export function createGateway({
 				"Cache-Control": "no-store",
 				"X-Content-Type-Options": "nosniff",
 				"Content-Security-Policy":
-					"default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+					"default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
 				...extra,
 			});
 			res.end(body);
@@ -178,7 +195,14 @@ export function createGateway({
 					readFileSync(new URL(name, import.meta.url)),
 					{
 						"index.html": "text/html; charset=utf-8",
+						"navigation.js": "text/javascript",
+						"interaction.js": "text/javascript",
 						"client.js": "text/javascript",
+						"mobile.js": "text/javascript",
+						"icon-512.png": "image/png",
+						"icon-192.png": "image/png",
+						"manifest.webmanifest": "application/manifest+json",
+						"message.js": "text/javascript",
 						"style.css": "text/css",
 					}[name],
 				);

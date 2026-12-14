@@ -71,7 +71,7 @@ const project = await rpc("importRepo", {
 	mode: { kind: "importLocal", repoPath: repository },
 });
 let workspace = (await rpc("workspaces")).find(
-	(row) => row.projectId === project.projectId,
+	(row) => row.projectId === project.projectId && row.type === "local",
 );
 if (!workspace) {
 	await rpc("openWorkspace", {
@@ -79,7 +79,7 @@ if (!workspace) {
 		checkout: "local",
 	});
 	workspace = (await rpc("workspaces")).find(
-		(row) => row.projectId === project.projectId,
+		(row) => row.projectId === project.projectId && row.type === "local",
 	);
 }
 assert(workspace);
@@ -87,21 +87,77 @@ assert(
 	Array.isArray(await rpc("sessionAccounts", { workspaceId: workspace.id })),
 );
 assert(Array.isArray(await rpc("chats", { workspaceId: workspace.id })));
+assert(Array.isArray(await rpc("chats", { limit: 200 })));
+const branches = await rpc("branches", { workspaceId: workspace.id });
+const head = branches.branches.find((branch) => branch.isHead);
+assert(head);
+const branch = `fork/mobile-${randomUUID().slice(0, 8)}`;
+const input = {
+	id: randomUUID(),
+	projectId: project.projectId,
+	checkout: "worktree",
+	name: "Mobile",
+	branch,
+	baseBranch: head.name,
+	runSetup: false,
+};
+const created = await rpc("openWorkspace", input);
+assert.equal(created.workspace.id, input.id);
+assert.equal(created.workspace.type, "worktree");
+assert.equal((await rpc("openWorkspace", input)).workspace.id, input.id);
+const standalone = await rpc("newSession", { id: randomUUID() });
+assert.equal(standalone.workspace.type, "session");
+assert(
+	(await rpc("workspaces")).some((row) => row.id === created.workspace.id),
+);
+const files = await rpc("files", {
+	workspaceId: workspace.id,
+	query: "tracked",
+	limit: 8,
+	includeHidden: false,
+});
+assert(files.matches.some((file) => file.relativePath === "tracked"));
 writeFileSync(join(repository, "tracked"), "changed\n");
+writeFileSync(join(repository, "new-file"), "new line\n");
+const status = await rpc("gitStatus", { workspaceId: workspace.id });
+assert(
+	status.unstaged.some(
+		(file) => file.path === "new-file" && file.status === "untracked",
+	),
+);
+assert.match(
+	(
+		await rpc("diff", {
+			workspaceId: workspace.id,
+			category: "unstaged",
+			paths: [":(literal)new-file"],
+			untrackedPaths: ["new-file"],
+		})
+	).patch,
+	/\+new line/,
+);
 assert.match(
 	(await rpc("diff", { workspaceId: workspace.id, category: "unstaged" }))
 		.patch,
 	/\+changed/,
 );
-assert(
-	(
-		await rpc("upload", {
-			data: { kind: "base64", data: "aGVsbG8=" },
-			mediaType: "text/plain",
-			originalFilename: "test.txt",
-		})
-	).attachmentId,
-);
+for (const [originalFilename, mediaType] of [
+	["test.txt", "text/plain"],
+	["report.pdf", "application/pdf"],
+	["archive.zip", "application/zip"],
+	["photo.heic", "application/octet-stream"],
+	["LICENSE", "application/octet-stream"],
+]) {
+	const uploaded = await rpc("upload", {
+		data: { kind: "base64", data: "aGVsbG8=" },
+		mediaType,
+		originalFilename,
+	});
+	assert(uploaded.attachmentId);
+	assert.equal(uploaded.originalFilename, originalFilename);
+	assert.equal(uploaded.mediaType, mediaType);
+	assert.equal(uploaded.sizeBytes, 5);
+}
 const sourceSessionId = randomUUID();
 const sourceDir = join(
 	process.env.HOME,

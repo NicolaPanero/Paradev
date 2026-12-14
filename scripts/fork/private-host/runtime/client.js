@@ -1,10 +1,19 @@
+import {
+	patchView,
+	planView,
+	questionForm,
+	toolDetails,
+} from "./interaction.js";
+import { formattedReply } from "./message.js";
+import { Timeline, uploadFiles, uploadType, validateFiles } from "./mobile.js";
+import { navigation } from "./navigation.js";
+
 const el = (id) => document.getElementById(id);
 const uuid = () => crypto.randomUUID();
 let sessions = [];
 let allWorkspaces = [];
 let agents = [];
 let busy = false;
-let toEnd = false;
 let generation = 0;
 class Unauthorized extends Error {}
 async function api(name, data = {}) {
@@ -49,7 +58,7 @@ function renderLaunchOptions(id) {
 			value: option.value,
 		});
 		input.checked = option.selected;
-		input.disabled = select.disabled;
+		input.disabled = select.disabled || option.disabled;
 		input.onchange = () => {
 			select.value = option.value;
 			select.dispatchEvent(new Event("change"));
@@ -115,26 +124,7 @@ function chatAgent() {
 function showChatAgent() {
 	const picker = el("session");
 	el("current-chat-title").textContent = picker.selectedOptions[0]?.text ?? "";
-	el("drawer-chats").hidden = !sessions.length;
-	el("chat-list").replaceChildren(
-		...sessions.map((chat) =>
-			node(
-				"button",
-				{
-					type: "button",
-					"aria-current": chat.sessionId === picker.value ? "true" : null,
-					onclick: () => {
-						navigationDrawer.close();
-						if (chat.sessionId === picker.value) return;
-						picker.value = chat.sessionId;
-						picker.dispatchEvent(new Event("change"));
-					},
-				},
-				icon("chat"),
-				node("span", {}, chat.title ?? chat.harness),
-			),
-		),
-	);
+	drawer.update(allWorkspaces, sessions);
 	const current = chatAgent();
 	const chip = el("switch-agent");
 	chip.hidden = !current;
@@ -150,6 +140,19 @@ function showChatAgent() {
 	);
 }
 const launcher = el("launcher");
+let firstFiles = [];
+const firstPicker = el("composer").querySelector(".attach").cloneNode(true);
+const firstInput = firstPicker.querySelector("input");
+firstInput.name = "first-attachment";
+el("first-message").closest(".composer-row").prepend(firstPicker);
+launcher.onclose = () => {
+	if (launcher.open) return;
+	firstFiles = [];
+	firstTray.render();
+};
+launcher.oncancel = (event) => {
+	if (launcher.inert) event.preventDefault();
+};
 function showLaunchMode() {
 	const switching = launcher.dataset.mode === "switch";
 	const current = switching && chatAgent();
@@ -158,14 +161,22 @@ function showLaunchMode() {
 		? "Continue this chat"
 		: "New chat";
 	el("agent-legend").textContent = switching ? "Continue with" : "Agent";
-	el("transfer").textContent = `Continue with ${target?.label ?? "agent"}`;
-	el("new").textContent = `Start chat with ${target?.label ?? "agent"}`;
-	for (const choice of el("agent-options").children)
-		choice.classList.toggle(
-			"is-current",
-			Boolean(current) && choice.dataset.value === current.id,
-		);
-	el("switch-wait").hidden = !current || current.chat.status === "idle";
+	const send = firstFiles.length || el("first-message").value.trim();
+	el("transfer").textContent = send
+		? "Continue and send"
+		: `Continue with ${target?.label ?? "agent"}`;
+	el("new").textContent = send
+		? "Start and send"
+		: `Start chat with ${target?.label ?? "agent"}`;
+	if (current) {
+		const note = el("switch-wait");
+		note.hidden = canTransfer(current.chat) && !!target;
+		note.textContent = !target
+			? "No other compatible agent is configured."
+			: !current.chat.harnessSessionId && !timeline.running
+				? "Send a message before switching agents."
+				: "Continue when the agent has finished and the queue is empty.";
+	}
 	launchPending(el("model").disabled);
 }
 function openLauncher(mode) {
@@ -184,15 +195,24 @@ function openLauncher(mode) {
 				node("small", {}, `Now with ${current.label}`),
 			),
 		);
-		const other = Array.from(el("agent").options).find(
-			(option) => option.value !== current.id,
-		);
-		if (el("agent").value === current.id && other) {
-			el("agent").value = other.value;
-			el("agent").dispatchEvent(new Event("change"));
-			renderLaunchOptions("agent");
-		}
 	}
+	const previous = el("agent").value;
+	select(
+		"agent",
+		agents
+			.filter(
+				(agent) =>
+					["claude", "codex"].includes(agent.presetId) &&
+					agent.presetId !== current?.preset,
+			)
+			.map((agent) => [agent.id, agent.label]),
+		previous,
+	);
+	renderLaunchOptions("agent");
+	if (previous !== el("agent").value) choices().catch(report);
+	el("first-message").value = "";
+	firstFiles = [];
+	firstTray.render();
 	showLaunchMode();
 	launcher.showModal();
 }
@@ -200,11 +220,38 @@ for (const trigger of document.querySelectorAll(".launch-chat"))
 	trigger.onclick = () => openLauncher("new");
 el("switch-agent").onclick = () => openLauncher("switch");
 el("close-launch").onclick = () => launcher.close();
-async function load(preferredWorkspace, preferredSession) {
+async function workspaceChats(workspaceId, preferred, exact = false) {
+	if (!workspaceId) return [];
+	const entries = await api("chats", { workspaceId, limit: 200 });
+	if (preferred && !entries.some((entry) => entry.sessionId === preferred)) {
+		const { session, live } = await api("chat", { sessionId: preferred });
+		if (session?.scopeId === workspaceId) entries.push({ ...session, live });
+		else if (exact) throw Error("This chat is no longer available.");
+	}
+	return entries;
+}
+async function fetchWorkspaces() {
+	const entries = await api("workspaces");
+	return entries.map((workspace) => ({
+		...workspace,
+		name: workspace.name || workspace.branch || "Workspace",
+	}));
+}
+async function load(preferredWorkspace, preferredSession, exact = false) {
 	const [workspaces, configs] = await Promise.all([
-		api("workspaces"),
+		fetchWorkspaces(),
 		api("agents"),
 	]);
+	const target = workspaces.find((w) => w.id === preferredWorkspace);
+	if (exact && !target)
+		throw Error("Workspace unavailable. Refresh the project list.");
+	const workspaceId = (target ?? workspaces[0])?.id;
+	const preferred = preferredSession ?? lastChats.get(workspaceId);
+	const entries = await workspaceChats(
+		workspaceId,
+		preferred,
+		exact && !!preferredSession,
+	);
 	agents = configs;
 	allWorkspaces = workspaces;
 	select(
@@ -225,9 +272,10 @@ async function load(preferredWorkspace, preferredSession) {
 	el("access").hidden = true;
 	el("dashboard").hidden = false;
 	if (!workspaces.length && phoneLayout.matches) openNavigation();
-	el("patch").textContent = "";
+
 	choices().catch(report);
-	await list(preferredSession);
+	await displayChats(entries, preferred);
+	drawer.refresh();
 }
 const choicesKey = "paradev-launch-choices";
 let choiceRun = 0;
@@ -246,13 +294,28 @@ function rememberChoice(name) {
 	for (const key of Object.keys(saved).slice(0, -8)) delete saved[key];
 	localStorage.setItem(choicesKey, JSON.stringify(saved));
 }
+function canTransfer(chat) {
+	return (
+		(chat.status === "idle" ||
+			(!chat.live &&
+				["not_loaded", "offline", "dead"].includes(chat.status))) &&
+		chat.harnessSessionId &&
+		(chat.terminalId ?? chat.launchTerminalId) &&
+		!chat.queuedCount &&
+		!timeline.running &&
+		!timeline.waiting &&
+		!timeline.approvals.size
+	);
+}
 function launchPending(pending) {
 	const current = chatAgent();
-	el("new").disabled = pending;
+	el("new").disabled = pending || !el("agent").value;
+	el("discover").disabled = pending || !el("agent").value;
 	el("transfer").disabled =
-		pending || !current || current.chat.status !== "idle";
+		pending || !el("agent").value || !current || !canTransfer(current.chat);
 }
 async function choices() {
+	el("native-sessions").replaceChildren();
 	const id = ++choiceRun;
 	const agent = agents.find((a) => a.id === el("agent").value);
 	launchPending(true);
@@ -323,13 +386,20 @@ el("agent").onchange = () => {
 	choices().catch(report);
 };
 el("account").onchange = () => {
+	el("native-sessions").replaceChildren();
 	rememberChoice("account");
 	models(++choiceRun, el("agent").value, el("model").value).catch(report);
 };
 el("model").onchange = () => rememberChoice("model");
-async function list(preferred) {
+async function list(preferred, exact = false) {
 	const workspaceId = el("workspace").value;
-	sessions = workspaceId ? await api("chats", { workspaceId }) : [];
+	const entries = await workspaceChats(workspaceId, preferred, exact);
+	if (workspaceId !== el("workspace").value) return;
+	await displayChats(entries, preferred);
+	drawer.refresh();
+}
+async function displayChats(entries, preferred) {
+	sessions = entries;
 	select(
 		"session",
 		sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
@@ -337,47 +407,203 @@ async function list(preferred) {
 	);
 	if (!sessions.length) select("session", [["", "No chats yet"]], "");
 	el("session").disabled = !sessions.length;
-	el("delete-chat").disabled = !el("session").value;
 	showChatAgent();
 	await history();
 }
-let stream, retry, before;
-let items = new Map();
-let cursor = null;
+let stream, retry, before, reconnect, paint, clock;
+let timeline = new Timeline();
+let connection = "";
+let sending = "";
+let stopping = "";
+let echo;
+let watchEnd = true;
+const rows = new Map();
+const pageEl = el("chat-scroll");
 const pendingKey = "paradev-pending-command";
 
-async function history() {
-	const current = ++generation;
+function goLatest() {
+	watchEnd = true;
+	pageEl.scrollTop = pageEl.scrollHeight;
+	el("latest").hidden = true;
+}
+pageEl.onscroll = () => {
+	watchEnd = pageEl.scrollHeight - pageEl.scrollTop - pageEl.clientHeight < 48;
+	el("latest").hidden = watchEnd;
+};
+el("latest").onclick = goLatest;
+function elapsed() {
+	const turn = timeline.turn;
+	const end = timeline.waiting
+		? null
+		: (turn?.completedAtMs ?? (timeline.running ? Date.now() : null));
+	const seconds = end
+		? Math.max(0, Math.floor((end - turn.startedAtMs) / 1000))
+		: 0;
+	el("elapsed").textContent =
+		end && !sending
+			? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+			: "";
+}
+function activity() {
+	const label = el("turn-label");
+	const online = navigator.onLine && !connection;
+	const working = timeline.running || timeline.waiting || timeline.writing;
+	const failed =
+		timeline.turn?.status === "failed" || timeline.session?.status === "dead";
+	const text = !navigator.onLine
+		? "Offline · reconnecting"
+		: connection ||
+			sending ||
+			(stopping && stopping === timeline.turn?.id && timeline.running
+				? "Stopping…"
+				: timeline.label);
+	if (label.textContent !== text) label.textContent = text;
+	label.dataset.state = !online
+		? "away"
+		: failed && !working && !sending
+			? "error"
+			: timeline.approvals.size
+				? "approval"
+				: sending || working
+					? "busy"
+					: "ready";
+	el("review-input").hidden = !timeline.approvals.size;
+	const showFollowUp = timeline.running && !timeline.approvals.size;
+	if (el("follow-up").hidden === showFollowUp) {
+		el("follow-up").hidden = !showFollowUp;
+		setFollowUp(timeline.running && queueFollowUp);
+	}
+	el("stop").hidden = !timeline.running;
+	el("stop").disabled = !online || !!stopping;
+	el("composer").querySelector(".send").disabled =
+		!!sending || !online || !el("session").value;
+	elapsed();
+	if (timeline.running && !clock) clock = setInterval(elapsed, 1000);
+	if (!timeline.running && clock) {
+		clearInterval(clock);
+		clock = null;
+	}
+}
+el("review-input").onclick = () =>
+	rows
+		.get(timeline.approvals.values().next().value)
+		?.scrollIntoView({ block: "center" });
+let queueFollowUp = false;
+function setFollowUp(queue) {
+	queueFollowUp = queue;
+	const button = el("follow-up");
+	button.textContent = queue ? "Queue" : "Steer";
+	button.setAttribute("aria-pressed", String(queue));
+	button.title = queue
+		? "Send after this turn. Tap to steer instead."
+		: "Guide this turn if available. Tap to queue instead.";
+	composer.message.placeholder = !timeline.running
+		? "Message the agent…"
+		: queue
+			? "Send after this turn…"
+			: "Guide this turn…";
+}
+el("follow-up").onclick = () => setFollowUp(!queueFollowUp);
+el("stop").onclick = async () => {
+	if (!timeline.running || stopping) return;
+	const sessionId = el("session").value;
+	const turnId = timeline.turn.id;
+	stopping = turnId;
+	activity();
+	try {
+		await api("stop", { sessionId, turnId, commandId: uuid() });
+	} catch (error) {
+		if (sessionId === el("session").value) report(error);
+	} finally {
+		if (stopping === turnId) stopping = "";
+		activity();
+	}
+};
+function disconnect() {
 	clearTimeout(retry);
 	if (stream) {
-		stream.onclose = null;
+		stream.onmessage = stream.onclose = stream.onopen = null;
 		stream.close();
 		stream = null;
 	}
-	items = new Map();
+}
+function schedule() {
+	if (!paint)
+		paint = requestAnimationFrame(() => {
+			paint = null;
+			render(el("session").value);
+		});
+}
+async function history() {
+	const current = ++generation;
+	disconnect();
+	reconnect = null;
+	cancelAnimationFrame(paint);
+	paint = null;
+	timeline = new Timeline();
+	setFollowUp(false);
+	rows.clear();
 	before = null;
-	cursor = null;
+	stopping = "";
+	echo = null;
+	el("transcript").replaceChildren();
 	const sessionId = el("session").value;
+	el("older").hidden = true;
+	if (sessionId) lastChats.set(el("workspace").value, sessionId);
+	else lastChats.delete(el("workspace").value);
+	selectDraft(sessionId);
 	sessionStorage.setItem("workspace", el("workspace").value);
 	sessionStorage.setItem("session", sessionId);
-	render(sessionId);
+	connection = sessionId ? "Loading chat…" : "Choose a chat";
+	composer.hidden = !sessionId;
+	showWelcome();
+	activity();
 	if (!sessionId) return;
-	const page = await api("history", { sessionId, limit: 200 });
-	if (current !== generation) return;
-	if (!page.ok) throw Error(page.reset);
-	for (const envelope of page.envelopes) apply(envelope);
+	let page;
+	try {
+		page = await api("history", { sessionId, limit: 200 });
+		if (current !== generation) return;
+		if (!page.ok) throw Error(page.reset);
+	} catch (error) {
+		if (current === generation) {
+			connection = "History unavailable";
+			activity();
+			reconnect = () => history().catch(report);
+			const retry = node(
+				"button",
+				{ type: "button", class: "secondary", onclick: () => run(history) },
+				"Retry loading chat",
+			);
+			el("welcome").replaceChildren(retry);
+			el("welcome").hidden = false;
+		}
+		throw error;
+	}
+	for (const envelope of page.envelopes) timeline.apply(envelope);
 	before = page.nextBefore;
-	toEnd = true;
+	watchEnd = true;
+	connection = "Connecting…";
 	render(sessionId);
+	let failures = 0;
 	function listen() {
 		if (current !== generation) return;
+		disconnect();
+		connection = failures ? "Reconnecting…" : "Connecting…";
+		activity();
+		if (!navigator.onLine) return;
 		const url = new URL(
 			`/stream/${encodeURIComponent(sessionId)}`,
 			location.origin,
 		);
 		url.protocol = "wss:";
+		const { cursor } = timeline;
 		if (cursor) url.searchParams.set("since", `${cursor.epoch}:${cursor.seq}`);
 		stream = new WebSocket(url);
+		stream.onopen = () => {
+			failures = 0;
+			connection = "";
+			activity();
+		};
 		stream.onmessage = ({ data }) => {
 			if (current !== generation) return;
 			const envelope = JSON.parse(data);
@@ -385,162 +611,475 @@ async function history() {
 				history().catch(report);
 				return;
 			}
-			apply(envelope);
-			render(sessionId);
+			timeline.apply(envelope);
+			if (envelope.event?.session) {
+				const currentChat = chatAgent()?.chat;
+				if (currentChat) currentChat.updatedAt = Date.now();
+			}
+			schedule();
 		};
 		stream.onclose = () => {
-			if (current === generation) retry = setTimeout(listen, 2000);
+			if (current !== generation) return;
+			connection = "Reconnecting…";
+			activity();
+			retry = setTimeout(
+				async () => {
+					if (current !== generation) return;
+					// WebSocket handshakes hide 401. Check pairing before another attempt.
+					try {
+						await api("chats", { workspaceId: el("workspace").value });
+					} catch (error) {
+						if (error instanceof Unauthorized) return;
+					}
+					listen();
+				},
+				Math.min(15000, 1000 * 2 ** failures++),
+			);
 		};
 	}
+	reconnect = listen;
 	listen();
 }
-function apply(envelope) {
-	if (envelope.cursor) {
-		if (
-			cursor?.epoch === envelope.cursor.epoch &&
-			cursor.seq >= envelope.cursor.seq
-		)
-			return;
-		cursor = envelope.cursor;
-	}
-	const item = envelope.event?.item;
-	if (item) items.set(item.id, item);
-	const delta = envelope.delta;
-	if (delta?.type === "text") {
-		const previous = items.get(delta.itemId) ?? {
-			id: delta.itemId,
-			kind: "agent_message",
-			text: "",
-		};
-		items.set(delta.itemId, {
-			...previous,
-			text: (previous.text ?? "") + delta.append,
-		});
-	}
-}
 const hostMessages = {
+	native_pair_unavailable:
+		"These agents cannot share a native transcript. Choose another agent.",
+	source_unavailable:
+		"The original conversation is unavailable on this host. Check the source account.",
+	native_transfer_failed:
+		"The host could not convert this chat. The original conversation is still available.",
 	account_selection_unavailable:
 		"This agent has no account on the host. In the Mac app, choose Manage agent accounts in the private host settings, then Add account, and run the sign-in command in a terminal of a workspace on this host.",
 };
 function report(e) {
-	el(launcher.open ? "launch-error" : "status").textContent =
-		hostMessages[e.message] ?? e.message;
+	const status = launcher.open
+		? el("launch-error")
+		: sheet.open
+			? sheetError
+			: navigationDrawer.open
+				? el("nav-state")
+				: el("status");
+	status.textContent = hostMessages[e.message] ?? e.message;
 }
 function render(sessionId) {
-	const page = el("chat-scroll");
-	const follow =
-		toEnd || page.scrollTop + page.clientHeight >= page.scrollHeight - 160;
-	toEnd = false;
 	el("older").hidden = !before;
-	const rows = [];
-	for (const item of items.values()) {
+	const agent = chatAgent();
+	if (
+		agent &&
+		timeline.session &&
+		agent.chat.live &&
+		agent.chat.lastState !== timeline.session
+	) {
+		const state = timeline.session;
+		agent.chat.lastState = state;
+		agent.chat.queuedCount = Array.from(timeline.items.values()).filter(
+			(item) => item.queued && !item.discarded,
+		).length;
+		agent.chat.status = state.status;
+		agent.chat.harnessSessionId =
+			state.harnessSessionId ?? agent.chat.harnessSessionId;
+		if (state.title) {
+			agent.chat.title = state.title;
+			el("session").selectedOptions[0].text = state.title;
+		}
+		showChatAgent();
+		showSuggestions();
+	}
+	if (launcher.open && launcher.dataset.mode === "switch" && !launcher.inert)
+		showLaunchMode();
+	for (const id of timeline.dirty) {
+		const item = timeline.items.get(id);
+		if (item.clientId && draft?.commandId === item.clientId && !sending) {
+			drafts.delete(sessionId);
+			selectDraft(sessionId);
+			el("status").textContent = "";
+		}
+		if (echo && item.clientId === echo.id) {
+			rows.set(id, echo.row);
+			echo = null;
+		}
+		const existing = rows.get(id);
 		if (
-			![
-				"user_message",
-				"agent_message",
-				"approval_request",
-				"notice",
-				"tool_call",
-			].includes(item.kind)
-		)
+			existing &&
+			item.kind === "agent_message" &&
+			timeline.writing === id &&
+			existing.querySelector(":scope > pre")
+		) {
+			const body = existing.querySelector(":scope > pre");
+			const previous = body.textContent;
+			if (body.firstChild && item.text.startsWith(previous))
+				body.firstChild.appendData(item.text.slice(previous.length));
+			else body.textContent = item.text;
 			continue;
-		const row = document.createElement("article");
-		row.dataset.kind = item.kind;
-		const title = document.createElement("strong");
-		title.textContent =
-			item.kind === "user_message"
-				? "You"
-				: item.kind === "agent_message"
-					? "Agent"
-					: (item.title ?? item.kind);
-		const body = document.createElement("pre");
-		const text =
-			item.text ??
+		}
+		const row = messageRow(item, sessionId);
+		if (!row) {
+			existing?.remove();
+			rows.delete(id);
+			continue;
+		}
+		if (existing) existing.replaceWith(row);
+		else el("transcript").append(row);
+		rows.set(id, row);
+	}
+	timeline.dirty.clear();
+	if (rows.size || echo) el("welcome").hidden = true;
+	else showWelcome();
+	activity();
+	if (watchEnd) goLatest();
+}
+function messageRow(item, sessionId) {
+	if (item.discarded || item.removed) return;
+	if (item.kind === "plan")
+		return node("article", { "data-kind": "plan" }, planView(item, node));
+	if (
+		![
+			"user_message",
+			"agent_message",
+			"approval_request",
+			"notice",
+			"tool_call",
+		].includes(item.kind)
+	)
+		return;
+	const row = document.createElement("article");
+	row.dataset.kind = item.kind;
+	const title = document.createElement("strong");
+	title.textContent =
+		item.kind === "user_message"
+			? "You"
+			: item.kind === "agent_message"
+				? "Agent"
+				: (item.title ?? item.kind);
+	const body = document.createElement("pre");
+	const text = String(
+		item.text ??
 			item.reason ??
 			item.message ??
 			item.content?.map((c) => c.text ?? c.name ?? c.output ?? "").join("\n") ??
-			"";
-		body.textContent = hostMessages[text.trim()] ?? text;
-		row.append(title, body);
-		for (const image of item.attachments ?? []) {
-			if (image.type !== "image" || typeof image.path !== "string") continue;
-			if (
-				!/^\.(?:paradev|superset)\/attachments\/[\w.-]+-[a-f0-9]{12}\.(?:png|jpe?g|webp|gif|avif)$/i.test(
-					image.path,
-				)
-			)
-				continue;
-			const link = document.createElement("a");
-			link.className = "chat-image";
-			link.href = `/chat-image/${encodeURIComponent(el("workspace").value)}/${image.path}`;
-			link.target = "_blank";
-			link.rel = "noopener";
-			const preview = document.createElement("img");
-			preview.loading = "lazy";
-			preview.alt = image.alt || image.path.split("/").pop();
-			preview.src = link.href;
-			link.append(preview);
-			row.append(link);
-		}
-		if (item.kind === "approval_request" && item.status === "pending") {
-			const choices = item.options?.map((option) => [
-				option.label,
-				{ type: "option", optionId: option.optionId },
-			]) ?? [
-				["Allow once", { type: "accept" }],
-				["Decline", { type: "decline" }],
-			];
-			for (const [label, decision] of choices) {
-				const button = document.createElement("button");
-				button.type = "button";
-				button.textContent = label;
-				button.onclick = () =>
-					run(() =>
-						api("respond", {
-							sessionId,
-							commandId: uuid(),
-							approvalId: item.id,
-							decision,
-						}),
-					);
-				row.append(button);
+			"",
+	);
+	body.textContent = Object.hasOwn(hostMessages, text.trim())
+		? hostMessages[text.trim()]
+		: text;
+	if (item.kind === "tool_call") {
+		const details = node(
+			"details",
+			{},
+			node("summary", { "data-state": item.status }, item.title ?? "Tool"),
+			item.content?.length ? toolDetails(item.content, node) : body,
+		);
+		details.open = rows.get(item.id)?.querySelector("details")?.open ?? false;
+		details.dataset.state = item.status;
+		row.append(details);
+	} else if (
+		item.kind === "agent_message" &&
+		timeline.writing !== item.id &&
+		text &&
+		text.length <= 100000
+	) {
+		row.append(title, formattedReply(body.textContent));
+	} else row.append(title, body);
+	if (item.queued) {
+		row.append(node("small", {}, "Queued"));
+		if (timeline.session?.queueControls) {
+			for (const [action, label] of [
+				["steerQueued", "Steer now"],
+				["removeQueued", "Remove"],
+			]) {
+				row.append(
+					node(
+						"button",
+						{
+							type: "button",
+							class: "ghost small",
+							onclick: () =>
+								run(() =>
+									api(action, {
+										sessionId,
+										itemId: item.id,
+										commandId: uuid(),
+									}),
+								),
+						},
+						label,
+					),
+				);
 			}
 		}
-		rows.push(row);
 	}
-	el("transcript").replaceChildren(...rows);
-	if (follow && !el("dashboard").hidden)
-		requestAnimationFrame(() => page.scrollTo({ top: page.scrollHeight }));
+	for (const image of item.attachments ?? []) {
+		if (image.type !== "image" || typeof image.path !== "string") continue;
+		if (
+			!/^\.(?:paradev|superset)\/attachments\/[\w.-]+-[a-f0-9]{12}\.(?:png|jpe?g|webp|gif|avif)$/i.test(
+				image.path,
+			)
+		)
+			continue;
+		const link = document.createElement("a");
+		link.className = "chat-image";
+		link.href = `/chat-image/${encodeURIComponent(el("workspace").value)}/${image.path}`;
+		link.target = "_blank";
+		link.rel = "noopener";
+		const preview = document.createElement("img");
+		preview.loading = "lazy";
+		preview.alt = image.alt || image.path.split("/").pop();
+		preview.onload = () => {
+			if (watchEnd && preview.isConnected) goLatest();
+		};
+		preview.src = link.href;
+		link.append(preview);
+		row.append(link);
+	}
+	if (item.kind === "approval_request" && item.status === "pending") {
+		const respond = (decision) =>
+			run(async () => {
+				row.inert = true;
+				try {
+					await api("respond", {
+						sessionId,
+						commandId: uuid(),
+						approvalId: item.id,
+						decision,
+					});
+				} catch (error) {
+					row.inert = false;
+					throw error;
+				}
+			});
+		if (item.detail?.length) row.append(...toolDetails(item.detail, node));
+		if (item.form || item.questions?.length) {
+			row.append(questionForm(item, node, respond));
+			return row;
+		}
+		const choices = item.options?.map((option) => [
+			option.label,
+			{ type: "option", optionId: option.optionId },
+		]) ?? [
+			["Allow once", { type: "accept" }],
+			["Decline", { type: "decline" }],
+		];
+		for (const [label, decision] of choices) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.onclick = () => respond(decision);
+			row.append(button);
+		}
+	}
+	return row;
 }
 el("older").onclick = () =>
 	run(async () => {
 		const sessionId = el("session").value;
 		const current = generation;
 		const page = await api("history", { sessionId, before, limit: 200 });
-		if (generation !== current || !page.ok) return;
+		if (current !== generation || !page.ok) return;
 		const older = new Map();
 		for (const envelope of page.envelopes) {
 			const item = envelope.event.item;
-			if (item) older.set(item.id, item);
+			if (item && !timeline.items.has(item.id)) older.set(item.id, item);
 		}
-		items = new Map([...older, ...items]);
+		const fragment = document.createDocumentFragment();
+		for (const [id, item] of older) {
+			timeline.items.set(id, item);
+			const row = messageRow(item, sessionId);
+			if (row) {
+				rows.set(id, row);
+				fragment.append(row);
+			}
+		}
 		before = page.nextBefore;
-		render(sessionId);
+		const height = pageEl.scrollHeight,
+			top = pageEl.scrollTop;
+		el("transcript").prepend(fragment);
+		el("older").hidden = !before;
+		pageEl.scrollTop = top + pageEl.scrollHeight - height;
 	});
-el("diff").onclick = () =>
-	run(async () => {
-		const workspaceId = el("workspace").value;
-		const patches = await Promise.all(
-			["staged", "unstaged"].map((category) =>
-				api("diff", { workspaceId, category }),
+let suggestionTimer;
+let suggestionId = 0;
+function showSuggestions() {
+	const box = el("commands");
+	const input = composer.message;
+	const id = ++suggestionId;
+	clearTimeout(suggestionTimer);
+	box.replaceChildren();
+	box.hidden = true;
+	if (!draft?.id || sending || input.selectionStart !== input.selectionEnd)
+		return;
+	const end = input.selectionStart;
+	const prefix = input.value.slice(0, end);
+	const slash = /^\/([^\s]*)$/.exec(prefix);
+	const mention = /(?:^|\s)@([^\s@]{1,160})$/.exec(prefix);
+	if (!slash && !mention) return;
+	const add = (token, label, value, description) => {
+		box.hidden = false;
+		box.append(
+			node(
+				"button",
+				{
+					type: "button",
+					onclick: () => {
+						if (id !== suggestionId) return;
+						input.setRangeText(`${value} `, end - token.length, end, "end");
+						changedDraft();
+						input.focus();
+					},
+				},
+				node("b", {}, label),
+				description ?? "",
 			),
 		);
-		el("patch").textContent =
-			patches
-				.map((p) => p.patch)
-				.filter(Boolean)
-				.join("\n") || "No tracked changes";
-	});
+	};
+	if (slash) {
+		const commands = (timeline.session?.availableCommands ?? [])
+			.filter((entry) =>
+				entry.name.toLowerCase().startsWith(slash[1].toLowerCase()),
+			)
+			.slice(0, 8);
+		for (const command of commands) {
+			const name = `/${command.name}`;
+			add(slash[0], name, name, command.description || command.hint);
+		}
+		return;
+	}
+	const workspaceId = el("workspace").value;
+	const query = mention[1];
+	suggestionTimer = setTimeout(async () => {
+		try {
+			const { matches } = await api("files", {
+				workspaceId,
+				query,
+				includeHidden: false,
+				limit: 8,
+			});
+			if (id !== suggestionId || workspaceId !== el("workspace").value) return;
+			for (const file of matches)
+				add(
+					`@${query}`,
+					file.name,
+					file.relativePath,
+					file.relativePath === file.name ? "" : file.relativePath,
+				);
+		} catch (error) {
+			if (id === suggestionId && !(error instanceof Unauthorized))
+				report(error);
+		}
+	}, 180);
+}
+async function reviewDiff() {
+	const workspaceId = el("workspace").value;
+	const status = await api("gitStatus", { workspaceId });
+	if (sheet.open && workspaceId === el("workspace").value)
+		openSheet(
+			"Changes",
+			node("p", { class: "hint" }, el("workspace-name").textContent),
+			patchView(status, node, (input) =>
+				api("diff", { workspaceId, ...input }),
+			),
+		);
+}
+function action(label, onclick, style = "secondary") {
+	return node("button", { type: "button", class: style, onclick }, label);
+}
+function optionsField(label, options, value, onChange) {
+	const select = node(
+		"select",
+		{},
+		new Option("Choose…", ""),
+		...options.map((entry) => new Option(entry.label, entry.id)),
+	);
+	select.options[0].disabled = true;
+	select.value = value ?? "";
+	select.onchange = () =>
+		sheetRun(async () => {
+			try {
+				await onChange(select.value);
+				sheet.close();
+			} catch (error) {
+				select.value = value ?? "";
+				throw error;
+			}
+		});
+	return node(
+		"label",
+		{ class: "field" },
+		node("span", { class: "caption" }, label),
+		select,
+	);
+}
+el("chat-actions").onclick = () => {
+	const workspace = currentWorkspace();
+	const sessionId = el("session").value;
+	const settings = [];
+	const state = timeline.session;
+	if (state && chatAgent()?.chat.live && state.status !== "dead") {
+		const change = (key, data) =>
+			api(key, { sessionId, commandId: uuid(), ...data });
+		if (state.availableModes?.length)
+			settings.push(
+				optionsField(
+					"Permission mode",
+					state.availableModes,
+					state.modeId,
+					(modeId) => change("mode", { modeId }),
+				),
+			);
+		for (const option of state.configOptions ?? []) {
+			if (
+				!option.options?.length ||
+				(option.category === "mode" && state.availableModes?.length)
+			)
+				continue;
+			settings.push(
+				optionsField(
+					option.label,
+					option.options,
+					option.currentValue,
+					(value) =>
+						change("config", { configId: option.id, value, confirm: true }),
+				),
+			);
+		}
+		if (state.queuePaused)
+			settings.push(
+				action("Resume queue", () =>
+					sheetRun(async () => {
+						await change("resumeQueue", {});
+						sheet.close();
+					}),
+				),
+			);
+		if (state.contextUsage) {
+			const { used, size } = state.contextUsage;
+			settings.push(
+				node(
+					"small",
+					{ class: "hint" },
+					`Context used · ${Math.round((used / size) * 100)}%`,
+				),
+			);
+		}
+	}
+	openSheet(
+		"Chat and workspace",
+		node(
+			"div",
+			{ class: "stack" },
+			node(
+				"p",
+				{ class: "hint" },
+				[el("workspace-name").textContent, workspace?.branch]
+					.filter(Boolean)
+					.join(" / "),
+			),
+			settings,
+			workspace ? action("Review changes", () => sheetRun(reviewDiff)) : null,
+			action("New workspace", () => sheetRun(chooseProject)),
+			action("Manage projects", () => sheetRun(showProjects), "ghost"),
+			sessionId ? action("Delete chat", deleteChat, "ghost danger") : null,
+		),
+	);
+};
 async function operation(key, action) {
 	let pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? "null");
 	if (!pending || pending.key !== key) {
@@ -605,6 +1144,21 @@ function setAccess(next, code = "") {
 	el("request-cancel").hidden = next !== "waiting";
 }
 function showAccess() {
+	drafts.clear();
+	lastChats.clear();
+	drawer.reset();
+	document.querySelector(".image-view")?.close();
+	selectDraft("");
+	rows.clear();
+	timeline = new Timeline();
+	cancelAnimationFrame(paint);
+	paint = null;
+	el("transcript").replaceChildren();
+	disconnect();
+	reconnect = null;
+	generation++;
+	clearInterval(clock);
+	clock = null;
 	if (phase !== "waiting" || el("access").hidden) setAccess("idle");
 }
 function endRequest() {
@@ -733,13 +1287,26 @@ async function start(transfer) {
 	if (!target) throw Error("Select an agent.");
 	const accountSelection = el("account").value || undefined;
 	const modelId = el("model").value || undefined;
-	await operation(
+	const firstMessage = el("first-message").value.trim();
+	const origin = el("session").value;
+	let source;
+	if (transfer) {
+		const latest = await workspaceChats(workspaceId, origin, true);
+		source = latest.find((chat) => chat.sessionId === origin);
+		if (
+			!source ||
+			!canTransfer(source) ||
+			source.harness === `${target.presetId}-acp`
+		)
+			throw Error("Wait for a completed turn and choose a different agent.");
+	}
+	const id = await operation(
 		JSON.stringify([
 			workspaceId,
 			target.id,
 			accountSelection,
 			modelId,
-			transfer ? el("session").value : "new",
+			transfer ? origin : "new",
 		]),
 		async ({ terminalId, commandId, transferId }) => {
 			const input = {
@@ -752,15 +1319,6 @@ async function start(transfer) {
 				modelId,
 			};
 			if (transfer) {
-				const source = sessions.find(
-					(s) => s.sessionId === el("session").value,
-				);
-				if (
-					!source?.harnessSessionId ||
-					!(source.terminalId ?? source.launchTerminalId) ||
-					source.status !== "idle"
-				)
-					throw Error("Wait for a completed turn before switching agents.");
 				const sourceConfigId =
 					source.agentConfigId ??
 					(await api("agents")).find(
@@ -805,104 +1363,385 @@ async function start(transfer) {
 				input.strictResume = true;
 			}
 			const created = await api("start", input);
-			await list(created.sessionId);
+			if (firstMessage || firstFiles.length) {
+				const first = {
+					id: created.sessionId,
+					files: firstFiles,
+					text: firstMessage,
+					commandId: uuid(),
+				};
+				drafts.set(first.id, first);
+				try {
+					const content = await messageContent(
+						first.text,
+						first.files,
+						(label) => {
+							el("launch-error").textContent = label;
+						},
+					);
+					await api("send", {
+						sessionId: first.id,
+						commandId: first.commandId,
+						clientId: first.commandId,
+						content,
+					});
+					drafts.delete(first.id);
+				} catch (error) {
+					if (error instanceof Unauthorized) throw error;
+					el("status").textContent =
+						"Chat opened. Check your first message before retrying.";
+				}
+			}
 			launcher.close();
 			navigationDrawer.close();
+			return created.sessionId;
 		},
 	);
+	await list(id, true);
 }
-el("new").onclick = () => run(() => start(false));
-el("transfer").onclick = () =>
-	run(async () => {
-		const id = el("session").value;
-		await list(id);
-		await start(true);
+function launch(transfer) {
+	return run(async () => {
+		launcher.inert = true;
+		el("launch-error").textContent = transfer
+			? "Continuing chat…"
+			: "Opening chat…";
+		try {
+			await start(transfer);
+		} finally {
+			launcher.inert = false;
+		}
 	});
+}
+el("new").onclick = () => launch(false);
+el("transfer").onclick = () => launch(true);
+el("first-message").oninput = showLaunchMode;
 el("workspace").onchange = () => {
 	showWorkspaceName();
 	choices().catch(report);
 	run(() => list());
 };
 el("session").onchange = () => {
-	el("delete-chat").disabled = !el("session").value;
 	showChatAgent();
 	run(history);
 };
+const composer = el("composer");
+const drafts = new Map();
+let draft;
+const previews = el("previews");
+const firstTray = fileTray(
+	firstInput,
+	el("first-message"),
+	el("first-previews"),
+	() => firstFiles,
+	showLaunchMode,
+	el("launch-error"),
+);
+const chatTray = fileTray(
+	composer.attachment,
+	composer.message,
+	previews,
+	() => draft.files,
+	() => {
+		changedDraft();
+		if (watchEnd) goLatest();
+	},
+	el("status"),
+);
+function selectDraft(id) {
+	draft = drafts.get(id) ?? { files: [], text: "", id };
+	composer.message.value = draft.text;
+	showSuggestions();
+	composer.message.disabled = !id;
+	composer.attachment.disabled = !id || !!sending;
+	chatTray.render();
+}
+function changedDraft() {
+	draft.commandId = null;
+	draft.text = composer.message.value;
+	showSuggestions();
+	if (!draft.text && !draft.files.length) drafts.delete(draft.id);
+	else drafts.set(draft.id, draft);
+}
+composer.message.oninput = changedDraft;
+function fileTray(input, message, tray, getFiles, changed, status) {
+	const urls = [];
+	function render() {
+		for (const url of urls) URL.revokeObjectURL(url);
+		urls.length = 0;
+		tray.replaceChildren(
+			...getFiles().map(({ file, uploaded }, index) => {
+				const tile = node("div", { class: "preview", title: file.name });
+				const remove = node(
+					"button",
+					{
+						type: "button",
+						"aria-label": `Remove ${file.name}`,
+						onclick: () => {
+							getFiles().splice(index, 1);
+							render();
+							changed();
+						},
+					},
+					"×",
+				);
+				const details = () => {
+					const size =
+						file.size < 1024
+							? `${file.size} B`
+							: file.size < 1048576
+								? `${Math.ceil(file.size / 1024)} KiB`
+								: `${(file.size / 1048576).toFixed(1)} MiB`;
+					const extension =
+						file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toUpperCase() ??
+						"File";
+					tile.classList.add("document");
+					tile.replaceChildren(
+						node("b", { dir: "auto" }, file.name),
+						node(
+							"span",
+							{},
+							`${extension} · ${size}${uploaded ? " · Uploaded" : ""}`,
+						),
+						remove,
+					);
+				};
+				if (/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+					const url = URL.createObjectURL(file);
+					urls.push(url);
+					const img = node("img", { alt: file.name, src: url });
+					img.onerror = details;
+					tile.append(
+						node(
+							"button",
+							{
+								type: "button",
+								class: "inspect",
+								"aria-label": `Preview ${file.name}`,
+								onclick: () => {
+									const modal = node(
+										"dialog",
+										{ class: "image-view" },
+										node("img", { src: url, alt: file.name }),
+										node(
+											"button",
+											{ type: "button", onclick: () => modal.close() },
+											"Close",
+										),
+									);
+									modal.onclose = () => modal.remove();
+									document.body.append(modal);
+									modal.showModal();
+								},
+							},
+							img,
+						),
+						remove,
+					);
+					if (uploaded) tile.append(node("small", {}, "Uploaded"));
+				} else details();
+				return tile;
+			}),
+		);
+	}
+	function add(files) {
+		if (input.disabled || !files.length) return;
+		const selected = getFiles();
+		const skipped = [];
+		const before = selected.length;
+		for (const file of files) {
+			try {
+				validateFiles(selected, [file]);
+				selected.push({ file });
+			} catch (error) {
+				skipped.push(error.message);
+			}
+		}
+		status.textContent = [...new Set(skipped)].join(" ");
+		if (selected.length === before) return;
+		render();
+		tray.scrollLeft = tray.scrollWidth;
+		changed();
+	}
+	input.onchange = () => {
+		const files = Array.from(input.files);
+		input.value = "";
+		add(files);
+	};
+	message.onpaste = (event) => {
+		if (!event.clipboardData?.files.length) return;
+		event.preventDefault();
+		add(event.clipboardData.files);
+	};
+	const row = message.closest(".composer-row");
+	row.ondragover = (event) => {
+		if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+	};
+	row.ondrop = (event) => {
+		if (!event.dataTransfer.files.length) return;
+		event.preventDefault();
+		add(event.dataTransfer.files);
+	};
+	return { render };
+}
+async function messageContent(text, files, progress) {
+	const content = text ? [{ type: "text", text }] : [];
+	content.push(
+		...(await uploadFiles(files, upload, (index) =>
+			progress(`Uploading ${index + 1} of ${files.length}…`),
+		)),
+	);
+	return content;
+}
+async function upload(file) {
+	const encoded = await new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onerror = () => reject(reader.error);
+		reader.onload = () => resolve(reader.result.split(",")[1]);
+		reader.readAsDataURL(file);
+	});
+	return api("upload", {
+		data: { kind: "base64", data: encoded },
+		mediaType: uploadType(file),
+		originalFilename: file.name,
+	});
+}
+function lockComposer(locked) {
+	showSuggestions();
+	composer.message.readOnly = locked;
+	composer.attachment.disabled = locked;
+	el("session").disabled = locked || !sessions.length;
+	el("switch-agent").disabled = locked;
+	for (const button of document.querySelectorAll(".launch-chat"))
+		button.disabled = locked || !currentWorkspace();
+	for (const button of previews.querySelectorAll("button"))
+		button.disabled = locked;
+	activity();
+}
 form("composer", async (data) => {
+	if (sending || connection || !navigator.onLine) return;
 	let sessionId = el("session").value;
 	if (!sessionId) throw Error("Open a chat first.");
-	const source = sessions.find((s) => s.sessionId === sessionId);
-	if (source && !source.live) {
-		if (!source.harnessSessionId)
-			throw Error("No saved agent session to resume.");
-		const accountSelection = await sessionAccount(
-			el("workspace").value,
-			source,
-		);
-		const resumed = await operation(
-			`resume|${sessionId}`,
-			({ commandId, terminalId }) =>
-				api("start", {
-					workspaceId: el("workspace").value,
-					commandId,
-					terminalId: source.launchTerminalId ?? terminalId,
-					harness: source.harness,
-					agentConfigId: source.agentConfigId ?? undefined,
-					accountSelection,
-					resume: {
-						harnessSessionId: source.harnessSessionId,
-						replacesSessionId: sessionId,
-					},
-					strictResume: true,
-				}),
-		);
-		sessionId = resumed.sessionId;
-		await list(sessionId);
-	}
-	const content = [];
 	const text = data.get("message").trim();
-	if (text) content.push({ type: "text", text });
-	const file = data.get("attachment");
-	if (file?.name) {
-		if (file.size > 8 * 1024 * 1024)
-			throw Error("Maximum attachment size: 8 MiB");
-		const encoded = await new Promise((resolve, reject) => {
-			const reader = new FileReader();
-			reader.onerror = () => reject(reader.error);
-			reader.onload = () => resolve(reader.result.split(",")[1]);
-			reader.readAsDataURL(file);
+	const current = draft;
+	if (!text && !current.files.length)
+		throw Error("Enter a message or attach a file.");
+	sending = "Sending…";
+	lockComposer(true);
+	try {
+		const source = sessions.find((s) => s.sessionId === sessionId);
+		if (source && !source.live) {
+			if (!source.harnessSessionId)
+				throw Error("No saved agent session to resume.");
+			const accountSelection = await sessionAccount(
+				el("workspace").value,
+				source,
+			);
+			const resumed = await operation(
+				`resume|${sessionId}`,
+				({ commandId, terminalId }) =>
+					api("start", {
+						workspaceId: el("workspace").value,
+						commandId,
+						terminalId: source.launchTerminalId ?? terminalId,
+						harness: source.harness,
+						agentConfigId: source.agentConfigId ?? undefined,
+						accountSelection,
+						resume: {
+							harnessSessionId: source.harnessSessionId,
+							replacesSessionId: sessionId,
+						},
+						strictResume: true,
+					}),
+			);
+			sessionId = resumed.sessionId;
+			drafts.delete(current.id);
+			current.id = sessionId;
+			drafts.set(sessionId, current);
+			await list(sessionId, true);
+			lockComposer(true);
+		}
+		if (current !== draft || current.id !== el("session").value)
+			throw Error("Chat changed. Please retry.");
+		const view = timeline;
+		if (!current.commandId) {
+			current.commandId = uuid();
+			current.steer =
+				view.running && !queueFollowUp
+					? { expectedTurnId: view.turn.id }
+					: undefined;
+		}
+		const commandId = current.commandId;
+		const row = node(
+			"article",
+			{ "data-kind": "user_message", class: "outgoing" },
+			node(
+				"pre",
+				{},
+				[text, ...current.files.map((e) => e.file.name)]
+					.filter(Boolean)
+					.join("\n"),
+			),
+		);
+		echo = { row, id: commandId };
+		el("welcome").hidden = true;
+		el("transcript").append(row);
+		goLatest();
+		const content = await messageContent(text, current.files, (label) => {
+			sending = label;
+			activity();
 		});
-		const uploaded = await api("upload", {
-			data: { kind: "base64", data: encoded },
-			mediaType: file.type,
-			originalFilename: file.name,
+		if (view !== timeline || current !== draft)
+			throw Error("Chat changed. Please retry.");
+		sending = "Sending…";
+		view.waiting = true;
+		activity();
+		const result = await api("send", {
+			sessionId,
+			commandId,
+			clientId: commandId,
+			softSteer: current.steer,
+			content,
 		});
-		content.push({
-			type: "attachment",
-			attachmentId: uploaded.attachmentId,
-			name: file.name,
-			mimeType: uploaded.mediaType,
-			sizeBytes: file.size,
-		});
+		if (result?.queued) view.waiting = false;
+		if (echo?.id === commandId) {
+			row.classList.remove("outgoing");
+			if (result?.itemId) {
+				rows.set(result.itemId, row);
+				echo = null;
+			}
+		}
+		drafts.delete(sessionId);
+		if (current === draft) {
+			selectDraft(sessionId);
+			if (watchEnd) goLatest();
+		}
+	} catch (error) {
+		if (
+			current.commandId &&
+			Array.from(timeline.items.values()).some(
+				(item) => item.clientId === current.commandId,
+			)
+		) {
+			// The journal can confirm delivery even when the HTTP response is lost.
+			drafts.delete(sessionId);
+			if (current === draft) selectDraft(sessionId);
+			return;
+		}
+		if (echo && echo.id === current.commandId) {
+			echo.row.remove();
+			echo = null;
+		}
+		timeline.waiting = false;
+		if (current === draft) {
+			chatTray.render();
+			showWelcome();
+		}
+		throw error;
+	} finally {
+		sending = "";
+		lockComposer(false);
 	}
-	if (!content.length) throw Error("Enter a message or attach a file.");
-	const digest = await crypto.subtle.digest(
-		"SHA-256",
-		new TextEncoder().encode(
-			JSON.stringify([text, file?.name, file?.size, file?.lastModified]),
-		),
-	);
-	await operation(
-		`${sessionId}|${Array.from(new Uint8Array(digest)).join("-")}`,
-		({ commandId }) =>
-			api("send", { sessionId, commandId, clientId: commandId, content }),
-	);
-	el("composer").reset();
-	el("attachment-name").textContent = "";
 });
-el("composer").attachment.onchange = (e) => {
-	el("attachment-name").textContent = e.target.files[0]?.name ?? "";
-};
 el("composer").message.onkeydown = (e) => {
 	if (
 		e.key === "Enter" &&
@@ -917,7 +1756,9 @@ el("composer").message.onkeydown = (e) => {
 el("discover").onclick = () =>
 	run(async () => {
 		const workspaceId = el("workspace").value;
-		const agent = (await api("agents")).find((a) => a.id === el("agent").value);
+		const agent = agents.find((a) => a.id === el("agent").value);
+		const runId = choiceRun;
+		const accountSelection = el("account").value || undefined;
 		if (!workspaceId || !agent)
 			throw Error("Select a workspace and an agent first.");
 		const harness = `${agent.presetId}-acp`;
@@ -926,6 +1767,7 @@ el("discover").onclick = () =>
 			harness,
 			agentConfigId: agent.id,
 		});
+		if (runId !== choiceRun) return;
 		const choices = el("native-sessions");
 		choices.replaceChildren();
 		if (!result.sessions?.length) {
@@ -939,7 +1781,13 @@ el("discover").onclick = () =>
 			button.onclick = () =>
 				run(async () => {
 					const created = await operation(
-						`import|${session.sessionId}`,
+						JSON.stringify([
+							"import",
+							workspaceId,
+							agent.id,
+							accountSelection,
+							session.sessionId,
+						]),
 						({ commandId, terminalId }) =>
 							api("start", {
 								workspaceId,
@@ -947,12 +1795,13 @@ el("discover").onclick = () =>
 								commandId,
 								terminalId,
 								agentConfigId: agent.id,
+								accountSelection,
 								strictResume: true,
 								resume: { harnessSessionId: session.sessionId },
 							}),
 					);
 					choices.replaceChildren();
-					await list(created.sessionId);
+					await list(created.sessionId, true);
 					launcher.close();
 					navigationDrawer.close();
 				});
@@ -991,43 +1840,36 @@ function icon(name) {
 	return svg;
 }
 function showWorkspaceName() {
-	const current = allWorkspaces.find((w) => w.id === el("workspace").value);
+	const current = currentWorkspace();
 	el("workspace-name").textContent = current
 		? current.projectName
 			? `${current.projectName} · ${current.name}`
 			: current.name
 		: "Choose…";
 	for (const trigger of document.querySelectorAll(".launch-chat"))
-		trigger.disabled = !current;
-	const groups = new Map();
-	for (const w of allWorkspaces) {
-		const key = w.projectId ?? "";
-		if (!groups.has(key)) groups.set(key, []);
-		groups.get(key).push(w);
-	}
-	el("workspace-list").replaceChildren(
-		...Array.from(groups.values(), (group) =>
-			node(
-				"section",
-				{ class: "workspace-group" },
-				node("h3", {}, icon("folder"), group[0].projectName ?? "Sessions"),
-				group.map((w) =>
-					node(
-						"button",
-						{
-							type: "button",
-							"aria-current": w.id === current?.id ? "true" : null,
-							onclick: () => run(() => openWorkspace(w.id)),
-						},
-						icon("branch"),
-						node("span", {}, w.name),
-					),
-				),
-			),
-		),
-	);
-	el("delete-chat").disabled = !el("session").value;
+		trigger.disabled = !current || !!sending;
+	drawer.update(allWorkspaces, sessions);
 }
+const lastChats = new Map();
+const drawer = navigation({
+	api,
+	node,
+	icon,
+	logo: agentLogo,
+	hasDraft: (id) => drafts.has(id),
+	createWorkspace: (project) => showNewWorkspace(project),
+	selectChat: (workspaceId, sessionId) =>
+		run(async () => {
+			if (workspaceId !== el("workspace").value || !sessionId) {
+				await openWorkspace(workspaceId, sessionId);
+			} else if (sessionId !== el("session").value) {
+				await list(sessionId, true);
+			}
+			navigationDrawer.close();
+		}),
+});
+const currentWorkspace = () =>
+	allWorkspaces.find((w) => w.id === el("workspace").value);
 const sheet = el("sheet");
 let sheetError;
 function openSheet(title, ...content) {
@@ -1047,6 +1889,7 @@ function openSheet(title, ...content) {
 		...content.flat().filter((child) => child != null),
 	);
 	if (!sheet.open) sheet.showModal();
+	sheet.scrollTop = 0;
 }
 let sheetBusy = false;
 async function sheetRun(action) {
@@ -1076,29 +1919,90 @@ function placeNavigation() {
 		el("dashboard").prepend(pane);
 	}
 }
+let refreshRecent;
 function openNavigation() {
 	if (navigationDrawer.open) return;
+	drawer.update(allWorkspaces, sessions);
+	drawer.open();
+	const current = generation;
+	fetchWorkspaces()
+		.then((list) => {
+			if (current !== generation || !navigationDrawer.open) return;
+			allWorkspaces = list;
+			showWorkspaceName();
+		})
+		.catch(report);
 	navigationDrawer.showModal();
+	clearInterval(refreshRecent);
+	refreshRecent = setInterval(() => {
+		if (
+			!document.hidden &&
+			!sheet.open &&
+			!launcher.open &&
+			!el("find-chat").value
+		)
+			drawer.refresh();
+	}, 15000);
 	navigationButton.setAttribute("aria-expanded", "true");
 	el("close-navigation").focus();
 }
 navigationButton.onclick = openNavigation;
 el("close-navigation").onclick = () => navigationDrawer.close();
-navigationDrawer.onclose = () =>
+navigationDrawer.onclose = () => {
 	navigationButton.setAttribute("aria-expanded", String(navigationDrawer.open));
+	clearInterval(refreshRecent);
+};
 navigationDrawer.onclick = (event) => {
 	if (event.target === navigationDrawer) navigationDrawer.close();
 };
 phoneLayout.addEventListener("change", placeNavigation);
 placeNavigation();
 
-async function openWorkspace(id) {
+async function openWorkspace(id, sessionId) {
+	if (!id) throw Error("The host did not return a workspace.");
+	await load(id, sessionId, true);
 	sheet.close();
 	navigationDrawer.close();
-	await load(
-		id,
-		id === el("workspace").value ? el("session").value : undefined,
+}
+async function startWorkspace(id) {
+	await openWorkspace(id);
+	if (!sessions.length) openLauncher("new");
+}
+function showWelcome() {
+	const welcome = el("welcome");
+	const workspace = currentWorkspace();
+	const session = chatAgent();
+	welcome.hidden = Boolean(
+		el("session").value && (rows.size || connection === "Loading chat…"),
 	);
+	if (welcome.hidden) return;
+	welcome.replaceChildren(
+		session ? agentLogo(session.preset) : icon("branch"),
+		node(
+			"h2",
+			{},
+			session
+				? "What should we work on?"
+				: (workspace?.name ?? "Start a workspace"),
+		),
+		node(
+			"p",
+			{ class: "hint" },
+			[workspace?.projectName, workspace?.branch].filter(Boolean).join(" / "),
+		),
+	);
+	if (!session)
+		welcome.append(
+			node(
+				"button",
+				{
+					type: "button",
+					class: "primary",
+					onclick: () => (workspace ? openLauncher("new") : run(chooseProject)),
+				},
+				workspace ? "New chat" : "New workspace",
+			),
+		);
 }
 function workspaceRow(workspace) {
 	const current = workspace.id === el("workspace").value;
@@ -1139,7 +2043,7 @@ function workspaceRow(workspace) {
 async function showProjects() {
 	const [projects, workspaces] = await Promise.all([
 		api("projects"),
-		api("workspaces"),
+		fetchWorkspaces(),
 	]);
 	allWorkspaces = workspaces;
 	showWorkspaceName();
@@ -1237,7 +2141,7 @@ async function showProjects() {
 el("workspace-button").onclick = () => run(showProjects);
 async function newSession() {
 	const created = await api("newSession", { id: uuid() });
-	await openWorkspace(created.workspace.id);
+	await startWorkspace(created.workspace.id);
 }
 async function deleteWorkspace(workspace) {
 	const info = await api("inspectWorkspace", { workspaceId: workspace.id });
@@ -1356,78 +2260,151 @@ async function showDeleteProject(project) {
 		),
 	);
 }
-function showNewWorkspace(project) {
-	const name = node("input", {
-		name: "name",
-		placeholder: "Optional",
-		autocapitalize: "off",
-		spellcheck: "false",
-	});
-	const checkout = node(
-		"select",
-		{},
-		new Option("New branch in its own worktree", "worktree"),
-		new Option("Main checkout of the project", "local"),
-	);
+el("add-workspace").onclick = () => run(chooseProject);
+async function chooseProject() {
+	const projects = await api("projects");
+	const current = currentWorkspace();
+	const ordered = projects
+		.slice()
+		.sort(
+			(a, b) =>
+				Number(b.id === current?.projectId) -
+					Number(a.id === current?.projectId) || a.name.localeCompare(b.name),
+		);
 	openSheet(
-		`New workspace in ${project.name}`,
+		"New workspace",
 		node(
 			"div",
 			{ class: "stack" },
-			node(
-				"label",
-				{ class: "field" },
-				node("span", { class: "caption" }, "Name and branch"),
-				name,
-			),
-			node(
-				"label",
-				{ class: "field" },
-				node("span", { class: "caption" }, "Where"),
-				checkout,
-			),
-			node(
-				"div",
-				{ class: "sheet-actions" },
+			action("New project", () => sheetRun(() => showNewProject()), "primary"),
+			action("Session without a project", () => sheetRun(newSession)),
+			ordered.length
+				? node("span", { class: "caption" }, "Choose a project")
+				: null,
+			ordered.map((project) =>
 				node(
 					"button",
 					{
 						type: "button",
-						class: "primary",
-						onclick: () =>
-							sheetRun(async () => {
-								const typed = name.value.trim();
-								if (checkout.value === "local") {
-									const existing = allWorkspaces.find(
-										(w) => w.projectId === project.id && w.type === "local",
-									);
-									if (existing) return openWorkspace(existing.id);
-								}
-								const created = await api("openWorkspace", {
-									projectId: project.id,
-									checkout: checkout.value,
-									...(typed && checkout.value === "worktree"
-										? { name: typed, branch: typed }
-										: {}),
-								});
-								const id =
-									created?.workspace?.id ??
-									(await api("workspaces")).find(
-										(w) => w.projectId === project.id,
-									)?.id;
-								await openWorkspace(id);
-							}),
+						class: "row-main project-option",
+						onclick: () => showNewWorkspace(project),
 					},
-					"Create workspace",
-				),
-				node(
-					"button",
-					{ type: "button", class: "ghost", onclick: () => run(showProjects) },
-					"Back",
+					node("span", { class: "row-title" }, project.name),
+					node("span", { class: "row-sub" }, project.repoPath),
 				),
 			),
 		),
 	);
+}
+function showNewWorkspace(project) {
+	const projectSpaces = allWorkspaces.filter((w) => w.projectId === project.id);
+	const local = projectSpaces.find((w) => w.type === "local");
+	const reference = local ?? projectSpaces[0];
+	const field = (label, control) =>
+		node(
+			"label",
+			{ class: "field" },
+			node("span", { class: "caption" }, label),
+			control,
+		);
+	const input = (name, placeholder) =>
+		node("input", {
+			name,
+			placeholder,
+			autocapitalize: "off",
+			autocorrect: "off",
+			spellcheck: "false",
+		});
+	const name = input("name", "Optional display name");
+	const branch = input("branch", "New or existing branch");
+	const base = input("base", "Project default");
+	const pr = input("pr", "Pull request number");
+	pr.type = "number";
+	pr.min = "1";
+	pr.step = "1";
+	pr.required = true;
+	const branches = node("datalist", { id: "branches" });
+	for (const control of [branch, base])
+		control.setAttribute("list", "branches");
+	if (reference)
+		api("branches", { workspaceId: reference.id })
+			.then(({ branches: list }) => {
+				branches.replaceChildren(
+					...list.map(({ name }) => new Option(name, name)),
+				);
+			})
+			.catch(() => {});
+	const checkout = node(
+		"select",
+		{},
+		new Option("Branch in its own worktree", "worktree"),
+		new Option("Pull request", "pr"),
+		new Option("Main checkout", "local"),
+	);
+	const fields = node("div", { class: "stack" });
+	const submit = node("button", { type: "submit", class: "primary" });
+	const form = node(
+		"form",
+		{ class: "stack" },
+		field("Checkout", checkout),
+		fields,
+		branches,
+		submit,
+		action("Choose another project", () => sheetRun(chooseProject), "ghost"),
+	);
+	checkout.onchange = () => {
+		const main = checkout.value === "local";
+		fields.replaceChildren(
+			...(main
+				? [
+						node(
+							"p",
+							{ class: "hint" },
+							"Use the project folder and its current branch.",
+						),
+					]
+				: checkout.value === "pr"
+					? [field("Pull request", pr)]
+					: [
+							field("Workspace name", name),
+							field("Branch", branch),
+							field("Base for a new branch", base),
+						]),
+		);
+		submit.textContent =
+			main && local ? "Open main checkout" : "Create workspace";
+	};
+	checkout.onchange();
+	let pending;
+	form.onsubmit = (event) => {
+		event.preventDefault();
+		sheetRun(async () => {
+			const value = checkout.value;
+			if (value === "local" && local) return startWorkspace(local.id);
+			const input = {
+				projectId: project.id,
+				checkout: value === "local" ? "local" : "worktree",
+			};
+			if (value === "pr") input.pr = pr.valueAsNumber;
+			if (value === "worktree") {
+				if (name.value.trim()) input.name = name.value.trim();
+				if (branch.value.trim()) input.branch = branch.value.trim();
+				if (base.value.trim()) input.baseBranch = base.value.trim();
+			}
+			const key = JSON.stringify(input);
+			if (pending?.key !== key) pending = { key, id: uuid() };
+			submit.textContent = "Opening workspace…";
+			form.inert = true;
+			try {
+				const result = await api("openWorkspace", { ...input, id: pending.id });
+				await startWorkspace(result.workspace.id);
+			} finally {
+				form.inert = false;
+				submit.textContent = "Create workspace";
+			}
+		});
+	};
+	openSheet(`New workspace in ${project.name}`, form);
 }
 async function pickFolder(title, start, onPick) {
 	let current = start;
@@ -1550,11 +2527,9 @@ async function createProject(mode, name) {
 			projectId: project.projectId,
 			checkout: "local",
 		});
-		workspace =
-			created?.workspace ??
-			(await api("workspaces")).find((w) => w.projectId === project.projectId);
+		workspace = created.workspace;
 	}
-	await openWorkspace(workspace?.id);
+	await startWorkspace(workspace?.id);
 }
 async function showNewProject(mode = projectDraft.mode) {
 	projectDraft.mode = mode;
@@ -1753,8 +2728,9 @@ async function showNewProject(mode = projectDraft.mode) {
 		),
 	);
 }
-el("delete-chat").onclick = () =>
-	run(async () => {
+function deleteChat() {
+	sheet.close();
+	return run(async () => {
 		const sessionId = el("session").value;
 		const chat = sessions.find((s) => s.sessionId === sessionId);
 		if (!chat) return;
@@ -1765,19 +2741,68 @@ el("delete-chat").onclick = () =>
 		)
 			return;
 		await api("deleteChat", { sessionId });
+		drafts.delete(sessionId);
 		await list();
 	});
+}
 document.addEventListener("visibilitychange", () => {
 	if (document.hidden) return;
-	if (!el("dashboard").hidden)
-		run(() => load(el("workspace").value, el("session").value));
-	else if (phase === "waiting" && !el("access").hidden) pollNow();
+	if (!el("dashboard").hidden) {
+		if (navigationDrawer.open || !phoneLayout.matches) drawer.refresh();
+		if (stream?.readyState === WebSocket.OPEN) {
+			const current = generation;
+			workspaceChats(el("workspace").value, el("session").value)
+				.then((latest) => {
+					if (current !== generation) return;
+					if (latest.some((s) => s.sessionId === el("session").value)) {
+						sessions = latest;
+						select(
+							"session",
+							sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
+							el("session").value,
+						);
+						showChatAgent();
+					} else run(() => list());
+				})
+				.catch((error) => {
+					if (!(error instanceof Unauthorized) && current === generation)
+						reconnect?.();
+				});
+			return;
+		}
+		if (reconnect) reconnect();
+		else run(() => load(el("workspace").value, el("session").value));
+	} else if (phase === "waiting" && !el("access").hidden) pollNow();
 	else if (el("access").hidden) run(restore);
 });
+window.addEventListener("offline", () => {
+	disconnect();
+	activity();
+});
 window.addEventListener("online", () => {
+	if (!el("dashboard").hidden) {
+		if (reconnect) reconnect();
+		else run(restore);
+		return;
+	}
 	if (phase === "waiting" && !el("access").hidden) pollNow();
 	else if (el("access").hidden && el("dashboard").hidden) run(restore);
 });
+function fitKeyboard() {
+	const viewport = window.visualViewport;
+	if (!viewport || viewport.scale !== 1) return;
+	const style = document.documentElement.style;
+	if (window.innerHeight - viewport.height > 100) {
+		style.setProperty("--keyboard-height", `${viewport.height}px`);
+		style.setProperty("--keyboard-offset", `${viewport.offsetTop}px`);
+	} else {
+		style.removeProperty("--keyboard-height");
+		style.removeProperty("--keyboard-offset");
+	}
+	if (watchEnd) goLatest();
+}
+window.visualViewport?.addEventListener("resize", fitKeyboard);
+window.visualViewport?.addEventListener("scroll", fitKeyboard);
 const restore = () =>
 	load(sessionStorage.getItem("workspace"), sessionStorage.getItem("session"));
 await run(restore);
