@@ -66,11 +66,15 @@ Chats use a separate agent account on the host, as on the Mac. Before the first 
 
 In the Mac app, the projects and sessions that exist only on the private host appear in their own sidebar section, under the host name. The **+** on that section adds a project on the host (open a host folder, clone a repository into a host folder, or create an empty project) or a session without a project. The **+** on a project adds a workspace on the host. **Delete Project…** in the project menu removes the project, its worktrees and their local branches from the host. The dialog can also delete the project folder. The host refuses to delete system and home folders, a folder that holds the host data and a folder that another project uses. When there are changes that are not committed or pushed, the dialog says so before it deletes them. Actions that need the files on the Mac, such as **Reveal in Finder** and **Open in Editor**, do not show in workspaces on the host.
 
-In the web client, tap the workspace name to open the project list of the host. **New project** opens a host folder (a folder that is not a Git repository is initialized), clones a repository into a host folder or creates an empty project. **New folder** in the folder browser creates a folder inside the home folder of the host. **New session** starts a chat workspace without a project. The **+** on a project adds a workspace, on a new branch in its own worktree or on the main checkout. The trash buttons delete a workspace (its worktree and local branch), a session (its folder) or a project, as in the Mac app. The trash button next to the chat picker deletes the chat and its history on the host.
-
-Pick a workspace and agent, then choose **New chat**. **Account** lists the agent accounts signed in on the host, and **Model** lists the host’s cached model catalog for the agent. **Default model** keeps the agent's default. The browser remembers the last account and model for each agent. The host retains chat history and continues running an agent while the client is closed. **Import native chat** lists history the selected CLI makes available for that directory and account. A completed Claude Remote Control session must exist in the Claude profile on this host. **Continue with selected agent** creates a distinct native session on the target agent and keeps the original. The desktop app provides the interactive terminal.
-
 ### Mobile chat
+
+Open the side menu to search by chat title, project, branch or workspace. Recent chats show the agent, location, drafts and requests for input. Select a chat to open it directly. Select a workspace to return to its last open chat in this tab.
+
+Choose **New workspace** or tap **+** beside a project. Use a new or existing branch in a worktree, enter a pull request number, or open the main checkout. A new branch can start from a base branch you specify. **Session without a project** creates a standalone workspace. **New project** opens a folder, clones a repository or creates an empty project on the host. **Manage** contains the delete actions for projects and workspaces.
+
+A newly created empty workspace opens the chat picker. Choose **New chat** to start another conversation. Pick Claude Code or Codex, an account and a model. Add a first message to send it as the chat opens. **Import a chat started outside Paradev** lists sessions the selected CLI makes available. To switch agents, tap the current agent in the chat header after the turn and queued work finish. Choose the destination account and model. The host converts the saved native conversation into a separate session for the other agent. The original stays in the list.
+
+Type `/` to see commands offered by the agent. Type `@` followed by part of a filename and select a result to insert its workspace-relative path. During a turn, **Steer** sends a follow-up to the running agent when supported. Tap it to select **Queue** for the next turn. **Review** jumps to a pending question or approval. Tap **…** for the modes and model settings reported by the running agent, context usage, queue resumption, or **Delete chat**. **Review changes** lists working tree, staged and branch changes. Expand a file to load its patch.
 
 Use the paperclip to pick up to ten files (8 MiB each) or paste images. Pick again to add more. Tap a thumbnail to inspect it or the × to remove it. On browsers that can decode HEIC/HEIF, the client converts these photos to JPEG (up to 2560 pixels on the long side) before upload. Otherwise, select JPEG or PNG. Uploads run one at a time. If one fails, send again to retry the remaining files. Text and attachments stay in memory per chat while the tab is open. Reloading the page clears drafts.
 
@@ -78,7 +82,7 @@ The status line shows the connection, upload, agent activity, pending approvals 
 
 When the connection returns, the client requests journal events after the last cursor. Text fragments sent while disconnected are transient. The next complete message reconciles the text. A reset reloads history. Add the page to the Home Screen for a standalone window. Tailscale and pairing still apply. The client does not install an offline cache or send push notifications.
 
-Run `node scripts/fork/private-host/smoke-mobile.mjs` with local Chrome and workspace dependencies to exercise the mobile layout with synthetic data. An optional output directory receives screenshots.
+Run `node scripts/fork/private-host/smoke-mobile.mjs` with local Chrome and workspace dependencies to exercise the mobile layout with synthetic data. An optional output directory receives screenshots. Set `MOBILE_ENGINE=webkit` for Playwright WebKit and `MOBILE_COMPACT=1` for a 320 × 640 light viewport.
 
 ## Update and recover
 

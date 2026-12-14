@@ -1,5 +1,12 @@
-import { diffText, formattedReply } from "./message.js";
+import {
+	patchView,
+	planView,
+	questionForm,
+	toolDetails,
+} from "./interaction.js";
+import { formattedReply } from "./message.js";
 import { prepareFile, Timeline, uploadFiles, validateFiles } from "./mobile.js";
+import { navigation } from "./navigation.js";
 
 const el = (id) => document.getElementById(id);
 const uuid = () => crypto.randomUUID();
@@ -51,7 +58,7 @@ function renderLaunchOptions(id) {
 			value: option.value,
 		});
 		input.checked = option.selected;
-		input.disabled = select.disabled;
+		input.disabled = select.disabled || option.disabled;
 		input.onchange = () => {
 			select.value = option.value;
 			select.dispatchEvent(new Event("change"));
@@ -117,40 +124,7 @@ function chatAgent() {
 function showChatAgent() {
 	const picker = el("session");
 	el("current-chat-title").textContent = picker.selectedOptions[0]?.text ?? "";
-	el("drawer-chats").hidden = !sessions.length;
-	el("chat-list").replaceChildren(
-		...sessions.map((chat) =>
-			node(
-				"button",
-				{
-					type: "button",
-					"aria-current": chat.sessionId === picker.value ? "true" : null,
-					onclick: () => {
-						navigationDrawer.close();
-						if (busy || chat.sessionId === picker.value) return;
-						picker.value = chat.sessionId;
-						picker.dispatchEvent(new Event("change"));
-					},
-				},
-				icon("chat"),
-				node(
-					"span",
-					{},
-					chat.title ?? chat.harness,
-					node(
-						"small",
-						{ class: "chat-meta" },
-						[
-							chat.harness?.replace(/-acp$/, ""),
-							chat.status?.replaceAll("_", " "),
-						]
-							.filter(Boolean)
-							.join(" · "),
-					),
-				),
-			),
-		),
-	);
+	drawer.update(allWorkspaces, sessions);
 	const current = chatAgent();
 	const chip = el("switch-agent");
 	chip.hidden = !current;
@@ -174,14 +148,22 @@ function showLaunchMode() {
 		? "Continue this chat"
 		: "New chat";
 	el("agent-legend").textContent = switching ? "Continue with" : "Agent";
-	el("transfer").textContent = `Continue with ${target?.label ?? "agent"}`;
-	el("new").textContent = `Start chat with ${target?.label ?? "agent"}`;
-	for (const choice of el("agent-options").children)
-		choice.classList.toggle(
-			"is-current",
-			Boolean(current) && choice.dataset.value === current.id,
-		);
-	el("switch-wait").hidden = !current || current.chat.status === "idle";
+	const send = !!el("first-message").value.trim();
+	el("transfer").textContent = send
+		? "Continue and send"
+		: `Continue with ${target?.label ?? "agent"}`;
+	el("new").textContent = send
+		? "Start and send"
+		: `Start chat with ${target?.label ?? "agent"}`;
+	if (current) {
+		const note = el("switch-wait");
+		note.hidden = canTransfer(current.chat) && !!target;
+		note.textContent = !target
+			? "No other compatible agent is configured."
+			: !current.chat.harnessSessionId && !timeline.running
+				? "Send a message before switching agents."
+				: "Continue when the agent has finished and the queue is empty.";
+	}
 	launchPending(el("model").disabled);
 }
 function openLauncher(mode) {
@@ -200,15 +182,22 @@ function openLauncher(mode) {
 				node("small", {}, `Now with ${current.label}`),
 			),
 		);
-		const other = Array.from(el("agent").options).find(
-			(option) => option.value !== current.id,
-		);
-		if (el("agent").value === current.id && other) {
-			el("agent").value = other.value;
-			el("agent").dispatchEvent(new Event("change"));
-			renderLaunchOptions("agent");
-		}
 	}
+	const previous = el("agent").value;
+	select(
+		"agent",
+		agents
+			.filter(
+				(agent) =>
+					["claude", "codex"].includes(agent.presetId) &&
+					agent.presetId !== current?.preset,
+			)
+			.map((agent) => [agent.id, agent.label]),
+		previous,
+	);
+	renderLaunchOptions("agent");
+	if (previous !== el("agent").value) choices().catch(report);
+	el("first-message").value = "";
 	showLaunchMode();
 	launcher.showModal();
 }
@@ -216,11 +205,38 @@ for (const trigger of document.querySelectorAll(".launch-chat"))
 	trigger.onclick = () => openLauncher("new");
 el("switch-agent").onclick = () => openLauncher("switch");
 el("close-launch").onclick = () => launcher.close();
-async function load(preferredWorkspace, preferredSession) {
+async function workspaceChats(workspaceId, preferred, exact = false) {
+	if (!workspaceId) return [];
+	const entries = await api("chats", { workspaceId, limit: 200 });
+	if (preferred && !entries.some((entry) => entry.sessionId === preferred)) {
+		const { session, live } = await api("chat", { sessionId: preferred });
+		if (session?.scopeId === workspaceId) entries.push({ ...session, live });
+		else if (exact) throw Error("This chat is no longer available.");
+	}
+	return entries;
+}
+async function fetchWorkspaces() {
+	const entries = await api("workspaces");
+	return entries.map((workspace) => ({
+		...workspace,
+		name: workspace.name || workspace.branch || "Workspace",
+	}));
+}
+async function load(preferredWorkspace, preferredSession, exact = false) {
 	const [workspaces, configs] = await Promise.all([
-		api("workspaces"),
+		fetchWorkspaces(),
 		api("agents"),
 	]);
+	const target = workspaces.find((w) => w.id === preferredWorkspace);
+	if (exact && !target)
+		throw Error("Workspace unavailable. Refresh the project list.");
+	const workspaceId = (target ?? workspaces[0])?.id;
+	const preferred = preferredSession ?? lastChats.get(workspaceId);
+	const entries = await workspaceChats(
+		workspaceId,
+		preferred,
+		exact && !!preferredSession,
+	);
 	agents = configs;
 	allWorkspaces = workspaces;
 	select(
@@ -241,9 +257,10 @@ async function load(preferredWorkspace, preferredSession) {
 	el("access").hidden = true;
 	el("dashboard").hidden = false;
 	if (!workspaces.length && phoneLayout.matches) openNavigation();
-	el("patch").textContent = "";
+
 	choices().catch(report);
-	await list(preferredSession);
+	await displayChats(entries, preferred);
+	drawer.refresh();
 }
 const choicesKey = "paradev-launch-choices";
 let choiceRun = 0;
@@ -262,13 +279,28 @@ function rememberChoice(name) {
 	for (const key of Object.keys(saved).slice(0, -8)) delete saved[key];
 	localStorage.setItem(choicesKey, JSON.stringify(saved));
 }
+function canTransfer(chat) {
+	return (
+		(chat.status === "idle" ||
+			(!chat.live &&
+				["not_loaded", "offline", "dead"].includes(chat.status))) &&
+		chat.harnessSessionId &&
+		(chat.terminalId ?? chat.launchTerminalId) &&
+		!chat.queuedCount &&
+		!timeline.running &&
+		!timeline.waiting &&
+		!timeline.approvals.size
+	);
+}
 function launchPending(pending) {
 	const current = chatAgent();
-	el("new").disabled = pending;
+	el("new").disabled = pending || !el("agent").value;
+	el("discover").disabled = pending || !el("agent").value;
 	el("transfer").disabled =
-		pending || !current || current.chat.status !== "idle";
+		pending || !el("agent").value || !current || !canTransfer(current.chat);
 }
 async function choices() {
+	el("native-sessions").replaceChildren();
 	const id = ++choiceRun;
 	const agent = agents.find((a) => a.id === el("agent").value);
 	launchPending(true);
@@ -339,13 +371,20 @@ el("agent").onchange = () => {
 	choices().catch(report);
 };
 el("account").onchange = () => {
+	el("native-sessions").replaceChildren();
 	rememberChoice("account");
 	models(++choiceRun, el("agent").value, el("model").value).catch(report);
 };
 el("model").onchange = () => rememberChoice("model");
-async function list(preferred) {
+async function list(preferred, exact = false) {
 	const workspaceId = el("workspace").value;
-	sessions = workspaceId ? await api("chats", { workspaceId }) : [];
+	const entries = await workspaceChats(workspaceId, preferred, exact);
+	if (workspaceId !== el("workspace").value) return;
+	await displayChats(entries, preferred);
+	drawer.refresh();
+}
+async function displayChats(entries, preferred) {
+	sessions = entries;
 	select(
 		"session",
 		sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
@@ -353,7 +392,6 @@ async function list(preferred) {
 	);
 	if (!sessions.length) select("session", [["", "No chats yet"]], "");
 	el("session").disabled = !sessions.length;
-	el("delete-chat").disabled = !el("session").value;
 	showChatAgent();
 	await history();
 }
@@ -415,6 +453,12 @@ function activity() {
 				: sending || working
 					? "busy"
 					: "ready";
+	el("review-input").hidden = !timeline.approvals.size;
+	const showFollowUp = timeline.running && !timeline.approvals.size;
+	if (el("follow-up").hidden === showFollowUp) {
+		el("follow-up").hidden = !showFollowUp;
+		setFollowUp(timeline.running && queueFollowUp);
+	}
 	el("stop").hidden = !timeline.running;
 	el("stop").disabled = !online || !!stopping;
 	el("composer").querySelector(".send").disabled =
@@ -426,6 +470,26 @@ function activity() {
 		clock = null;
 	}
 }
+el("review-input").onclick = () =>
+	rows
+		.get(timeline.approvals.values().next().value)
+		?.scrollIntoView({ block: "center" });
+let queueFollowUp = false;
+function setFollowUp(queue) {
+	queueFollowUp = queue;
+	const button = el("follow-up");
+	button.textContent = queue ? "Queue" : "Steer";
+	button.setAttribute("aria-pressed", String(queue));
+	button.title = queue
+		? "Send after this turn. Tap to steer instead."
+		: "Guide this turn if available. Tap to queue instead.";
+	composer.message.placeholder = !timeline.running
+		? "Message the agent…"
+		: queue
+			? "Send after this turn…"
+			: "Guide this turn…";
+}
+el("follow-up").onclick = () => setFollowUp(!queueFollowUp);
 el("stop").onclick = async () => {
 	if (!timeline.running || stopping) return;
 	const sessionId = el("session").value;
@@ -463,6 +527,7 @@ async function history() {
 	cancelAnimationFrame(paint);
 	paint = null;
 	timeline = new Timeline();
+	setFollowUp(false);
 	rows.clear();
 	before = null;
 	stopping = "";
@@ -470,10 +535,14 @@ async function history() {
 	el("transcript").replaceChildren();
 	const sessionId = el("session").value;
 	el("older").hidden = true;
+	if (sessionId) lastChats.set(el("workspace").value, sessionId);
+	else lastChats.delete(el("workspace").value);
 	selectDraft(sessionId);
 	sessionStorage.setItem("workspace", el("workspace").value);
 	sessionStorage.setItem("session", sessionId);
 	connection = sessionId ? "Loading chat…" : "Choose a chat";
+	composer.hidden = !sessionId;
+	showWelcome();
 	activity();
 	if (!sessionId) return;
 	let page;
@@ -486,12 +555,20 @@ async function history() {
 			connection = "History unavailable";
 			activity();
 			reconnect = () => history().catch(report);
+			const retry = node(
+				"button",
+				{ type: "button", class: "secondary", onclick: () => run(history) },
+				"Retry loading chat",
+			);
+			el("welcome").replaceChildren(retry);
+			el("welcome").hidden = false;
 		}
 		throw error;
 	}
 	for (const envelope of page.envelopes) timeline.apply(envelope);
 	before = page.nextBefore;
 	watchEnd = true;
+	connection = "Connecting…";
 	render(sessionId);
 	let failures = 0;
 	function listen() {
@@ -521,6 +598,10 @@ async function history() {
 				return;
 			}
 			timeline.apply(envelope);
+			if (envelope.event?.session) {
+				const currentChat = chatAgent()?.chat;
+				if (currentChat) currentChat.updatedAt = Date.now();
+			}
 			schedule();
 		};
 		stream.onclose = () => {
@@ -546,15 +627,51 @@ async function history() {
 	listen();
 }
 const hostMessages = {
+	native_pair_unavailable:
+		"These agents cannot share a native transcript. Choose another agent.",
+	source_unavailable:
+		"The original conversation is unavailable on this host. Check the source account.",
+	native_transfer_failed:
+		"The host could not convert this chat. The original conversation is still available.",
 	account_selection_unavailable:
 		"This agent has no account on the host. In the Mac app, choose Manage agent accounts in the private host settings, then Add account, and run the sign-in command in a terminal of a workspace on this host.",
 };
 function report(e) {
-	el(launcher.open ? "launch-error" : "status").textContent =
-		hostMessages[e.message] ?? e.message;
+	const status = launcher.open
+		? el("launch-error")
+		: sheet.open
+			? sheetError
+			: navigationDrawer.open
+				? el("nav-state")
+				: el("status");
+	status.textContent = hostMessages[e.message] ?? e.message;
 }
 function render(sessionId) {
 	el("older").hidden = !before;
+	const agent = chatAgent();
+	if (
+		agent &&
+		timeline.session &&
+		agent.chat.live &&
+		agent.chat.lastState !== timeline.session
+	) {
+		const state = timeline.session;
+		agent.chat.lastState = state;
+		agent.chat.queuedCount = Array.from(timeline.items.values()).filter(
+			(item) => item.queued && !item.discarded,
+		).length;
+		agent.chat.status = state.status;
+		agent.chat.harnessSessionId =
+			state.harnessSessionId ?? agent.chat.harnessSessionId;
+		if (state.title) {
+			agent.chat.title = state.title;
+			el("session").selectedOptions[0].text = state.title;
+		}
+		showChatAgent();
+		showSuggestions();
+	}
+	if (launcher.open && launcher.dataset.mode === "switch" && !launcher.inert)
+		showLaunchMode();
 	for (const id of timeline.dirty) {
 		const item = timeline.items.get(id);
 		if (item.clientId && draft?.commandId === item.clientId && !sending) {
@@ -581,16 +698,25 @@ function render(sessionId) {
 			continue;
 		}
 		const row = messageRow(item, sessionId);
-		if (!row) continue;
+		if (!row) {
+			existing?.remove();
+			rows.delete(id);
+			continue;
+		}
 		if (existing) existing.replaceWith(row);
 		else el("transcript").append(row);
 		rows.set(id, row);
 	}
 	timeline.dirty.clear();
+	if (rows.size || echo) el("welcome").hidden = true;
+	else showWelcome();
 	activity();
 	if (watchEnd) goLatest();
 }
 function messageRow(item, sessionId) {
+	if (item.discarded || item.removed) return;
+	if (item.kind === "plan")
+		return node("article", { "data-kind": "plan" }, planView(item, node));
 	if (
 		![
 			"user_message",
@@ -626,7 +752,7 @@ function messageRow(item, sessionId) {
 			"details",
 			{},
 			node("summary", { "data-state": item.status }, item.title ?? "Tool"),
-			body,
+			item.content?.length ? toolDetails(item.content, node) : body,
 		);
 		details.open = rows.get(item.id)?.querySelector("details")?.open ?? false;
 		details.dataset.state = item.status;
@@ -639,7 +765,34 @@ function messageRow(item, sessionId) {
 	) {
 		row.append(title, formattedReply(body.textContent));
 	} else row.append(title, body);
-	if (item.queued) row.append(node("small", {}, "Queued"));
+	if (item.queued) {
+		row.append(node("small", {}, "Queued"));
+		if (timeline.session?.queueControls) {
+			for (const [action, label] of [
+				["steerQueued", "Steer now"],
+				["removeQueued", "Remove"],
+			]) {
+				row.append(
+					node(
+						"button",
+						{
+							type: "button",
+							class: "ghost small",
+							onclick: () =>
+								run(() =>
+									api(action, {
+										sessionId,
+										itemId: item.id,
+										commandId: uuid(),
+									}),
+								),
+						},
+						label,
+					),
+				);
+			}
+		}
+	}
 	for (const image of item.attachments ?? []) {
 		if (image.type !== "image" || typeof image.path !== "string") continue;
 		if (
@@ -664,6 +817,26 @@ function messageRow(item, sessionId) {
 		row.append(link);
 	}
 	if (item.kind === "approval_request" && item.status === "pending") {
+		const respond = (decision) =>
+			run(async () => {
+				row.inert = true;
+				try {
+					await api("respond", {
+						sessionId,
+						commandId: uuid(),
+						approvalId: item.id,
+						decision,
+					});
+				} catch (error) {
+					row.inert = false;
+					throw error;
+				}
+			});
+		if (item.detail?.length) row.append(...toolDetails(item.detail, node));
+		if (item.form || item.questions?.length) {
+			row.append(questionForm(item, node, respond));
+			return row;
+		}
 		const choices = item.options?.map((option) => [
 			option.label,
 			{ type: "option", optionId: option.optionId },
@@ -675,15 +848,7 @@ function messageRow(item, sessionId) {
 			const button = document.createElement("button");
 			button.type = "button";
 			button.textContent = label;
-			button.onclick = () =>
-				run(() =>
-					api("respond", {
-						sessionId,
-						commandId: uuid(),
-						approvalId: item.id,
-						decision,
-					}),
-				);
+			button.onclick = () => respond(decision);
 			row.append(button);
 		}
 	}
@@ -716,23 +881,191 @@ el("older").onclick = () =>
 		el("older").hidden = !before;
 		pageEl.scrollTop = top + pageEl.scrollHeight - height;
 	});
-el("diff").onclick = () =>
-	run(async () => {
-		const workspaceId = el("workspace").value;
-		const patches = await Promise.all(
-			["staged", "unstaged"].map((category) =>
-				api("diff", { workspaceId, category }),
+let suggestionTimer;
+let suggestionId = 0;
+function showSuggestions() {
+	const box = el("commands");
+	const input = composer.message;
+	const id = ++suggestionId;
+	clearTimeout(suggestionTimer);
+	box.replaceChildren();
+	box.hidden = true;
+	if (!draft?.id || sending || input.selectionStart !== input.selectionEnd)
+		return;
+	const end = input.selectionStart;
+	const prefix = input.value.slice(0, end);
+	const slash = /^\/([^\s]*)$/.exec(prefix);
+	const mention = /(?:^|\s)@([^\s@]{1,160})$/.exec(prefix);
+	if (!slash && !mention) return;
+	const add = (token, label, value, description) => {
+		box.hidden = false;
+		box.append(
+			node(
+				"button",
+				{
+					type: "button",
+					onclick: () => {
+						if (id !== suggestionId) return;
+						input.setRangeText(`${value} `, end - token.length, end, "end");
+						changedDraft();
+						input.focus();
+					},
+				},
+				node("b", {}, label),
+				description ?? "",
 			),
 		);
-		el("patch").replaceChildren(
-			diffText(
-				patches
-					.map((p) => p.patch)
+	};
+	if (slash) {
+		const commands = (timeline.session?.availableCommands ?? [])
+			.filter((entry) =>
+				entry.name.toLowerCase().startsWith(slash[1].toLowerCase()),
+			)
+			.slice(0, 8);
+		for (const command of commands) {
+			const name = `/${command.name}`;
+			add(slash[0], name, name, command.description || command.hint);
+		}
+		return;
+	}
+	const workspaceId = el("workspace").value;
+	const query = mention[1];
+	suggestionTimer = setTimeout(async () => {
+		try {
+			const { matches } = await api("files", {
+				workspaceId,
+				query,
+				includeHidden: false,
+				limit: 8,
+			});
+			if (id !== suggestionId || workspaceId !== el("workspace").value) return;
+			for (const file of matches)
+				add(
+					`@${query}`,
+					file.name,
+					file.relativePath,
+					file.relativePath === file.name ? "" : file.relativePath,
+				);
+		} catch (error) {
+			if (id === suggestionId && !(error instanceof Unauthorized))
+				report(error);
+		}
+	}, 180);
+}
+async function reviewDiff() {
+	const workspaceId = el("workspace").value;
+	const status = await api("gitStatus", { workspaceId });
+	if (sheet.open && workspaceId === el("workspace").value)
+		openSheet(
+			"Changes",
+			node("p", { class: "hint" }, el("workspace-name").textContent),
+			patchView(status, node, (input) =>
+				api("diff", { workspaceId, ...input }),
+			),
+		);
+}
+function action(label, onclick, style = "secondary") {
+	return node("button", { type: "button", class: style, onclick }, label);
+}
+function optionsField(label, options, value, onChange) {
+	const select = node(
+		"select",
+		{},
+		new Option("Choose…", ""),
+		...options.map((entry) => new Option(entry.label, entry.id)),
+	);
+	select.options[0].disabled = true;
+	select.value = value ?? "";
+	select.onchange = () =>
+		sheetRun(async () => {
+			try {
+				await onChange(select.value);
+				sheet.close();
+			} catch (error) {
+				select.value = value ?? "";
+				throw error;
+			}
+		});
+	return node(
+		"label",
+		{ class: "field" },
+		node("span", { class: "caption" }, label),
+		select,
+	);
+}
+el("chat-actions").onclick = () => {
+	const workspace = currentWorkspace();
+	const sessionId = el("session").value;
+	const settings = [];
+	const state = timeline.session;
+	if (state && chatAgent()?.chat.live && state.status !== "dead") {
+		const change = (key, data) =>
+			api(key, { sessionId, commandId: uuid(), ...data });
+		if (state.availableModes?.length)
+			settings.push(
+				optionsField(
+					"Permission mode",
+					state.availableModes,
+					state.modeId,
+					(modeId) => change("mode", { modeId }),
+				),
+			);
+		for (const option of state.configOptions ?? []) {
+			if (
+				!option.options?.length ||
+				(option.category === "mode" && state.availableModes?.length)
+			)
+				continue;
+			settings.push(
+				optionsField(
+					option.label,
+					option.options,
+					option.currentValue,
+					(value) =>
+						change("config", { configId: option.id, value, confirm: true }),
+				),
+			);
+		}
+		if (state.queuePaused)
+			settings.push(
+				action("Resume queue", () =>
+					sheetRun(async () => {
+						await change("resumeQueue", {});
+						sheet.close();
+					}),
+				),
+			);
+		if (state.contextUsage) {
+			const { used, size } = state.contextUsage;
+			settings.push(
+				node(
+					"small",
+					{ class: "hint" },
+					`Context used · ${Math.round((used / size) * 100)}%`,
+				),
+			);
+		}
+	}
+	openSheet(
+		"Chat and workspace",
+		node(
+			"div",
+			{ class: "stack" },
+			node(
+				"p",
+				{ class: "hint" },
+				[el("workspace-name").textContent, workspace?.branch]
 					.filter(Boolean)
-					.join("\n") || "No tracked changes",
+					.join(" / "),
 			),
-		);
-	});
+			settings,
+			workspace ? action("Review changes", () => sheetRun(reviewDiff)) : null,
+			action("New workspace", () => sheetRun(chooseProject)),
+			action("Manage projects", () => sheetRun(showProjects), "ghost"),
+			sessionId ? action("Delete chat", deleteChat, "ghost danger") : null,
+		),
+	);
+};
 async function operation(key, action) {
 	let pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? "null");
 	if (!pending || pending.key !== key) {
@@ -798,6 +1131,8 @@ function setAccess(next, code = "") {
 }
 function showAccess() {
 	drafts.clear();
+	lastChats.clear();
+	drawer.reset();
 	document.querySelector(".image-view")?.close();
 	selectDraft("");
 	rows.clear();
@@ -938,13 +1273,26 @@ async function start(transfer) {
 	if (!target) throw Error("Select an agent.");
 	const accountSelection = el("account").value || undefined;
 	const modelId = el("model").value || undefined;
-	await operation(
+	const firstMessage = el("first-message").value.trim();
+	const origin = el("session").value;
+	let source;
+	if (transfer) {
+		const latest = await workspaceChats(workspaceId, origin, true);
+		source = latest.find((chat) => chat.sessionId === origin);
+		if (
+			!source ||
+			!canTransfer(source) ||
+			source.harness === `${target.presetId}-acp`
+		)
+			throw Error("Wait for a completed turn and choose a different agent.");
+	}
+	const id = await operation(
 		JSON.stringify([
 			workspaceId,
 			target.id,
 			accountSelection,
 			modelId,
-			transfer ? el("session").value : "new",
+			transfer ? origin : "new",
 		]),
 		async ({ terminalId, commandId, transferId }) => {
 			const input = {
@@ -957,15 +1305,6 @@ async function start(transfer) {
 				modelId,
 			};
 			if (transfer) {
-				const source = sessions.find(
-					(s) => s.sessionId === el("session").value,
-				);
-				if (
-					!source?.harnessSessionId ||
-					!(source.terminalId ?? source.launchTerminalId) ||
-					source.status !== "idle"
-				)
-					throw Error("Wait for a completed turn before switching agents.");
 				const sourceConfigId =
 					source.agentConfigId ??
 					(await api("agents")).find(
@@ -1010,26 +1349,57 @@ async function start(transfer) {
 				input.strictResume = true;
 			}
 			const created = await api("start", input);
-			await list(created.sessionId);
+			if (firstMessage) {
+				const first = {
+					id: created.sessionId,
+					files: [],
+					text: firstMessage,
+					commandId: uuid(),
+				};
+				drafts.set(first.id, first);
+				try {
+					await api("send", {
+						sessionId: first.id,
+						commandId: first.commandId,
+						clientId: first.commandId,
+						content: [{ type: "text", text: firstMessage }],
+					});
+					drafts.delete(first.id);
+				} catch (error) {
+					if (error instanceof Unauthorized) throw error;
+					el("status").textContent =
+						"Chat opened. Check your first message before retrying.";
+				}
+			}
 			launcher.close();
 			navigationDrawer.close();
+			return created.sessionId;
 		},
 	);
+	await list(id, true);
 }
-el("new").onclick = () => run(() => start(false));
-el("transfer").onclick = () =>
-	run(async () => {
-		const id = el("session").value;
-		await list(id);
-		await start(true);
+function launch(transfer) {
+	return run(async () => {
+		launcher.inert = true;
+		el("launch-error").textContent = transfer
+			? "Continuing chat…"
+			: "Opening chat…";
+		try {
+			await start(transfer);
+		} finally {
+			launcher.inert = false;
+		}
 	});
+}
+el("new").onclick = () => launch(false);
+el("transfer").onclick = () => launch(true);
+el("first-message").oninput = showLaunchMode;
 el("workspace").onchange = () => {
 	showWorkspaceName();
 	choices().catch(report);
 	run(() => list());
 };
 el("session").onchange = () => {
-	el("delete-chat").disabled = !el("session").value;
 	showChatAgent();
 	run(history);
 };
@@ -1041,6 +1411,7 @@ const previews = el("previews");
 function selectDraft(id) {
 	draft = drafts.get(id) ?? { files: [], text: "", id };
 	composer.message.value = draft.text;
+	showSuggestions();
 	composer.message.disabled = !id;
 	composer.attachment.disabled = !id || preparing || !!sending;
 	showFiles();
@@ -1048,6 +1419,7 @@ function selectDraft(id) {
 function changedDraft() {
 	draft.commandId = null;
 	draft.text = composer.message.value;
+	showSuggestions();
 	if (!draft.text && !draft.files.length) drafts.delete(draft.id);
 	else drafts.set(draft.id, draft);
 }
@@ -1134,7 +1506,7 @@ async function addFiles(files) {
 		report(error);
 	} finally {
 		preparing = false;
-		composer.attachment.disabled = !!sending;
+		composer.attachment.disabled = !draft?.id || !!sending;
 		activity();
 	}
 }
@@ -1164,9 +1536,13 @@ async function upload(file) {
 	});
 }
 function lockComposer(locked) {
+	showSuggestions();
 	composer.message.readOnly = locked;
 	composer.attachment.disabled = locked;
 	el("session").disabled = locked || !sessions.length;
+	el("switch-agent").disabled = locked;
+	for (const button of document.querySelectorAll(".launch-chat"))
+		button.disabled = locked || !currentWorkspace();
 	for (const button of previews.querySelectorAll("button"))
 		button.disabled = locked;
 	activity();
@@ -1211,13 +1587,19 @@ form("composer", async (data) => {
 			drafts.delete(current.id);
 			current.id = sessionId;
 			drafts.set(sessionId, current);
-			await list(sessionId);
+			await list(sessionId, true);
 			lockComposer(true);
 		}
 		if (current !== draft || current.id !== el("session").value)
 			throw Error("Chat changed. Please retry.");
 		const view = timeline;
-		current.commandId ??= uuid();
+		if (!current.commandId) {
+			current.commandId = uuid();
+			current.steer =
+				view.running && !queueFollowUp
+					? { expectedTurnId: view.turn.id }
+					: undefined;
+		}
 		const commandId = current.commandId;
 		const row = node(
 			"article",
@@ -1231,6 +1613,7 @@ form("composer", async (data) => {
 			),
 		);
 		echo = { row, id: commandId };
+		el("welcome").hidden = true;
 		el("transcript").append(row);
 		goLatest();
 		const content = text ? [{ type: "text", text }] : [];
@@ -1249,6 +1632,7 @@ form("composer", async (data) => {
 			sessionId,
 			commandId,
 			clientId: commandId,
+			softSteer: current.steer,
 			content,
 		});
 		if (result?.queued) view.waiting = false;
@@ -1281,7 +1665,10 @@ form("composer", async (data) => {
 			echo = null;
 		}
 		timeline.waiting = false;
-		if (current === draft) showFiles();
+		if (current === draft) {
+			showFiles();
+			showWelcome();
+		}
 		throw error;
 	} finally {
 		sending = "";
@@ -1302,7 +1689,9 @@ el("composer").message.onkeydown = (e) => {
 el("discover").onclick = () =>
 	run(async () => {
 		const workspaceId = el("workspace").value;
-		const agent = (await api("agents")).find((a) => a.id === el("agent").value);
+		const agent = agents.find((a) => a.id === el("agent").value);
+		const runId = choiceRun;
+		const accountSelection = el("account").value || undefined;
 		if (!workspaceId || !agent)
 			throw Error("Select a workspace and an agent first.");
 		const harness = `${agent.presetId}-acp`;
@@ -1311,6 +1700,7 @@ el("discover").onclick = () =>
 			harness,
 			agentConfigId: agent.id,
 		});
+		if (runId !== choiceRun) return;
 		const choices = el("native-sessions");
 		choices.replaceChildren();
 		if (!result.sessions?.length) {
@@ -1324,7 +1714,13 @@ el("discover").onclick = () =>
 			button.onclick = () =>
 				run(async () => {
 					const created = await operation(
-						`import|${session.sessionId}`,
+						JSON.stringify([
+							"import",
+							workspaceId,
+							agent.id,
+							accountSelection,
+							session.sessionId,
+						]),
 						({ commandId, terminalId }) =>
 							api("start", {
 								workspaceId,
@@ -1332,12 +1728,13 @@ el("discover").onclick = () =>
 								commandId,
 								terminalId,
 								agentConfigId: agent.id,
+								accountSelection,
 								strictResume: true,
 								resume: { harnessSessionId: session.sessionId },
 							}),
 					);
 					choices.replaceChildren();
-					await list(created.sessionId);
+					await list(created.sessionId, true);
 					launcher.close();
 					navigationDrawer.close();
 				});
@@ -1376,43 +1773,36 @@ function icon(name) {
 	return svg;
 }
 function showWorkspaceName() {
-	const current = allWorkspaces.find((w) => w.id === el("workspace").value);
+	const current = currentWorkspace();
 	el("workspace-name").textContent = current
 		? current.projectName
 			? `${current.projectName} · ${current.name}`
 			: current.name
 		: "Choose…";
 	for (const trigger of document.querySelectorAll(".launch-chat"))
-		trigger.disabled = !current;
-	const groups = new Map();
-	for (const w of allWorkspaces) {
-		const key = w.projectId ?? "";
-		if (!groups.has(key)) groups.set(key, []);
-		groups.get(key).push(w);
-	}
-	el("workspace-list").replaceChildren(
-		...Array.from(groups.values(), (group) =>
-			node(
-				"section",
-				{ class: "workspace-group" },
-				node("h3", {}, icon("folder"), group[0].projectName ?? "Sessions"),
-				group.map((w) =>
-					node(
-						"button",
-						{
-							type: "button",
-							"aria-current": w.id === current?.id ? "true" : null,
-							onclick: () => run(() => openWorkspace(w.id)),
-						},
-						icon("branch"),
-						node("span", {}, w.name),
-					),
-				),
-			),
-		),
-	);
-	el("delete-chat").disabled = !el("session").value;
+		trigger.disabled = !current || !!sending;
+	drawer.update(allWorkspaces, sessions);
 }
+const lastChats = new Map();
+const drawer = navigation({
+	api,
+	node,
+	icon,
+	logo: agentLogo,
+	hasDraft: (id) => drafts.has(id),
+	createWorkspace: (project) => showNewWorkspace(project),
+	selectChat: (workspaceId, sessionId) =>
+		run(async () => {
+			if (workspaceId !== el("workspace").value || !sessionId) {
+				await openWorkspace(workspaceId, sessionId);
+			} else if (sessionId !== el("session").value) {
+				await list(sessionId, true);
+			}
+			navigationDrawer.close();
+		}),
+});
+const currentWorkspace = () =>
+	allWorkspaces.find((w) => w.id === el("workspace").value);
 const sheet = el("sheet");
 let sheetError;
 function openSheet(title, ...content) {
@@ -1432,6 +1822,7 @@ function openSheet(title, ...content) {
 		...content.flat().filter((child) => child != null),
 	);
 	if (!sheet.open) sheet.showModal();
+	sheet.scrollTop = 0;
 }
 let sheetBusy = false;
 async function sheetRun(action) {
@@ -1461,28 +1852,89 @@ function placeNavigation() {
 		el("dashboard").prepend(pane);
 	}
 }
+let refreshRecent;
 function openNavigation() {
 	if (navigationDrawer.open) return;
+	drawer.update(allWorkspaces, sessions);
+	drawer.open();
+	const current = generation;
+	fetchWorkspaces()
+		.then((list) => {
+			if (current !== generation || !navigationDrawer.open) return;
+			allWorkspaces = list;
+			showWorkspaceName();
+		})
+		.catch(report);
 	navigationDrawer.showModal();
+	clearInterval(refreshRecent);
+	refreshRecent = setInterval(() => {
+		if (
+			!document.hidden &&
+			!sheet.open &&
+			!launcher.open &&
+			!el("find-chat").value
+		)
+			drawer.refresh();
+	}, 15000);
 	navigationButton.setAttribute("aria-expanded", "true");
 	el("close-navigation").focus();
 }
 navigationButton.onclick = openNavigation;
 el("close-navigation").onclick = () => navigationDrawer.close();
-navigationDrawer.onclose = () =>
+navigationDrawer.onclose = () => {
 	navigationButton.setAttribute("aria-expanded", String(navigationDrawer.open));
+	clearInterval(refreshRecent);
+};
 navigationDrawer.onclick = (event) => {
 	if (event.target === navigationDrawer) navigationDrawer.close();
 };
 phoneLayout.addEventListener("change", placeNavigation);
 placeNavigation();
 
-async function openWorkspace(id) {
+async function openWorkspace(id, sessionId) {
+	if (!id) throw Error("The host did not return a workspace.");
+	await load(id, sessionId, true);
 	sheet.close();
 	navigationDrawer.close();
-	await load(
-		id,
-		id === el("workspace").value ? el("session").value : undefined,
+}
+async function startWorkspace(id) {
+	await openWorkspace(id);
+	if (!sessions.length) openLauncher("new");
+}
+function showWelcome() {
+	const welcome = el("welcome");
+	const workspace = currentWorkspace();
+	const session = chatAgent();
+	welcome.hidden = Boolean(
+		el("session").value && (rows.size || connection === "Loading chat…"),
+	);
+	if (welcome.hidden) return;
+	welcome.replaceChildren(
+		session ? agentLogo(session.preset) : icon("branch"),
+		node(
+			"h2",
+			{},
+			session
+				? "What should we work on?"
+				: (workspace?.name ?? "Start a workspace"),
+		),
+		node(
+			"p",
+			{ class: "hint" },
+			[workspace?.projectName, workspace?.branch].filter(Boolean).join(" / "),
+		),
+		!session
+			? node(
+					"button",
+					{
+						type: "button",
+						class: "primary",
+						onclick: () =>
+							workspace ? openLauncher("new") : run(chooseProject),
+					},
+					workspace ? "New chat" : "New workspace",
+				)
+			: null,
 	);
 }
 function workspaceRow(workspace) {
@@ -1524,7 +1976,7 @@ function workspaceRow(workspace) {
 async function showProjects() {
 	const [projects, workspaces] = await Promise.all([
 		api("projects"),
-		api("workspaces"),
+		fetchWorkspaces(),
 	]);
 	allWorkspaces = workspaces;
 	showWorkspaceName();
@@ -1622,7 +2074,7 @@ async function showProjects() {
 el("workspace-button").onclick = () => run(showProjects);
 async function newSession() {
 	const created = await api("newSession", { id: uuid() });
-	await openWorkspace(created.workspace.id);
+	await startWorkspace(created.workspace.id);
 }
 async function deleteWorkspace(workspace) {
 	const info = await api("inspectWorkspace", { workspaceId: workspace.id });
@@ -1741,78 +2193,151 @@ async function showDeleteProject(project) {
 		),
 	);
 }
-function showNewWorkspace(project) {
-	const name = node("input", {
-		name: "name",
-		placeholder: "Optional",
-		autocapitalize: "off",
-		spellcheck: "false",
-	});
-	const checkout = node(
-		"select",
-		{},
-		new Option("New branch in its own worktree", "worktree"),
-		new Option("Main checkout of the project", "local"),
-	);
+el("add-workspace").onclick = () => run(chooseProject);
+async function chooseProject() {
+	const projects = await api("projects");
+	const current = currentWorkspace();
+	const ordered = projects
+		.slice()
+		.sort(
+			(a, b) =>
+				Number(b.id === current?.projectId) -
+					Number(a.id === current?.projectId) || a.name.localeCompare(b.name),
+		);
 	openSheet(
-		`New workspace in ${project.name}`,
+		"New workspace",
 		node(
 			"div",
 			{ class: "stack" },
-			node(
-				"label",
-				{ class: "field" },
-				node("span", { class: "caption" }, "Name and branch"),
-				name,
-			),
-			node(
-				"label",
-				{ class: "field" },
-				node("span", { class: "caption" }, "Where"),
-				checkout,
-			),
-			node(
-				"div",
-				{ class: "sheet-actions" },
+			action("New project", () => sheetRun(() => showNewProject()), "primary"),
+			action("Session without a project", () => sheetRun(newSession)),
+			ordered.length
+				? node("span", { class: "caption" }, "Choose a project")
+				: null,
+			ordered.map((project) =>
 				node(
 					"button",
 					{
 						type: "button",
-						class: "primary",
-						onclick: () =>
-							sheetRun(async () => {
-								const typed = name.value.trim();
-								if (checkout.value === "local") {
-									const existing = allWorkspaces.find(
-										(w) => w.projectId === project.id && w.type === "local",
-									);
-									if (existing) return openWorkspace(existing.id);
-								}
-								const created = await api("openWorkspace", {
-									projectId: project.id,
-									checkout: checkout.value,
-									...(typed && checkout.value === "worktree"
-										? { name: typed, branch: typed }
-										: {}),
-								});
-								const id =
-									created?.workspace?.id ??
-									(await api("workspaces")).find(
-										(w) => w.projectId === project.id,
-									)?.id;
-								await openWorkspace(id);
-							}),
+						class: "row-main project-option",
+						onclick: () => showNewWorkspace(project),
 					},
-					"Create workspace",
-				),
-				node(
-					"button",
-					{ type: "button", class: "ghost", onclick: () => run(showProjects) },
-					"Back",
+					node("span", { class: "row-title" }, project.name),
+					node("span", { class: "row-sub" }, project.repoPath),
 				),
 			),
 		),
 	);
+}
+function showNewWorkspace(project) {
+	const projectSpaces = allWorkspaces.filter((w) => w.projectId === project.id);
+	const local = projectSpaces.find((w) => w.type === "local");
+	const reference = local ?? projectSpaces[0];
+	const field = (label, control) =>
+		node(
+			"label",
+			{ class: "field" },
+			node("span", { class: "caption" }, label),
+			control,
+		);
+	const input = (name, placeholder) =>
+		node("input", {
+			name,
+			placeholder,
+			autocapitalize: "off",
+			autocorrect: "off",
+			spellcheck: "false",
+		});
+	const name = input("name", "Optional display name");
+	const branch = input("branch", "New or existing branch");
+	const base = input("base", "Project default");
+	const pr = input("pr", "Pull request number");
+	pr.type = "number";
+	pr.min = "1";
+	pr.step = "1";
+	pr.required = true;
+	const branches = node("datalist", { id: "branches" });
+	for (const control of [branch, base])
+		control.setAttribute("list", "branches");
+	if (reference)
+		api("branches", { workspaceId: reference.id })
+			.then(({ branches: list }) => {
+				branches.replaceChildren(
+					...list.map(({ name }) => new Option(name, name)),
+				);
+			})
+			.catch(() => {});
+	const checkout = node(
+		"select",
+		{},
+		new Option("Branch in its own worktree", "worktree"),
+		new Option("Pull request", "pr"),
+		new Option("Main checkout", "local"),
+	);
+	const fields = node("div", { class: "stack" });
+	const submit = node("button", { type: "submit", class: "primary" });
+	const form = node(
+		"form",
+		{ class: "stack" },
+		field("Checkout", checkout),
+		fields,
+		branches,
+		submit,
+		action("Choose another project", () => sheetRun(chooseProject), "ghost"),
+	);
+	checkout.onchange = () => {
+		const main = checkout.value === "local";
+		fields.replaceChildren(
+			...(main
+				? [
+						node(
+							"p",
+							{ class: "hint" },
+							"Use the project folder and its current branch.",
+						),
+					]
+				: checkout.value === "pr"
+					? [field("Pull request", pr)]
+					: [
+							field("Workspace name", name),
+							field("Branch", branch),
+							field("Base for a new branch", base),
+						]),
+		);
+		submit.textContent =
+			main && local ? "Open main checkout" : "Create workspace";
+	};
+	checkout.onchange();
+	let pending;
+	form.onsubmit = (event) => {
+		event.preventDefault();
+		sheetRun(async () => {
+			const value = checkout.value;
+			if (value === "local" && local) return startWorkspace(local.id);
+			const input = {
+				projectId: project.id,
+				checkout: value === "local" ? "local" : "worktree",
+			};
+			if (value === "pr") input.pr = pr.valueAsNumber;
+			if (value === "worktree") {
+				if (name.value.trim()) input.name = name.value.trim();
+				if (branch.value.trim()) input.branch = branch.value.trim();
+				if (base.value.trim()) input.baseBranch = base.value.trim();
+			}
+			const key = JSON.stringify(input);
+			if (pending?.key !== key) pending = { key, id: uuid() };
+			submit.textContent = "Opening workspace…";
+			form.inert = true;
+			try {
+				const result = await api("openWorkspace", { ...input, id: pending.id });
+				await startWorkspace(result.workspace.id);
+			} finally {
+				form.inert = false;
+				submit.textContent = "Create workspace";
+			}
+		});
+	};
+	openSheet(`New workspace in ${project.name}`, form);
 }
 async function pickFolder(title, start, onPick) {
 	let current = start;
@@ -1935,11 +2460,9 @@ async function createProject(mode, name) {
 			projectId: project.projectId,
 			checkout: "local",
 		});
-		workspace =
-			created?.workspace ??
-			(await api("workspaces")).find((w) => w.projectId === project.projectId);
+		workspace = created.workspace;
 	}
-	await openWorkspace(workspace?.id);
+	await startWorkspace(workspace?.id);
 }
 async function showNewProject(mode = projectDraft.mode) {
 	projectDraft.mode = mode;
@@ -2138,8 +2661,9 @@ async function showNewProject(mode = projectDraft.mode) {
 		),
 	);
 }
-el("delete-chat").onclick = () =>
-	run(async () => {
+function deleteChat() {
+	sheet.close();
+	return run(async () => {
 		const sessionId = el("session").value;
 		const chat = sessions.find((s) => s.sessionId === sessionId);
 		if (!chat) return;
@@ -2153,16 +2677,23 @@ el("delete-chat").onclick = () =>
 		drafts.delete(sessionId);
 		await list();
 	});
+}
 document.addEventListener("visibilitychange", () => {
 	if (document.hidden) return;
 	if (!el("dashboard").hidden) {
+		if (navigationDrawer.open || !phoneLayout.matches) drawer.refresh();
 		if (stream?.readyState === WebSocket.OPEN) {
 			const current = generation;
-			api("chats", { workspaceId: el("workspace").value })
+			workspaceChats(el("workspace").value, el("session").value)
 				.then((latest) => {
 					if (current !== generation) return;
 					if (latest.some((s) => s.sessionId === el("session").value)) {
 						sessions = latest;
+						select(
+							"session",
+							sessions.map((s) => [s.sessionId, s.title ?? s.harness]),
+							el("session").value,
+						);
 						showChatAgent();
 					} else run(() => list());
 				})
@@ -2190,6 +2721,21 @@ window.addEventListener("online", () => {
 	if (phase === "waiting" && !el("access").hidden) pollNow();
 	else if (el("access").hidden && el("dashboard").hidden) run(restore);
 });
+function fitKeyboard() {
+	const viewport = window.visualViewport;
+	if (!viewport || viewport.scale !== 1) return;
+	const style = document.documentElement.style;
+	if (window.innerHeight - viewport.height > 100) {
+		style.setProperty("--keyboard-height", `${viewport.height}px`);
+		style.setProperty("--keyboard-offset", `${viewport.offsetTop}px`);
+	} else {
+		style.removeProperty("--keyboard-height");
+		style.removeProperty("--keyboard-offset");
+	}
+	if (watchEnd) goLatest();
+}
+window.visualViewport?.addEventListener("resize", fitKeyboard);
+window.visualViewport?.addEventListener("scroll", fitKeyboard);
 const restore = () =>
 	load(sessionStorage.getItem("workspace"), sessionStorage.getItem("session"));
 await run(restore);

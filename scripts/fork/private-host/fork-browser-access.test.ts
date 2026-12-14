@@ -525,6 +525,8 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 	for (const path of [
 		"/message.js",
 		"/mobile.js",
+		"/navigation.js",
+		"/interaction.js",
 		"/manifest.webmanifest",
 		"/icon-192.png",
 		"/icon-512.png",
@@ -555,4 +557,38 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 		).status,
 	).toBe(200);
 	expect(calls).toEqual(["POST /chat-v3/trpc/cancelTurn"]);
+	for (const [path, procedure] of Object.entries({
+		mode: "setMode",
+		config: "setConfigOption",
+		removeQueued: "removeQueuedPrompt",
+		steerQueued: "steerQueuedPrompt",
+		resumeQueue: "resumeQueue",
+	})) {
+		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
+		expect(
+			(
+				await g.browser(
+					`/${path}`,
+					{},
+					{ ...headers, cookie, origin: origin.origin },
+				)
+			).status,
+		).toBe(403);
+		expect(
+			(await g.browser(`/${path}`, {}, { ...headers, cookie })).status,
+		).toBe(200);
+		expect(calls.at(-1)).toBe(`POST /chat-v3/trpc/${procedure}`);
+	}
+	for (const [path, procedure] of [
+		["chat", "chat-v3/trpc/getSession"],
+		["gitStatus", "trpc/git.getStatus"],
+		["branches", "trpc/git.listBranches"],
+		["files", "trpc/filesystem.searchFiles"],
+	]) {
+		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
+		expect(
+			(await g.browser(`/${path}`, {}, { ...headers, cookie })).status,
+		).toBe(200);
+		expect(calls.at(-1)?.split("?")[0]).toBe(`GET /${procedure}`);
+	}
 });
