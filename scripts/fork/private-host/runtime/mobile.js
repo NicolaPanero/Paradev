@@ -92,20 +92,29 @@ export async function uploadFiles(files, upload, progress) {
 	for (const [index, entry] of files.entries()) {
 		if (!entry.uploaded) {
 			progress(index);
-			entry.uploaded = await upload(entry.file);
+			entry.uploaded = await upload(await prepareFile(entry.file));
 		}
 		content.push({
 			type: "attachment",
 			attachmentId: entry.uploaded.attachmentId,
-			name: entry.file.name,
+			name: entry.uploaded.originalFilename ?? entry.file.name,
 			mimeType: entry.uploaded.mediaType,
-			sizeBytes: entry.file.size,
+			sizeBytes: entry.uploaded.sizeBytes ?? entry.file.size,
 		});
 	}
 	return content;
 }
 
-// Use the browser's image decoder when available. Do not send an unreadable HEIC as JPEG.
+const inlineImage = /^image\/(png|jpeg|webp|gif)$/i;
+export function uploadType(file) {
+	if (
+		!file.type ||
+		(/^image\//i.test(file.type) && !inlineImage.test(file.type))
+	)
+		return "application/octet-stream";
+	return file.type;
+}
+
 export async function prepareFile(file) {
 	if (!/^image\/hei[cf]$/i.test(file.type) && !/\.hei[cf]$/i.test(file.name))
 		return file;
@@ -125,13 +134,13 @@ export async function prepareFile(file) {
 		const jpg = await new Promise((resolve) =>
 			canvas.toBlob(resolve, "image/jpeg", 0.9),
 		);
-		if (!jpg) throw Error();
+		if (!jpg?.size || jpg.size > fileLimit) return file;
 		return new File([jpg], `${file.name.replace(/\.hei[cf]$/i, "")}.jpg`, {
 			type: "image/jpeg",
 			lastModified: file.lastModified,
 		});
 	} catch {
-		throw Error(`Cannot convert ${file.name}. Choose a JPEG or PNG instead.`);
+		return file;
 	} finally {
 		URL.revokeObjectURL(src);
 	}

@@ -141,15 +141,23 @@ assert.match(
 		.patch,
 	/\+changed/,
 );
-assert(
-	(
-		await rpc("upload", {
-			data: { kind: "base64", data: "aGVsbG8=" },
-			mediaType: "text/plain",
-			originalFilename: "test.txt",
-		})
-	).attachmentId,
-);
+for (const [originalFilename, mediaType] of [
+	["test.txt", "text/plain"],
+	["report.pdf", "application/pdf"],
+	["archive.zip", "application/zip"],
+	["photo.heic", "application/octet-stream"],
+	["LICENSE", "application/octet-stream"],
+]) {
+	const uploaded = await rpc("upload", {
+		data: { kind: "base64", data: "aGVsbG8=" },
+		mediaType,
+		originalFilename,
+	});
+	assert(uploaded.attachmentId);
+	assert.equal(uploaded.originalFilename, originalFilename);
+	assert.equal(uploaded.mediaType, mediaType);
+	assert.equal(uploaded.sizeBytes, 5);
+}
 const sourceSessionId = randomUUID();
 const sourceDir = join(
 	process.env.HOME,

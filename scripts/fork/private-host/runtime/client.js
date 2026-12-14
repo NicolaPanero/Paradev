@@ -5,7 +5,7 @@ import {
 	toolDetails,
 } from "./interaction.js";
 import { formattedReply } from "./message.js";
-import { prepareFile, Timeline, uploadFiles, validateFiles } from "./mobile.js";
+import { Timeline, uploadFiles, uploadType, validateFiles } from "./mobile.js";
 import { navigation } from "./navigation.js";
 
 const el = (id) => document.getElementById(id);
@@ -140,6 +140,19 @@ function showChatAgent() {
 	);
 }
 const launcher = el("launcher");
+let firstFiles = [];
+const firstPicker = el("composer").querySelector(".attach").cloneNode(true);
+const firstInput = firstPicker.querySelector("input");
+firstInput.name = "first-attachment";
+el("first-message").closest(".composer-row").prepend(firstPicker);
+launcher.onclose = () => {
+	if (launcher.open) return;
+	firstFiles = [];
+	firstTray.render();
+};
+launcher.oncancel = (event) => {
+	if (launcher.inert) event.preventDefault();
+};
 function showLaunchMode() {
 	const switching = launcher.dataset.mode === "switch";
 	const current = switching && chatAgent();
@@ -148,7 +161,7 @@ function showLaunchMode() {
 		? "Continue this chat"
 		: "New chat";
 	el("agent-legend").textContent = switching ? "Continue with" : "Agent";
-	const send = !!el("first-message").value.trim();
+	const send = firstFiles.length || el("first-message").value.trim();
 	el("transfer").textContent = send
 		? "Continue and send"
 		: `Continue with ${target?.label ?? "agent"}`;
@@ -198,6 +211,8 @@ function openLauncher(mode) {
 	renderLaunchOptions("agent");
 	if (previous !== el("agent").value) choices().catch(report);
 	el("first-message").value = "";
+	firstFiles = [];
+	firstTray.render();
 	showLaunchMode();
 	launcher.showModal();
 }
@@ -439,7 +454,6 @@ function activity() {
 		? "Offline · reconnecting"
 		: connection ||
 			sending ||
-			(preparing ? "Preparing files…" : "") ||
 			(stopping && stopping === timeline.turn?.id && timeline.running
 				? "Stopping…"
 				: timeline.label);
@@ -462,7 +476,7 @@ function activity() {
 	el("stop").hidden = !timeline.running;
 	el("stop").disabled = !online || !!stopping;
 	el("composer").querySelector(".send").disabled =
-		preparing || !!sending || !online || !el("session").value;
+		!!sending || !online || !el("session").value;
 	elapsed();
 	if (timeline.running && !clock) clock = setInterval(elapsed, 1000);
 	if (!timeline.running && clock) {
@@ -1349,20 +1363,27 @@ async function start(transfer) {
 				input.strictResume = true;
 			}
 			const created = await api("start", input);
-			if (firstMessage) {
+			if (firstMessage || firstFiles.length) {
 				const first = {
 					id: created.sessionId,
-					files: [],
+					files: firstFiles,
 					text: firstMessage,
 					commandId: uuid(),
 				};
 				drafts.set(first.id, first);
 				try {
+					const content = await messageContent(
+						first.text,
+						first.files,
+						(label) => {
+							el("launch-error").textContent = label;
+						},
+					);
 					await api("send", {
 						sessionId: first.id,
 						commandId: first.commandId,
 						clientId: first.commandId,
-						content: [{ type: "text", text: firstMessage }],
+						content,
 					});
 					drafts.delete(first.id);
 				} catch (error) {
@@ -1406,15 +1427,33 @@ el("session").onchange = () => {
 const composer = el("composer");
 const drafts = new Map();
 let draft;
-let preparing = false;
 const previews = el("previews");
+const firstTray = fileTray(
+	firstInput,
+	el("first-message"),
+	el("first-previews"),
+	() => firstFiles,
+	showLaunchMode,
+	el("launch-error"),
+);
+const chatTray = fileTray(
+	composer.attachment,
+	composer.message,
+	previews,
+	() => draft.files,
+	() => {
+		changedDraft();
+		if (watchEnd) goLatest();
+	},
+	el("status"),
+);
 function selectDraft(id) {
 	draft = drafts.get(id) ?? { files: [], text: "", id };
 	composer.message.value = draft.text;
 	showSuggestions();
 	composer.message.disabled = !id;
-	composer.attachment.disabled = !id || preparing || !!sending;
-	showFiles();
+	composer.attachment.disabled = !id || !!sending;
+	chatTray.render();
 }
 function changedDraft() {
 	draft.commandId = null;
@@ -1424,104 +1463,135 @@ function changedDraft() {
 	else drafts.set(draft.id, draft);
 }
 composer.message.oninput = changedDraft;
-function showFiles() {
-	for (const img of previews.querySelectorAll("img"))
-		URL.revokeObjectURL(img.src);
-	previews.replaceChildren(
-		...draft.files.map((entry, index) => {
-			const { file } = entry;
-			const tile = node("div", { class: "preview", title: file.name });
-			if (/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
-				const img = node("img", {
-					alt: file.name,
-					src: URL.createObjectURL(file),
-				});
-				img.onerror = () => img.replaceWith(node("span", {}, file.name));
-				const inspect = node(
-					"button",
-					{
-						type: "button",
-						class: "inspect",
-						"aria-label": `Preview ${file.name}`,
-						onclick: () => {
-							const large = node("img", { src: img.src, alt: file.name });
-							const modal = node(
-								"dialog",
-								{ class: "image-view" },
-								large,
-								node(
-									"button",
-									{ type: "button", onclick: () => modal.close() },
-									"Close",
-								),
-							);
-							modal.onclose = () => modal.remove();
-							document.body.append(modal);
-							modal.showModal();
-						},
-					},
-					img,
-				);
-				tile.append(inspect);
-			} else tile.append(node("span", {}, file.name));
-			tile.append(
-				node(
+function fileTray(input, message, tray, getFiles, changed, status) {
+	const urls = [];
+	function render() {
+		for (const url of urls) URL.revokeObjectURL(url);
+		urls.length = 0;
+		tray.replaceChildren(
+			...getFiles().map(({ file, uploaded }, index) => {
+				const tile = node("div", { class: "preview", title: file.name });
+				const remove = node(
 					"button",
 					{
 						type: "button",
 						"aria-label": `Remove ${file.name}`,
-						disabled: !!sending,
 						onclick: () => {
-							draft.files.splice(index, 1);
-							changedDraft();
-							showFiles();
+							getFiles().splice(index, 1);
+							render();
+							changed();
 						},
 					},
 					"×",
-				),
-			);
-			if (entry.uploaded) tile.append(node("small", {}, "Uploaded"));
-			return tile;
-		}),
+				);
+				const details = () => {
+					const size =
+						file.size < 1024
+							? `${file.size} B`
+							: file.size < 1048576
+								? `${Math.ceil(file.size / 1024)} KiB`
+								: `${(file.size / 1048576).toFixed(1)} MiB`;
+					const extension =
+						file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toUpperCase() ??
+						"File";
+					tile.classList.add("document");
+					tile.replaceChildren(
+						node("b", { dir: "auto" }, file.name),
+						node(
+							"span",
+							{},
+							`${extension} · ${size}${uploaded ? " · Uploaded" : ""}`,
+						),
+						remove,
+					);
+				};
+				if (/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+					const url = URL.createObjectURL(file);
+					urls.push(url);
+					const img = node("img", { alt: file.name, src: url });
+					img.onerror = details;
+					tile.append(
+						node(
+							"button",
+							{
+								type: "button",
+								class: "inspect",
+								"aria-label": `Preview ${file.name}`,
+								onclick: () => {
+									const modal = node(
+										"dialog",
+										{ class: "image-view" },
+										node("img", { src: url, alt: file.name }),
+										node(
+											"button",
+											{ type: "button", onclick: () => modal.close() },
+											"Close",
+										),
+									);
+									modal.onclose = () => modal.remove();
+									document.body.append(modal);
+									modal.showModal();
+								},
+							},
+							img,
+						),
+						remove,
+					);
+					if (uploaded) tile.append(node("small", {}, "Uploaded"));
+				} else details();
+				return tile;
+			}),
+		);
+	}
+	function add(files) {
+		if (input.disabled || !files.length) return;
+		const selected = getFiles();
+		const skipped = [];
+		const before = selected.length;
+		for (const file of files) {
+			try {
+				validateFiles(selected, [file]);
+				selected.push({ file });
+			} catch (error) {
+				skipped.push(error.message);
+			}
+		}
+		status.textContent = [...new Set(skipped)].join(" ");
+		if (selected.length === before) return;
+		render();
+		tray.scrollLeft = tray.scrollWidth;
+		changed();
+	}
+	input.onchange = () => {
+		const files = Array.from(input.files);
+		input.value = "";
+		add(files);
+	};
+	message.onpaste = (event) => {
+		if (!event.clipboardData?.files.length) return;
+		event.preventDefault();
+		add(event.clipboardData.files);
+	};
+	const row = message.closest(".composer-row");
+	row.ondragover = (event) => {
+		if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+	};
+	row.ondrop = (event) => {
+		if (!event.dataTransfer.files.length) return;
+		event.preventDefault();
+		add(event.dataTransfer.files);
+	};
+	return { render };
+}
+async function messageContent(text, files, progress) {
+	const content = text ? [{ type: "text", text }] : [];
+	content.push(
+		...(await uploadFiles(files, upload, (index) =>
+			progress(`Uploading ${index + 1} of ${files.length}…`),
+		)),
 	);
+	return content;
 }
-async function addFiles(files) {
-	if (!draft || !files.length || preparing || sending) return;
-	const target = draft;
-	try {
-		validateFiles(target.files, files);
-		preparing = true;
-		composer.attachment.disabled = true;
-		activity();
-		const prepared = [];
-		for (const file of files) prepared.push(await prepareFile(file));
-		if (draft !== target) return;
-		validateFiles(target.files, prepared);
-		target.files.push(...prepared.map((file) => ({ file })));
-		changedDraft();
-		showFiles();
-		el("status").textContent = "";
-		if (watchEnd) goLatest();
-	} catch (error) {
-		report(error);
-	} finally {
-		preparing = false;
-		composer.attachment.disabled = !draft?.id || !!sending;
-		activity();
-	}
-}
-composer.attachment.onchange = (e) => {
-	const files = Array.from(e.target.files);
-	e.target.value = "";
-	addFiles(files);
-};
-composer.message.onpaste = (e) => {
-	const files = Array.from(e.clipboardData?.files ?? []);
-	if (files.length) {
-		e.preventDefault();
-		addFiles(files);
-	}
-};
 async function upload(file) {
 	const encoded = await new Promise((resolve, reject) => {
 		const reader = new FileReader();
@@ -1531,7 +1601,7 @@ async function upload(file) {
 	});
 	return api("upload", {
 		data: { kind: "base64", data: encoded },
-		mediaType: file.type || "application/octet-stream",
+		mediaType: uploadType(file),
 		originalFilename: file.name,
 	});
 }
@@ -1548,7 +1618,7 @@ function lockComposer(locked) {
 	activity();
 }
 form("composer", async (data) => {
-	if (preparing || sending || connection || !navigator.onLine) return;
+	if (sending || connection || !navigator.onLine) return;
 	let sessionId = el("session").value;
 	if (!sessionId) throw Error("Open a chat first.");
 	const text = data.get("message").trim();
@@ -1616,13 +1686,10 @@ form("composer", async (data) => {
 		el("welcome").hidden = true;
 		el("transcript").append(row);
 		goLatest();
-		const content = text ? [{ type: "text", text }] : [];
-		content.push(
-			...(await uploadFiles(current.files, upload, (index) => {
-				sending = `Uploading ${index + 1} of ${current.files.length}…`;
-				activity();
-			})),
-		);
+		const content = await messageContent(text, current.files, (label) => {
+			sending = label;
+			activity();
+		});
 		if (view !== timeline || current !== draft)
 			throw Error("Chat changed. Please retry.");
 		sending = "Sending…";
@@ -1666,7 +1733,7 @@ form("composer", async (data) => {
 		}
 		timeline.waiting = false;
 		if (current === draft) {
-			showFiles();
+			chatTray.render();
 			showWelcome();
 		}
 		throw error;
@@ -1923,19 +1990,19 @@ function showWelcome() {
 			{ class: "hint" },
 			[workspace?.projectName, workspace?.branch].filter(Boolean).join(" / "),
 		),
-		!session
-			? node(
-					"button",
-					{
-						type: "button",
-						class: "primary",
-						onclick: () =>
-							workspace ? openLauncher("new") : run(chooseProject),
-					},
-					workspace ? "New chat" : "New workspace",
-				)
-			: null,
 	);
+	if (!session)
+		welcome.append(
+			node(
+				"button",
+				{
+					type: "button",
+					class: "primary",
+					onclick: () => (workspace ? openLauncher("new") : run(chooseProject)),
+				},
+				workspace ? "New chat" : "New workspace",
+			),
+		);
 }
 function workspaceRow(workspace) {
 	const current = workspace.id === el("workspace").value;

@@ -1754,7 +1754,7 @@ main:has(#dashboard:not([hidden])) #status {
 #composer [hidden] {
 	display: none;
 }
-#previews:not(:empty) {
+.file-tray:not(:empty) {
 	display: flex;
 	overflow-x: auto;
 	gap: 0.5rem;
@@ -1779,13 +1779,25 @@ main:has(#dashboard:not([hidden])) #status {
 	position: absolute;
 	inset: 0;
 }
-.preview span {
-	align-self: end;
+.preview.document {
+	width: clamp(9.5rem, calc(50% - 0.25rem), 13rem);
+	align-content: center;
+	justify-items: start;
+	gap: 0.25rem;
+	padding: 0.55rem 2.4rem 0.55rem 0.75rem;
+	border: 1px solid var(--line);
+	grid-template-columns: minmax(0, 1fr);
+}
+.preview.document b {
+	width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	width: 100%;
-	padding: 0.4rem;
+	font: 600 0.86rem var(--sans);
+}
+.preview.document span {
+	color: var(--muted);
+	font-size: 0.75rem;
 }
 .preview button {
 	position: absolute;
@@ -1834,7 +1846,7 @@ main:has(#dashboard:not([hidden])) #status {
 }
 #chat-pane,
 #composer,
-#previews {
+.file-tray {
 	min-width: 0;
 }
 .composer-row .attach,
@@ -1934,16 +1946,12 @@ main:has(#dashboard:not([hidden])) #status {
 #turn-label[data-state="error"]::before {
 	background: var(--danger);
 }
+.first-prompt {
+	min-width: 0;
+	grid-template-columns: minmax(0, 1fr);
+}
 #first-message {
-	width: 100%;
-	min-height: 5rem;
 	max-height: 25dvh;
-	resize: vertical;
-	border-radius: 12px;
-	padding: 0.65rem;
-	font-size: 16px;
-	background: var(--panel);
-	border: 1px solid var(--ring);
 }
 #sheet-body,
 #sheet-body .stack,

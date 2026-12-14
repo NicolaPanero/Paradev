@@ -30,6 +30,7 @@ try {
 		uploads = [],
 		fail = true;
 	const errors = [];
+	const bytes = new Map();
 	page.on("pageerror", (err) => {
 		errors.push(err.message);
 		console.error(err.message);
@@ -90,7 +91,7 @@ try {
 		item: { id, kind, text },
 		turnId: "t",
 	});
-	await page.route("**/*", async (r) => {
+	await page.route("https://mock.local/**", async (r) => {
 		const path = new URL(r.request().url()).pathname;
 		if (r.request().method() === "GET") {
 			const file = path === "/" ? "index.html" : path.slice(1);
@@ -225,6 +226,7 @@ try {
 		}
 		if (path === "/upload") {
 			uploads.push(data.originalFilename);
+			bytes.set(data.originalFilename, Buffer.from(data.data.data, "base64"));
 			if (fail && uploads.length === 2) {
 				fail = false;
 				return r.fulfill({
@@ -235,6 +237,8 @@ try {
 			response = {
 				attachmentId: `id${uploads.length}`,
 				mediaType: data.mediaType,
+				originalFilename: data.originalFilename,
+				sizeBytes: bytes.get(data.originalFilename).length,
 			};
 		}
 		if (path === "/send") {
@@ -287,11 +291,19 @@ try {
 			"base64",
 		),
 	});
-	await page
-		.locator("[name=attachment]")
-		.setInputFiles([file("Lake"), file("Peak"), file("City")]);
+	const [picker] = await Promise.all([
+		page.waitForEvent("filechooser"),
+		page.click("#composer .attach"),
+	]);
+	assert.equal(picker.isMultiple(), true);
+	assert.equal(await picker.element().getAttribute("accept"), null);
+	await picker.setFiles([file("Lake"), file("Peak"), file("City")]);
 	await page.locator(".preview button:not(.inspect)").nth(1).click();
 	await page.locator("[name=attachment]").setInputFiles([file("Dawn")]);
+	await page
+		.locator(".inspect img")
+		.first()
+		.evaluate((img) => img.decode());
 	await page.locator(".inspect").first().click();
 	await page.locator(".image-view button").click();
 	await page.fill("#composer textarea", "Quale copertina useresti?");
@@ -542,19 +554,19 @@ try {
 	const approval = {
 		id: "ask",
 		kind: "approval_request",
-		title: "Choose a format",
+		title: "Update the travel page",
 		status: "pending",
 		form: {
-			message: "Which file?",
+			message: "Where should I use the new cover?",
 			fields: [
 				{
-					id: "type",
-					title: "Format",
+					id: "placement",
+					title: "Placement",
 					input: "single",
 					required: true,
 					options: [
-						{ value: "png", label: "PNG" },
-						{ value: "jpg", label: "JPEG" },
+						{ value: "home", label: "Homepage" },
+						{ value: "album", label: "Trip album" },
 					],
 				},
 			],
@@ -574,13 +586,16 @@ try {
 	);
 	sock.send(JSON.stringify(env({ type: "item", item: approval })));
 	await page.click("#review-input");
-	await page.getByLabel("PNG").check();
+	await page.getByLabel("Homepage").check();
 	await capture("approval");
 	await Promise.all([
 		page.waitForResponse((response) => response.url().endsWith("/respond")),
 		page.click(".questions [type=submit]"),
 	]);
-	assert.deepEqual(answer.decision, { type: "form", values: { type: "png" } });
+	assert.deepEqual(answer.decision, {
+		type: "form",
+		values: { placement: "home" },
+	});
 	sock.send(
 		JSON.stringify(
 			env({ type: "item", item: { ...approval, status: "answered" } }),
@@ -616,7 +631,47 @@ try {
 	assert.equal(created.branch, "photos/cover");
 	assert.equal(created.baseBranch, "main");
 	assert.equal(created.projectId, "travel");
+	const mixed = [
+		{
+			name: "Guida.pdf",
+			mimeType: "application/pdf",
+			buffer: Buffer.from("%PDF-1.7"),
+		},
+		{
+			name: "Foto.zip",
+			mimeType: "application/zip",
+			buffer: Buffer.from([80, 75, 3, 4, 0, 255]),
+		},
+		{ name: "cover.ts", mimeType: "", buffer: Buffer.from("export default 1") },
+		{
+			name: "Foto.heic",
+			mimeType: "image/heic",
+			buffer: Buffer.from("undecodable HEIC"),
+		},
+		file("Lake"),
+	];
+	const [firstPick] = await Promise.all([
+		page.waitForEvent("filechooser"),
+		page.click("#launcher .attach"),
+	]);
+	assert.equal(await firstPick.element().getAttribute("accept"), null);
+	await firstPick.setFiles([
+		...mixed,
+		{ name: "empty", mimeType: "", buffer: Buffer.alloc(0) },
+	]);
+	assert.match(await page.textContent("#launch-error"), /empty/);
+	assert.equal(
+		await page.locator("#first-previews .preview").count(),
+		mixed.length,
+	);
+	assert.equal(await page.textContent("#new"), "Start and send");
+	await page.getByLabel("Remove Foto.zip").click();
+	await page.locator("[name=first-attachment]").setInputFiles(mixed[1]);
 	await page.fill("#first-message", "Update the cover");
+	await page.locator("#first-previews").evaluate((tray) => {
+		tray.scrollLeft = 0;
+	});
+	await capture("first-files");
 	await page.click("#new");
 	await page.waitForFunction(
 		() => document.querySelector("#session").value === "session-4",
@@ -624,6 +679,15 @@ try {
 	await waitFor("Connected");
 	assert.equal(send.sessionId, "session-4");
 	assert.equal(send.content[0].text, "Update the cover");
+	assert.deepEqual(
+		send.content.slice(1).map((part) => part.name),
+		["Guida.pdf", "cover.ts", "Foto.heic", "Lake.png", "Foto.zip"],
+	);
+	for (const file of mixed) assert.deepEqual(bytes.get(file.name), file.buffer);
+	assert.equal(
+		send.content.find((part) => part.name === "Foto.heic").mimeType,
+		"application/octet-stream",
+	);
 	assert.equal(launch.workspaceId, created.id);
 	await page.click("#open-navigation");
 	await page
@@ -650,19 +714,42 @@ try {
 	await page.click("#switch-agent");
 	assert.equal(await page.locator("#transfer").isDisabled(), true);
 	await page.click("#close-launch");
+	await page
+		.locator("[name=attachment]")
+		.setInputFiles([mixed[4], mixed[0], mixed[1]]);
+	await page.locator("#previews").evaluate((tray) => {
+		tray.scrollLeft = 0;
+	});
+	await page
+		.locator("#previews img")
+		.first()
+		.evaluate((img) => img.decode());
+	assert.doesNotMatch(await page.innerText("#welcome"), /null|undefined/);
+	await capture("mixed-files");
 	await page.fill("#composer textarea", "Check the links too");
 	await Promise.all([
 		page.waitForResponse((response) => response.url().endsWith("/send")),
 		page.click(".send"),
 	]);
 	assert.equal(send.softSteer.expectedTurnId, "live-followup");
+	assert.deepEqual(
+		send.content.slice(1).map((part) => part.name),
+		["Lake.png", "Guida.pdf", "Foto.zip"],
+	);
 	await page.click("#follow-up");
-	await page.fill("#composer textarea", "And then list the files");
+	await page.locator("[name=attachment]").setInputFiles({
+		name: "LICENSE",
+		mimeType: "",
+		buffer: Buffer.from("sample"),
+	});
 	await Promise.all([
 		page.waitForResponse((response) => response.url().endsWith("/send")),
 		page.click(".send"),
 	]);
 	assert.equal(send.softSteer, undefined);
+	assert.equal(send.content.length, 1);
+	assert.equal(send.content[0].name, "LICENSE");
+	assert.equal(send.content[0].mimeType, "application/octet-stream");
 	await page.click("#open-navigation");
 	await page.click("#add-workspace");
 	await page.locator(".project-option").first().click();

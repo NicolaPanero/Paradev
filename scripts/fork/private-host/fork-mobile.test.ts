@@ -3,6 +3,7 @@ import {
 	fileLimit,
 	Timeline,
 	uploadFiles,
+	uploadType,
 	validateFiles,
 } from "./runtime/mobile.js";
 
@@ -92,4 +93,19 @@ test("retry preserves order and skips finished uploads even with duplicate file 
 	expect(
 		result.map((part: { attachmentId: string }) => part.attachmentId),
 	).toEqual(["1", "2", "3"]);
+});
+
+test("send non-inline images and unknown formats as files the agent can read by path", () => {
+	for (const type of ["", "image/heic", "image/svg+xml", "image/tiff"]) {
+		expect(uploadType({ type })).toBe("application/octet-stream");
+	}
+	for (const type of [
+		"application/pdf",
+		"application/zip",
+		"text/plain",
+		"image/jpeg",
+		"image/webp",
+	]) {
+		expect(uploadType({ type })).toBe(type);
+	}
 });
