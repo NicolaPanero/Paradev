@@ -10,6 +10,8 @@
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="Paradev++" />
 		<title>Paradev++ · Private host</title>
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/icon-192.png" />
 		<link rel="stylesheet" href="/style.css" />
 	</head>
 	<body>
@@ -74,15 +76,21 @@
 					</header>
 					<div id="chat-scroll">
 						<button type="button" id="older" class="ghost small" hidden>Earlier messages</button>
-						<section id="transcript" aria-label="Conversation" aria-live="polite"></section>
+						<section id="transcript" aria-label="Conversation"></section>
 					</div>
 					<form id="composer" class="composer">
-						<output id="attachment-name" class="attachment-name"></output>
+						<div class="turn-line">
+							<span id="turn-label" role="status"></span>
+							<span id="elapsed"></span>
+							<button type="button" id="latest" hidden>↓ Latest</button>
+							<button type="button" id="stop" hidden>■ Stop</button>
+						</div>
+						<div id="previews"></div>
 						<div class="composer-row">
-							<label class="icon-button attach" title="Attach a file">
+							<label class="icon-button attach" title="Attach files">
 								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" /></svg>
-								<span class="sr">Attachment</span>
-								<input name="attachment" type="file" />
+								<span class="sr">Attachments</span>
+								<input name="attachment" type="file" multiple />
 							</label>
 							<label class="message"><span class="sr">Message</span><textarea name="message" rows="1" placeholder="Message the agent…"></textarea></label>
 							<button type="submit" class="send" aria-label="Send">

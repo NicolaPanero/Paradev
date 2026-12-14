@@ -1,10 +1,12 @@
+import { diffText, formattedReply } from "./message.js";
+import { prepareFile, Timeline, uploadFiles, validateFiles } from "./mobile.js";
+
 const el = (id) => document.getElementById(id);
 const uuid = () => crypto.randomUUID();
 let sessions = [];
 let allWorkspaces = [];
 let agents = [];
 let busy = false;
-let toEnd = false;
 let generation = 0;
 class Unauthorized extends Error {}
 async function api(name, data = {}) {
@@ -125,13 +127,27 @@ function showChatAgent() {
 					"aria-current": chat.sessionId === picker.value ? "true" : null,
 					onclick: () => {
 						navigationDrawer.close();
-						if (chat.sessionId === picker.value) return;
+						if (busy || chat.sessionId === picker.value) return;
 						picker.value = chat.sessionId;
 						picker.dispatchEvent(new Event("change"));
 					},
 				},
 				icon("chat"),
-				node("span", {}, chat.title ?? chat.harness),
+				node(
+					"span",
+					{},
+					chat.title ?? chat.harness,
+					node(
+						"small",
+						{ class: "chat-meta" },
+						[
+							chat.harness?.replace(/-acp$/, ""),
+							chat.status?.replaceAll("_", " "),
+						]
+							.filter(Boolean)
+							.join(" · "),
+					),
+				),
 			),
 		),
 	);
@@ -341,43 +357,162 @@ async function list(preferred) {
 	showChatAgent();
 	await history();
 }
-let stream, retry, before;
-let items = new Map();
-let cursor = null;
+let stream, retry, before, reconnect, paint, clock;
+let timeline = new Timeline();
+let connection = "";
+let sending = "";
+let stopping = "";
+let echo;
+let watchEnd = true;
+const rows = new Map();
+const pageEl = el("chat-scroll");
 const pendingKey = "paradev-pending-command";
 
-async function history() {
-	const current = ++generation;
+function goLatest() {
+	watchEnd = true;
+	pageEl.scrollTop = pageEl.scrollHeight;
+	el("latest").hidden = true;
+}
+pageEl.onscroll = () => {
+	watchEnd = pageEl.scrollHeight - pageEl.scrollTop - pageEl.clientHeight < 48;
+	el("latest").hidden = watchEnd;
+};
+el("latest").onclick = goLatest;
+function elapsed() {
+	const turn = timeline.turn;
+	const end = timeline.waiting
+		? null
+		: (turn?.completedAtMs ?? (timeline.running ? Date.now() : null));
+	const seconds = end
+		? Math.max(0, Math.floor((end - turn.startedAtMs) / 1000))
+		: 0;
+	el("elapsed").textContent =
+		end && !sending
+			? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+			: "";
+}
+function activity() {
+	const label = el("turn-label");
+	const online = navigator.onLine && !connection;
+	const working = timeline.running || timeline.waiting || timeline.writing;
+	const failed =
+		timeline.turn?.status === "failed" || timeline.session?.status === "dead";
+	const text = !navigator.onLine
+		? "Offline · reconnecting"
+		: connection ||
+			sending ||
+			(preparing ? "Preparing files…" : "") ||
+			(stopping && stopping === timeline.turn?.id && timeline.running
+				? "Stopping…"
+				: timeline.label);
+	if (label.textContent !== text) label.textContent = text;
+	label.dataset.state = !online
+		? "away"
+		: failed && !working && !sending
+			? "error"
+			: timeline.approvals.size
+				? "approval"
+				: sending || working
+					? "busy"
+					: "ready";
+	el("stop").hidden = !timeline.running;
+	el("stop").disabled = !online || !!stopping;
+	el("composer").querySelector(".send").disabled =
+		preparing || !!sending || !online || !el("session").value;
+	elapsed();
+	if (timeline.running && !clock) clock = setInterval(elapsed, 1000);
+	if (!timeline.running && clock) {
+		clearInterval(clock);
+		clock = null;
+	}
+}
+el("stop").onclick = async () => {
+	if (!timeline.running || stopping) return;
+	const sessionId = el("session").value;
+	const turnId = timeline.turn.id;
+	stopping = turnId;
+	activity();
+	try {
+		await api("stop", { sessionId, turnId, commandId: uuid() });
+	} catch (error) {
+		if (sessionId === el("session").value) report(error);
+	} finally {
+		if (stopping === turnId) stopping = "";
+		activity();
+	}
+};
+function disconnect() {
 	clearTimeout(retry);
 	if (stream) {
-		stream.onclose = null;
+		stream.onmessage = stream.onclose = stream.onopen = null;
 		stream.close();
 		stream = null;
 	}
-	items = new Map();
+}
+function schedule() {
+	if (!paint)
+		paint = requestAnimationFrame(() => {
+			paint = null;
+			render(el("session").value);
+		});
+}
+async function history() {
+	const current = ++generation;
+	disconnect();
+	reconnect = null;
+	cancelAnimationFrame(paint);
+	paint = null;
+	timeline = new Timeline();
+	rows.clear();
 	before = null;
-	cursor = null;
+	stopping = "";
+	echo = null;
+	el("transcript").replaceChildren();
 	const sessionId = el("session").value;
+	el("older").hidden = true;
+	selectDraft(sessionId);
 	sessionStorage.setItem("workspace", el("workspace").value);
 	sessionStorage.setItem("session", sessionId);
-	render(sessionId);
+	connection = sessionId ? "Loading chat…" : "Choose a chat";
+	activity();
 	if (!sessionId) return;
-	const page = await api("history", { sessionId, limit: 200 });
-	if (current !== generation) return;
-	if (!page.ok) throw Error(page.reset);
-	for (const envelope of page.envelopes) apply(envelope);
+	let page;
+	try {
+		page = await api("history", { sessionId, limit: 200 });
+		if (current !== generation) return;
+		if (!page.ok) throw Error(page.reset);
+	} catch (error) {
+		if (current === generation) {
+			connection = "History unavailable";
+			activity();
+			reconnect = () => history().catch(report);
+		}
+		throw error;
+	}
+	for (const envelope of page.envelopes) timeline.apply(envelope);
 	before = page.nextBefore;
-	toEnd = true;
+	watchEnd = true;
 	render(sessionId);
+	let failures = 0;
 	function listen() {
 		if (current !== generation) return;
+		disconnect();
+		connection = failures ? "Reconnecting…" : "Connecting…";
+		activity();
+		if (!navigator.onLine) return;
 		const url = new URL(
 			`/stream/${encodeURIComponent(sessionId)}`,
 			location.origin,
 		);
 		url.protocol = "wss:";
+		const { cursor } = timeline;
 		if (cursor) url.searchParams.set("since", `${cursor.epoch}:${cursor.seq}`);
 		stream = new WebSocket(url);
+		stream.onopen = () => {
+			failures = 0;
+			connection = "";
+			activity();
+		};
 		stream.onmessage = ({ data }) => {
 			if (current !== generation) return;
 			const envelope = JSON.parse(data);
@@ -385,38 +520,30 @@ async function history() {
 				history().catch(report);
 				return;
 			}
-			apply(envelope);
-			render(sessionId);
+			timeline.apply(envelope);
+			schedule();
 		};
 		stream.onclose = () => {
-			if (current === generation) retry = setTimeout(listen, 2000);
+			if (current !== generation) return;
+			connection = "Reconnecting…";
+			activity();
+			retry = setTimeout(
+				async () => {
+					if (current !== generation) return;
+					// WebSocket handshakes hide 401. Check pairing before another attempt.
+					try {
+						await api("chats", { workspaceId: el("workspace").value });
+					} catch (error) {
+						if (error instanceof Unauthorized) return;
+					}
+					listen();
+				},
+				Math.min(15000, 1000 * 2 ** failures++),
+			);
 		};
 	}
+	reconnect = listen;
 	listen();
-}
-function apply(envelope) {
-	if (envelope.cursor) {
-		if (
-			cursor?.epoch === envelope.cursor.epoch &&
-			cursor.seq >= envelope.cursor.seq
-		)
-			return;
-		cursor = envelope.cursor;
-	}
-	const item = envelope.event?.item;
-	if (item) items.set(item.id, item);
-	const delta = envelope.delta;
-	if (delta?.type === "text") {
-		const previous = items.get(delta.itemId) ?? {
-			id: delta.itemId,
-			kind: "agent_message",
-			text: "",
-		};
-		items.set(delta.itemId, {
-			...previous,
-			text: (previous.text ?? "") + delta.append,
-		});
-	}
 }
 const hostMessages = {
 	account_selection_unavailable:
@@ -427,105 +554,167 @@ function report(e) {
 		hostMessages[e.message] ?? e.message;
 }
 function render(sessionId) {
-	const page = el("chat-scroll");
-	const follow =
-		toEnd || page.scrollTop + page.clientHeight >= page.scrollHeight - 160;
-	toEnd = false;
 	el("older").hidden = !before;
-	const rows = [];
-	for (const item of items.values()) {
+	for (const id of timeline.dirty) {
+		const item = timeline.items.get(id);
+		if (item.clientId && draft?.commandId === item.clientId && !sending) {
+			drafts.delete(sessionId);
+			selectDraft(sessionId);
+			el("status").textContent = "";
+		}
+		if (echo && item.clientId === echo.id) {
+			rows.set(id, echo.row);
+			echo = null;
+		}
+		const existing = rows.get(id);
 		if (
-			![
-				"user_message",
-				"agent_message",
-				"approval_request",
-				"notice",
-				"tool_call",
-			].includes(item.kind)
-		)
+			existing &&
+			item.kind === "agent_message" &&
+			timeline.writing === id &&
+			existing.querySelector(":scope > pre")
+		) {
+			const body = existing.querySelector(":scope > pre");
+			const previous = body.textContent;
+			if (body.firstChild && item.text.startsWith(previous))
+				body.firstChild.appendData(item.text.slice(previous.length));
+			else body.textContent = item.text;
 			continue;
-		const row = document.createElement("article");
-		row.dataset.kind = item.kind;
-		const title = document.createElement("strong");
-		title.textContent =
-			item.kind === "user_message"
-				? "You"
-				: item.kind === "agent_message"
-					? "Agent"
-					: (item.title ?? item.kind);
-		const body = document.createElement("pre");
-		const text =
-			item.text ??
+		}
+		const row = messageRow(item, sessionId);
+		if (!row) continue;
+		if (existing) existing.replaceWith(row);
+		else el("transcript").append(row);
+		rows.set(id, row);
+	}
+	timeline.dirty.clear();
+	activity();
+	if (watchEnd) goLatest();
+}
+function messageRow(item, sessionId) {
+	if (
+		![
+			"user_message",
+			"agent_message",
+			"approval_request",
+			"notice",
+			"tool_call",
+		].includes(item.kind)
+	)
+		return;
+	const row = document.createElement("article");
+	row.dataset.kind = item.kind;
+	const title = document.createElement("strong");
+	title.textContent =
+		item.kind === "user_message"
+			? "You"
+			: item.kind === "agent_message"
+				? "Agent"
+				: (item.title ?? item.kind);
+	const body = document.createElement("pre");
+	const text = String(
+		item.text ??
 			item.reason ??
 			item.message ??
 			item.content?.map((c) => c.text ?? c.name ?? c.output ?? "").join("\n") ??
-			"";
-		body.textContent = hostMessages[text.trim()] ?? text;
-		row.append(title, body);
-		for (const image of item.attachments ?? []) {
-			if (image.type !== "image" || typeof image.path !== "string") continue;
-			if (
-				!/^\.(?:paradev|superset)\/attachments\/[\w.-]+-[a-f0-9]{12}\.(?:png|jpe?g|webp|gif|avif)$/i.test(
-					image.path,
-				)
+			"",
+	);
+	body.textContent = Object.hasOwn(hostMessages, text.trim())
+		? hostMessages[text.trim()]
+		: text;
+	if (item.kind === "tool_call") {
+		const details = node(
+			"details",
+			{},
+			node("summary", { "data-state": item.status }, item.title ?? "Tool"),
+			body,
+		);
+		details.open = rows.get(item.id)?.querySelector("details")?.open ?? false;
+		details.dataset.state = item.status;
+		row.append(details);
+	} else if (
+		item.kind === "agent_message" &&
+		timeline.writing !== item.id &&
+		text &&
+		text.length <= 100000
+	) {
+		row.append(title, formattedReply(body.textContent));
+	} else row.append(title, body);
+	if (item.queued) row.append(node("small", {}, "Queued"));
+	for (const image of item.attachments ?? []) {
+		if (image.type !== "image" || typeof image.path !== "string") continue;
+		if (
+			!/^\.(?:paradev|superset)\/attachments\/[\w.-]+-[a-f0-9]{12}\.(?:png|jpe?g|webp|gif|avif)$/i.test(
+				image.path,
 			)
-				continue;
-			const link = document.createElement("a");
-			link.className = "chat-image";
-			link.href = `/chat-image/${encodeURIComponent(el("workspace").value)}/${image.path}`;
-			link.target = "_blank";
-			link.rel = "noopener";
-			const preview = document.createElement("img");
-			preview.loading = "lazy";
-			preview.alt = image.alt || image.path.split("/").pop();
-			preview.src = link.href;
-			link.append(preview);
-			row.append(link);
-		}
-		if (item.kind === "approval_request" && item.status === "pending") {
-			const choices = item.options?.map((option) => [
-				option.label,
-				{ type: "option", optionId: option.optionId },
-			]) ?? [
-				["Allow once", { type: "accept" }],
-				["Decline", { type: "decline" }],
-			];
-			for (const [label, decision] of choices) {
-				const button = document.createElement("button");
-				button.type = "button";
-				button.textContent = label;
-				button.onclick = () =>
-					run(() =>
-						api("respond", {
-							sessionId,
-							commandId: uuid(),
-							approvalId: item.id,
-							decision,
-						}),
-					);
-				row.append(button);
-			}
-		}
-		rows.push(row);
+		)
+			continue;
+		const link = document.createElement("a");
+		link.className = "chat-image";
+		link.href = `/chat-image/${encodeURIComponent(el("workspace").value)}/${image.path}`;
+		link.target = "_blank";
+		link.rel = "noopener";
+		const preview = document.createElement("img");
+		preview.loading = "lazy";
+		preview.alt = image.alt || image.path.split("/").pop();
+		preview.onload = () => {
+			if (watchEnd && preview.isConnected) goLatest();
+		};
+		preview.src = link.href;
+		link.append(preview);
+		row.append(link);
 	}
-	el("transcript").replaceChildren(...rows);
-	if (follow && !el("dashboard").hidden)
-		requestAnimationFrame(() => page.scrollTo({ top: page.scrollHeight }));
+	if (item.kind === "approval_request" && item.status === "pending") {
+		const choices = item.options?.map((option) => [
+			option.label,
+			{ type: "option", optionId: option.optionId },
+		]) ?? [
+			["Allow once", { type: "accept" }],
+			["Decline", { type: "decline" }],
+		];
+		for (const [label, decision] of choices) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.onclick = () =>
+				run(() =>
+					api("respond", {
+						sessionId,
+						commandId: uuid(),
+						approvalId: item.id,
+						decision,
+					}),
+				);
+			row.append(button);
+		}
+	}
+	return row;
 }
 el("older").onclick = () =>
 	run(async () => {
 		const sessionId = el("session").value;
 		const current = generation;
 		const page = await api("history", { sessionId, before, limit: 200 });
-		if (generation !== current || !page.ok) return;
+		if (current !== generation || !page.ok) return;
 		const older = new Map();
 		for (const envelope of page.envelopes) {
 			const item = envelope.event.item;
-			if (item) older.set(item.id, item);
+			if (item && !timeline.items.has(item.id)) older.set(item.id, item);
 		}
-		items = new Map([...older, ...items]);
+		const fragment = document.createDocumentFragment();
+		for (const [id, item] of older) {
+			timeline.items.set(id, item);
+			const row = messageRow(item, sessionId);
+			if (row) {
+				rows.set(id, row);
+				fragment.append(row);
+			}
+		}
 		before = page.nextBefore;
-		render(sessionId);
+		const height = pageEl.scrollHeight,
+			top = pageEl.scrollTop;
+		el("transcript").prepend(fragment);
+		el("older").hidden = !before;
+		pageEl.scrollTop = top + pageEl.scrollHeight - height;
 	});
 el("diff").onclick = () =>
 	run(async () => {
@@ -535,11 +724,14 @@ el("diff").onclick = () =>
 				api("diff", { workspaceId, category }),
 			),
 		);
-		el("patch").textContent =
-			patches
-				.map((p) => p.patch)
-				.filter(Boolean)
-				.join("\n") || "No tracked changes";
+		el("patch").replaceChildren(
+			diffText(
+				patches
+					.map((p) => p.patch)
+					.filter(Boolean)
+					.join("\n") || "No tracked changes",
+			),
+		);
 	});
 async function operation(key, action) {
 	let pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? "null");
@@ -605,6 +797,19 @@ function setAccess(next, code = "") {
 	el("request-cancel").hidden = next !== "waiting";
 }
 function showAccess() {
+	drafts.clear();
+	document.querySelector(".image-view")?.close();
+	selectDraft("");
+	rows.clear();
+	timeline = new Timeline();
+	cancelAnimationFrame(paint);
+	paint = null;
+	el("transcript").replaceChildren();
+	disconnect();
+	reconnect = null;
+	generation++;
+	clearInterval(clock);
+	clock = null;
 	if (phase !== "waiting" || el("access").hidden) setAccess("idle");
 }
 function endRequest() {
@@ -828,81 +1033,261 @@ el("session").onchange = () => {
 	showChatAgent();
 	run(history);
 };
+const composer = el("composer");
+const drafts = new Map();
+let draft;
+let preparing = false;
+const previews = el("previews");
+function selectDraft(id) {
+	draft = drafts.get(id) ?? { files: [], text: "", id };
+	composer.message.value = draft.text;
+	composer.message.disabled = !id;
+	composer.attachment.disabled = !id || preparing || !!sending;
+	showFiles();
+}
+function changedDraft() {
+	draft.commandId = null;
+	draft.text = composer.message.value;
+	if (!draft.text && !draft.files.length) drafts.delete(draft.id);
+	else drafts.set(draft.id, draft);
+}
+composer.message.oninput = changedDraft;
+function showFiles() {
+	for (const img of previews.querySelectorAll("img"))
+		URL.revokeObjectURL(img.src);
+	previews.replaceChildren(
+		...draft.files.map((entry, index) => {
+			const { file } = entry;
+			const tile = node("div", { class: "preview", title: file.name });
+			if (/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+				const img = node("img", {
+					alt: file.name,
+					src: URL.createObjectURL(file),
+				});
+				img.onerror = () => img.replaceWith(node("span", {}, file.name));
+				const inspect = node(
+					"button",
+					{
+						type: "button",
+						class: "inspect",
+						"aria-label": `Preview ${file.name}`,
+						onclick: () => {
+							const large = node("img", { src: img.src, alt: file.name });
+							const modal = node(
+								"dialog",
+								{ class: "image-view" },
+								large,
+								node(
+									"button",
+									{ type: "button", onclick: () => modal.close() },
+									"Close",
+								),
+							);
+							modal.onclose = () => modal.remove();
+							document.body.append(modal);
+							modal.showModal();
+						},
+					},
+					img,
+				);
+				tile.append(inspect);
+			} else tile.append(node("span", {}, file.name));
+			tile.append(
+				node(
+					"button",
+					{
+						type: "button",
+						"aria-label": `Remove ${file.name}`,
+						disabled: !!sending,
+						onclick: () => {
+							draft.files.splice(index, 1);
+							changedDraft();
+							showFiles();
+						},
+					},
+					"×",
+				),
+			);
+			if (entry.uploaded) tile.append(node("small", {}, "Uploaded"));
+			return tile;
+		}),
+	);
+}
+async function addFiles(files) {
+	if (!draft || !files.length || preparing || sending) return;
+	const target = draft;
+	try {
+		validateFiles(target.files, files);
+		preparing = true;
+		composer.attachment.disabled = true;
+		activity();
+		const prepared = [];
+		for (const file of files) prepared.push(await prepareFile(file));
+		if (draft !== target) return;
+		validateFiles(target.files, prepared);
+		target.files.push(...prepared.map((file) => ({ file })));
+		changedDraft();
+		showFiles();
+		el("status").textContent = "";
+		if (watchEnd) goLatest();
+	} catch (error) {
+		report(error);
+	} finally {
+		preparing = false;
+		composer.attachment.disabled = !!sending;
+		activity();
+	}
+}
+composer.attachment.onchange = (e) => {
+	const files = Array.from(e.target.files);
+	e.target.value = "";
+	addFiles(files);
+};
+composer.message.onpaste = (e) => {
+	const files = Array.from(e.clipboardData?.files ?? []);
+	if (files.length) {
+		e.preventDefault();
+		addFiles(files);
+	}
+};
+async function upload(file) {
+	const encoded = await new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onerror = () => reject(reader.error);
+		reader.onload = () => resolve(reader.result.split(",")[1]);
+		reader.readAsDataURL(file);
+	});
+	return api("upload", {
+		data: { kind: "base64", data: encoded },
+		mediaType: file.type || "application/octet-stream",
+		originalFilename: file.name,
+	});
+}
+function lockComposer(locked) {
+	composer.message.readOnly = locked;
+	composer.attachment.disabled = locked;
+	el("session").disabled = locked || !sessions.length;
+	for (const button of previews.querySelectorAll("button"))
+		button.disabled = locked;
+	activity();
+}
 form("composer", async (data) => {
+	if (preparing || sending || connection || !navigator.onLine) return;
 	let sessionId = el("session").value;
 	if (!sessionId) throw Error("Open a chat first.");
-	const source = sessions.find((s) => s.sessionId === sessionId);
-	if (source && !source.live) {
-		if (!source.harnessSessionId)
-			throw Error("No saved agent session to resume.");
-		const accountSelection = await sessionAccount(
-			el("workspace").value,
-			source,
-		);
-		const resumed = await operation(
-			`resume|${sessionId}`,
-			({ commandId, terminalId }) =>
-				api("start", {
-					workspaceId: el("workspace").value,
-					commandId,
-					terminalId: source.launchTerminalId ?? terminalId,
-					harness: source.harness,
-					agentConfigId: source.agentConfigId ?? undefined,
-					accountSelection,
-					resume: {
-						harnessSessionId: source.harnessSessionId,
-						replacesSessionId: sessionId,
-					},
-					strictResume: true,
-				}),
-		);
-		sessionId = resumed.sessionId;
-		await list(sessionId);
-	}
-	const content = [];
 	const text = data.get("message").trim();
-	if (text) content.push({ type: "text", text });
-	const file = data.get("attachment");
-	if (file?.name) {
-		if (file.size > 8 * 1024 * 1024)
-			throw Error("Maximum attachment size: 8 MiB");
-		const encoded = await new Promise((resolve, reject) => {
-			const reader = new FileReader();
-			reader.onerror = () => reject(reader.error);
-			reader.onload = () => resolve(reader.result.split(",")[1]);
-			reader.readAsDataURL(file);
+	const current = draft;
+	if (!text && !current.files.length)
+		throw Error("Enter a message or attach a file.");
+	sending = "Sending…";
+	lockComposer(true);
+	try {
+		const source = sessions.find((s) => s.sessionId === sessionId);
+		if (source && !source.live) {
+			if (!source.harnessSessionId)
+				throw Error("No saved agent session to resume.");
+			const accountSelection = await sessionAccount(
+				el("workspace").value,
+				source,
+			);
+			const resumed = await operation(
+				`resume|${sessionId}`,
+				({ commandId, terminalId }) =>
+					api("start", {
+						workspaceId: el("workspace").value,
+						commandId,
+						terminalId: source.launchTerminalId ?? terminalId,
+						harness: source.harness,
+						agentConfigId: source.agentConfigId ?? undefined,
+						accountSelection,
+						resume: {
+							harnessSessionId: source.harnessSessionId,
+							replacesSessionId: sessionId,
+						},
+						strictResume: true,
+					}),
+			);
+			sessionId = resumed.sessionId;
+			drafts.delete(current.id);
+			current.id = sessionId;
+			drafts.set(sessionId, current);
+			await list(sessionId);
+			lockComposer(true);
+		}
+		if (current !== draft || current.id !== el("session").value)
+			throw Error("Chat changed. Please retry.");
+		const view = timeline;
+		current.commandId ??= uuid();
+		const commandId = current.commandId;
+		const row = node(
+			"article",
+			{ "data-kind": "user_message", class: "outgoing" },
+			node(
+				"pre",
+				{},
+				[text, ...current.files.map((e) => e.file.name)]
+					.filter(Boolean)
+					.join("\n"),
+			),
+		);
+		echo = { row, id: commandId };
+		el("transcript").append(row);
+		goLatest();
+		const content = text ? [{ type: "text", text }] : [];
+		content.push(
+			...(await uploadFiles(current.files, upload, (index) => {
+				sending = `Uploading ${index + 1} of ${current.files.length}…`;
+				activity();
+			})),
+		);
+		if (view !== timeline || current !== draft)
+			throw Error("Chat changed. Please retry.");
+		sending = "Sending…";
+		view.waiting = true;
+		activity();
+		const result = await api("send", {
+			sessionId,
+			commandId,
+			clientId: commandId,
+			content,
 		});
-		const uploaded = await api("upload", {
-			data: { kind: "base64", data: encoded },
-			mediaType: file.type,
-			originalFilename: file.name,
-		});
-		content.push({
-			type: "attachment",
-			attachmentId: uploaded.attachmentId,
-			name: file.name,
-			mimeType: uploaded.mediaType,
-			sizeBytes: file.size,
-		});
+		if (result?.queued) view.waiting = false;
+		if (echo?.id === commandId) {
+			row.classList.remove("outgoing");
+			if (result?.itemId) {
+				rows.set(result.itemId, row);
+				echo = null;
+			}
+		}
+		drafts.delete(sessionId);
+		if (current === draft) {
+			selectDraft(sessionId);
+			if (watchEnd) goLatest();
+		}
+	} catch (error) {
+		if (
+			current.commandId &&
+			Array.from(timeline.items.values()).some(
+				(item) => item.clientId === current.commandId,
+			)
+		) {
+			// The journal can confirm delivery even when the HTTP response is lost.
+			drafts.delete(sessionId);
+			if (current === draft) selectDraft(sessionId);
+			return;
+		}
+		if (echo && echo.id === current.commandId) {
+			echo.row.remove();
+			echo = null;
+		}
+		timeline.waiting = false;
+		if (current === draft) showFiles();
+		throw error;
+	} finally {
+		sending = "";
+		lockComposer(false);
 	}
-	if (!content.length) throw Error("Enter a message or attach a file.");
-	const digest = await crypto.subtle.digest(
-		"SHA-256",
-		new TextEncoder().encode(
-			JSON.stringify([text, file?.name, file?.size, file?.lastModified]),
-		),
-	);
-	await operation(
-		`${sessionId}|${Array.from(new Uint8Array(digest)).join("-")}`,
-		({ commandId }) =>
-			api("send", { sessionId, commandId, clientId: commandId, content }),
-	);
-	el("composer").reset();
-	el("attachment-name").textContent = "";
 });
-el("composer").attachment.onchange = (e) => {
-	el("attachment-name").textContent = e.target.files[0]?.name ?? "";
-};
 el("composer").message.onkeydown = (e) => {
 	if (
 		e.key === "Enter" &&
@@ -1765,16 +2150,43 @@ el("delete-chat").onclick = () =>
 		)
 			return;
 		await api("deleteChat", { sessionId });
+		drafts.delete(sessionId);
 		await list();
 	});
 document.addEventListener("visibilitychange", () => {
 	if (document.hidden) return;
-	if (!el("dashboard").hidden)
-		run(() => load(el("workspace").value, el("session").value));
-	else if (phase === "waiting" && !el("access").hidden) pollNow();
+	if (!el("dashboard").hidden) {
+		if (stream?.readyState === WebSocket.OPEN) {
+			const current = generation;
+			api("chats", { workspaceId: el("workspace").value })
+				.then((latest) => {
+					if (current !== generation) return;
+					if (latest.some((s) => s.sessionId === el("session").value)) {
+						sessions = latest;
+						showChatAgent();
+					} else run(() => list());
+				})
+				.catch((error) => {
+					if (!(error instanceof Unauthorized) && current === generation)
+						reconnect?.();
+				});
+			return;
+		}
+		if (reconnect) reconnect();
+		else run(() => load(el("workspace").value, el("session").value));
+	} else if (phase === "waiting" && !el("access").hidden) pollNow();
 	else if (el("access").hidden) run(restore);
 });
+window.addEventListener("offline", () => {
+	disconnect();
+	activity();
+});
 window.addEventListener("online", () => {
+	if (!el("dashboard").hidden) {
+		if (reconnect) reconnect();
+		else run(restore);
+		return;
+	}
 	if (phase === "waiting" && !el("access").hidden) pollNow();
 	else if (el("access").hidden && el("dashboard").hidden) run(restore);
 });

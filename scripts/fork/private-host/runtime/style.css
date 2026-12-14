@@ -688,25 +688,6 @@ summary::-webkit-details-marker {
 .send svg {
 	stroke-width: 2.4;
 }
-.attachment-name {
-	display: block;
-	width: fit-content;
-	max-width: 100%;
-	margin: 0 0 0.4rem 0.35rem;
-	padding: 0.25rem 0.65rem;
-	border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-	border-radius: 999px;
-	background: var(--accent-soft);
-	color: var(--accent);
-	font: 0.76rem / 1.4 var(--mono);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.attachment-name:empty {
-	display: none;
-}
-
 .sr {
 	position: absolute;
 	width: 1px;
@@ -1629,4 +1610,262 @@ main:has(#dashboard:not([hidden])) #status {
 }
 .agent-chip[hidden] {
 	display: none;
+}
+
+/* Live turn and attachment tray */
+.turn-line {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.5rem;
+	padding-inline: 0.3rem;
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+#turn-label {
+	flex: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#turn-label::before {
+	content: "";
+	display: inline-block;
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	background: var(--success);
+	margin-right: 0.5rem;
+	vertical-align: 0.08rem;
+}
+#turn-label:is([data-state="away"], [data-state="approval"])::before {
+	background: var(--warning);
+}
+#turn-label[data-state="busy"]::before {
+	background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+	#turn-label[data-state="busy"]::before {
+		animation: turn-pulse 0.8s ease-in-out alternate infinite;
+	}
+	@keyframes turn-pulse {
+		to {
+			opacity: 0.25;
+			transform: scale(0.75);
+		}
+	}
+}
+#elapsed {
+	font-variant-numeric: tabular-nums;
+}
+.turn-line button {
+	color: var(--text);
+	background: var(--secondary);
+	padding: 0.3rem 0.6rem;
+	border-radius: 20px;
+	min-height: 2.15rem;
+	font-size: 0.8rem;
+}
+#stop {
+	color: var(--accent);
+	background: var(--accent-soft);
+}
+#composer [hidden] {
+	display: none;
+}
+#previews:not(:empty) {
+	display: flex;
+	overflow-x: auto;
+	gap: 0.5rem;
+	padding: 0.3rem 0;
+}
+.preview {
+	position: relative;
+	display: grid;
+	place-items: center;
+	border-radius: 0.75rem;
+	background: var(--secondary);
+	overflow: hidden;
+	width: 6rem;
+	height: 4.7rem;
+	flex: none;
+	font-size: 0.72rem;
+}
+.preview img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	position: absolute;
+	inset: 0;
+}
+.preview span {
+	align-self: end;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	width: 100%;
+	padding: 0.4rem;
+}
+.preview button {
+	position: absolute;
+	right: 0;
+	top: 0;
+	min-height: 0;
+	width: 44px;
+	height: 44px;
+	background: radial-gradient(
+		circle at 65% 35%,
+		rgb(0 0 0 / 0.78) 12px,
+		transparent 13px
+	);
+	color: white;
+	padding: 0 0 13px 13px;
+	font-size: 1.2rem;
+}
+.preview small {
+	position: absolute;
+	bottom: 0;
+	background: var(--card);
+	padding: 2px 6px;
+}
+.outgoing {
+	opacity: 0.7;
+}
+#transcript details summary {
+	cursor: pointer;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+#transcript details summary::after {
+	content: " · " attr(data-state);
+}
+#transcript details[data-state="running"] summary {
+	color: var(--accent);
+}
+#transcript details[data-state="failed"] summary {
+	color: var(--danger);
+}
+#transcript [data-kind="tool_call"] pre {
+	max-height: 30dvh;
+}
+#chat-scroll {
+	overflow-anchor: none;
+}
+#chat-pane,
+#composer,
+#previews {
+	min-width: 0;
+}
+.composer-row .attach,
+.composer-row .send {
+	width: 44px;
+	height: 44px;
+}
+.preview .inspect {
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	background: none;
+	padding: 0;
+}
+.image-view {
+	background: var(--panel);
+	color: var(--text);
+	border: none;
+	padding: 0.75rem;
+	max-width: 96vw;
+	border-radius: 1rem;
+}
+.image-view img {
+	display: block;
+	max-height: 75dvh;
+	max-width: 100%;
+	margin-bottom: 0.75rem;
+}
+.image-view::backdrop {
+	background: rgb(0 0 0 / 0.75);
+}
+#transcript .reply {
+	min-width: 0;
+	white-space: pre-wrap;
+}
+.reply h3 {
+	margin: 0.5rem 0;
+	font-size: 1.04em;
+}
+.reply code {
+	font: 0.85em var(--mono);
+	background: var(--secondary);
+	border-radius: 0.3rem;
+	padding: 0.1rem 0.25rem;
+}
+.reply .copy-text {
+	background: none;
+	color: var(--muted);
+	padding: 0 0.4rem;
+	min-height: 2rem;
+	font-size: 0.76rem;
+}
+.code-block,
+.scroll-table {
+	overflow: auto;
+	max-width: 100%;
+	margin: 0.5rem 0;
+	border-radius: 0.75rem;
+	border: 1px solid var(--line);
+	background: var(--code);
+}
+.code-block header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font: 0.8rem var(--mono);
+	padding-inline: 0.6rem;
+	color: var(--muted);
+}
+#transcript .code-block pre {
+	font: 0.8rem / 1.5 var(--mono);
+	padding: 0.75rem;
+	white-space: pre;
+	overflow: auto;
+}
+.reply table {
+	border-collapse: collapse;
+	min-width: 100%;
+	font-size: 0.9em;
+}
+.reply :is(td, th) {
+	border: 1px solid var(--line);
+	text-align: left;
+	padding: 0.4rem 0.6rem;
+	min-width: 6rem;
+}
+.reply th {
+	background: var(--secondary);
+}
+.addition {
+	color: light-dark(#116640, #78da96);
+}
+.deletion {
+	color: light-dark(#a22023, #fa9292);
+}
+
+#turn-label[data-state="error"]::before {
+	background: var(--danger);
+}
+#chat-list .chat-meta {
+	display: block;
+	color: var(--muted);
+	font-size: 0.75rem;
+	text-transform: capitalize;
+}
+@media (pointer: coarse) {
+	.turn-line button,
+	.reply .copy-text,
+	#transcript summary {
+		min-height: 44px;
+	}
+	#transcript summary {
+		align-content: center;
+	}
 }

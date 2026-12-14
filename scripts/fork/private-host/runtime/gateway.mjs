@@ -25,6 +25,7 @@ const routes = new Map(
 		chats: ["listSessions", false, true],
 		start: ["createSession", true, true],
 		send: ["prompt", true, true],
+		stop: ["cancelTurn", true, true],
 		history: ["getItems", false, true],
 		respond: ["respondToApproval", true, true],
 		changes: ["getTurnChanges", false, true],
@@ -49,6 +50,11 @@ const routes = new Map(
 const web = {
 	"/": "index.html",
 	"/client.js": "client.js",
+	"/mobile.js": "mobile.js",
+	"/icon-512.png": "icon-512.png",
+	"/icon-192.png": "icon-192.png",
+	"/manifest.webmanifest": "manifest.webmanifest",
+	"/message.js": "message.js",
 	"/style.css": "style.css",
 };
 
@@ -98,7 +104,7 @@ export function createGateway({
 				"Cache-Control": "no-store",
 				"X-Content-Type-Options": "nosniff",
 				"Content-Security-Policy":
-					"default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+					"default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
 				...extra,
 			});
 			res.end(body);
@@ -179,6 +185,11 @@ export function createGateway({
 					{
 						"index.html": "text/html; charset=utf-8",
 						"client.js": "text/javascript",
+						"mobile.js": "text/javascript",
+						"icon-512.png": "image/png",
+						"icon-192.png": "image/png",
+						"manifest.webmanifest": "application/manifest+json",
+						"message.js": "text/javascript",
 						"style.css": "text/css",
 					}[name],
 				);
