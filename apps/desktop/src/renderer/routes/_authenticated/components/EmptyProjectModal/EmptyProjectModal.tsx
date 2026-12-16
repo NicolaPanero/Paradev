@@ -16,6 +16,7 @@ import { Label } from "@superset/ui/label";
 import { toast } from "@superset/ui/sonner";
 import { useEffect, useState } from "react";
 import { LuFolderOpen, LuLoaderCircle } from "react-icons/lu";
+import { useForkProjectFolders } from "renderer/components/ForkProjectComposer/hooks/useForkProjectFolders";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { showHostServiceUnavailableToast } from "renderer/lib/host-service-unavailable";
@@ -49,6 +50,7 @@ export function EmptyProjectModal({
 	const [parentDir, setParentDir] = useState("");
 	const [name, setName] = useState("");
 	const [working, setWorking] = useState(false);
+	const folders = useForkProjectFolders(open, working, name);
 	const [createError, setCreateError] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -116,6 +118,7 @@ export function EmptyProjectModal({
 				name: trimmedName,
 				mode: { kind: "empty", parentDir: trimmedParent },
 			});
+			await folders.attach(client, result.projectId);
 			finalizeSetup(activeHostUrl, result);
 			onSuccess?.({ projectId: result.projectId });
 			reset();
@@ -136,7 +139,7 @@ export function EmptyProjectModal({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange} modal>
-			<DialogContent className="max-w-[420px]">
+			<DialogContent className="max-h-[90vh] max-w-[420px] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>Create a new project</DialogTitle>
 					<DialogDescription>
@@ -204,6 +207,7 @@ export function EmptyProjectModal({
 						</p>
 					)}
 				</div>
+				{folders.field}
 
 				<DialogFooter>
 					<Button

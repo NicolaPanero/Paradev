@@ -32,7 +32,7 @@ export function ForkWhatsNewNotice() {
 	if (seen) return null;
 	const highlights = [
 		t({ message: "Reconnect Codex on a private host from your browser." }),
-		t({ message: "Add repositories and folders to remote projects." }),
+		t({ message: "Create projects with multiple folders on your Mac or VM." }),
 		t({ message: "Review changes across repositories on your phone." }),
 	];
 	const notice: DesktopNotice = {

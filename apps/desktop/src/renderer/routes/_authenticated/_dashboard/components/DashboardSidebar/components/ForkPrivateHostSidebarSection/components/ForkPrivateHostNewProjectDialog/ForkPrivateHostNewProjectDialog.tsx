@@ -14,7 +14,8 @@ import { Tabs, TabsList, TabsTrigger } from "@superset/ui/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { LuFolder, LuX } from "react-icons/lu";
+import { LuFolder } from "react-icons/lu";
+import { ForkProjectFoldersDraft } from "renderer/components/ForkProjectComposer/components/ForkProjectFoldersDraft";
 import { RemotePathPicker } from "renderer/components/RemotePathPicker";
 import { addProjectFolders } from "renderer/lib/addProjectFolders";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
@@ -40,13 +41,20 @@ export function ForkPrivateHostNewProjectDialog({
 	const client = getHostServiceClientByUrl(host.url);
 	const [mode, setMode] = useState<Mode>("folder");
 	const [extraFolders, setExtraFolders] = useState<string[]>([]);
-	const [folder, setFolder] = useState("");
+	const [folders, setFolders] = useState<string[]>([]);
+	const [checked, setChecked] = useState<string[]>([]);
+	const folder = folders[0] ?? "";
+	const paths = mode === "folder" ? folders : extraFolders;
+	const setPaths = mode === "folder" ? setFolders : setExtraFolders;
 	const [url, setUrl] = useState("");
 	const [name, setName] = useState("");
 	const [parentDir, setParentDir] = useState<string | null>(null);
-	const [picking, setPicking] = useState<"folder" | "parent" | "extra" | null>(
-		null,
-	);
+	const [picking, setPicking] = useState<"folder" | "parent" | null>(null);
+	const resetFolders = () => {
+		setChecked([]);
+		setFolders([]);
+		setExtraFolders([]);
+	};
 	const home = useQuery({
 		queryKey: ["fork-private-host-home", host.url],
 		queryFn: () => client.filesystem.browseHost.query({}),
@@ -59,40 +67,56 @@ export function ForkPrivateHostNewProjectDialog({
 		mutationFn: async () => {
 			if ((mode === "clone" || mode === "empty") && parent)
 				await client.forkHostManage.ensureFolder.mutate({ path: parent });
-			const project = await client.project.create.mutate(
-				mode === "folder"
-					? {
+			const project =
+				mode === "folder" && folders.length > 1
+					? await client.project.createGroup.mutate({
 							name: folder.split("/").filter(Boolean).at(-1) ?? folder,
-							mode: {
-								kind: "importLocal",
-								repoPath: folder,
-								initIfNeeded: true,
-							},
-						}
-					: mode === "clone"
-						? {
-								name: repositoryName(url),
-								mode: { kind: "clone", parentDir: parent, url: url.trim() },
-							}
-						: { name: name.trim(), mode: { kind: "empty", parentDir: parent } },
-			);
+							primaryPath: folder,
+							folders: folders.slice(1),
+							initIfNeeded: true,
+						})
+					: await client.project.create.mutate(
+							mode === "folder"
+								? {
+										name: folder.split("/").filter(Boolean).at(-1) ?? folder,
+										mode: {
+											kind: "importLocal",
+											repoPath: folder,
+											initIfNeeded: true,
+										},
+									}
+								: mode === "clone"
+									? {
+											name: repositoryName(url),
+											mode: {
+												kind: "clone",
+												parentDir: parent,
+												url: url.trim(),
+											},
+										}
+									: {
+											name: name.trim(),
+											mode: { kind: "empty", parentDir: parent },
+										},
+						);
+			if (mode !== "folder" && extraFolders.length) {
+				await addProjectFolders(extraFolders, (path) =>
+					client.projectFolders.add.mutate({
+						projectId: project.projectId,
+						path,
+					}),
+				);
+				notifyProjectFoldersChanged();
+			}
 			const created = await client.workspaces.create.mutate({
 				projectId: project.projectId,
 				checkout: "local",
 			});
-			await addProjectFolders(extraFolders, (path) =>
-				client.projectFolders.add.mutate({
-					projectId: project.projectId,
-					path,
-				}),
-			);
-			if (extraFolders.length) notifyProjectFoldersChanged();
 			return created.workspace.id;
 		},
 		onSuccess: (workspaceId) => {
 			onOpenChange(false);
-			setExtraFolders([]);
-			setFolder("");
+			resetFolders();
 			setUrl("");
 			setName("");
 			void navigate({ to: "/workspace/$workspaceId", params: { workspaceId } });
@@ -127,7 +151,8 @@ export function ForkPrivateHostNewProjectDialog({
 			<Dialog
 				open={open && picking === null}
 				onOpenChange={(next) => {
-					if (!next) setExtraFolders([]);
+					if (create.isPending) return;
+					if (!next) resetFolders();
 					onOpenChange(next);
 				}}
 			>
@@ -155,29 +180,6 @@ export function ForkPrivateHostNewProjectDialog({
 							</TabsTrigger>
 						</TabsList>
 					</Tabs>
-					{mode === "folder" && (
-						<div className="space-y-1.5">
-							<Label>
-								<Trans>Folder on the host</Trans>
-							</Label>
-							<Button
-								type="button"
-								variant="outline"
-								className="w-full justify-start font-mono text-xs"
-								onClick={() => setPicking("folder")}
-							>
-								<LuFolder className="size-4" />
-								<span className="truncate">
-									{folder || t({ message: "Choose…" })}
-								</span>
-							</Button>
-							<p className="text-xs text-muted-foreground">
-								<Trans>
-									A folder that is not a Git repository is initialized.
-								</Trans>
-							</p>
-						</div>
-					)}
 					{mode === "clone" && (
 						<div className="space-y-3">
 							<div className="space-y-1.5">
@@ -210,49 +212,19 @@ export function ForkPrivateHostNewProjectDialog({
 							{parentField}
 						</div>
 					)}
-					<div className="space-y-1.5">
-						<div className="flex items-center justify-between">
-							<Label>
-								<Trans>Extra folders</Trans>
-							</Label>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								disabled={create.isPending}
-								onClick={() => setPicking("extra")}
-							>
-								<LuFolder className="size-4" />
-								<Trans>Add folder</Trans>
-							</Button>
-						</div>
-						<div className="max-h-32 overflow-y-auto">
-							{extraFolders.map((path) => (
-								<div
-									key={path}
-									className="flex items-center justify-between gap-2"
-								>
-									<span title={path} className="truncate font-mono text-xs">
-										{path}
-									</span>
-									<Button
-										type="button"
-										size="icon"
-										variant="ghost"
-										disabled={create.isPending}
-										aria-label={t({ message: "Remove folder" })}
-										onClick={() =>
-											setExtraFolders((paths) =>
-												paths.filter((item) => item !== path),
-											)
-										}
-									>
-										<LuX className="size-4" />
-									</Button>
-								</div>
-							))}
-						</div>
-					</div>
+					<ForkProjectFoldersDraft
+						fixedMain={
+							mode === "folder"
+								? undefined
+								: mode === "empty"
+									? name.trim()
+									: repositoryName(url)
+						}
+						paths={paths}
+						onChange={setPaths}
+						disabled={create.isPending}
+						onBrowse={() => setPicking("folder")}
+					/>
 					{create.error && (
 						<p role="alert" className="text-sm text-destructive">
 							{create.error.message}
@@ -261,8 +233,9 @@ export function ForkPrivateHostNewProjectDialog({
 					<DialogFooter>
 						<Button
 							variant="outline"
+							disabled={create.isPending}
 							onClick={() => {
-								setExtraFolders([]);
+								resetFolders();
 								onOpenChange(false);
 							}}
 						>
@@ -284,28 +257,56 @@ export function ForkPrivateHostNewProjectDialog({
 			<RemotePathPicker
 				open={picking !== null}
 				onOpenChange={(next) => {
-					if (!next) setPicking(null);
+					if (!next) {
+						setChecked([]);
+						setPicking(null);
+					}
 				}}
 				hostUrl={host.url}
 				hostName={host.name}
-				initialPath={picking === "folder" ? folder || parent : parent}
-				title={
-					picking === "extra"
-						? t({ message: "Add a folder to the project" })
-						: picking === "folder"
-							? t({ message: "Choose the project folder" })
-							: t({ message: "Choose the parent folder" })
+				initialPath={parent || undefined}
+				description={
+					picking === "folder" && mode === "folder" && (folder || checked[0])
+						? `${t({ message: "Main folder" })} · ${folder || checked[0]}`
+						: undefined
 				}
-				confirmLabel={t({ message: "Use this folder" })}
+				title={
+					picking === "folder"
+						? t({ message: "Browse folders" })
+						: t({ message: "Choose the parent folder" })
+				}
+				folderControl={
+					picking === "folder"
+						? (path) => (
+								<input
+									className="size-4 shrink-0"
+									type="checkbox"
+									aria-label={path}
+									checked={paths.includes(path) || checked.includes(path)}
+									disabled={paths.includes(path)}
+									onChange={(event) => {
+										const add = event.currentTarget.checked;
+										setChecked((current) =>
+											add
+												? [...current, path]
+												: current.filter((item) => item !== path),
+										);
+									}}
+								/>
+							)
+						: undefined
+				}
+				confirmLabel={
+					checked.length
+						? t({ message: "Add folders" })
+						: t({ message: "Use this folder" })
+				}
 				onPick={(path) => {
-					if (picking === "extra") {
-						if (mode !== "folder" || path !== folder)
-							setExtraFolders((paths) => [...new Set([...paths, path])]);
-					} else if (picking === "folder") {
-						setFolder(path);
-						setExtraFolders((paths) => paths.filter((item) => item !== path));
-					} else setParentDir(path);
-					setPicking(null);
+					if (picking === "folder")
+						setPaths((current) => [
+							...new Set([...current, ...(checked.length ? checked : [path])]),
+						]);
+					else setParentDir(path);
 				}}
 			/>
 		</>

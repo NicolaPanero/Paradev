@@ -30,6 +30,7 @@ try {
 		uploads = [],
 		fail = true;
 	const errors = [];
+	let draftGroup;
 	const bytes = new Map();
 	page.on("pageerror", (err) => {
 		errors.push(err.message);
@@ -136,7 +137,20 @@ try {
 		if (path === "/workspaceFolders" || path === "/projectFolders")
 			response = extra;
 		if (path === "/browse")
-			response = { path: "/home/dev/Design", entries: [] };
+			response =
+				data.path === "/home/dev/projects"
+					? {
+							path: data.path,
+							entries: ["api", "Design notes", "web"].map((name) => ({
+								name,
+								isDirectory: true,
+							})),
+						}
+					: { homePath: "/home/dev", path: "/home/dev/Design", entries: [] };
+		if (path === "/createGroup") {
+			draftGroup = data;
+			response = { projectId: "mixed" };
+		}
 		if (path === "/addFolder") {
 			assert.equal(data.projectId, "travel");
 			extra.push({
@@ -176,6 +190,7 @@ try {
 			created = data;
 			const workspace = {
 				...data,
+				id: data.id ?? "mixed-work",
 				branch: data.branch ?? `pr-${data.pr}`,
 				type: data.checkout,
 				projectName: "Viaggi",
@@ -832,6 +847,35 @@ try {
 	await page.click("#close-launch");
 	assert.equal(await page.textContent("#workspace-name"), "Viaggi · pr-69");
 	await capture("empty");
+	await page.click("#open-navigation");
+	await page.click("#add-workspace");
+	const sheet = page.locator("#sheet");
+	await sheet.getByText("New project", { exact: true }).click();
+	await sheet.getByRole("button", { name: "Browse folders" }).click();
+	for (const name of ["web", "api", "Design notes"])
+		await sheet
+			.getByRole("checkbox", { name: `/home/dev/projects/${name}` })
+			.check();
+	await sheet.getByText("Main folder · /home/dev/projects/web").waitFor();
+	await sheet.getByText("Add folders (3)").click();
+	const primary = sheet.locator(".project-draft .current");
+	await primary.getByText("web", { exact: true }).waitFor();
+	assert.equal(draftGroup, undefined);
+	await capture("new-project");
+	await sheet.getByText("Make primary").first().click();
+	await primary.getByText("api", { exact: true }).waitFor();
+	await sheet
+		.getByRole("button", { name: "Remove /home/dev/projects/api" })
+		.click();
+	await primary.getByText("web", { exact: true }).waitFor();
+	await sheet.getByText("Create project", { exact: true }).click();
+	await page.waitForSelector("#launcher");
+	assert.deepEqual(draftGroup, {
+		name: "web",
+		primaryPath: "/home/dev/projects/web",
+		folders: ["/home/dev/projects/Design notes"],
+		initIfNeeded: true,
+	});
 	assert.deepEqual(errors, []);
 	console.log("PASS", uploads, history);
 } finally {

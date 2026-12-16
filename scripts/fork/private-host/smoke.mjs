@@ -94,6 +94,29 @@ const repo = join(scratch, "library");
 mkdirSync(plain, { recursive: true });
 writeFileSync(join(plain, "brief.txt"), "notes");
 execFileSync("git", ["clone", "-q", repository, repo]);
+const main = join(scratch, "Main");
+mkdirSync(main);
+const group = await rpc("createGroup", {
+	name: "Mixed folders",
+	primaryPath: main,
+	initIfNeeded: true,
+	folders: [plain, repo],
+});
+assert.equal(group.repoPath, main);
+const grouped = await rpc("openWorkspace", {
+	projectId: group.projectId,
+	checkout: "local",
+});
+const linked = await rpc("workspaceFolders", {
+	workspaceId: grouped.workspace.id,
+});
+assert.deepEqual(
+	linked.map((f) => [f.path, f.isGitRepo]),
+	[
+		[plain, false],
+		[repo, true],
+	],
+);
 const projectId = project.projectId;
 const notes = await rpc("addFolder", { projectId, path: plain });
 const library = await rpc("addFolder", { projectId, path: repo });

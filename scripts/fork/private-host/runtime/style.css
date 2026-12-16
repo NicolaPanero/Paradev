@@ -2120,3 +2120,36 @@ main:has(#dashboard:not([hidden])) #status {
 	min-height: 0;
 	accent-color: var(--accent);
 }
+
+.folder-choice {
+	display: grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+}
+.folder-choice input {
+	width: 1.15rem;
+	height: 1.15rem;
+	accent-color: var(--accent);
+}
+.project-draft .row {
+	padding: 0.3rem 0.25rem 0.3rem 0.7rem;
+}
+.project-draft strong {
+	overflow-wrap: anywhere;
+}
+.project-draft .ghost,
+.main-folder {
+	font-size: 0.79rem;
+	padding-inline: 0.4rem;
+}
+.main-folder {
+	font-weight: 600;
+}
+.project-draft .row-sub {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.project-draft .ghost {
+	color: var(--muted);
+}

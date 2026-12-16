@@ -9,6 +9,7 @@ import {
 	VscNewFolder,
 } from "react-icons/vsc";
 import { ForkProjectGroupMenuItem } from "renderer/components/ForkProjectComposer/components/ForkProjectGroupMenuItem";
+import { useForkOpenProject } from "renderer/components/ForkProjectComposer/hooks/useForkOpenProject";
 import { useOpenNewWorkspaceForLocalProject } from "renderer/hooks/useOpenNewWorkspace";
 import { useFolderFirstImport } from "renderer/routes/_authenticated/_dashboard/components/AddRepositoryModals/hooks/useFolderFirstImport";
 import {
@@ -42,8 +43,11 @@ export function AddProjectMenuItems() {
 		},
 	});
 
+	const pickProject = useForkOpenProject();
 	const handleImportFolder = async () => {
-		const result = await folderImport.start();
+		const path = await pickProject();
+		if (!path) return;
+		const result = await folderImport.start(path);
 		if (result) {
 			openProjectWorkspace(result.projectId);
 			toast.success(t({ message: "Project imported and selected." }));

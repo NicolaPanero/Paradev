@@ -53,6 +53,7 @@ const routes = new Map(
 		browse: ["filesystem.browseHost"],
 		repos: ["project.listGitHubRepositories"],
 		createProject: ["project.create", true],
+		createGroup: ["project.createGroup", true],
 		newSession: ["workspaces.createSession", true],
 		inspectWorkspace: ["workspaceCleanup.inspect"],
 		deleteWorkspace: ["workspaceCleanup.destroy", true],

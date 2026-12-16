@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { LuFolderOpen, LuLoaderCircle } from "react-icons/lu";
 import { ForkRepositoryPicker as GitHubRepositoryPicker } from "renderer/components/ForkIntegrations/components/ForkRepositoryPicker";
 import { forkProjectCreator } from "renderer/components/ForkIntegrations/utils/forkProjectCreator";
+import { useForkProjectFolders } from "renderer/components/ForkProjectComposer/hooks/useForkProjectFolders";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { showHostServiceUnavailableToast } from "renderer/lib/host-service-unavailable";
@@ -61,6 +62,7 @@ export function NewProjectModal({
 		null,
 	);
 	const [working, setWorking] = useState(false);
+	const folders = useForkProjectFolders(open, working, name);
 	const [forkConnectionId, setForkConnectionId] = useState<
 		string | undefined
 	>();
@@ -156,6 +158,7 @@ export function NewProjectModal({
 				},
 				{ signal: abort.signal },
 			);
+			await folders.attach(client, result.projectId);
 			finalizeSetup(activeHostUrl, result);
 			onSuccess?.({ projectId: result.projectId });
 			reset();
@@ -188,7 +191,7 @@ export function NewProjectModal({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange} modal>
-			<DialogContent className="max-w-[420px]">
+			<DialogContent className="max-h-[90vh] max-w-[420px] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>
 						<Trans>Clone a repository</Trans>
@@ -283,6 +286,7 @@ export function NewProjectModal({
 						</div>
 					</div>
 				</div>
+				{folders.field}
 
 				<DialogFooter>
 					<Button
