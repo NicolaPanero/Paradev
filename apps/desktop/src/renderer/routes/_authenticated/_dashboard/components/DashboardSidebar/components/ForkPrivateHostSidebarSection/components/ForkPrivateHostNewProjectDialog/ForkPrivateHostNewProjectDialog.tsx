@@ -14,9 +14,11 @@ import { Tabs, TabsList, TabsTrigger } from "@superset/ui/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { LuFolder } from "react-icons/lu";
+import { LuFolder, LuX } from "react-icons/lu";
 import { RemotePathPicker } from "renderer/components/RemotePathPicker";
+import { addProjectFolders } from "renderer/lib/addProjectFolders";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
+import { notifyProjectFoldersChanged } from "renderer/lib/projectFoldersChanged";
 import type { ForkPrivateHostSidebar } from "../../../../hooks/useForkPrivateHostSidebarSplit";
 import { repositoryName } from "./repositoryName";
 
@@ -37,11 +39,14 @@ export function ForkPrivateHostNewProjectDialog({
 	const navigate = useNavigate();
 	const client = getHostServiceClientByUrl(host.url);
 	const [mode, setMode] = useState<Mode>("folder");
+	const [extraFolders, setExtraFolders] = useState<string[]>([]);
 	const [folder, setFolder] = useState("");
 	const [url, setUrl] = useState("");
 	const [name, setName] = useState("");
 	const [parentDir, setParentDir] = useState<string | null>(null);
-	const [picking, setPicking] = useState<"folder" | "parent" | null>(null);
+	const [picking, setPicking] = useState<"folder" | "parent" | "extra" | null>(
+		null,
+	);
 	const home = useQuery({
 		queryKey: ["fork-private-host-home", host.url],
 		queryFn: () => client.filesystem.browseHost.query({}),
@@ -75,10 +80,18 @@ export function ForkPrivateHostNewProjectDialog({
 				projectId: project.projectId,
 				checkout: "local",
 			});
+			await addProjectFolders(extraFolders, (path) =>
+				client.projectFolders.add.mutate({
+					projectId: project.projectId,
+					path,
+				}),
+			);
+			if (extraFolders.length) notifyProjectFoldersChanged();
 			return created.workspace.id;
 		},
 		onSuccess: (workspaceId) => {
 			onOpenChange(false);
+			setExtraFolders([]);
 			setFolder("");
 			setUrl("");
 			setName("");
@@ -111,8 +124,14 @@ export function ForkPrivateHostNewProjectDialog({
 
 	return (
 		<>
-			<Dialog open={open && picking === null} onOpenChange={onOpenChange}>
-				<DialogContent>
+			<Dialog
+				open={open && picking === null}
+				onOpenChange={(next) => {
+					if (!next) setExtraFolders([]);
+					onOpenChange(next);
+				}}
+			>
+				<DialogContent className="max-h-[90vh] overflow-y-auto">
 					<DialogHeader>
 						<DialogTitle>
 							<Trans>New project on {host.name}</Trans>
@@ -191,13 +210,62 @@ export function ForkPrivateHostNewProjectDialog({
 							{parentField}
 						</div>
 					)}
+					<div className="space-y-1.5">
+						<div className="flex items-center justify-between">
+							<Label>
+								<Trans>Extra folders</Trans>
+							</Label>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								disabled={create.isPending}
+								onClick={() => setPicking("extra")}
+							>
+								<LuFolder className="size-4" />
+								<Trans>Add folder</Trans>
+							</Button>
+						</div>
+						<div className="max-h-32 overflow-y-auto">
+							{extraFolders.map((path) => (
+								<div
+									key={path}
+									className="flex items-center justify-between gap-2"
+								>
+									<span title={path} className="truncate font-mono text-xs">
+										{path}
+									</span>
+									<Button
+										type="button"
+										size="icon"
+										variant="ghost"
+										disabled={create.isPending}
+										aria-label={t({ message: "Remove folder" })}
+										onClick={() =>
+											setExtraFolders((paths) =>
+												paths.filter((item) => item !== path),
+											)
+										}
+									>
+										<LuX className="size-4" />
+									</Button>
+								</div>
+							))}
+						</div>
+					</div>
 					{create.error && (
 						<p role="alert" className="text-sm text-destructive">
 							{create.error.message}
 						</p>
 					)}
 					<DialogFooter>
-						<Button variant="outline" onClick={() => onOpenChange(false)}>
+						<Button
+							variant="outline"
+							onClick={() => {
+								setExtraFolders([]);
+								onOpenChange(false);
+							}}
+						>
 							<Trans>Cancel</Trans>
 						</Button>
 						<Button
@@ -222,14 +290,21 @@ export function ForkPrivateHostNewProjectDialog({
 				hostName={host.name}
 				initialPath={picking === "folder" ? folder || parent : parent}
 				title={
-					picking === "folder"
-						? t({ message: "Choose the project folder" })
-						: t({ message: "Choose the parent folder" })
+					picking === "extra"
+						? t({ message: "Add a folder to the project" })
+						: picking === "folder"
+							? t({ message: "Choose the project folder" })
+							: t({ message: "Choose the parent folder" })
 				}
 				confirmLabel={t({ message: "Use this folder" })}
 				onPick={(path) => {
-					if (picking === "folder") setFolder(path);
-					else setParentDir(path);
+					if (picking === "extra") {
+						if (mode !== "folder" || path !== folder)
+							setExtraFolders((paths) => [...new Set([...paths, path])]);
+					} else if (picking === "folder") {
+						setFolder(path);
+						setExtraFolders((paths) => paths.filter((item) => item !== path));
+					} else setParentDir(path);
 					setPicking(null);
 				}}
 			/>

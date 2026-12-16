@@ -1,8 +1,14 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { app, safeStorage } from "electron";
+import { app, safeStorage, shell } from "electron";
 import { z } from "zod";
 import { publicProcedure, router } from "..";
+import {
+	openLoginBrowser,
+	reconnectCodex,
+	reconnectInput,
+	stopCodexReconnect,
+} from "./fork-codex-reconnect";
 import {
 	browserAccessDecision,
 	decideBrowserAccess,
@@ -41,6 +47,16 @@ function configured() {
 	}
 }
 export const forkPrivateHostRouter = router({
+	reconnectCodex: publicProcedure
+		.input(reconnectInput)
+		.mutation(({ input }) =>
+			reconnectCodex(input, configured()?.url, (url) =>
+				openLoginBrowser(url, (link) => shell.openExternal(link)),
+			),
+		),
+	cancelCodex: publicProcedure
+		.input(z.object({ id: z.string().uuid() }))
+		.mutation(({ input }) => stopCodexReconnect(input.id)),
 	status: publicProcedure.query(async () => {
 		const host = configured();
 		if (!host) return null;
@@ -86,6 +102,7 @@ export const forkPrivateHostRouter = router({
 				.nullable(),
 		)
 		.mutation(async ({ input }) => {
+			stopCodexReconnect();
 			if (!input) {
 				rmSync(configPath(), { force: true });
 				return;

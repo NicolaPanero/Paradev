@@ -38,6 +38,7 @@ import {
 } from "../../utils/findCompletedLogin";
 import { switchSignInCommand } from "../../utils/switchSignInCommand";
 import type { ManagedAgent } from "../../utils/visibleQuotaAgents";
+import { ForkRemoteCodexLogin } from "./components/ForkRemoteCodexLogin";
 import { useForkAccountLogin } from "./hooks/useForkAccountLogin/useForkAccountLogin";
 
 type Agent = ManagedAgent;
@@ -558,8 +559,15 @@ export function AddAccountDialog({
 
 						{!canRunLocally &&
 							!invalidProfileName &&
-							!unsupportedAutomaticName &&
-							commandDetails}
+							!unsupportedAutomaticName && (
+								<ForkRemoteCodexLogin
+									hostUrl={hostUrl}
+									target={open ? switchTarget : null}
+									ready={!!loginsQuery.data}
+								>
+									{commandDetails}
+								</ForkRemoteCodexLogin>
+							)}
 
 						{canRunLocally && open && terminalAttempt > 0 && (
 							<div className="min-w-0 overflow-hidden rounded-lg border">

@@ -2106,3 +2106,17 @@ main:has(#dashboard:not([hidden])) #status {
 		align-content: center;
 	}
 }
+
+.folder-toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	font-size: 0.85rem;
+}
+.folder-toggle input {
+	width: 1.15rem;
+	height: 1.15rem;
+	min-height: 0;
+	accent-color: var(--accent);
+}

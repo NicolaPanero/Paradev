@@ -112,6 +112,7 @@ export function ForkPrivateHostProjectGroup({
 								void navigate({
 									to: "/settings/projects/$projectId",
 									params: { projectId: project.id },
+									search: { hostId: host.hostId },
 								})
 							}
 						>

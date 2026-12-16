@@ -6,6 +6,8 @@ import { join, resolve } from "node:path";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import type { HostDb } from "../../../db";
+import { projectFolders } from "../../../db/fork-schema";
+import { ensureForkTables } from "../../../db/fork-tables";
 import * as schema from "../../../db/schema";
 import { projects, workspaces } from "../../../db/schema";
 import type { HostServiceContext } from "../../../types";
@@ -22,8 +24,10 @@ const originalGitOps = { ...cleanupGitOps };
 afterEach(() => Object.assign(cleanupGitOps, originalGitOps));
 
 function setup(state = { hasChanges: false, hasUnpushedCommits: false }) {
-	const db = drizzle(new Database(":memory:"), { schema }) as unknown as HostDb;
+	const sqlite = new Database(":memory:");
+	const db = drizzle(sqlite, { schema }) as unknown as HostDb;
 	migrate(db as never, { migrationsFolder: MIGRATIONS_FOLDER });
+	ensureForkTables(sqlite);
 	const dir = mkdtempSync(join(root, "case-"));
 	const repoPath = join(dir, "repo");
 	mkdirSync(join(repoPath, ".git"), { recursive: true });
@@ -112,5 +116,23 @@ test("refuses to delete a folder that another project uses", async () => {
 	expect(existsSync(join(dir, "repo"))).toBe(true);
 	const kept = await api.destroyProject({ projectId: PROJECT_ID });
 	expect(kept.folderDeleted).toBe(false);
+	expect(existsSync(repoPath)).toBe(true);
+});
+
+test("protects repositories linked as an extra folder of another project", async () => {
+	const { db, dir, repoPath, api } = setup();
+	db.insert(projects)
+		.values({ id: OTHER_ID, repoPath: join(dir, "other"), name: "other" })
+		.run();
+	db.insert(projectFolders)
+		.values({ id: "linked", projectId: OTHER_ID, path: repoPath, position: 0 })
+		.run();
+	await expect(
+		api.destroyProject({
+			projectId: PROJECT_ID,
+			deleteFolder: true,
+			force: true,
+		}),
+	).rejects.toThrow("cannot be deleted");
 	expect(existsSync(repoPath)).toBe(true);
 });
