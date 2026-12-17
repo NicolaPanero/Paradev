@@ -13,10 +13,15 @@ const browser =
 		? await webkit.launch()
 		: await chromium.launch({ channel: "chrome", headless: true });
 try {
+	const standalone = process.env.MOBILE_STANDALONE;
+	const phone = { width: 402, height: 874 };
 	const page = await browser.newPage({
-		viewport: process.env.MOBILE_COMPACT
-			? { width: 320, height: 640 }
-			: { width: 390, height: 844 },
+		screen: standalone ? phone : undefined,
+		viewport: standalone
+			? phone
+			: process.env.MOBILE_COMPACT
+				? { width: 320, height: 640 }
+				: { width: 390, height: 844 },
 		isMobile: true,
 		hasTouch: true,
 		colorScheme: process.env.MOBILE_COMPACT ? "light" : "dark",
@@ -94,6 +99,12 @@ try {
 	await page.route("https://mock.local/**", async (r) => {
 		const path = new URL(r.request().url()).pathname;
 		if (r.request().method() === "GET") {
+			if (path.startsWith("/attachment-image/")) {
+				const body = bytes.get(uploads[Number(path.slice(-12)) - 1]);
+				return body
+					? r.fulfill({ contentType: "image/png", body })
+					: r.fulfill({ status: 404 });
+			}
 			const file = path === "/" ? "index.html" : path.slice(1);
 			if (
 				![
@@ -224,6 +235,17 @@ try {
 						),
 			};
 		}
+		if (
+			path === "/history" &&
+			data.sessionId === "demo" &&
+			send?.sessionId === "demo"
+		)
+			response.envelopes.push(
+				env({
+					type: "item",
+					item: { id: "u", kind: "user_message", content: send.content },
+				}),
+			);
 		if (path === "/upload") {
 			uploads.push(data.originalFilename);
 			bytes.set(data.originalFilename, Buffer.from(data.data.data, "base64"));
@@ -235,7 +257,7 @@ try {
 				});
 			}
 			response = {
-				attachmentId: `id${uploads.length}`,
+				attachmentId: `00000000-0000-4000-8000-${String(uploads.length).padStart(12, "0")}`,
 				mediaType: data.mediaType,
 				originalFilename: data.originalFilename,
 				sizeBytes: bytes.get(data.originalFilename).length,
@@ -257,9 +279,43 @@ try {
 			(s) => document.querySelector("#turn-label").textContent.includes(s),
 			s,
 		);
+	if (standalone)
+		await page.addInitScript(() =>
+			Object.defineProperty(navigator, "standalone", { value: true }),
+		);
 	await page.goto("https://mock.local/");
 	await waitFor("Connected");
 	await page.evaluate(() => (window.first = document.querySelector("article")));
+	if (standalone) {
+		for (const [height, offsetTop, expected] of [
+			[812, 0, 874],
+			[489, 112, 489],
+			[812, 0, 874],
+		]) {
+			await page.evaluate(
+				({ height, offsetTop }) => {
+					const style = document.documentElement.style;
+					style.setProperty("--top", "62px");
+					style.setProperty("--bottom", offsetTop ? "0px" : "34px");
+					Object.defineProperties(window.visualViewport, {
+						height: { configurable: true, value: height },
+						offsetTop: { configurable: true, value: offsetTop },
+					});
+					window.visualViewport.dispatchEvent(new Event("resize"));
+				},
+				{ height, offsetTop },
+			);
+			await page.waitForFunction(
+				({ offsetTop, expected }) => {
+					const dashboard = document
+						.querySelector("main")
+						.getBoundingClientRect();
+					return dashboard.height === expected && dashboard.top === offsetTop;
+				},
+				{ offsetTop, expected },
+			);
+		}
+	}
 	const photos = await page.evaluate(() =>
 		["#dc8b56", "#359eab", "#837cb1", "#526695"].map((tone, i) => {
 			const canvas = document.createElement("canvas");
@@ -340,6 +396,11 @@ try {
 		),
 	);
 	await waitFor("Working");
+	await page
+		.locator(".sent-photos img")
+		.first()
+		.evaluate((img) => img.decode());
+	assert.equal(await page.locator(".sent-photos img").count(), 3);
 	sock.send(
 		JSON.stringify(
 			env({
@@ -395,10 +456,53 @@ try {
 	assert.equal(await page.evaluate(() => window.mutations), 1);
 	assert.equal(await page.locator("article").count(), 203);
 	if (dir) await page.screenshot({ path: `${dir}/stream.png` });
+	const append = (text) =>
+		sock.send(
+			JSON.stringify({
+				delta: { type: "text", itemId: "answer", append: text },
+			}),
+		);
+	append(
+		"\n\n**Fonti** [Direttiva](https://eur-lex.europa.eu/example(1))\n\n| Foto | Scelta |\n| --- | --- |\n| Lago | No |\n",
+	);
+	await page.waitForSelector(".reply td");
+	const firstCell = await page.locator(".reply td").first().elementHandle();
+	append("| Città | **Sì** |");
+	await page.waitForSelector(".reply td b");
+	assert(await firstCell.evaluate((el) => el.isConnected));
+	assert.equal(
+		await page.locator(".reply a").getAttribute("href"),
+		"https://eur-lex.europa.eu/example(1)",
+	);
+	if (dir) await page.screenshot({ path: `${dir}/live.png` });
+	append("\n");
 	await page.evaluate(
 		() => (document.querySelector("#chat-scroll").scrollTop = 10),
 	);
 	await page.waitForSelector("#latest");
+	assert(
+		await page.evaluate(() => {
+			const controls = Array.from(
+				document.querySelectorAll(".turn-line button"),
+			)
+				.filter((b) => b.offsetWidth)
+				.map((b) => b.getBoundingClientRect());
+			const input = document
+				.querySelector("#composer .composer-row")
+				.getBoundingClientRect();
+			return (
+				controls.length >= 3 &&
+				controls.every(
+					(b, i) =>
+						b.left >= 0 &&
+						b.right <= innerWidth &&
+						b.bottom < input.top &&
+						(!i || b.left >= controls[i - 1].right),
+				)
+			);
+		}),
+	);
+	if (dir) await page.screenshot({ path: `${dir}/controls.png` });
 	sock.send(
 		JSON.stringify({ delta: { type: "text", itemId: "answer", append: "!" } }),
 	);
@@ -467,6 +571,13 @@ try {
 	});
 	await waitFor("Connected");
 	assert.equal(await page.inputValue("#composer textarea"), "My draft");
+	await page
+		.locator(".sent-photos img")
+		.first()
+		.evaluate((img) => img.decode());
+	await page.locator(".sent-photos button").first().click();
+	await page.locator(".image-view img").evaluate((img) => img.decode());
+	await page.locator(".image-view button").click();
 	const expectFit = async () =>
 		assert.equal(
 			await page.evaluate(() =>

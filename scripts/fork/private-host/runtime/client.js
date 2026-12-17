@@ -4,7 +4,7 @@ import {
 	questionForm,
 	toolDetails,
 } from "./interaction.js";
-import { formattedReply } from "./message.js";
+import { formattedReply, updateReply } from "./message.js";
 import { Timeline, uploadFiles, uploadType, validateFiles } from "./mobile.js";
 import { navigation } from "./navigation.js";
 
@@ -698,17 +698,17 @@ function render(sessionId) {
 			echo = null;
 		}
 		const existing = rows.get(id);
+		const reply = existing?.querySelector(":scope > .reply");
 		if (
-			existing &&
+			reply &&
 			item.kind === "agent_message" &&
-			timeline.writing === id &&
-			existing.querySelector(":scope > pre")
+			!item.discarded &&
+			!item.removed &&
+			!item.attachments?.length &&
+			!existing.querySelector(".chat-image") &&
+			item.text?.length <= 100000
 		) {
-			const body = existing.querySelector(":scope > pre");
-			const previous = body.textContent;
-			if (body.firstChild && item.text.startsWith(previous))
-				body.firstChild.appendData(item.text.slice(previous.length));
-			else body.textContent = item.text;
+			updateReply(reply, item.text, timeline.writing === id);
 			continue;
 		}
 		const row = messageRow(item, sessionId);
@@ -726,6 +726,54 @@ function render(sessionId) {
 	else showWelcome();
 	activity();
 	if (watchEnd) goLatest();
+}
+function inspectImage(url, name) {
+	const modal = node(
+		"dialog",
+		{ class: "image-view", "aria-label": name },
+		node("img", { src: url, alt: name }),
+		node("button", { type: "button", onclick: () => modal.close() }, "Close"),
+	);
+	modal.onclick = (event) => {
+		if (event.target === modal) modal.close();
+	};
+	modal.onclose = () => modal.remove();
+	document.body.append(modal);
+	modal.showModal();
+}
+function showUserContent(row, content) {
+	const gallery = node("div", { class: "sent-photos" });
+	const lines = [];
+	for (const part of content) {
+		if (
+			part.type !== "attachment" ||
+			!part.attachmentId ||
+			!/^image\/(png|jpeg|webp|gif|avif)$/i.test(part.mimeType)
+		) {
+			lines.push(part.text ?? part.name ?? "");
+			continue;
+		}
+		const url = `/attachment-image/${encodeURIComponent(part.attachmentId)}`;
+		const img = node("img", {
+			alt: part.name,
+			loading: "lazy",
+			decoding: "async",
+		});
+		const tile = node(
+			"button",
+			{
+				type: "button",
+				"aria-label": `Preview ${part.name}`,
+				onclick: () => inspectImage(url, part.name),
+			},
+			img,
+		);
+		img.onerror = () => tile.replaceWith(node("span", {}, part.name));
+		img.src = url;
+		gallery.append(tile);
+	}
+	if (gallery.childElementCount) row.append(gallery);
+	if (lines.length) row.append(node("pre", {}, lines.join("\n")));
 }
 function messageRow(item, sessionId) {
 	if (item.discarded || item.removed) return;
@@ -771,13 +819,14 @@ function messageRow(item, sessionId) {
 		details.open = rows.get(item.id)?.querySelector("details")?.open ?? false;
 		details.dataset.state = item.status;
 		row.append(details);
-	} else if (
-		item.kind === "agent_message" &&
-		timeline.writing !== item.id &&
-		text &&
-		text.length <= 100000
-	) {
-		row.append(title, formattedReply(body.textContent));
+	} else if (item.kind === "agent_message" && text && text.length <= 100000) {
+		row.append(
+			title,
+			formattedReply(body.textContent, timeline.writing === item.id),
+		);
+	} else if (item.kind === "user_message" && item.content?.length) {
+		row.append(title);
+		showUserContent(row, item.content);
 	} else row.append(title, body);
 	if (item.queued) {
 		row.append(node("small", {}, "Queued"));
@@ -1517,21 +1566,7 @@ function fileTray(input, message, tray, getFiles, changed, status) {
 								type: "button",
 								class: "inspect",
 								"aria-label": `Preview ${file.name}`,
-								onclick: () => {
-									const modal = node(
-										"dialog",
-										{ class: "image-view" },
-										node("img", { src: url, alt: file.name }),
-										node(
-											"button",
-											{ type: "button", onclick: () => modal.close() },
-											"Close",
-										),
-									);
-									modal.onclose = () => modal.remove();
-									document.body.append(modal);
-									modal.showModal();
-								},
+								onclick: () => inspectImage(url, file.name),
 							},
 							img,
 						),
@@ -1704,6 +1739,11 @@ form("composer", async (data) => {
 		});
 		if (result?.queued) view.waiting = false;
 		if (echo?.id === commandId) {
+			if (current.files.length && row.isConnected) {
+				row.replaceChildren();
+				showUserContent(row, content);
+				if (watchEnd) goLatest();
+			}
 			row.classList.remove("outgoing");
 			if (result?.itemId) {
 				rows.set(result.itemId, row);
@@ -2788,21 +2828,44 @@ window.addEventListener("online", () => {
 	if (phase === "waiting" && !el("access").hidden) pollNow();
 	else if (el("access").hidden && el("dashboard").hidden) run(restore);
 });
-function fitKeyboard() {
-	const viewport = window.visualViewport;
-	if (!viewport || viewport.scale !== 1) return;
-	const style = document.documentElement.style;
-	if (window.innerHeight - viewport.height > 100) {
-		style.setProperty("--keyboard-height", `${viewport.height}px`);
-		style.setProperty("--keyboard-offset", `${viewport.offsetTop}px`);
-	} else {
-		style.removeProperty("--keyboard-height");
-		style.removeProperty("--keyboard-offset");
-	}
+const viewport = window.visualViewport;
+const standalone = matchMedia("(display-mode: standalone)");
+function fitViewport() {
+	if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
+	const root = document.documentElement;
+	const visible = viewport?.height || window.innerHeight;
+	const top = Math.max(0, viewport?.offsetTop ?? 0);
+	const keyboard = window.innerHeight - visible > 100;
+	const fullscreen =
+		(navigator.standalone ||
+			(standalone.matches && /iPhone|iPad|iPod/.test(navigator.userAgent))) &&
+		Math.abs(screen.width - window.innerWidth) < 2;
+	const gap = screen.height - visible;
+	// Home Screen WebKit can subtract the status bar from the viewport even with viewport-fit=cover.
+	const height =
+		fullscreen && !keyboard && top === 0 && gap > 0 && gap <= 100
+			? screen.height
+			: visible;
+	root.style.setProperty("--view-height", `${height}px`);
+	root.style.setProperty("--view-top", `${top}px`);
+	root.toggleAttribute("data-keyboard", keyboard);
 	if (watchEnd) goLatest();
 }
-window.visualViewport?.addEventListener("resize", fitKeyboard);
-window.visualViewport?.addEventListener("scroll", fitKeyboard);
+let viewportFrame;
+function scheduleViewport() {
+	if (viewportFrame) return;
+	viewportFrame = requestAnimationFrame(() => {
+		viewportFrame = null;
+		fitViewport();
+	});
+}
+viewport?.addEventListener("resize", scheduleViewport);
+viewport?.addEventListener("scroll", scheduleViewport);
+window.addEventListener("resize", scheduleViewport);
+window.addEventListener("pageshow", scheduleViewport);
+document.addEventListener("visibilitychange", scheduleViewport);
+standalone.addEventListener("change", scheduleViewport);
+fitViewport();
 const restore = () =>
 	load(sessionStorage.getItem("workspace"), sessionStorage.getItem("session"));
 await run(restore);

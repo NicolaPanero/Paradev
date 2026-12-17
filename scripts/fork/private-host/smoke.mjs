@@ -141,6 +141,20 @@ assert.match(
 		.patch,
 	/\+changed/,
 );
+const gif = await rpc("upload", {
+	data: {
+		kind: "base64",
+		data: "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==",
+	},
+	mediaType: "image/gif",
+	originalFilename: "pixel.gif",
+});
+const imagePath = `/attachment-image/${gif.attachmentId}`;
+assert.equal((await call(imagePath, undefined, {}, "GET")).status, 401);
+const image = await call(imagePath, undefined, { cookie }, "GET");
+assert.equal(image.status, 200, image.text);
+assert.match(image.headers["content-type"], /^image\/gif/);
+assert(image.text.startsWith("GIF89a"));
 for (const [originalFilename, mediaType] of [
 	["test.txt", "text/plain"],
 	["report.pdf", "application/pdf"],
@@ -154,6 +168,17 @@ for (const [originalFilename, mediaType] of [
 		originalFilename,
 	});
 	assert(uploaded.attachmentId);
+	assert.equal(
+		(
+			await call(
+				`/attachment-image/${uploaded.attachmentId}`,
+				undefined,
+				{ cookie },
+				"GET",
+			)
+		).status,
+		404,
+	);
 	assert.equal(uploaded.originalFilename, originalFilename);
 	assert.equal(uploaded.mediaType, mediaType);
 	assert.equal(uploaded.sizeBytes, 5);
