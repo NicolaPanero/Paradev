@@ -270,6 +270,7 @@ async function load(preferredWorkspace, preferredSession, exact = false) {
 	renderLaunchOptions("agent");
 	endRequest();
 	el("access").hidden = true;
+	el("chat-scroll").before(el("status"));
 	el("dashboard").hidden = false;
 	if (!workspaces.length && phoneLayout.matches) openNavigation();
 
@@ -1272,6 +1273,7 @@ function setAccess(next, code = "") {
 	navigationDrawer.close();
 	phase = next;
 	el("dashboard").hidden = true;
+	el("access").before(el("status"));
 	el("access").hidden = false;
 	el("request-state").textContent = accessText[next];
 	el("request-code").textContent = code;
@@ -3178,8 +3180,12 @@ function fitViewport() {
 	if (viewport && Math.abs(viewport.scale - 1) > 0.01) return;
 	const root = document.documentElement;
 	const visible = viewport?.height || window.innerHeight;
-	const top = Math.max(0, viewport?.offsetTop ?? 0);
-	const keyboard = window.innerHeight - visible > 100;
+	const inset = window.innerHeight - visible;
+	const keyboard = inset > 100;
+	// WebKit reports temporary viewport offsets during overscroll, even with no keyboard.
+	const top = keyboard
+		? Math.min(inset, Math.max(0, viewport?.offsetTop ?? 0))
+		: 0;
 	const fullscreen =
 		(navigator.standalone ||
 			(standalone.matches && /iPhone|iPad|iPod/.test(navigator.userAgent))) &&
@@ -3187,9 +3193,13 @@ function fitViewport() {
 	const gap = screen.height - visible;
 	// Home Screen WebKit can subtract the status bar from the viewport even with viewport-fit=cover.
 	const height =
-		fullscreen && !keyboard && top === 0 && gap > 0 && gap <= 100
-			? screen.height
-			: visible;
+		fullscreen && !keyboard && Math.abs(gap) <= 100 ? screen.height : visible;
+	if (
+		root.style.getPropertyValue("--view-height") === `${height}px` &&
+		root.style.getPropertyValue("--view-top") === `${top}px` &&
+		root.hasAttribute("data-keyboard") === keyboard
+	)
+		return;
 	root.style.setProperty("--view-height", `${height}px`);
 	root.style.setProperty("--view-top", `${top}px`);
 	root.toggleAttribute("data-keyboard", keyboard);

@@ -899,6 +899,10 @@ body:has(#dashboard:not([hidden])) {
 	overflow: hidden;
 	overscroll-behavior: none;
 }
+body:has(#dashboard:not([hidden])) {
+	position: fixed;
+	inset: 0;
+}
 body:has(#dashboard:not([hidden]))::before {
 	display: none;
 }
@@ -907,7 +911,7 @@ main:has(#dashboard:not([hidden])) {
 	height: var(--view-height, 100dvh);
 	position: fixed;
 	inset: var(--view-top, 0px) 0 auto;
-	overflow: hidden;
+	overflow: clip;
 	min-height: 0;
 	padding: var(--top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
@@ -1194,6 +1198,7 @@ main:has(#dashboard:not([hidden])) #status {
 	grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
 }
 .chat-bar {
+	touch-action: pinch-zoom;
 	position: relative;
 	z-index: 1;
 	display: flex;
@@ -1298,7 +1303,7 @@ main:has(#dashboard:not([hidden])) #status {
 	display: flex;
 	flex-direction: column;
 	overflow-y: auto;
-	overscroll-behavior: contain;
+	overscroll-behavior: none;
 	scrollbar-gutter: stable;
 }
 #transcript,
@@ -2242,8 +2247,8 @@ main:has(#dashboard:not([hidden])) #status {
 #composer[hidden] {
 	display: none;
 }
-#chat-pane:has(#composer[hidden]) {
-	grid-template-rows: auto minmax(0, 1fr);
+#chat-pane:has(> #status:not(:empty)) {
+	grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 @media (pointer: coarse) {
 	.turn-line button,

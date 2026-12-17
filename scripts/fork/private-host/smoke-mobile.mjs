@@ -344,34 +344,53 @@ try {
 	await waitFor("Connected");
 	await page.evaluate(() => (window.first = document.querySelector("article")));
 	if (standalone) {
-		for (const [height, offsetTop, expected] of [
-			[812, 0, 874],
-			[489, 112, 489],
-			[812, 0, 874],
+		for (const [height, offsetTop, expectedHeight, expectedTop] of [
+			[812, 0, 874, 0],
+			[812, 42, 874, 0],
+			[812, -24, 874, 0],
+			[489, 112, 489, 112],
+			[489, 420, 489, 385],
+			[812, 63, 874, 0],
+			[812, 0, 874, 0],
 		]) {
-			await page.evaluate(
-				({ height, offsetTop }) => {
+			const frame = await page.evaluate(
+				async ({ height, offsetTop }) => {
 					const style = document.documentElement.style;
 					style.setProperty("--top", "62px");
-					style.setProperty("--bottom", offsetTop ? "0px" : "34px");
+					style.setProperty("--bottom", height === 489 ? "0px" : "34px");
 					Object.defineProperties(window.visualViewport, {
 						height: { configurable: true, value: height },
 						offsetTop: { configurable: true, value: offsetTop },
 					});
 					window.visualViewport.dispatchEvent(new Event("resize"));
+					window.visualViewport.dispatchEvent(new Event("scroll"));
+					await new Promise((resolve) => requestAnimationFrame(resolve));
+					const shell = document.querySelector("main").getBoundingClientRect();
+					return [
+						shell.height,
+						shell.top,
+						document.querySelector(".chat-bar").getBoundingClientRect().top,
+					];
 				},
 				{ height, offsetTop },
 			);
-			await page.waitForFunction(
-				({ offsetTop, expected }) => {
-					const dashboard = document
-						.querySelector("main")
-						.getBoundingClientRect();
-					return dashboard.height === expected && dashboard.top === offsetTop;
-				},
-				{ offsetTop, expected },
-			);
+			assert.deepEqual(frame, [expectedHeight, expectedTop, 62 + expectedTop]);
 		}
+		const tops = await page.evaluate(async () => {
+			const scroll = document.querySelector("#chat-scroll");
+			const positions = [];
+			for (const top of [0, scroll.scrollHeight, 38, scroll.scrollHeight]) {
+				scroll.scrollTop = top;
+				document.querySelector("main").scrollTop = 50;
+				window.scrollTo(0, 40);
+				await new Promise((resolve) => requestAnimationFrame(resolve));
+				positions.push(
+					document.querySelector(".chat-bar").getBoundingClientRect().top,
+				);
+			}
+			return positions;
+		});
+		assert.deepEqual(tops, [62, 62, 62, 62]);
 	}
 	const photos = await page.evaluate(() =>
 		["#dc8b56", "#359eab", "#837cb1", "#526695"].map((tone, i) => {
@@ -426,6 +445,13 @@ try {
 		document.querySelector("#status").textContent.includes("Retry upload"),
 	);
 	assert.equal(await page.locator(".preview").count(), 3);
+	if (standalone)
+		assert.equal(
+			await page
+				.locator(".chat-bar")
+				.evaluate((el) => el.getBoundingClientRect().top),
+			62,
+		);
 	await page.click(".send");
 	await waitFor("Waiting");
 	assert.deepEqual(uploads, ["Lake.png", "City.png", "City.png", "Dawn.png"]);
