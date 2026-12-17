@@ -6,6 +6,7 @@ import { useTerminalAgentBinding } from "renderer/hooks/host-service/useTerminal
 import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import type { TerminalPaneData } from "../../../../../../types";
+import { forkActiveAccount } from "./fork-active-account";
 
 type SwitchSignInTarget = ReturnType<
 	typeof useForkCreationAccount
@@ -20,7 +21,7 @@ export function useForkSessionAccount(
 	workspaceId: string,
 	data: TerminalPaneData,
 	onChoose: (selection: string | null) => void,
-): ReturnType<typeof useForkCreationAccount> {
+): ReturnType<typeof useForkCreationAccount> & { activeEmail?: string } {
 	const hostUrl = useWorkspaceHostUrl(workspaceId);
 	const provider = data.agent?.id ?? null;
 	const agent = data.acpAgentConfigId ?? provider ?? "";
@@ -55,8 +56,9 @@ export function useForkSessionAccount(
 		staleTime: 5 * 60_000,
 		retry: false,
 	});
-	const selection = binding?.account
-		? binding.account.selection
+	const active = forkActiveAccount(provider, data.acpSessionId, binding);
+	const selection = active
+		? active.selection
 		: data.acpAccountSelection !== undefined
 			? data.acpAccountSelection
 			: (metadata.data?.defaultSelection ??
@@ -76,7 +78,10 @@ export function useForkSessionAccount(
 		options,
 		refreshDefault: () => metadata.refetch(),
 		selection,
-		forcedApi: metadata.data?.environmentOverride ?? false,
+		activeEmail: active?.email,
+		forcedApi: active
+			? active.credentialKind === "api_key" && active.selection === null
+			: (metadata.data?.environmentOverride ?? false),
 		enabled,
 		available: !!metadata.data,
 		choose: (value: string | null) => {

@@ -198,8 +198,16 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 						event.session.status === "idle" &&
 						event.session.harnessSessionId
 					) {
-						onInitialReady?.(event.session.harnessSessionId);
-						onInitialReady = undefined;
+						if (onInitialReady) {
+							const account = this.deps.account();
+							if (
+								account?.credentialKind === "subscription" &&
+								account.agent === this.deps.agent
+							)
+								this.selection = account.selection;
+							onInitialReady(event.session.harnessSessionId);
+							onInitialReady = undefined;
+						}
 					}
 					this.model = event.session.modelId ?? this.model;
 					this.mode = event.session.modeId ?? this.mode;
