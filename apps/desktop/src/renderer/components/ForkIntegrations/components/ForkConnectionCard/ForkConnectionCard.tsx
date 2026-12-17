@@ -20,6 +20,7 @@ import { electronTrpc } from "renderer/lib/electron-trpc";
 import { GitHubCliDialog } from "renderer/routes/_authenticated/components/GitHubCliDialog";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { useForkGithubDiscovery } from "../../hooks/useForkGithubDiscovery";
+import { ForkJiraAutomations } from "../ForkJiraAutomations";
 import { ForkGithubCliSetup } from "./components/ForkGithubCliSetup";
 import { ForkJiraStatusMapping } from "./components/ForkJiraStatusMapping";
 
@@ -439,9 +440,20 @@ export function ForkConnectionCard({
 					</div>
 				</form>
 			)}
-			{provider === "jira" && current?.enabled && (data?.version ?? 0) >= 8 && (
-				<ForkJiraStatusMapping connectionId={current.id} />
-			)}
+			{provider === "jira" &&
+				current?.enabled &&
+				(data?.version ?? 0) >= 8 &&
+				((data?.version ?? 0) >= 11 ? (
+					<ForkJiraAutomations
+						key={current.id}
+						connectionId={current.id}
+						jql=""
+						initialFilters={{}}
+						fromSettings
+					/>
+				) : (
+					<ForkJiraStatusMapping connectionId={current.id} />
+				))}
 			{confirmation && (
 				<div className="mt-4 space-y-3 rounded-lg border bg-muted/20 p-4 text-sm sm:ml-13">
 					<p>

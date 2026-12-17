@@ -1,5 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { formatNumber } from "@superset/i18n/format";
+import type { ForkJiraStart } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { Input } from "@superset/ui/input";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +11,8 @@ import { required } from "../../../../utils/required";
 import { ForkAutomationRuns } from "../../../ForkAutomationRuns";
 import { ForkRelativeTime } from "../../../ForkRelativeTime";
 import { FORK_AUTOMATION_SOURCES } from "../../utils/forkAutomationTemplates";
+import { forkQueryProject } from "../../utils/forkQueryProject";
+import { ForkAutomationStatus } from "../ForkAutomationStatus";
 
 const EXAMPLE_ISSUE = "APP-123";
 
@@ -29,6 +33,10 @@ export interface ForkAutomationRule {
 	checkedAt: number | null;
 	attention?: number;
 	active?: number;
+	queued?: number;
+	running?: number;
+	jiraStart?: ForkJiraStart;
+	connectionId?: string;
 	options?: {
 		sourceKind: string;
 		pausedReason: string | null;
@@ -39,9 +47,11 @@ export interface ForkAutomationRule {
 export function ForkAutomationRuleCard({
 	rule,
 	onEdit,
+	onRuns,
 }: {
 	rule: ForkAutomationRule;
 	onEdit?: () => void;
+	onRuns?: () => void;
 }) {
 	const { i18n } = useLingui();
 	const { client, hostUrl, data } = useForkConnections();
@@ -51,6 +61,7 @@ export function ForkAutomationRuleCard({
 	const [taskKey, setTaskKey] = useState("");
 	const kind = rule.options?.sourceKind ?? "jira";
 	const source = FORK_AUTOMATION_SOURCES.find((s) => s.kind === kind);
+	const runs = () => (onRuns ? onRuns() : setPanel("runs"));
 	const refresh = () =>
 		cache.invalidateQueries({
 			queryKey: ["fork-integrations", hostUrl, "automations"],
@@ -86,7 +97,7 @@ export function ForkAutomationRuleCard({
 			});
 		},
 		onSuccess: (result, action) => {
-			if (action.kind === "run" && !action.dryRun) setPanel("runs");
+			if (action.kind === "run" && !action.dryRun) runs();
 			void refresh();
 			void cache.invalidateQueries({
 				queryKey: ["fork-integrations", hostUrl, "automation-attempts"],
@@ -100,10 +111,24 @@ export function ForkAutomationRuleCard({
 			: null;
 	const paused = rule.options?.pausedReason;
 	const active = rule.active ?? 0;
+	const project = kind === "jira" ? forkQueryProject(rule.jql) : "";
+	const issueKey = taskKey.trim().toUpperCase();
+	const targetKey =
+		panel === "run" && /^[A-Z][A-Z0-9_]*-\d+$/.test(issueKey)
+			? issueKey
+			: project;
 	return (
 		<div className="space-y-2 rounded-lg border p-3">
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="min-w-0 flex-1 truncate text-sm font-medium">
+				<span
+					className={
+						rule.enabled && !paused
+							? "size-2 rounded-full bg-success"
+							: "size-2 rounded-full bg-muted-foreground/60"
+					}
+					aria-hidden
+				/>
+				<span className="min-w-32 flex-1 break-words text-sm font-medium">
 					{rule.name}
 				</span>
 				{v2 && source && (
@@ -157,13 +182,38 @@ export function ForkAutomationRuleCard({
 						<ForkRelativeTime value={new Date(rule.checkedAt).toISOString()} />
 					</>
 				)}
-				{!!rule.active && (
+				{rule.running !== undefined && (
+					<>
+						{" "}
+						· <Trans>Running</Trans> {formatNumber(rule.running)} ·{" "}
+						<Trans>Queued</Trans> {formatNumber(rule.queued ?? 0)}
+					</>
+				)}
+				{rule.running === undefined && !!rule.active && (
 					<>
 						{" · "}
 						<Trans>{active} in progress</Trans>
 					</>
 				)}
 			</p>
+			{kind === "jira" && rule.jiraStart && rule.connectionId && (
+				<p className="text-xs">
+					<span className="text-muted-foreground">
+						<Trans>Jira status on start</Trans>
+					</span>{" "}
+					·{" "}
+					{rule.jiraStart === "inherit" && targetKey && (
+						<>
+							<Trans>Use project workflow</Trans> ·{" "}
+						</>
+					)}
+					<ForkAutomationStatus
+						issueKey={targetKey}
+						connectionId={rule.connectionId}
+						start={rule.jiraStart}
+					/>
+				</p>
+			)}
 			{kind === "jira" && (
 				<p className="break-all font-mono text-xs text-muted-foreground">
 					{rule.jql}
@@ -191,7 +241,11 @@ export function ForkAutomationRuleCard({
 							key={name}
 							size="xs"
 							variant={panel === name ? "secondary" : "ghost"}
-							onClick={() => setPanel(panel === name ? null : name)}
+							onClick={() =>
+								name === "runs" && onRuns
+									? runs()
+									: setPanel(panel === name ? null : name)
+							}
 						>
 							{name === "runs" ? (
 								<>
@@ -235,11 +289,25 @@ export function ForkAutomationRuleCard({
 						</p>
 					)}
 					{preview.data?.map((item) => (
-						<div key={item.key} className="flex gap-2 text-xs">
+						<div
+							key={item.key}
+							className="flex flex-wrap gap-2 border-t py-1.5 text-xs"
+						>
 							<span className="w-44 shrink-0 text-muted-foreground">
 								{i18n._(PREVIEW_LABELS[item.status])}
 							</span>
-							<span className="min-w-0 truncate">{item.title}</span>
+							<span className="min-w-32 flex-1 break-words">{item.title}</span>
+							{rule.jiraStart && rule.connectionId && item.jiraKey && (
+								<span className="text-muted-foreground">
+									→{" "}
+									<ForkAutomationStatus
+										connectionId={rule.connectionId}
+										start={rule.jiraStart}
+										issueKey={item.jiraKey}
+										statusId={item.jiraStatus}
+									/>
+								</span>
+							)}
 						</div>
 					))}
 				</div>
@@ -251,7 +319,10 @@ export function ForkAutomationRuleCard({
 							aria-label={i18n._(msg({ message: "Issue key" }))}
 							placeholder={EXAMPLE_ISSUE}
 							value={taskKey}
-							onChange={(e) => setTaskKey(e.target.value)}
+							onChange={(e) => {
+								mutation.reset();
+								setTaskKey(e.target.value);
+							}}
 						/>
 					)}
 					<div className="flex gap-2">
@@ -275,6 +346,17 @@ export function ForkAutomationRuleCard({
 							<Trans>Start a run</Trans>
 						</Button>
 					</div>
+					{dryRun && rule.jiraStart && rule.connectionId && kind === "jira" && (
+						<p className="text-xs">
+							<Trans>Jira status on start</Trans> ·{" "}
+							<ForkAutomationStatus
+								connectionId={rule.connectionId}
+								start={rule.jiraStart}
+								issueKey={taskKey.toUpperCase().trim()}
+								statusId={dryRun.jiraStatus}
+							/>
+						</p>
+					)}
 					{dryRun && (
 						<pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2 text-[11px]">
 							{dryRun.prompt}

@@ -14,6 +14,7 @@ import { ensureForkTables } from "../db/fork-tables";
 import {
 	type ForkAutomationDeps,
 	forkAutomationRule,
+	forkQueueReasons,
 	forkRecoverAutomations,
 	forkRunAutomationTick,
 	forkSaveAutomationOptions,
@@ -367,6 +368,29 @@ test("a retried run leaves the attention list and does not use up the target lim
 			.sort((a, b) => a.retryCount - b.retryCount)
 			.map((a) => a.state);
 		expect(states).toEqual(["retried", "running"]);
+	} finally {
+		ctx.sqlite.close();
+	}
+});
+
+test("queued runs explain the project and host limits using the dispatcher counts", async () => {
+	const ctx = fixture();
+	try {
+		ctx.db.update(forkJiraAutomations).set({ initialized: true }).run();
+		await forkRunAutomationTick(
+			ctx,
+			deps(ctx, () => [task("1"), task("2")]).value,
+		);
+		expect([...forkQueueReasons(ctx).values()]).toEqual([
+			{ position: 1, queueReason: "project" },
+		]);
+		ctx.db
+			.insert(forkAutomationSettings)
+			.values({ scope: "org", maxRunning: 1, maxPerProject: 1 })
+			.run();
+		expect([...forkQueueReasons(ctx).values()]).toEqual([
+			{ position: 1, queueReason: "global" },
+		]);
 	} finally {
 		ctx.sqlite.close();
 	}

@@ -1,4 +1,5 @@
 import {
+	type ForkJiraStart,
 	type ForkPullRequest,
 	type ForkTask,
 	forkRepositoryKey,
@@ -18,6 +19,13 @@ import { forkServices } from "./fork-services";
 export type ForkAutomationRule = typeof forkJiraAutomations.$inferSelect & {
 	options: typeof forkAutomationRuleOptions.$inferSelect;
 };
+
+export function forkJiraStart(rule: ForkAutomationRule): ForkJiraStart {
+	return (
+		(rule.options.sourceConfig.jiraStart as ForkJiraStart | undefined) ??
+		"inherit"
+	);
+}
 
 export interface ForkAutomationItem {
 	key: string;

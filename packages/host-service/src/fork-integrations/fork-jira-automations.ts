@@ -16,9 +16,15 @@ import {
 import {
 	type ForkAutomationRule,
 	forkAutomationSources,
+	forkJiraStart,
 } from "./fork-automation-sources";
 import { launchForkJiraAgent, prepareForkJiraLaunch } from "./fork-jira-launch";
-import { forkAdvanceLinkedTasks, forkLinkTask } from "./fork-jira-workflow";
+import { forkCheckJiraMerges } from "./fork-jira-merge";
+import {
+	forkAdvanceTask,
+	forkLinkedTasks,
+	forkLinkTask,
+} from "./fork-jira-workflow";
 import { forkServices } from "./fork-services";
 
 type Attempt = typeof forkAutomationAttempts.$inferSelect;
@@ -94,7 +100,19 @@ export async function forkLaunchAutomationAttempt(
 		agent: rule.agent,
 		prompt,
 	});
-	if (jiraTask) await forkAdvanceLinkedTasks(ctx, workspaceId, "progress");
+	if (jiraTask) {
+		const link = forkLinkedTasks(ctx, workspaceId).find(
+			(task) =>
+				task.connectionId === rule.connectionId && task.taskId === jiraTask.id,
+		);
+		if (link)
+			await forkAdvanceTask(
+				ctx,
+				{ ...link, key: jiraTask.key },
+				"automation",
+				forkJiraStart(rule),
+			);
+	}
 	return { workspaceId, terminalId: result.sessionId };
 }
 
@@ -131,6 +149,7 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 			return;
 		}
 		running = forkRunAutomationTick(ctx, deps)
+			.then(() => (stopped ? undefined : forkCheckJiraMerges(ctx)))
 			.catch((error) => console.warn("[fork-automations] check failed", error))
 			.finally(() => {
 				running = null;
