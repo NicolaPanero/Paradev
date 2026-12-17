@@ -101,15 +101,8 @@ export function ForkAccountPicker({
 						collisionPadding={8}
 						onCloseAutoFocus={menuDialog.onCloseAutoFocus}
 					>
-						{compact && !selected && (currentLabel || account.forcedApi) && (
-							<div
-								className="truncate px-2 py-1.5 text-xs text-muted-foreground"
-								title={label}
-							>
-								{label}
-							</div>
-						)}
 						<ForkAccountMenuItems
+							activeLabel={compact && !selected ? currentLabel : undefined}
 							account={account}
 							provider={provider}
 							model={model}
