@@ -25,7 +25,7 @@ export function ForkAccountPicker({
 	hidden,
 	disabled = false,
 }: {
-	account: ReturnType<typeof useForkCreationAccount>;
+	account: ReturnType<typeof useForkCreationAccount> & { activeEmail?: string };
 	provider: string | null;
 	model?: string;
 	compact?: boolean;
@@ -39,11 +39,16 @@ export function ForkAccountPicker({
 	const menuDialog = useForkMenuDialog();
 	const { selected } = useForkAccountChoices(account, provider, model, hidden);
 	if (!account.enabled) return null;
+	const currentLabel =
+		account.activeEmail ??
+		(compact && account.selection === null
+			? t({ message: "CLI login" })
+			: undefined);
 	const label = account.forcedApi
 		? t({ message: "API billing" })
 		: selected
 			? forkAccountLabel(selected.option, selected.usage?.email)
-			: t({ message: "Choose an account" });
+			: (currentLabel ?? t({ message: "Choose an account" }));
 	const rings = accountQuotaRings(selected?.usage, model);
 	return (
 		<>
@@ -62,7 +67,12 @@ export function ForkAccountPicker({
 						disabled={disabled || !account.available || account.forcedApi}
 						className="flex h-7 shrink-0 cursor-pointer items-center rounded-lg px-1 outline-none transition-colors hover:bg-foreground/[0.07] focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent data-[state=open]:bg-foreground/[0.07]"
 					>
-						<ForkAccountAvatar label={selected ? label : null} {...rings} />
+						<ForkAccountAvatar
+							label={
+								selected || currentLabel || account.forcedApi ? label : null
+							}
+							{...rings}
+						/>
 					</DropdownMenuTrigger>
 				) : (
 					<DropdownMenuTrigger
@@ -92,6 +102,7 @@ export function ForkAccountPicker({
 						onCloseAutoFocus={menuDialog.onCloseAutoFocus}
 					>
 						<ForkAccountMenuItems
+							activeLabel={compact && !selected ? currentLabel : undefined}
 							account={account}
 							provider={provider}
 							model={model}

@@ -43,12 +43,31 @@ export function forkQuotaRecoveryHarness(
 	)
 		return worker(options.accountSelection, () => {});
 	const agent = harness === "codex-acp" ? "codex" : "claude";
-	const saved = readRecovery(db, options.scopeId, options.terminalId);
-	const savedSelection =
-		saved?.hasSelection &&
-		saved.nativeSessionId === options.resume?.harnessSessionId
-			? saved.accountSelection
+	const terminalId = options.terminalId;
+	// A resumed chat can have both a new terminal id and a new journal id.
+	const profileKey = (nativeId: string) => `chat:${agent}:${nativeId}`;
+	const remember = (selection: string | null, nativeSessionId: string) => {
+		if (!nativeSessionId) return;
+		writeRecovery(db, options.scopeId, profileKey(nativeSessionId), {
+			hasSelection: true,
+			nativeSessionId,
+			accountSelection: selection,
+		});
+	};
+	const nativeId = options.resume?.harnessSessionId;
+	const saved = nativeId
+		? readRecovery(db, options.scopeId, terminalId)
+		: undefined;
+	const pinned =
+		nativeId && options.accountSelection === undefined
+			? readRecovery(db, options.scopeId, profileKey(nativeId))
 			: undefined;
+	const savedSelection =
+		saved?.hasSelection && saved.nativeSessionId === nativeId
+			? saved.accountSelection
+			: pinned?.hasSelection && pinned.nativeSessionId === nativeId
+				? pinned.accountSelection
+				: undefined;
 	const manualRecovery = options.forkAccountRecovery;
 	let preparingRecovery = manualRecovery;
 	let account: SessionAccount | undefined;
@@ -127,8 +146,7 @@ export function forkQuotaRecoveryHarness(
 		manualRecovery || savedSelection === undefined
 			? options.accountSelection
 			: savedSelection;
-	const terminalId = options.terminalId,
-		key = recoveryKey(options.scopeId, terminalId);
+	const key = recoveryKey(options.scopeId, terminalId);
 	const controller: {
 		agent: SessionAccount["agent"];
 		status: RecoveryStatus;
@@ -142,16 +160,20 @@ export function forkQuotaRecoveryHarness(
 		{
 			agent,
 			create,
-			...(manualRecovery && typeof initial === "string"
-				? {
-						onInitialReady: (nativeSessionId: string) =>
-							writeRecovery(db, options.scopeId, terminalId, {
-								hasSelection: true,
-								nativeSessionId,
-								accountSelection: initial,
-							}),
-					}
-				: {}),
+			onInitialReady(nativeSessionId) {
+				if (manualRecovery && typeof initial === "string") {
+					writeRecovery(db, options.scopeId, terminalId, {
+						hasSelection: true,
+						nativeSessionId,
+						accountSelection: initial,
+					});
+					remember(initial, nativeSessionId);
+				} else if (
+					account?.agent === agent &&
+					account.credentialKind === "subscription"
+				)
+					remember(account.selection, nativeSessionId);
+			},
 			settings: () =>
 				readRecovery(db, options.scopeId, terminalId) ?? {
 					switchAccounts: false,
@@ -189,12 +211,14 @@ export function forkQuotaRecoveryHarness(
 				if (!result.moved && result.reason === "session_not_found")
 					throw new Error("session_not_found");
 			},
-			selected: (selection, nativeSessionId) =>
+			selected(selection, nativeSessionId) {
 				writeRecovery(db, options.scopeId, terminalId, {
 					hasSelection: true,
 					nativeSessionId,
 					accountSelection: selection,
-				}),
+				});
+				remember(selection, nativeSessionId);
+			},
 			status: (status) => {
 				controller.status = status;
 			},

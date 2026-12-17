@@ -13,10 +13,15 @@ const browser =
 		? await webkit.launch()
 		: await chromium.launch({ channel: "chrome", headless: true });
 try {
+	const standalone = process.env.MOBILE_STANDALONE;
+	const phone = { width: 402, height: 874 };
 	const page = await browser.newPage({
-		viewport: process.env.MOBILE_COMPACT
-			? { width: 320, height: 640 }
-			: { width: 390, height: 844 },
+		screen: standalone ? phone : undefined,
+		viewport: standalone
+			? phone
+			: process.env.MOBILE_COMPACT
+				? { width: 320, height: 640 }
+				: { width: 390, height: 844 },
 		isMobile: true,
 		hasTouch: true,
 		colorScheme: process.env.MOBILE_COMPACT ? "light" : "dark",
@@ -30,6 +35,7 @@ try {
 		uploads = [],
 		fail = true;
 	const errors = [];
+	let draftGroup;
 	const bytes = new Map();
 	page.on("pageerror", (err) => {
 		errors.push(err.message);
@@ -84,7 +90,19 @@ try {
 			status: "awaiting_input",
 		},
 	];
-	let created, launch, transfer, answer, mode, config;
+	let created, launch, transfer, answer, mode, config, patchWorkspace;
+	const extra = [
+		{
+			id: "lib",
+			workspaceKey: "lib-work",
+			path: "/home/dev/library",
+			name: "library",
+			isGitRepo: true,
+			exists: true,
+			isolateInWorktrees: true,
+			branch: "main",
+		},
+	];
 	const env = (event) => ({ cursor: { epoch: 1, seq: ++seq }, event });
 	const item = (id, kind, text) => ({
 		type: "item",
@@ -94,6 +112,12 @@ try {
 	await page.route("https://mock.local/**", async (r) => {
 		const path = new URL(r.request().url()).pathname;
 		if (r.request().method() === "GET") {
+			if (path.startsWith("/attachment-image/")) {
+				const body = bytes.get(uploads[Number(path.slice(-12)) - 1]);
+				return body
+					? r.fulfill({ contentType: "image/png", body })
+					: r.fulfill({ status: 404 });
+			}
 			const file = path === "/" ? "index.html" : path.slice(1);
 			if (
 				![
@@ -121,6 +145,49 @@ try {
 		const data = r.request().postDataJSON();
 		let response = [];
 		if (path === "/workspaces") response = workspaces;
+		if (path === "/workspaceFolders" || path === "/projectFolders")
+			response = extra;
+		if (path === "/browse")
+			response =
+				data.path === "/home/dev/projects"
+					? {
+							path: data.path,
+							entries: ["api", "Design notes", "web"].map((name) => ({
+								name,
+								isDirectory: true,
+							})),
+						}
+					: { homePath: "/home/dev", path: "/home/dev/Design", entries: [] };
+		if (path === "/createGroup") {
+			draftGroup = data;
+			response = { projectId: "mixed" };
+		}
+		if (path === "/addFolder") {
+			assert.equal(data.projectId, "travel");
+			extra.push({
+				id: "notes",
+				name: "Design",
+				workspaceKey: "notes-work",
+				path: data.path,
+				exists: true,
+				isGitRepo: false,
+			});
+		}
+		if (path === "/folderWorktrees")
+			extra[0].isolateInWorktrees = data.isolateInWorktrees;
+		if (path === "/removeFolder")
+			extra.splice(
+				extra.findIndex((f) => f.id === data.id),
+				1,
+			);
+		if (path === "/files")
+			response = {
+				matches:
+					data.workspaceId === "notes-work" && data.query === "brief"
+						? [{ name: "brief.txt", relativePath: "brief.txt" }]
+						: [],
+			};
+		if (path === "/diff") patchWorkspace = data.workspaceId;
 		if (path === "/projects")
 			response = [
 				{ id: "travel", name: "Viaggi" },
@@ -134,6 +201,7 @@ try {
 			created = data;
 			const workspace = {
 				...data,
+				id: data.id ?? "mixed-work",
 				branch: data.branch ?? `pr-${data.pr}`,
 				type: data.checkout,
 				projectName: "Viaggi",
@@ -224,6 +292,17 @@ try {
 						),
 			};
 		}
+		if (
+			path === "/history" &&
+			data.sessionId === "demo" &&
+			send?.sessionId === "demo"
+		)
+			response.envelopes.push(
+				env({
+					type: "item",
+					item: { id: "u", kind: "user_message", content: send.content },
+				}),
+			);
 		if (path === "/upload") {
 			uploads.push(data.originalFilename);
 			bytes.set(data.originalFilename, Buffer.from(data.data.data, "base64"));
@@ -235,7 +314,7 @@ try {
 				});
 			}
 			response = {
-				attachmentId: `id${uploads.length}`,
+				attachmentId: `00000000-0000-4000-8000-${String(uploads.length).padStart(12, "0")}`,
 				mediaType: data.mediaType,
 				originalFilename: data.originalFilename,
 				sizeBytes: bytes.get(data.originalFilename).length,
@@ -257,9 +336,62 @@ try {
 			(s) => document.querySelector("#turn-label").textContent.includes(s),
 			s,
 		);
+	if (standalone)
+		await page.addInitScript(() =>
+			Object.defineProperty(navigator, "standalone", { value: true }),
+		);
 	await page.goto("https://mock.local/");
 	await waitFor("Connected");
 	await page.evaluate(() => (window.first = document.querySelector("article")));
+	if (standalone) {
+		for (const [height, offsetTop, expectedHeight, expectedTop] of [
+			[812, 0, 874, 0],
+			[812, 42, 874, 0],
+			[812, -24, 874, 0],
+			[489, 112, 489, 112],
+			[489, 420, 489, 385],
+			[812, 63, 874, 0],
+			[812, 0, 874, 0],
+		]) {
+			const frame = await page.evaluate(
+				async ({ height, offsetTop }) => {
+					const style = document.documentElement.style;
+					style.setProperty("--top", "62px");
+					style.setProperty("--bottom", height === 489 ? "0px" : "34px");
+					Object.defineProperties(window.visualViewport, {
+						height: { configurable: true, value: height },
+						offsetTop: { configurable: true, value: offsetTop },
+					});
+					window.visualViewport.dispatchEvent(new Event("resize"));
+					window.visualViewport.dispatchEvent(new Event("scroll"));
+					await new Promise((resolve) => requestAnimationFrame(resolve));
+					const shell = document.querySelector("main").getBoundingClientRect();
+					return [
+						shell.height,
+						shell.top,
+						document.querySelector(".chat-bar").getBoundingClientRect().top,
+					];
+				},
+				{ height, offsetTop },
+			);
+			assert.deepEqual(frame, [expectedHeight, expectedTop, 62 + expectedTop]);
+		}
+		const tops = await page.evaluate(async () => {
+			const scroll = document.querySelector("#chat-scroll");
+			const positions = [];
+			for (const top of [0, scroll.scrollHeight, 38, scroll.scrollHeight]) {
+				scroll.scrollTop = top;
+				document.querySelector("main").scrollTop = 50;
+				window.scrollTo(0, 40);
+				await new Promise((resolve) => requestAnimationFrame(resolve));
+				positions.push(
+					document.querySelector(".chat-bar").getBoundingClientRect().top,
+				);
+			}
+			return positions;
+		});
+		assert.deepEqual(tops, [62, 62, 62, 62]);
+	}
 	const photos = await page.evaluate(() =>
 		["#dc8b56", "#359eab", "#837cb1", "#526695"].map((tone, i) => {
 			const canvas = document.createElement("canvas");
@@ -313,6 +445,13 @@ try {
 		document.querySelector("#status").textContent.includes("Retry upload"),
 	);
 	assert.equal(await page.locator(".preview").count(), 3);
+	if (standalone)
+		assert.equal(
+			await page
+				.locator(".chat-bar")
+				.evaluate((el) => el.getBoundingClientRect().top),
+			62,
+		);
 	await page.click(".send");
 	await waitFor("Waiting");
 	assert.deepEqual(uploads, ["Lake.png", "City.png", "City.png", "Dawn.png"]);
@@ -340,6 +479,11 @@ try {
 		),
 	);
 	await waitFor("Working");
+	await page
+		.locator(".sent-photos img")
+		.first()
+		.evaluate((img) => img.decode());
+	assert.equal(await page.locator(".sent-photos img").count(), 3);
 	sock.send(
 		JSON.stringify(
 			env({
@@ -395,10 +539,53 @@ try {
 	assert.equal(await page.evaluate(() => window.mutations), 1);
 	assert.equal(await page.locator("article").count(), 203);
 	if (dir) await page.screenshot({ path: `${dir}/stream.png` });
+	const append = (text) =>
+		sock.send(
+			JSON.stringify({
+				delta: { type: "text", itemId: "answer", append: text },
+			}),
+		);
+	append(
+		"\n\n**Fonti** [Direttiva](https://eur-lex.europa.eu/example(1))\n\n| Foto | Scelta |\n| --- | --- |\n| Lago | No |\n",
+	);
+	await page.waitForSelector(".reply td");
+	const firstCell = await page.locator(".reply td").first().elementHandle();
+	append("| Città | **Sì** |");
+	await page.waitForSelector(".reply td b");
+	assert(await firstCell.evaluate((el) => el.isConnected));
+	assert.equal(
+		await page.locator(".reply a").getAttribute("href"),
+		"https://eur-lex.europa.eu/example(1)",
+	);
+	if (dir) await page.screenshot({ path: `${dir}/live.png` });
+	append("\n");
 	await page.evaluate(
 		() => (document.querySelector("#chat-scroll").scrollTop = 10),
 	);
 	await page.waitForSelector("#latest");
+	assert(
+		await page.evaluate(() => {
+			const controls = Array.from(
+				document.querySelectorAll(".turn-line button"),
+			)
+				.filter((b) => b.offsetWidth)
+				.map((b) => b.getBoundingClientRect());
+			const input = document
+				.querySelector("#composer .composer-row")
+				.getBoundingClientRect();
+			return (
+				controls.length >= 3 &&
+				controls.every(
+					(b, i) =>
+						b.left >= 0 &&
+						b.right <= innerWidth &&
+						b.bottom < input.top &&
+						(!i || b.left >= controls[i - 1].right),
+				)
+			);
+		}),
+	);
+	if (dir) await page.screenshot({ path: `${dir}/controls.png` });
 	sock.send(
 		JSON.stringify({ delta: { type: "text", itemId: "answer", append: "!" } }),
 	);
@@ -467,6 +654,13 @@ try {
 	});
 	await waitFor("Connected");
 	assert.equal(await page.inputValue("#composer textarea"), "My draft");
+	await page
+		.locator(".sent-photos img")
+		.first()
+		.evaluate((img) => img.decode());
+	await page.locator(".sent-photos button").first().click();
+	await page.locator(".image-view img").evaluate((img) => img.decode());
+	await page.locator(".image-view button").click();
 	const expectFit = async () =>
 		assert.equal(
 			await page.evaluate(() =>
@@ -525,6 +719,28 @@ try {
 		availableCommands: [{ name: "compact", description: "Summarize context" }],
 	};
 	sock.send(JSON.stringify(env({ type: "session", session: sessionState })));
+	await page.click("#chat-actions");
+	await page.getByText("Project folders", { exact: true }).click();
+	await page.getByText("Add folder", { exact: true }).click();
+	await page.getByText("Use this folder").click();
+	await page
+		.locator("#sheet .group")
+		.getByText("/home/dev/Design", { exact: true })
+		.waitFor();
+	assert.equal(await page.locator(".folder-toggle input").count(), 1);
+	await capture("folders");
+	await page.locator(".folder-toggle input").click();
+	await page.waitForSelector(".folder-toggle input:not(:checked)");
+	await page.click(".sheet-head button");
+	await page.fill("#composer textarea", "Review @brief");
+	await page
+		.locator("#commands button")
+		.filter({ hasText: "brief.txt" })
+		.click();
+	assert.equal(
+		await page.inputValue("#composer textarea"),
+		"Review /home/dev/Design/brief.txt ",
+	);
 	await page.fill("#composer textarea", "Review @tile");
 	await page.click("#commands button");
 	assert.equal(
@@ -544,11 +760,17 @@ try {
 	assert.equal(config.value, "two");
 	await page.click("#chat-actions");
 	await page.getByText("Review changes").click();
+	await page.getByLabel("Repository", { exact: true }).selectOption("lib-work");
+	await page.waitForFunction(
+		() =>
+			document.querySelector('[aria-label="Repository"]')?.value === "lib-work",
+	);
 	await page
 		.locator(".code-change summary")
 		.filter({ hasText: "title.js" })
 		.click();
 	await page.waitForSelector(".code-change pre .addition");
+	assert.equal(patchWorkspace, "lib-work");
 	await capture("diff");
 	await page.click(".sheet-head button");
 	const approval = {
@@ -762,6 +984,35 @@ try {
 	await page.click("#close-launch");
 	assert.equal(await page.textContent("#workspace-name"), "Viaggi · pr-69");
 	await capture("empty");
+	await page.click("#open-navigation");
+	await page.click("#add-workspace");
+	const sheet = page.locator("#sheet");
+	await sheet.getByText("New project", { exact: true }).click();
+	await sheet.getByRole("button", { name: "Browse folders" }).click();
+	for (const name of ["web", "api", "Design notes"])
+		await sheet
+			.getByRole("checkbox", { name: `/home/dev/projects/${name}` })
+			.check();
+	await sheet.getByText("Main folder · /home/dev/projects/web").waitFor();
+	await sheet.getByText("Add folders (3)").click();
+	const primary = sheet.locator(".project-draft .current");
+	await primary.getByText("web", { exact: true }).waitFor();
+	assert.equal(draftGroup, undefined);
+	await capture("new-project");
+	await sheet.getByText("Make primary").first().click();
+	await primary.getByText("api", { exact: true }).waitFor();
+	await sheet
+		.getByRole("button", { name: "Remove /home/dev/projects/api" })
+		.click();
+	await primary.getByText("web", { exact: true }).waitFor();
+	await sheet.getByText("Create project", { exact: true }).click();
+	await page.waitForSelector("#launcher");
+	assert.deepEqual(draftGroup, {
+		name: "web",
+		primaryPath: "/home/dev/projects/web",
+		folders: ["/home/dev/projects/Design notes"],
+		initIfNeeded: true,
+	});
 	assert.deepEqual(errors, []);
 	console.log("PASS", uploads, history);
 } finally {

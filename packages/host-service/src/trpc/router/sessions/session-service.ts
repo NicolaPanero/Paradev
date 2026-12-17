@@ -145,6 +145,8 @@ export async function restartStoppedChat(
 		? resolveHostAgentConfig(ctx.db, session.agentConfigId)
 		: null;
 	if (config) await seedWorkspaceAgentTrust(ctx.db, workspace, config);
+	if (chat.live.get(sessionId)?.state.status === "dead")
+		await chat.live.dispose(sessionId);
 	chat.commands.continueSession({
 		sessionId,
 		cwd: workspace.worktreePath,

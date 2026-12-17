@@ -12,6 +12,27 @@ const mime = {
 	avif: "image/avif",
 };
 
+export const attachmentImageRoute =
+	/^\/attachment-image\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
+
+export async function attachmentImage(attachmentId, backend, secret) {
+	const url = new URL("/trpc/attachments.read", backend);
+	url.searchParams.set("input", JSON.stringify({ json: { attachmentId } }));
+	const res = await fetch(url, {
+		headers: { authorization: `Bearer ${secret}` },
+		redirect: "error",
+	});
+	if (!res.ok) return;
+	const file = (await res.json()).result?.data?.json;
+	if (
+		!Object.values(mime).includes(file?.mediaType) ||
+		typeof file.data !== "string"
+	)
+		return;
+	const bytes = Buffer.from(file.data, "base64");
+	if (bytes.length) return { bytes, type: file.mediaType };
+}
+
 export const imageRoute =
 	/^\/chat-image\/([\w-]+)\/(\.paradev|\.superset)\/attachments\/([\w.-]+-([a-f0-9]{12})\.(png|jpe?g|webp|gif|avif))$/i;
 

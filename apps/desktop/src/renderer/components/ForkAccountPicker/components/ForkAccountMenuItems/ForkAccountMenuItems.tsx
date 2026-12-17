@@ -22,6 +22,7 @@ import {
 } from "./utils/forkReconnectTarget";
 
 export function ForkAccountMenuItems({
+	activeLabel,
 	account,
 	provider,
 	model,
@@ -29,6 +30,7 @@ export function ForkAccountMenuItems({
 	extraItems,
 	hidden,
 }: {
+	activeLabel?: string;
 	account: ReturnType<typeof useForkCreationAccount>;
 	provider: string | null;
 	model?: string;
@@ -56,10 +58,20 @@ export function ForkAccountMenuItems({
 		: null;
 	return (
 		<>
-			{account.options.isSuccess && choices.length === 0 && (
-				<p className="px-2 py-2 text-xs text-muted-foreground">
-					<Trans>Add an account to start chatting.</Trans>
-				</p>
+			{activeLabel ? (
+				<div
+					className="truncate px-2 py-1.5 text-xs text-muted-foreground"
+					title={activeLabel}
+				>
+					{activeLabel}
+				</div>
+			) : (
+				account.options.isSuccess &&
+				choices.length === 0 && (
+					<p className="px-2 py-2 text-xs text-muted-foreground">
+						<Trans>Add an account to start chatting.</Trans>
+					</p>
+				)
 			)}
 			{choices.map(({ option, usage }) => {
 				const chosen = account.selection === option.selection;

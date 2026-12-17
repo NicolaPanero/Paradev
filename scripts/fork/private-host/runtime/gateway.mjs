@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 
 import { browserToken, describeBrowser, sessionCookie } from "./access.mjs";
-import { chatImage, imageRoute } from "./chat-image.mjs";
+import {
+	attachmentImage,
+	attachmentImageRoute,
+	chatImage,
+	imageRoute,
+} from "./chat-image.mjs";
 import { desktopHeaders, desktopOrigin, proxyHttp } from "./proxy.mjs";
 
 const JSON_TYPE = "application/json";
@@ -44,9 +49,16 @@ const routes = new Map(
 		gitStatus: ["git.getStatus"],
 		discover: ["discoverSessions", false, true],
 		projects: ["project.list"],
+		projectFolders: ["projectFolders.list"],
+		workspaceFolders: ["projectFolders.listForWorkspace"],
+		addFolder: ["projectFolders.add", true],
+		removeFolder: ["projectFolders.remove", true],
+		folderWorktrees: ["projectFolders.setIsolate", true],
+		isolateFolder: ["projectFolders.isolate", true],
 		browse: ["filesystem.browseHost"],
 		repos: ["project.listGitHubRepositories"],
 		createProject: ["project.create", true],
+		createGroup: ["project.createGroup", true],
 		newSession: ["workspaces.createSession", true],
 		inspectWorkspace: ["workspaceCleanup.inspect"],
 		deleteWorkspace: ["workspaceCleanup.destroy", true],
@@ -177,10 +189,14 @@ export function createGateway({
 				return proxyHttp(req, res, secret);
 			}
 			const image = req.method === "GET" && imageRoute.exec(req.url);
-			if (image) {
+			const attachment =
+				req.method === "GET" && attachmentImageRoute.exec(req.url);
+			if (image || attachment) {
 				if (!devices.valid(browserToken(req), "browser"))
 					return reply(401, "Pair this device");
-				const file = await chatImage(image, backend, secret);
+				const file = attachment
+					? await attachmentImage(attachment[1], backend, secret)
+					: await chatImage(image, backend, secret);
 				if (!file) return reply(404, "Image unavailable");
 				return reply(200, file.bytes, file.type, {
 					"Cross-Origin-Resource-Policy": "same-origin",

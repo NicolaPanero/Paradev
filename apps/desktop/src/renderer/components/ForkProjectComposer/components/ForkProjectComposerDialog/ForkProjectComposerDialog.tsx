@@ -16,15 +16,20 @@ import { TRPCClientError } from "@trpc/client";
 import { useId, useState } from "react";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import type { HostServiceClient } from "renderer/lib/host-service-client";
+import { getBaseName } from "renderer/lib/pathBasename/pathBasename";
 import { notifyProjectFoldersChanged } from "renderer/lib/projectFoldersChanged";
 import type { ForkProjectComposerMode } from "renderer/stores/fork-project-composer";
+import { ForkProjectFoldersDraft } from "../ForkProjectFoldersDraft";
 
 type Source = {
 	path: string;
 	name: string;
 	projectNames: string[];
-	isGitRepo: boolean | null;
 };
+
+function source(path: string): Source {
+	return { path, name: getBaseName(path), projectNames: [] };
+}
 
 export function ForkProjectComposerDialog({
 	mode,
@@ -44,11 +49,13 @@ export function ForkProjectComposerDialog({
 	const { t } = useLingui();
 	const id = useId();
 	const queryClient = useQueryClient();
-	const [name, setName] = useState("");
+	const initial = mode.kind === "create" ? (mode.paths ?? []) : [];
+	const [name, setName] = useState<string>();
 	const [search, setSearch] = useState("");
-	const [selected, setSelected] = useState<string[]>([]);
-	const [primary, setPrimary] = useState("");
-	const [browsed, setBrowsed] = useState<Source[]>([]);
+	const [selected, setSelected] = useState<string[]>(initial);
+	const [browsed, setBrowsed] = useState<Source[]>(() => initial.map(source));
+	const main = selected[0] ?? "";
+	const projectName = name ?? getBaseName(main);
 	const sources = useQuery({
 		queryKey: [
 			"fork-group-sources",
@@ -71,12 +78,6 @@ export function ForkProjectComposerDialog({
 			(folder) => !catalog.some((known) => known.path === folder.path),
 		),
 	];
-	const primaryChoices = all.filter(
-		(folder) => selected.includes(folder.path) && folder.isGitRepo !== false,
-	);
-	const main = primaryChoices.some((folder) => folder.path === primary)
-		? primary
-		: (primaryChoices[0]?.path ?? "");
 	const pick = electronTrpc.window.selectDirectory.useMutation({
 		onSuccess: (result) => {
 			if (result.canceled) return;
@@ -84,12 +85,7 @@ export function ForkProjectComposerDialog({
 				...current,
 				...result.paths
 					.filter((path) => !current.some((folder) => folder.path === path))
-					.map((path) => ({
-						path,
-						name: path.split(/[\\/]/).filter(Boolean).at(-1) ?? path,
-						projectNames: [],
-						isGitRepo: null,
-					})),
+					.map(source),
 			]);
 			setSelected((current) => [...new Set([...current, ...result.paths])]);
 		},
@@ -105,9 +101,10 @@ export function ForkProjectComposerDialog({
 				return null;
 			}
 			return client.project.createGroup.mutate({
-				name: name.trim(),
+				name: projectName.trim(),
+				initIfNeeded: true,
 				primaryPath: main,
-				folders: selected.filter((path) => path !== main),
+				folders: selected.slice(1),
 			});
 		},
 		onSuccess: (result) => {
@@ -131,7 +128,7 @@ export function ForkProjectComposerDialog({
 				if (!open && !pending) onClose();
 			}}
 		>
-			<DialogContent className="sm:max-w-xl">
+			<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
 				<DialogHeader>
 					<DialogTitle>
 						{mode.kind === "create" ? (
@@ -153,7 +150,7 @@ export function ForkProjectComposerDialog({
 						</Label>
 						<Input
 							id={`${id}-name`}
-							value={name}
+							value={projectName}
 							disabled={pending}
 							onChange={(event) => setName(event.target.value)}
 							autoFocus
@@ -167,7 +164,7 @@ export function ForkProjectComposerDialog({
 					disabled={pending}
 					onChange={(event) => setSearch(event.target.value)}
 				/>
-				<div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
+				<div className="max-h-48 space-y-1 overflow-y-auto rounded-md border p-2">
 					{sources.isPending && (
 						<p className="p-2 text-sm text-muted-foreground">
 							<Trans>Loading…</Trans>
@@ -237,27 +234,11 @@ export function ForkProjectComposerDialog({
 					</Button>
 				)}
 				{mode.kind === "create" && (
-					<div className="space-y-2">
-						<Label htmlFor={`${id}-primary`}>
-							<Trans>Main repository</Trans>
-						</Label>
-						<select
-							id={`${id}-primary`}
-							className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-							value={main}
-							disabled={pending || !primaryChoices.length}
-							onChange={(event) => setPrimary(event.target.value)}
-						>
-							<option value="" disabled>
-								{t({ message: "Select a Git repository" })}
-							</option>
-							{primaryChoices.map((folder) => (
-								<option key={folder.path} value={folder.path}>
-									{folder.name} — {folder.path}
-								</option>
-							))}
-						</select>
-					</div>
+					<ForkProjectFoldersDraft
+						paths={selected}
+						onChange={setSelected}
+						disabled={pending}
+					/>
 				)}
 				<p className="text-xs text-muted-foreground">
 					<Trans>
@@ -290,7 +271,7 @@ export function ForkProjectComposerDialog({
 							pending ||
 							!sources.isSuccess ||
 							!selected.length ||
-							(mode.kind === "create" && (!name.trim() || !main))
+							(mode.kind === "create" && (!projectName.trim() || !main))
 						}
 						onClick={() => save.mutate()}
 					>

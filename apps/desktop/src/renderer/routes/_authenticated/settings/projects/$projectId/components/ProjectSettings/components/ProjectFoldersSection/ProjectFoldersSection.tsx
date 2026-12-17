@@ -4,8 +4,10 @@ import { Button } from "@superset/ui/button";
 import { toast } from "@superset/ui/sonner";
 import { Switch } from "@superset/ui/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { LuFolderPlus, LuGitBranch, LuX } from "react-icons/lu";
 import { ForkReuseProjectFolders } from "renderer/components/ForkProjectComposer/components/ForkReuseProjectFolders";
+import { RemotePathPicker } from "renderer/components/RemotePathPicker";
 import { addProjectFolders } from "renderer/lib/addProjectFolders";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
@@ -15,14 +17,17 @@ import { ClickablePath } from "../../../../../../components/ClickablePath";
 interface ProjectFoldersSectionProps {
 	projectId: string;
 	hostUrl: string;
+	remoteHostName?: string;
 }
 
 export function ProjectFoldersSection({
 	projectId,
 	hostUrl,
+	remoteHostName,
 }: ProjectFoldersSectionProps) {
 	const { t } = useLingui();
 	const queryClient = useQueryClient();
+	const [browsing, setBrowsing] = useState(false);
 	const selectDirectory = electronTrpc.window.selectDirectory.useMutation();
 	const queryKey = ["project-folders", hostUrl, projectId];
 	const client = getHostServiceClientByUrl(hostUrl);
@@ -88,7 +93,16 @@ export function ProjectFoldersSection({
 							) : null}
 							<div className="min-w-0 flex-1">
 								<div className="truncate text-sm">{folder.name}</div>
-								<ClickablePath path={folder.path} />
+								{remoteHostName ? (
+									<div
+										className="truncate text-xs text-muted-foreground"
+										title={folder.path}
+									>
+										{folder.path}
+									</div>
+								) : (
+									<ClickablePath path={folder.path} />
+								)}
 								{folder.exists ? null : (
 									<div className="text-xs text-destructive">
 										<Trans>This folder no longer exists on disk.</Trans>
@@ -126,11 +140,25 @@ export function ProjectFoldersSection({
 				variant="outline"
 				size="sm"
 				disabled={add.isPending || selectDirectory.isPending}
-				onClick={() => void pickFolder()}
+				onClick={() => (remoteHostName ? setBrowsing(true) : void pickFolder())}
 			>
 				<LuFolderPlus className="size-3.5" />
 				<Trans>Add folder</Trans>
 			</Button>
+			{remoteHostName && (
+				<RemotePathPicker
+					open={browsing}
+					onOpenChange={setBrowsing}
+					hostUrl={hostUrl}
+					hostName={remoteHostName}
+					title={t({ message: "Add a folder to the project" })}
+					confirmLabel={t({ message: "Add folder" })}
+					onPick={(path) => {
+						setBrowsing(false);
+						add.mutate([path]);
+					}}
+				/>
+			)}
 			<ForkReuseProjectFolders projectId={projectId} hostUrl={hostUrl} />
 		</div>
 	);

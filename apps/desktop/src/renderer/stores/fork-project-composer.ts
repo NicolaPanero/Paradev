@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { useAddRepositoryModalStore } from "./add-repository-modal";
 
 export type ForkProjectComposerMode =
-	| { kind: "create" }
+	| { kind: "create"; paths?: string[] }
 	| { kind: "add"; projectId: string; hostUrl: string };
 
 export const useForkProjectComposer = create<{

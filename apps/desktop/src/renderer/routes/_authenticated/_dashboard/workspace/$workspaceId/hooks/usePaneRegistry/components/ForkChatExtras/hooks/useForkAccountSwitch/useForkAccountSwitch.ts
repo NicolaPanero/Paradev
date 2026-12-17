@@ -24,6 +24,7 @@ import type {
 	ForkAccountChoice,
 	ForkAccountSwitcher,
 } from "../../../ChatSession/providers/ForkAccountSwitchProvider";
+import { forkActiveAccount } from "../useForkSessionAccount/fork-active-account";
 
 const GENERAL_WINDOWS = ["five_hour", "seven_day", "primary", "secondary"];
 
@@ -99,10 +100,8 @@ export function useForkAccountSwitch(
 	);
 
 	if (!enabled || accounts.length < 1) return undefined;
-	const current =
-		binding?.account?.agent === "claude"
-			? binding.account.selection
-			: data.acpAccountSelection;
+	const active = forkActiveAccount("claude", data.acpSessionId, binding);
+	const current = active ? active.selection : data.acpAccountSelection;
 	const nativeSessionId = binding?.agentSessionId ?? data.agent?.sessionId;
 
 	const canStop = recovery.data?.manualAccountSwitch === true;

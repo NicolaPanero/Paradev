@@ -10,7 +10,11 @@ import {
 	isGitRepoPath,
 	listProjectFolders,
 } from "../project-folders/project-folders";
-import { resolveLocalRepo } from "../trpc/router/project/utils/resolve-repo";
+import {
+	initLocalRepoInPlace,
+	resolveLocalRepo,
+	tryRevParseGitRoot,
+} from "../trpc/router/project/utils/resolve-repo";
 import type { HostServiceContext } from "../types";
 import { forkProjectGroupError } from "./fork-project-group-error";
 import { forkProjectGroups } from "./fork-project-groups-schema";
@@ -171,12 +175,17 @@ export async function attachForkProjectFolders(
 
 export async function createForkProjectGroup(
 	ctx: HostServiceContext,
-	input: { name: string; primaryPath: string; folders: string[] },
+	input: {
+		name: string;
+		primaryPath: string;
+		folders: string[];
+		initIfNeeded?: boolean;
+	},
 ) {
-	const primaryPath = await forkGroupFolderPath(input.primaryPath);
-	if (!isGitRepoPath(primaryPath)) throw forkProjectGroupError("primary");
-	const resolved = await resolveLocalRepo(primaryPath);
-	const main = await forkGroupFolderPath(resolved.repoPath);
+	const main = await forkGroupFolderPath(input.primaryPath);
+	const initialize = !isGitRepoPath(main);
+	if (initialize && (!input.initIfNeeded || (await tryRevParseGitRoot(main))))
+		throw forkProjectGroupError("primary");
 	const paths = [
 		...new Set(await Promise.all(input.folders.map(forkGroupFolderPath))),
 	].filter((path) => path !== main);
@@ -200,6 +209,11 @@ export async function createForkProjectGroup(
 			if (repositories.has(key)) throw forkProjectGroupError("duplicate");
 			repositories.add(key);
 		}
+	const resolved = initialize
+		? await initLocalRepoInPlace(main)
+		: await resolveLocalRepo(main);
+	if ((await forkGroupFolderPath(resolved.repoPath)) !== main)
+		throw forkProjectGroupError("primary");
 	const projectId = randomUUID();
 	ctx.db.transaction((tx) => {
 		tx.insert(projects)

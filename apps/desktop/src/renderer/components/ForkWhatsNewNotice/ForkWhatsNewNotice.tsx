@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-mobile-live-2";
+export const FORK_WHATS_NEW_ID = "paradev-mobile-workspaces-chats-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,11 +33,12 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Create workspaces and switch between Claude Code and Codex from your phone.",
+				"Ask an agent to open separate Claude and Codex chats you can continue.",
 		}),
-		t({ message: "Mobile chat updates the reply as the agent writes." }),
-		t({ message: "See what the agent is doing and stop a running turn." }),
-		t({ message: "Preview and send several attachments together." }),
+		t({ message: "See tables and links as replies arrive on your phone." }),
+		t({ message: "Tap a photo you sent to view it again in chat." }),
+		t({ message: "Reconnect Codex on a private host from your browser." }),
+		t({ message: "Create projects with multiple folders on your Mac or VM." }),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

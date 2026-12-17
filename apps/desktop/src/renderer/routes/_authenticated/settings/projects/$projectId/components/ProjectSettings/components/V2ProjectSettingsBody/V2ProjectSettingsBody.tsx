@@ -6,6 +6,7 @@ import {
 	resolveProjectIconUrl,
 } from "renderer/hooks/host-projects/resolveProjectIconUrl";
 import type { HostProjectItem } from "renderer/hooks/host-projects/useHostProjects";
+import { forkPrivateHostUrl } from "renderer/lib/fork-private-host-route";
 import type { HostServiceClient } from "renderer/lib/host-service-client";
 import { ProjectThumbnail } from "renderer/routes/_authenticated/components/ProjectThumbnail";
 import {
@@ -73,6 +74,8 @@ export function V2ProjectSettingsBody({
 	});
 	// Accent color follows the same per-host precedence as the icon.
 	const projectColor = hostProject ? hostProject.color : project.color;
+	const canManageFolders =
+		!isRemoteTarget || forkPrivateHostUrl(targetHostId) === targetHostUrl;
 	const canRename = Boolean(
 		targetHostUrl && targetHostId && project.hostIds.includes(targetHostId),
 	);
@@ -257,7 +260,7 @@ export function V2ProjectSettingsBody({
 					)}
 				</SettingsSection>
 
-				{targetHostUrl && hostProject && !isRemoteTarget && (
+				{targetHostUrl && hostProject && canManageFolders && (
 					<SettingsSection
 						title={t({
 							message: "Extra folders",
@@ -268,6 +271,7 @@ export function V2ProjectSettingsBody({
 						})}
 					>
 						<ProjectFoldersSection
+							remoteHostName={isRemoteTarget ? targetHostName : undefined}
 							key={`${projectId}:${targetHostId}`}
 							projectId={projectId}
 							hostUrl={targetHostUrl}
