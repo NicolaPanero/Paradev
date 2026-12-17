@@ -635,6 +635,7 @@ export function usePaneRegistry({
 									fork={{
 										ctx,
 										paneData: data,
+										switchSurface: agentSurface.switchSurface,
 										openAgentChat,
 										createNewAgentSession,
 									}}

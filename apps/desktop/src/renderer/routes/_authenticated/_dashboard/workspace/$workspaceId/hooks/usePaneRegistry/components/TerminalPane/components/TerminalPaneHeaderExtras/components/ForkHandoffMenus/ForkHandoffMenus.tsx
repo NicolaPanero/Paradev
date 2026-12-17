@@ -1,4 +1,6 @@
 import type { RendererContext } from "@superset/panes";
+import { useTerminalAgentBinding } from "renderer/hooks/host-service/useTerminalAgentBindings";
+import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import type {
 	PaneViewerData,
 	TerminalPaneData,
@@ -7,11 +9,14 @@ import type {
 	CreateNewAgentSession,
 	OpenAgentChat,
 } from "../../../../../../../useAgentSessionLauncher/useAgentSessionLauncher";
+import type { AgentSurfaceSwitch } from "../../../../../AgentTerminalPane/hooks/useAgentSurfaceSwitch";
 import { TerminalNativeHandoffMenu } from "../TerminalNativeHandoffMenu";
+import { ForkTerminalChatButton } from "./components/ForkTerminalChatButton";
 
 export interface ForkHandoffMenusProps {
 	ctx: RendererContext<PaneViewerData>;
 	paneData: TerminalPaneData;
+	switchSurface: AgentSurfaceSwitch["switchSurface"];
 	openAgentChat: OpenAgentChat;
 	createNewAgentSession: CreateNewAgentSession;
 }
@@ -26,13 +31,32 @@ export function ForkHandoffMenus({
 	terminalId: string;
 	fork: ForkHandoffMenusProps;
 }) {
-	// Chats switch agent and account from the composer's model and account controls.
+	const binding = useTerminalAgentBinding(workspaceId, terminalId);
+	const advanced = useForkCliOptions();
 	if (fork.paneData.agentSurface === "acp") return null;
 	return (
-		<TerminalNativeHandoffMenu
-			workspaceId={workspaceId}
-			terminalId={terminalId}
-			onCreateNewAgentSession={fork.createNewAgentSession}
-		/>
+		<>
+			<ForkTerminalChatButton
+				automatic={!advanced}
+				binding={binding}
+				onSwitch={(source) =>
+					fork.switchSurface(
+						fork.ctx,
+						"acp",
+						{
+							id: source.agentId,
+							sessionId: source.agentSessionId,
+							terminalId,
+						},
+						source,
+					)
+				}
+			/>
+			<TerminalNativeHandoffMenu
+				workspaceId={workspaceId}
+				terminalId={terminalId}
+				onCreateNewAgentSession={fork.createNewAgentSession}
+			/>
+		</>
 	);
 }

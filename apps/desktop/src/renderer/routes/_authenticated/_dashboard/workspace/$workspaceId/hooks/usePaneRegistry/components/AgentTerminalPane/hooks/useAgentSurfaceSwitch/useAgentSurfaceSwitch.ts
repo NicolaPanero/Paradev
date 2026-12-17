@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
 import type { CreatePaneInput, RendererContext } from "@superset/panes";
+import type { ForkChatSource } from "@superset/shared/fork-terminal-chat";
 import { toast } from "@superset/ui/sonner";
 import { workspaceTrpc } from "@superset/workspace-client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import {
 } from "../../../../../../utils/closedChatSessions";
 import { markChatStopped } from "../../../../../../utils/forkChatCloseIntent/forkChatCloseIntent";
 import { useChatWiring } from "../../../ChatSession/hooks/useSessionClient";
+import { verifyForkChatSource } from "./fork-verify-chat-source";
 
 export type AgentSurface = "cli" | "acp";
 
@@ -38,6 +40,7 @@ export type AgentSurfaceSwitch = {
 		ctx: RendererContext<PaneViewerData>,
 		surface: AgentSurface,
 		agent: AgentIdentity | undefined,
+		source?: ForkChatSource,
 	): Promise<void>;
 	/** Resolves false when the adapter is still running. */
 	stopChat(sessionId: string): Promise<boolean>;
@@ -50,6 +53,7 @@ export function useAgentSurfaceSwitch(workspaceId: string): AgentSurfaceSwitch {
 	const prepareAcpLaunch = workspaceTrpc.agents.prepareAcpLaunch.useMutation();
 	const prepareCursorSurface =
 		workspaceTrpc.agents.prepareCursorSurface.useMutation();
+	const host = workspaceTrpc.useUtils().client;
 	const killTerminal = workspaceTrpc.terminal.killSession.useMutation();
 	const runAgent = workspaceTrpc.agents.run.useMutation();
 	const appearance = useTerminalAppearance();
@@ -74,6 +78,7 @@ export function useAgentSurfaceSwitch(workspaceId: string): AgentSurfaceSwitch {
 			ctx: RendererContext<PaneViewerData>,
 			surface: AgentSurface,
 			agent: AgentIdentity | undefined,
+			source?: ForkChatSource,
 		) => {
 			const replaceWith = (newPane: CreatePaneInput<PaneViewerData>) => {
 				const state = ctx.store.getState();
@@ -97,27 +102,24 @@ export function useAgentSurfaceSwitch(workspaceId: string): AgentSurfaceSwitch {
 						accountSelection: data.acpAccountSelection,
 						sourceTerminalId: agent.terminalId,
 					});
+					if (
+						source &&
+						!(await verifyForkChatSource(host, workspaceId, ctx, source))
+					)
+						return;
 				} catch (error) {
 					toast.error(t({ message: "ACP chat is unavailable" }), {
 						description: errorMessage(error, t({ message: "Unknown error" })),
 					});
 					return;
 				}
-				if (
-					data.cliTitle !== undefined &&
-					ctx.pane.titleOverride === data.cliTitle
-				) {
-					ctx.store.getState().setPaneTitleOverride({
-						tabId: ctx.tab.id,
-						paneId: ctx.pane.id,
-					});
-				}
-				terminalRuntimeRegistry.dispose(data.terminalId);
 				try {
 					await killTerminal.mutateAsync({
 						terminalId: data.terminalId,
 						workspaceId,
+						forkChatSource: source,
 					});
+					terminalRuntimeRegistry.dispose(data.terminalId);
 					if (agent.id === "cursor-agent" && agent.sessionId)
 						await prepareCursorSurface.mutateAsync({
 							workspaceId,
@@ -132,6 +134,15 @@ export function useAgentSurfaceSwitch(workspaceId: string): AgentSurfaceSwitch {
 						description: errorMessage(error, t({ message: "Unknown error" })),
 					});
 					return;
+				}
+				if (
+					data.cliTitle !== undefined &&
+					ctx.pane.titleOverride === data.cliTitle
+				) {
+					ctx.store.getState().setPaneTitleOverride({
+						tabId: ctx.tab.id,
+						paneId: ctx.pane.id,
+					});
 				}
 				replaceWith({
 					kind: "chat-v3",
@@ -225,6 +236,7 @@ export function useAgentSurfaceSwitch(workspaceId: string): AgentSurfaceSwitch {
 			queryClient,
 			prepareAcpLaunch,
 			prepareCursorSurface,
+			host,
 			killTerminal,
 			runAgent,
 			stopChat,
