@@ -995,19 +995,60 @@ function showSuggestions() {
 	const query = mention[1];
 	suggestionTimer = setTimeout(async () => {
 		try {
-			const { matches } = await api("files", {
-				workspaceId,
-				query,
-				includeHidden: false,
-				limit: 8,
-			});
+			const search = async (key) =>
+				(
+					await api("files", {
+						workspaceId: key,
+						query,
+						includeHidden: false,
+						limit: 8,
+					})
+				).matches;
+			const searchExtras = async () => {
+				if (!currentWorkspace()?.projectId) return [];
+				const folders = await api("workspaceFolders", { workspaceId });
+				const groups = [];
+				const available = folders.filter((folder) => folder.exists);
+				for (let i = 0; i < available.length; i += 4) {
+					if (
+						id !== suggestionId ||
+						groups.filter((group) => group.length).length >= 8
+					)
+						break;
+					const batch = await Promise.all(
+						available.slice(i, i + 4).map(async (folder) => {
+							const matches = await search(folder.workspaceKey).catch(() => []);
+							return matches.map((file) => ({
+								name: file.name,
+								path: `${folder.path}/${file.relativePath}`,
+							}));
+						}),
+					);
+					groups.push(...batch);
+				}
+				return groups;
+			};
+			const [main, extras] = await Promise.all([
+				search(workspaceId),
+				searchExtras().catch(() => []),
+			]);
+			const results = [
+				main.map((file) => ({ name: file.name, path: file.relativePath })),
+				...extras,
+			];
 			if (id !== suggestionId || workspaceId !== el("workspace").value) return;
-			for (const file of matches)
+			const ordered = Array.from({ length: 8 }, (_, index) =>
+				results.map((group) => group[index]),
+			)
+				.flat()
+				.filter(Boolean)
+				.slice(0, 8);
+			for (const file of ordered)
 				add(
 					`@${query}`,
 					file.name,
-					file.relativePath,
-					file.relativePath === file.name ? "" : file.relativePath,
+					file.path,
+					file.path === file.name ? "" : file.path,
 				);
 		} catch (error) {
 			if (id === suggestionId && !(error instanceof Unauthorized))
@@ -1016,16 +1057,51 @@ function showSuggestions() {
 	}, 180);
 }
 async function reviewDiff() {
-	const workspaceId = el("workspace").value;
-	const status = await api("gitStatus", { workspaceId });
-	if (sheet.open && workspaceId === el("workspace").value)
-		openSheet(
-			"Changes",
-			node("p", { class: "hint" }, el("workspace-name").textContent),
-			patchView(status, node, (input) =>
-				api("diff", { workspaceId, ...input }),
+	const workspace = currentWorkspace();
+	if (!workspace) return;
+	const workspaceId = workspace.id;
+	const folders = workspace.projectId
+		? await api("workspaceFolders", { workspaceId })
+		: [];
+	const repos = [
+		{
+			workspaceKey: workspaceId,
+			name: workspace.name,
+			branch: workspace.branch,
+		},
+		...folders.filter((folder) => folder.isGitRepo && folder.exists),
+	];
+	const show = async (repo) => {
+		const status = await api("gitStatus", { workspaceId: repo.workspaceKey });
+		if (!sheet.open || workspaceId !== el("workspace").value) return;
+		const selector = node(
+			"select",
+			{ "aria-label": "Repository" },
+			...repos.map(
+				(item) =>
+					new Option(
+						[item.name, item.branch].filter(Boolean).join(" · "),
+						item.workspaceKey,
+					),
 			),
 		);
+		selector.value = repo.workspaceKey;
+		selector.onchange = () => {
+			const next = repos[selector.selectedIndex];
+			selector.value = repo.workspaceKey;
+			sheetRun(() => show(next));
+		};
+		openSheet(
+			"Changes",
+			repos.length > 1
+				? selector
+				: node("p", { class: "hint" }, el("workspace-name").textContent),
+			patchView(status, node, (input) =>
+				api("diff", { workspaceId: repo.workspaceKey, ...input }),
+			),
+		);
+	};
+	await show(repos[0]);
 }
 function action(label, onclick, style = "secondary") {
 	return node("button", { type: "button", class: style, onclick }, label);
@@ -1123,6 +1199,19 @@ el("chat-actions").onclick = () => {
 			),
 			settings,
 			workspace ? action("Review changes", () => sheetRun(reviewDiff)) : null,
+			workspace?.projectId
+				? action("Project folders", () =>
+						sheetRun(() =>
+							projectFolders(
+								{
+									id: workspace.projectId,
+									name: workspace.projectName || workspace.name,
+								},
+								workspace,
+							),
+						),
+					)
+				: null,
 			action("New workspace", () => sheetRun(chooseProject)),
 			action("Manage projects", () => sheetRun(showProjects), "ghost"),
 			sessionId ? action("Delete chat", deleteChat, "ghost danger") : null,
@@ -2080,6 +2169,119 @@ function workspaceRow(workspace) {
 		),
 	);
 }
+async function projectFolders(project, workspace) {
+	const projectId = project.id;
+	const folders = workspace
+		? await api("workspaceFolders", { workspaceId: workspace.id })
+		: await api("projectFolders", { projectId });
+	const refresh = () => projectFolders(project, workspace);
+	const change = (name, input) =>
+		sheetRun(async () => {
+			const result = await api(name, input);
+			if (name === "isolateFolder" && !result.isolated)
+				throw Error("Could not isolate this folder.");
+			await refresh();
+		});
+	const list = folders.map((folder) => {
+		const controls = node("div", { class: "sheet-actions" });
+		if (folder.isGitRepo) {
+			const toggle = node("input", {
+				type: "checkbox",
+				checked: folder.isolateInWorktrees,
+			});
+			toggle.onchange = () => {
+				const enabled = toggle.checked;
+				toggle.checked = folder.isolateInWorktrees;
+				change("folderWorktrees", {
+					id: folder.id,
+					isolateInWorktrees: enabled,
+				});
+			};
+			controls.append(
+				node(
+					"label",
+					{ class: "folder-toggle" },
+					toggle,
+					"Worktree per new workspace",
+				),
+			);
+			if (
+				workspace?.type === "worktree" &&
+				folder.isolateInWorktrees &&
+				!folder.isolated
+			)
+				controls.append(
+					action("Isolate here", () =>
+						change("isolateFolder", {
+							workspaceId: workspace.id,
+							folderId: folder.id,
+						}),
+					),
+				);
+		}
+		controls.append(
+			action(
+				"Remove",
+				() => {
+					if (
+						confirm(
+							`Remove ${folder.path} from all workspaces in ${project.name}? The files stay on the host.`,
+						)
+					)
+						change("removeFolder", { id: folder.id });
+				},
+				"ghost danger",
+			),
+		);
+		return node(
+			"section",
+			{ class: "group stack" },
+			node("strong", {}, folder.name),
+			node("span", { class: "row-sub" }, folder.path),
+			node(
+				"span",
+				{ class: "hint" },
+				[
+					folder.exists
+						? folder.isGitRepo
+							? "Git repository"
+							: "Folder"
+						: "Missing",
+					folder.branch,
+					workspace ? (folder.isolated ? "Isolated" : "Shared") : null,
+				]
+					.filter(Boolean)
+					.join(" · "),
+			),
+			controls,
+		);
+	});
+	openSheet(
+		`Folders · ${project.name}`,
+		node(
+			"div",
+			{ class: "stack" },
+			node(
+				"p",
+				{ class: "hint" },
+				"Extra folders apply to all workspaces in this project. Start a new chat to use newly added folders.",
+			),
+			action(
+				"Add folder",
+				() =>
+					pickFolder(
+						"Add a folder to the project",
+						undefined,
+						(path) => change("addFolder", { projectId, path }),
+						() => sheetRun(refresh),
+					),
+				"primary",
+			),
+			...list,
+			action("Manage projects", () => sheetRun(showProjects), "ghost"),
+		),
+	);
+}
 async function showProjects() {
 	const [projects, workspaces] = await Promise.all([
 		api("projects"),
@@ -2103,6 +2305,16 @@ async function showProjects() {
 						{ class: "group-title" },
 						node("strong", {}, project.name),
 						node("span", { class: "row-sub" }, project.repoPath),
+					),
+					node(
+						"button",
+						{
+							type: "button",
+							class: "icon-button",
+							"aria-label": `Folders in ${project.name}`,
+							onclick: () => sheetRun(() => projectFolders(project)),
+						},
+						icon("folder"),
 					),
 					node(
 						"button",
@@ -2143,7 +2355,11 @@ async function showProjects() {
 			{ class: "sheet-actions" },
 			node(
 				"button",
-				{ type: "button", class: "primary", onclick: () => showNewProject() },
+				{
+					type: "button",
+					class: "primary",
+					onclick: () => sheetRun(beginProject),
+				},
 				"New project",
 			),
 			node(
@@ -2316,7 +2532,7 @@ async function chooseProject() {
 		node(
 			"div",
 			{ class: "stack" },
-			action("New project", () => sheetRun(() => showNewProject()), "primary"),
+			action("New project", () => sheetRun(beginProject), "primary"),
 			action("Session without a project", () => sheetRun(newSession)),
 			ordered.length
 				? node("span", { class: "caption" }, "Choose a project")
@@ -2446,7 +2662,16 @@ function showNewWorkspace(project) {
 	};
 	openSheet(`New workspace in ${project.name}`, form);
 }
-async function pickFolder(title, start, onPick) {
+async function pickFolder(
+	title,
+	start,
+	onPick,
+	back = () => sheetRun(() => showNewProject()),
+	selected,
+) {
+	const checked = new Set();
+	const label = () =>
+		checked.size ? `Add folders (${checked.size})` : "Use this folder";
 	let current = start;
 	const render = async () => {
 		const listing = await api("browse", { path: current }).catch((error) => {
@@ -2455,6 +2680,43 @@ async function pickFolder(title, start, onPick) {
 			return api("browse", {});
 		});
 		current = listing.path;
+		const confirmFolder = action(
+			label(),
+			() =>
+				onPick(selected ? (checked.size ? [...checked] : [current]) : current),
+			"primary",
+		);
+		const mainHint =
+			selected && projectDraft.mode === "folder"
+				? node("span", { class: "row-sub", "aria-live": "polite" })
+				: null;
+		const updateMain = () => {
+			if (!mainHint) return;
+			const main = selected[0] ?? checked.values().next().value;
+			mainHint.textContent = main
+				? `Main folder · ${main}`
+				: "The first folder is primary.";
+		};
+		updateMain();
+		const checkbox = (entry) => {
+			const path = `${listing.path.replace(/\/$/, "")}/${entry.name}`;
+			return node(
+				"label",
+				{ class: "folder-choice" },
+				node("input", {
+					type: "checkbox",
+					"aria-label": path,
+					checked: selected.includes(path) || checked.has(path),
+					disabled: selected.includes(path),
+					onchange: (event) => {
+						if (event.target.checked) checked.add(path);
+						else checked.delete(path);
+						confirmFolder.textContent = label();
+						updateMain();
+					},
+				}),
+			);
+		};
 		openSheet(
 			title,
 			node(
@@ -2477,6 +2739,7 @@ async function pickFolder(title, start, onPick) {
 				),
 				node("code", {}, listing.path),
 			),
+			mainHint,
 			node(
 				"ul",
 				{ class: "rows folders" },
@@ -2486,6 +2749,7 @@ async function pickFolder(title, start, onPick) {
 						node(
 							"li",
 							{ class: "row" },
+							selected ? checkbox(entry) : null,
 							node(
 								"button",
 								{
@@ -2510,11 +2774,7 @@ async function pickFolder(title, start, onPick) {
 			node(
 				"div",
 				{ class: "sheet-actions sticky" },
-				node(
-					"button",
-					{ type: "button", class: "primary", onclick: () => onPick(current) },
-					"Use this folder",
-				),
+				confirmFolder,
 				node(
 					"button",
 					{
@@ -2537,7 +2797,7 @@ async function pickFolder(title, start, onPick) {
 				),
 				node(
 					"button",
-					{ type: "button", class: "ghost", onclick: () => showNewProject() },
+					{ type: "button", class: "ghost", onclick: back },
 					"Back",
 				),
 			),
@@ -2545,7 +2805,77 @@ async function pickFolder(title, start, onPick) {
 	};
 	await sheetRun(render);
 }
-const projectDraft = { mode: "folder", parentDir: "", url: "", name: "" };
+let projectDraft;
+function beginProject() {
+	projectDraft = {
+		mode: "folder",
+		parentDir: "",
+		url: "",
+		name: "",
+		folder: [],
+		clone: [],
+		empty: [],
+	};
+	return showNewProject();
+}
+function projectFolderList(mode) {
+	const paths = projectDraft[mode];
+	const editable = mode === "folder";
+	const update = (next) => {
+		projectDraft[mode] = next;
+		return sheetRun(() => showNewProject(mode));
+	};
+	const list = paths.map((path, index) => {
+		const rest = () => paths.filter((item) => item !== path);
+		const main = editable && index === 0;
+		return node(
+			"li",
+			{ class: main ? "row current" : "row" },
+			node(
+				"div",
+				{ class: "group-title" },
+				node("strong", {}, path.split("/").filter(Boolean).at(-1) || path),
+				node("span", { class: "row-sub", title: path }, path),
+			),
+			editable
+				? main
+					? node("span", { class: "main-folder" }, "Main folder")
+					: action("Make primary", () => update([path, ...rest()]), "ghost")
+				: null,
+			node(
+				"button",
+				{
+					type: "button",
+					class: "icon-button",
+					"aria-label": `Remove ${path}`,
+					onclick: () => update(rest()),
+				},
+				"×",
+			),
+		);
+	});
+	return node(
+		"div",
+		{ class: "stack" },
+		editable
+			? node(
+					"p",
+					{ class: "hint" },
+					"The first folder is primary. Paradev initializes Git there if needed.",
+				)
+			: node("span", { class: "caption" }, "Extra folders"),
+		list.length ? node("ul", { class: "rows project-draft" }, list) : null,
+		action(editable && !paths.length ? "Browse folders" : "Add folder", () =>
+			pickFolder(
+				"Browse folders",
+				projectDraft.parentDir,
+				(picked) => update([...new Set([...paths, ...picked])]),
+				() => sheetRun(() => showNewProject(mode)),
+				paths,
+			),
+		),
+	);
+}
 function repoName(url) {
 	return (
 		url
@@ -2557,7 +2887,27 @@ function repoName(url) {
 	);
 }
 async function createProject(mode, name) {
-	const project = await api("createProject", { name, mode });
+	const paths = projectDraft[projectDraft.mode];
+	const project =
+		mode.kind === "importLocal" && paths.length > 1
+			? await api("createGroup", {
+					name,
+					primaryPath: paths[0],
+					folders: paths.slice(1),
+					initIfNeeded: true,
+				})
+			: await api("createProject", { name, mode });
+	const failed = [];
+	if (mode.kind !== "importLocal") {
+		for (const path of paths) {
+			try {
+				await api("addFolder", { projectId: project.projectId, path });
+			} catch (error) {
+				if (error instanceof Unauthorized) throw error;
+				failed.push(path);
+			}
+		}
+	}
 	const workspaces = await api("workspaces");
 	let workspace = workspaces.find(
 		(w) => w.projectId === project.projectId && w.type === "local",
@@ -2570,6 +2920,8 @@ async function createProject(mode, name) {
 		workspace = created.workspace;
 	}
 	await startWorkspace(workspace?.id);
+	if (failed.length)
+		report(Error(`Project created. Could not add ${failed.join(", ")}.`));
 }
 async function showNewProject(mode = projectDraft.mode) {
 	projectDraft.mode = mode;
@@ -2624,34 +2976,24 @@ async function showNewProject(mode = projectDraft.mode) {
 		);
 	let body;
 	if (mode === "folder") {
+		const main = projectDraft.folder[0];
 		body = node(
 			"div",
 			{ class: "stack" },
-			node(
-				"p",
-				{ class: "lead" },
-				"Pick a folder on the host. A folder that is not a Git repository is initialized.",
-			),
-			node(
-				"button",
-				{
-					type: "button",
-					class: "primary",
-					onclick: () =>
-						pickFolder(
-							"Choose the project folder",
-							projectDraft.parentDir,
-							(path) =>
-								sheetRun(() =>
-									createProject(
-										{ kind: "importLocal", repoPath: path, initIfNeeded: true },
-										path.split("/").filter(Boolean).at(-1),
-									),
+			projectFolderList(mode),
+			main
+				? action(
+						"Create project",
+						() =>
+							sheetRun(() =>
+								createProject(
+									{ kind: "importLocal", repoPath: main, initIfNeeded: true },
+									main.split("/").filter(Boolean).at(-1),
 								),
-						),
-				},
-				"Browse folders",
-			),
+							),
+						"primary",
+					)
+				: null,
 		);
 	} else if (mode === "clone") {
 		const url = node("input", {
@@ -2688,6 +3030,7 @@ async function showNewProject(mode = projectDraft.mode) {
 				suggestions,
 			),
 			parentField(),
+			projectFolderList(mode),
 			node(
 				"button",
 				{
@@ -2734,6 +3077,7 @@ async function showNewProject(mode = projectDraft.mode) {
 				name,
 			),
 			parentField(),
+			projectFolderList(mode),
 			node(
 				"button",
 				{

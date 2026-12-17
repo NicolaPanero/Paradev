@@ -579,11 +579,35 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 		).toBe(200);
 		expect(calls.at(-1)).toBe(`POST /chat-v3/trpc/${procedure}`);
 	}
+	for (const [path, method] of Object.entries({
+		addFolder: "projectFolders.add",
+		createGroup: "project.createGroup",
+		removeFolder: "projectFolders.remove",
+		folderWorktrees: "projectFolders.setIsolate",
+		isolateFolder: "projectFolders.isolate",
+	})) {
+		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
+		expect(
+			(
+				await g.browser(
+					`/${path}`,
+					{},
+					{ ...headers, cookie, origin: origin.origin },
+				)
+			).status,
+		).toBe(403);
+		expect(
+			(await g.browser(`/${path}`, {}, { ...headers, cookie })).status,
+		).toBe(200);
+		expect(calls.at(-1)).toBe(`POST /trpc/${method}`);
+	}
 	for (const [path, procedure] of [
 		["chat", "chat-v3/trpc/getSession"],
 		["gitStatus", "trpc/git.getStatus"],
 		["branches", "trpc/git.listBranches"],
 		["files", "trpc/filesystem.searchFiles"],
+		["projectFolders", "trpc/projectFolders.list"],
+		["workspaceFolders", "trpc/projectFolders.listForWorkspace"],
 	]) {
 		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
 		expect(

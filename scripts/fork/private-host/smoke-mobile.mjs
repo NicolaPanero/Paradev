@@ -35,6 +35,7 @@ try {
 		uploads = [],
 		fail = true;
 	const errors = [];
+	let draftGroup;
 	const bytes = new Map();
 	page.on("pageerror", (err) => {
 		errors.push(err.message);
@@ -89,7 +90,19 @@ try {
 			status: "awaiting_input",
 		},
 	];
-	let created, launch, transfer, answer, mode, config;
+	let created, launch, transfer, answer, mode, config, patchWorkspace;
+	const extra = [
+		{
+			id: "lib",
+			workspaceKey: "lib-work",
+			path: "/home/dev/library",
+			name: "library",
+			isGitRepo: true,
+			exists: true,
+			isolateInWorktrees: true,
+			branch: "main",
+		},
+	];
 	const env = (event) => ({ cursor: { epoch: 1, seq: ++seq }, event });
 	const item = (id, kind, text) => ({
 		type: "item",
@@ -132,6 +145,49 @@ try {
 		const data = r.request().postDataJSON();
 		let response = [];
 		if (path === "/workspaces") response = workspaces;
+		if (path === "/workspaceFolders" || path === "/projectFolders")
+			response = extra;
+		if (path === "/browse")
+			response =
+				data.path === "/home/dev/projects"
+					? {
+							path: data.path,
+							entries: ["api", "Design notes", "web"].map((name) => ({
+								name,
+								isDirectory: true,
+							})),
+						}
+					: { homePath: "/home/dev", path: "/home/dev/Design", entries: [] };
+		if (path === "/createGroup") {
+			draftGroup = data;
+			response = { projectId: "mixed" };
+		}
+		if (path === "/addFolder") {
+			assert.equal(data.projectId, "travel");
+			extra.push({
+				id: "notes",
+				name: "Design",
+				workspaceKey: "notes-work",
+				path: data.path,
+				exists: true,
+				isGitRepo: false,
+			});
+		}
+		if (path === "/folderWorktrees")
+			extra[0].isolateInWorktrees = data.isolateInWorktrees;
+		if (path === "/removeFolder")
+			extra.splice(
+				extra.findIndex((f) => f.id === data.id),
+				1,
+			);
+		if (path === "/files")
+			response = {
+				matches:
+					data.workspaceId === "notes-work" && data.query === "brief"
+						? [{ name: "brief.txt", relativePath: "brief.txt" }]
+						: [],
+			};
+		if (path === "/diff") patchWorkspace = data.workspaceId;
 		if (path === "/projects")
 			response = [
 				{ id: "travel", name: "Viaggi" },
@@ -145,6 +201,7 @@ try {
 			created = data;
 			const workspace = {
 				...data,
+				id: data.id ?? "mixed-work",
 				branch: data.branch ?? `pr-${data.pr}`,
 				type: data.checkout,
 				projectName: "Viaggi",
@@ -636,6 +693,28 @@ try {
 		availableCommands: [{ name: "compact", description: "Summarize context" }],
 	};
 	sock.send(JSON.stringify(env({ type: "session", session: sessionState })));
+	await page.click("#chat-actions");
+	await page.getByText("Project folders", { exact: true }).click();
+	await page.getByText("Add folder", { exact: true }).click();
+	await page.getByText("Use this folder").click();
+	await page
+		.locator("#sheet .group")
+		.getByText("/home/dev/Design", { exact: true })
+		.waitFor();
+	assert.equal(await page.locator(".folder-toggle input").count(), 1);
+	await capture("folders");
+	await page.locator(".folder-toggle input").click();
+	await page.waitForSelector(".folder-toggle input:not(:checked)");
+	await page.click(".sheet-head button");
+	await page.fill("#composer textarea", "Review @brief");
+	await page
+		.locator("#commands button")
+		.filter({ hasText: "brief.txt" })
+		.click();
+	assert.equal(
+		await page.inputValue("#composer textarea"),
+		"Review /home/dev/Design/brief.txt ",
+	);
 	await page.fill("#composer textarea", "Review @tile");
 	await page.click("#commands button");
 	assert.equal(
@@ -655,11 +734,17 @@ try {
 	assert.equal(config.value, "two");
 	await page.click("#chat-actions");
 	await page.getByText("Review changes").click();
+	await page.getByLabel("Repository", { exact: true }).selectOption("lib-work");
+	await page.waitForFunction(
+		() =>
+			document.querySelector('[aria-label="Repository"]')?.value === "lib-work",
+	);
 	await page
 		.locator(".code-change summary")
 		.filter({ hasText: "title.js" })
 		.click();
 	await page.waitForSelector(".code-change pre .addition");
+	assert.equal(patchWorkspace, "lib-work");
 	await capture("diff");
 	await page.click(".sheet-head button");
 	const approval = {
@@ -873,6 +958,35 @@ try {
 	await page.click("#close-launch");
 	assert.equal(await page.textContent("#workspace-name"), "Viaggi · pr-69");
 	await capture("empty");
+	await page.click("#open-navigation");
+	await page.click("#add-workspace");
+	const sheet = page.locator("#sheet");
+	await sheet.getByText("New project", { exact: true }).click();
+	await sheet.getByRole("button", { name: "Browse folders" }).click();
+	for (const name of ["web", "api", "Design notes"])
+		await sheet
+			.getByRole("checkbox", { name: `/home/dev/projects/${name}` })
+			.check();
+	await sheet.getByText("Main folder · /home/dev/projects/web").waitFor();
+	await sheet.getByText("Add folders (3)").click();
+	const primary = sheet.locator(".project-draft .current");
+	await primary.getByText("web", { exact: true }).waitFor();
+	assert.equal(draftGroup, undefined);
+	await capture("new-project");
+	await sheet.getByText("Make primary").first().click();
+	await primary.getByText("api", { exact: true }).waitFor();
+	await sheet
+		.getByRole("button", { name: "Remove /home/dev/projects/api" })
+		.click();
+	await primary.getByText("web", { exact: true }).waitFor();
+	await sheet.getByText("Create project", { exact: true }).click();
+	await page.waitForSelector("#launcher");
+	assert.deepEqual(draftGroup, {
+		name: "web",
+		primaryPath: "/home/dev/projects/web",
+		folders: ["/home/dev/projects/Design notes"],
+		initIfNeeded: true,
+	});
 	assert.deepEqual(errors, []);
 	console.log("PASS", uploads, history);
 } finally {

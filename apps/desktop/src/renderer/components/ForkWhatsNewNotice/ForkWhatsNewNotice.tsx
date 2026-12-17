@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-continue-chats-1";
+export const FORK_WHATS_NEW_ID = "paradev-mobile-workspaces-chats-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -37,6 +37,8 @@ export function ForkWhatsNewNotice() {
 		}),
 		t({ message: "See tables and links as replies arrive on your phone." }),
 		t({ message: "Tap a photo you sent to view it again in chat." }),
+		t({ message: "Reconnect Codex on a private host from your browser." }),
+		t({ message: "Create projects with multiple folders on your Mac or VM." }),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

@@ -88,6 +88,42 @@ assert(
 );
 assert(Array.isArray(await rpc("chats", { workspaceId: workspace.id })));
 assert(Array.isArray(await rpc("chats", { limit: 200 })));
+const scratch = join(process.env.HOME, `folders-${randomUUID()}`);
+const plain = join(scratch, "Design notes");
+const repo = join(scratch, "library");
+mkdirSync(plain, { recursive: true });
+writeFileSync(join(plain, "brief.txt"), "notes");
+execFileSync("git", ["clone", "-q", repository, repo]);
+const main = join(scratch, "Main");
+mkdirSync(main);
+const group = await rpc("createGroup", {
+	name: "Mixed folders",
+	primaryPath: main,
+	initIfNeeded: true,
+	folders: [plain, repo],
+});
+assert.equal(group.repoPath, main);
+const grouped = await rpc("openWorkspace", {
+	projectId: group.projectId,
+	checkout: "local",
+});
+const linked = await rpc("workspaceFolders", {
+	workspaceId: grouped.workspace.id,
+});
+assert.deepEqual(
+	linked.map((f) => [f.path, f.isGitRepo]),
+	[
+		[plain, false],
+		[repo, true],
+	],
+);
+const projectId = project.projectId;
+const notes = await rpc("addFolder", { projectId, path: plain });
+const library = await rpc("addFolder", { projectId, path: repo });
+const attached = await rpc("projectFolders", { projectId });
+assert.equal(attached.find((f) => f.id === notes.id).isGitRepo, false);
+assert.equal(attached.find((f) => f.id === library.id).isGitRepo, true);
+await rpc("folderWorktrees", { id: library.id, isolateInWorktrees: false });
 const branches = await rpc("branches", { workspaceId: workspace.id });
 const head = branches.branches.find((branch) => branch.isHead);
 assert(head);
@@ -105,6 +141,38 @@ const created = await rpc("openWorkspace", input);
 assert.equal(created.workspace.id, input.id);
 assert.equal(created.workspace.type, "worktree");
 assert.equal((await rpc("openWorkspace", input)).workspace.id, input.id);
+const workspaceId = created.workspace.id;
+const extras = await rpc("workspaceFolders", { workspaceId });
+const plainFolder = extras.find((f) => f.id === notes.id);
+assert.equal(plainFolder.path, plain);
+assert.equal(plainFolder.isolated, false);
+assert.equal(extras.find((f) => f.id === library.id).isolated, false);
+const found = await rpc("files", {
+	workspaceId: plainFolder.workspaceKey,
+	query: "brief",
+	limit: 8,
+});
+assert(found.matches.some((match) => match.relativePath === "brief.txt"));
+await rpc("folderWorktrees", { id: library.id, isolateInWorktrees: true });
+assert(
+	(await rpc("isolateFolder", { workspaceId, folderId: library.id })).isolated,
+);
+const checkout = (await rpc("workspaceFolders", { workspaceId })).find(
+	(f) => f.id === library.id,
+);
+assert(checkout.isolated);
+assert.notEqual(checkout.path, repo);
+writeFileSync(join(checkout.path, "tracked"), "isolated change");
+assert(
+	(
+		await rpc("gitStatus", { workspaceId: checkout.workspaceKey })
+	).unstaged.some((f) => f.path === "tracked"),
+);
+await rpc("removeFolder", { id: notes.id });
+assert.equal(readFileSync(join(plain, "brief.txt"), "utf8"), "notes");
+assert(
+	!(await rpc("projectFolders", { projectId })).some((f) => f.id === notes.id),
+);
 const standalone = await rpc("newSession", { id: randomUUID() });
 assert.equal(standalone.workspace.type, "session");
 assert(

@@ -25,6 +25,7 @@ export const forkProjectGroupProcedures = {
 			z.object({
 				name: z.string().trim().min(1).max(200),
 				primaryPath: z.string().min(1),
+				initIfNeeded: z.boolean().optional(),
 				folders: z.array(z.string().min(1)).max(256),
 			}),
 		)

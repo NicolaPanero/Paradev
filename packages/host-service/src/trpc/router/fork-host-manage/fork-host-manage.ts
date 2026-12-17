@@ -10,6 +10,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { eq, ne } from "drizzle-orm";
 import { z } from "zod";
+import { projectFolders } from "../../../db/fork-schema";
 import { projects, workspaces } from "../../../db/schema";
 import { getProjectIncludingDeleted } from "../../../projects/local-project-store";
 import {
@@ -57,6 +58,11 @@ function folderRefusal(
 	row: { id: string; repoPath: string },
 ) {
 	const otherPaths = [
+		...ctx.db
+			.select({ path: projectFolders.path })
+			.from(projectFolders)
+			.where(ne(projectFolders.projectId, row.id))
+			.all(),
 		...ctx.db
 			.select({ path: projects.repoPath })
 			.from(projects)

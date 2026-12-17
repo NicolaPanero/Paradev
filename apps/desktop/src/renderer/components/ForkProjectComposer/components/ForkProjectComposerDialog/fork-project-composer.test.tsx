@@ -121,10 +121,13 @@ test("creates a named project from reused repositories, retaining selections whi
 	});
 	expect(f.view.queryByRole("checkbox", { name: "/code/api" })).toBeNull();
 	fireEvent.click(f.view.getByRole("checkbox", { name: "/code/web" }));
-	const main = f.view.getByLabelText("Main repository");
-	expect(main.querySelector('option[value="/code/api"]')).not.toBeNull();
-	expect(main.querySelector('option[value="/code/docs"]')).toBeNull();
-	fireEvent.change(main, { target: { value: "/code/web" } });
+	const primary = () =>
+		f.view.getByText("Main folder").closest("li")?.textContent;
+	expect(primary()).toContain("/code/api");
+	const promote = f.view.getAllByRole("button", { name: "Make primary" })[1];
+	if (!promote) throw new Error("Missing folder action");
+	fireEvent.click(promote);
+	expect(primary()).toContain("/code/web");
 	expect(create.disabled).toBe(false);
 	fireEvent.click(create);
 	await flush();
@@ -133,6 +136,7 @@ test("creates a named project from reused repositories, retaining selections whi
 		input: {
 			name: "Atlante BTCore",
 			primaryPath: "/code/web",
+			initIfNeeded: true,
 			folders: ["/code/api", "/code/docs"],
 		},
 	});
@@ -198,4 +202,46 @@ test("remote project folders come from the host catalog without opening a local 
 	expect(
 		f.calls.find((call) => call.path === "project.attachFolders")?.input,
 	).toEqual({ projectId: "remote", folders: ["/code/api"] });
+});
+
+test("the first selected folder stays primary regardless of catalog order and removal promotes the next", async () => {
+	const f = fixture();
+	await flush();
+	for (const path of ["/code/docs", "/code/web", "/code/api"])
+		fireEvent.click(f.view.getByRole("checkbox", { name: path }));
+	const main = () => f.view.getByText("Main folder").closest("li")?.textContent;
+	expect(main()).toContain("/code/docs");
+	const remove = f.view.getAllByRole("button", { name: "Remove folder" })[0];
+	if (!remove) throw new Error("Missing folder action");
+	fireEvent.click(remove);
+	expect(main()).toContain("/code/web");
+	fireEvent.click(f.view.getByRole("button", { name: "Create project" }));
+	await flush();
+	expect(
+		f.calls.find((call) => call.path === "project.createGroup")?.input,
+	).toEqual({
+		name: "web",
+		primaryPath: "/code/web",
+		folders: ["/code/api"],
+		initIfNeeded: true,
+	});
+});
+
+test("opening several local folders uses the picker's order and works outside the catalog", async () => {
+	const paths = ["/work/web", "/work/api", "/work/Design notes"];
+	const f = fixture({ mode: { kind: "create", paths } });
+	await flush();
+	expect(f.view.getByText("Main folder").closest("li")?.textContent).toContain(
+		paths[0],
+	);
+	fireEvent.click(f.view.getByRole("button", { name: "Create project" }));
+	await flush();
+	expect(
+		f.calls.find((call) => call.path === "project.createGroup")?.input,
+	).toEqual({
+		name: "web",
+		primaryPath: "/work/web",
+		folders: paths.slice(1),
+		initIfNeeded: true,
+	});
 });
