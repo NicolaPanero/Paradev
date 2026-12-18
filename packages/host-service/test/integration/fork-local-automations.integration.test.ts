@@ -7,6 +7,7 @@ import { TRPCError } from "@trpc/server";
 import { forkAutomationAttempts } from "../../src/db/fork-schema";
 import type { forkFetch } from "../../src/fork-integrations/fork-http";
 import { ForkConnectionStore } from "../../src/fork-integrations/fork-store";
+import { getWorkspaceTags } from "../../src/workspaces/local-workspace-store";
 import { createBasicScenario } from "../helpers/scenarios";
 
 const scope = "00000000-0000-0000-0000-000000000001";
@@ -247,6 +248,9 @@ test("automation rules: preview, baseline scan, manual run through the live engi
 			!["queued", "launching"].includes(rows[0]?.state ?? ""),
 	);
 	expect(settled[0]?.ruleName).toBe("Triage");
+	expect(
+		getWorkspaceTags(host.db, settled[0]?.workspaceId ?? "", null),
+	).toEqual(["automation", "jira"]);
 	expect(settled[0]).not.toHaveProperty("prompt");
 
 	const retry = await host.trpc.forkTasks.automationAttemptAction.mutate({
@@ -500,4 +504,109 @@ test("the queue filter lists the next run first and respects the selected Jira c
 			connectionId: crypto.randomUUID(),
 		}),
 	).toEqual([]);
+});
+
+test("custom tags apply to new workspaces and survive edits from a desktop without tag support", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const fields = {
+		name: "Triage",
+		projectId,
+		jql: "project = APP",
+		agent: "codex",
+		prompt: "Diagnose",
+	};
+	const options = {
+		sourceKind: "jira",
+		refire: "never",
+		catchupMinutes: 120,
+		verifyCommand: null,
+		retryLimit: 1,
+		targetLimit: null,
+	} as const;
+	const connectionId = connection.id;
+	const { id } = await api.automationCreate.mutate({
+		...fields,
+		connectionId,
+		options: {
+			...options,
+			workspaceTags: [" Automation ", "automation"],
+			jiraStart: "keep",
+		},
+	});
+	const read = async () =>
+		(await api.automationList.query({ connectionId })).find(
+			(rule) => rule.id === id,
+		);
+	await api.automationUpdate.mutate({ ...fields, id, options });
+	expect(await read()).toMatchObject({
+		workspaceTags: ["automation"],
+		jiraStart: "keep",
+	});
+	const result = await api.automationRunNow.mutate({
+		id,
+		taskKey: "APP-1",
+		dryRun: false,
+	});
+	if (result.dryRun) throw new Error("expected a run");
+	const [run] = await until(
+		() => api.automationAttempts.query({ id }),
+		(rows) =>
+			rows.length > 0 &&
+			!["queued", "launching"].includes(rows[0]?.state ?? ""),
+	);
+	const workspaceId = run?.workspaceId ?? "";
+	expect(getWorkspaceTags(host.db, workspaceId, null)).toEqual(["automation"]);
+	const changed = await api.automationUpdate.mutate({
+		...fields,
+		id,
+		options: { ...options, workspaceTags: [] },
+	});
+	expect(changed.baseline).toBe(false);
+	expect((await read())?.workspaceTags).toEqual([]);
+	expect(getWorkspaceTags(host.db, workspaceId, null)).toEqual(["automation"]);
+	await api.automationUpdate.mutate({
+		...fields,
+		id,
+		options: { ...options, workspaceTags: null },
+	});
+	expect((await read())?.workspaceTags).toBeNull();
+});
+
+test("tag validation and custom folders preserve the schedule", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const fields = {
+		name: "Weekly",
+		projectId,
+		jql: "",
+		agent: "codex",
+		prompt: "Summarise",
+	};
+	const schedule = { days: [1], time: "09:00", timeZone: "Europe/Rome" };
+	const options = {
+		sourceKind: "schedule",
+		refire: "never",
+		catchupMinutes: 120,
+		verifyCommand: null,
+		retryLimit: 1,
+		targetLimit: null,
+		schedule,
+	} as const;
+	const connectionId = connection.id;
+	const { id } = await api.automationCreate.mutate({
+		...fields,
+		connectionId,
+		options: { ...options, workspaceTags: ["Triage"] },
+	});
+	await expect(
+		api.automationUpdate.mutate({
+			...fields,
+			id,
+			options: { ...options, workspaceTags: ["x".repeat(65)] },
+		}),
+	).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+	const [saved] = await api.automationList.query({ connectionId });
+	expect(saved?.workspaceTags).toEqual(["triage"]);
+	expect(saved?.options?.sourceConfig).toMatchObject(schedule);
 });

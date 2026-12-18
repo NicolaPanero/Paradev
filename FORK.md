@@ -61,6 +61,13 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   check falliti o un orario. Ogni regola può avviare una chat ACP con agente,
   modello e account oppure un terminale. Le issue già presenti all’attivazione
   compaiono in anteprima e si possono avviare a mano.
+  In **Workspace → Tags for new workspaces** puoi personalizzare i tag delle
+  regole Jira e pianificate. Di base le nuove aree di lavoro ricevono
+  `automation` e il tag della sorgente. Puoi togliere tutti i tag o ripristinare
+  i valori predefiniti. I workspace esistenti conservano i propri tag.
+  Se rinomini il gruppo `automation` in `triage`, l’editor mostra
+  **triage (automation)**. Per continuare a usarlo senza ricreare il gruppo
+  `jira`, rimuovi solo il tag `jira` dalla regola e salva.
   **Runs** mostra le esecuzioni per regola e stato, la posizione in coda e il
   motivo dell’attesa. Si può aprire la sessione, annullare un avvio in coda,
   riprovare un’esecuzione fallita e regolare i limiti di concorrenza.

@@ -6,7 +6,9 @@ import { Label } from "@superset/ui/label";
 import { Textarea } from "@superset/ui/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useHostTagFolders } from "renderer/hooks/host-projects/useHostTagFolders";
 import type { HostServiceClient } from "renderer/lib/host-service-client";
+import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
 import { required } from "../../../../utils/required";
 import {
@@ -30,6 +32,7 @@ import {
 	ForkJiraAutomationAgent,
 } from "../ForkJiraAutomationAgent";
 import { ForkJiraAutomationFilters } from "../ForkJiraAutomationFilters";
+import { ForkAutomationTags } from "./components/ForkAutomationTags";
 
 export type ListedRule = Awaited<
 	ReturnType<HostServiceClient["forkTasks"]["automationList"]["query"]>
@@ -77,6 +80,11 @@ export function ForkAutomationEditor({
 	const [start, setStart] = useState<ForkJiraStart>(
 		rule?.jiraStart ?? "inherit",
 	);
+	const [workspaceTags, setWorkspaceTags] = useState<string[] | null>(
+		rule?.workspaceTags ?? null,
+	);
+	const { workspaces } = useHostWorkspaces();
+	const { tagFolders } = useHostTagFolders();
 	const [options, setOptions] = useState(() => initialOptions(rule));
 	const isJira = options.sourceKind === "jira";
 	const sourceInfo = FORK_AUTOMATION_SOURCES.find(
@@ -151,6 +159,7 @@ export function ForkAutomationEditor({
 			const ruleOptions = {
 				sourceKind: options.sourceKind,
 				...(isJira && center ? { jiraStart: start } : {}),
+				...(center ? { workspaceTags } : {}),
 				...(options.sourceKind === "schedule"
 					? {
 							schedule: {
@@ -383,6 +392,25 @@ export function ForkAutomationEditor({
 						</option>
 					))}
 				</select>
+				{center &&
+					(options.sourceKind === "jira" ||
+						options.sourceKind === "schedule") && (
+						<ForkAutomationTags
+							sourceKind={options.sourceKind}
+							value={workspaceTags}
+							onChange={setWorkspaceTags}
+							suggestions={workspaces
+								.filter((w) => w.projectId === projectId)
+								.flatMap((w) => w.tags ?? [])}
+							names={
+								new Map(
+									tagFolders
+										.filter((f) => f.scope === projectId)
+										.map((f) => [f.tag, f.displayName ?? f.tag]),
+								)
+							}
+						/>
+					)}
 			</div>
 			<div className="space-y-2">
 				<h4 className="text-sm font-semibold">

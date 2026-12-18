@@ -175,6 +175,10 @@ export type { ForkJiraBoardContext, ForkJiraColumn } from "./fork-jira-board";
 
 export const FORK_INTEGRATIONS_VERSION = 11;
 
+export function forkDefaultAutomationTags(sourceKind: string): string[] {
+	return ["automation", sourceKind];
+}
+
 export const FORK_JIRA_KEEP = "__keep__";
 
 export interface ForkJiraWorkflow {

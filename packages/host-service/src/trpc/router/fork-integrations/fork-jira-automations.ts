@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { workspaceTagsInputSchema } from "@superset/shared/workspace-tags";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -26,6 +27,7 @@ import {
 	type ForkAutomationEvent,
 	type ForkAutomationRule,
 	forkAutomationSources,
+	forkAutomationWorkspaceTags,
 	forkJiraEvents,
 	forkJiraStart,
 } from "../../../fork-integrations/fork-automation-sources";
@@ -69,6 +71,7 @@ const scheduleConfig = z.object({
 const ruleOptions = z.object({
 	sourceKind: sourceKind.default("jira"),
 	schedule: scheduleConfig.optional(),
+	workspaceTags: workspaceTagsInputSchema.nullish(),
 	jiraStart: z
 		.union([
 			z.literal("inherit"),
@@ -94,18 +97,23 @@ const ruleOptions = z.object({
 type RuleOptions = z.infer<typeof ruleOptions>;
 
 function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
+	const workspaceTags =
+		options.workspaceTags === undefined && previous
+			? forkAutomationWorkspaceTags(previous)
+			: options.workspaceTags;
 	return {
 		sourceKind: options.sourceKind,
-		sourceConfig:
-			options.sourceKind === "schedule" && options.schedule
-				? options.schedule
-				: options.sourceKind === "jira"
-					? {
-							jiraStart:
-								options.jiraStart ??
-								(previous ? forkJiraStart(previous) : "inherit"),
-						}
-					: {},
+		sourceConfig: {
+			...(options.sourceKind === "schedule" ? options.schedule : {}),
+			...(options.sourceKind === "jira"
+				? {
+						jiraStart:
+							options.jiraStart ??
+							(previous ? forkJiraStart(previous) : "inherit"),
+					}
+				: {}),
+			...(workspaceTags != null ? { workspaceTags } : {}),
+		},
 		refire: options.refire,
 		catchupMinutes: options.catchupMinutes,
 		verifyCommand: options.verifyCommand || null,
@@ -217,6 +225,9 @@ export const forkJiraAutomationProcedures = {
 				return {
 					...rule,
 					options: resolved?.options ?? null,
+					workspaceTags: resolved
+						? forkAutomationWorkspaceTags(resolved)
+						: null,
 					jiraStart: resolved ? forkJiraStart(resolved) : ("inherit" as const),
 					queued: count("queued"),
 					running: count(...FORK_AUTOMATION_ACTIVE_STATES),

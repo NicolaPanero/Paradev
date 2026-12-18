@@ -1,4 +1,7 @@
-import { forkTaskBranch } from "@superset/shared/fork-integrations";
+import {
+	forkDefaultAutomationTags,
+	forkTaskBranch,
+} from "@superset/shared/fork-integrations";
 import { eq } from "drizzle-orm";
 import {
 	type forkAutomationAttempts,
@@ -16,6 +19,7 @@ import {
 import {
 	type ForkAutomationRule,
 	forkAutomationSources,
+	forkAutomationWorkspaceTags,
 	forkJiraStart,
 } from "./fork-automation-sources";
 import { launchForkJiraAgent, prepareForkJiraLaunch } from "./fork-jira-launch";
@@ -82,7 +86,9 @@ export async function forkLaunchAutomationAttempt(
 			branch: jiraTask
 				? forkTaskBranch(jiraTask.key, jiraTask.title, jiraTask.type?.name)
 				: `automation/${slug(rule.name)}-${day}-${attempt.id.slice(0, 6)}`,
-			tags: ["automation", rule.options.sourceKind],
+			tags:
+				forkAutomationWorkspaceTags(rule) ??
+				forkDefaultAutomationTags(rule.options.sourceKind),
 		});
 		if (jiraTask)
 			forkLinkTask(ctx, created.workspace.id, {
