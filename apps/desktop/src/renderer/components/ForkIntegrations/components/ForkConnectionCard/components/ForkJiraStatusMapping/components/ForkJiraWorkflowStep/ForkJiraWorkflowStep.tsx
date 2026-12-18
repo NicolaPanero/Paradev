@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { FORK_JIRA_KEEP } from "@superset/shared/fork-integrations";
 import { Label } from "@superset/ui/label";
 import {
 	Select,
@@ -28,6 +29,7 @@ export function ForkJiraWorkflowStep({
 	disabled,
 	loading,
 	automaticHelp,
+	allowKeep = false,
 }: {
 	id: string;
 	title: ReactNode;
@@ -38,12 +40,13 @@ export function ForkJiraWorkflowStep({
 	disabled: boolean;
 	loading: boolean;
 	automaticHelp: ReactNode;
+	allowKeep?: boolean;
 }) {
 	const selected = statuses.find((s) => s.id === value);
 	return (
-		<div className="grid min-w-0 items-start gap-4 rounded-xl border border-border/70 bg-background p-4 text-foreground @min-[640px]/jira-settings:grid-cols-[minmax(0,1fr)_minmax(220px,1fr)]">
-			<div className="flex min-w-0 items-center gap-3 @min-[640px]/jira-settings:pt-5">
-				<span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+		<div className="grid min-w-0 items-start gap-2 bg-background p-3 text-foreground @min-[560px]/jira-settings:grid-cols-[minmax(0,1fr)_minmax(220px,1.15fr)]">
+			<div className="flex min-w-0 items-center gap-3">
+				<span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
 					<Icon className="size-4" aria-hidden />
 				</span>
 				<h3
@@ -53,16 +56,12 @@ export function ForkJiraWorkflowStep({
 					{title}
 				</h3>
 				<ArrowRight
-					className="hidden size-4 shrink-0 text-muted-foreground @min-[640px]/jira-settings:block"
+					className="hidden size-4 shrink-0 text-muted-foreground @min-[560px]/jira-settings:block"
 					aria-hidden
 				/>
 			</div>
-			<div className="min-w-0 space-y-2">
-				<Label
-					id={`${id}-label`}
-					htmlFor={id}
-					className="text-xs text-muted-foreground"
-				>
+			<div className="min-w-0 space-y-1.5">
+				<Label id={`${id}-label`} htmlFor={id} className="sr-only">
 					<Trans>Move task to</Trans>
 				</Label>
 				<Select
@@ -74,15 +73,14 @@ export function ForkJiraWorkflowStep({
 						id={id}
 						aria-labelledby={`${id}-event ${id}-label`}
 						aria-describedby={!value ? `${id}-help` : undefined}
-						className="h-auto min-h-11 w-full min-w-0 whitespace-normal bg-background text-foreground data-[size=default]:h-auto dark:bg-background dark:hover:bg-accent/40 [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:line-clamp-none"
+						className="h-auto min-h-9 w-full min-w-0 whitespace-normal bg-background text-foreground data-[size=default]:h-auto dark:bg-background dark:hover:bg-accent/40 [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:line-clamp-none"
 					>
 						<SelectValue>
 							<span className="flex min-w-0 items-start gap-2">
 								{loading ? (
-									<Loader2
-										className="mt-0.5 size-3.5 shrink-0 animate-spin"
-										aria-hidden
-									/>
+									<span className="animate-spin">
+										<Loader2 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+									</span>
 								) : value ? (
 									<span
 										className={cn(
@@ -102,7 +100,11 @@ export function ForkJiraWorkflowStep({
 									{loading ? (
 										<Trans>Loading...</Trans>
 									) : value ? (
-										(selected?.name ?? value)
+										value === FORK_JIRA_KEEP ? (
+											<Trans>Keep unchanged</Trans>
+										) : (
+											(selected?.name ?? value)
+										)
 									) : (
 										<Trans>Automatic</Trans>
 									)}
@@ -118,7 +120,12 @@ export function ForkJiraWorkflowStep({
 							<CircleDashed className="size-3.5" aria-hidden />
 							<Trans>Automatic</Trans>
 						</SelectItem>
-						{value && !selected && (
+						{allowKeep && (
+							<SelectItem value={FORK_JIRA_KEEP}>
+								<Trans>Keep unchanged</Trans>
+							</SelectItem>
+						)}
+						{value && !selected && value !== FORK_JIRA_KEEP && (
 							<SelectItem value={value}>{value}</SelectItem>
 						)}
 						{statuses.map((status) => (

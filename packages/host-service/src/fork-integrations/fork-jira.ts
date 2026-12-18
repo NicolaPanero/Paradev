@@ -219,7 +219,7 @@ export class ForkJiraProvider implements ForkTaskProvider {
 	async advance(
 		id: string,
 		key: string,
-		target: "progress" | "review",
+		target: "progress" | "review" | "merge",
 		mapping?: ForkJiraStatusMapping | null,
 	): Promise<boolean> {
 		const issue = await this.get(id, key);
@@ -247,16 +247,19 @@ export class ForkJiraProvider implements ForkTaskProvider {
 		);
 		const pick = mapped
 			? usable.find((t) => t.to.id === mapped)
-			: target === "progress"
-				? usable.find(
-						(t) =>
-							t.to.statusCategory?.key === "indeterminate" &&
-							!/review/i.test(t.to.name),
-					)
-				: usable.find(
-						(t) =>
-							/review/i.test(t.to.name) && t.to.statusCategory?.key !== "done",
-					);
+			: target === "merge"
+				? usable.find((t) => t.to.statusCategory?.key === "done")
+				: target === "progress"
+					? usable.find(
+							(t) =>
+								t.to.statusCategory?.key === "indeterminate" &&
+								!/review/i.test(t.to.name),
+						)
+					: usable.find(
+							(t) =>
+								/review/i.test(t.to.name) &&
+								t.to.statusCategory?.key !== "done",
+						);
 		if (!pick) return false;
 		await this.api.request(
 			id,

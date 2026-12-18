@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { workspaceTagsInputSchema } from "@superset/shared/workspace-tags";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import {
+	FORK_AUTOMATION_ATTEMPT_STATES,
 	forkAutomationAttempts,
 	forkAutomationSettings,
 	forkJiraAutomationLaunches,
@@ -11,11 +13,13 @@ import {
 } from "../../../db/fork-schema";
 import { projects } from "../../../db/schema";
 import {
+	FORK_AUTOMATION_ACTIVE_STATES,
 	forkAutomationLimits,
 	forkAutomationPrompt,
 	forkAutomationRule,
 	forkPreviewAutomationEvents,
 	forkQueueAutomationEvent,
+	forkQueueReasons,
 	forkRetryAutomationAttempt,
 	forkSaveAutomationOptions,
 } from "../../../fork-integrations/fork-automation-engine";
@@ -23,13 +27,16 @@ import {
 	type ForkAutomationEvent,
 	type ForkAutomationRule,
 	forkAutomationSources,
+	forkAutomationWorkspaceTags,
 	forkJiraEvents,
+	forkJiraStart,
 } from "../../../fork-integrations/fork-automation-sources";
 import { forkKickAutomations } from "../../../fork-integrations/fork-jira-automations";
 import {
 	forkJiraLaunchSchema,
 	prepareForkJiraLaunch,
 } from "../../../fork-integrations/fork-jira-launch";
+import { forkAutomationStatus } from "../../../fork-integrations/fork-jira-status-mapping";
 import { forkServices } from "../../../fork-integrations/fork-services";
 import type { HostServiceContext } from "../../../types";
 import { machineOnlyProcedure } from "../../index";
@@ -64,6 +71,18 @@ const scheduleConfig = z.object({
 const ruleOptions = z.object({
 	sourceKind: sourceKind.default("jira"),
 	schedule: scheduleConfig.optional(),
+	workspaceTags: workspaceTagsInputSchema.nullish(),
+	jiraStart: z
+		.union([
+			z.literal("inherit"),
+			z.literal("keep"),
+			z.object({
+				projectKey: z.string().trim().min(1).max(100),
+				statusId: z.string().trim().min(1).max(100),
+				statusName: z.string().trim().min(1).max(250),
+			}),
+		])
+		.optional(),
 	refire: z.enum(["never", "status_change"]).default("never"),
 	catchupMinutes: z
 		.number()
@@ -77,13 +96,24 @@ const ruleOptions = z.object({
 });
 type RuleOptions = z.infer<typeof ruleOptions>;
 
-function optionsRow(options: RuleOptions) {
+function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
+	const workspaceTags =
+		options.workspaceTags === undefined && previous
+			? forkAutomationWorkspaceTags(previous)
+			: options.workspaceTags;
 	return {
 		sourceKind: options.sourceKind,
-		sourceConfig:
-			options.sourceKind === "schedule" && options.schedule
-				? options.schedule
-				: {},
+		sourceConfig: {
+			...(options.sourceKind === "schedule" ? options.schedule : {}),
+			...(options.sourceKind === "jira"
+				? {
+						jiraStart:
+							options.jiraStart ??
+							(previous ? forkJiraStart(previous) : "inherit"),
+					}
+				: {}),
+			...(workspaceTags != null ? { workspaceTags } : {}),
+		},
 		refire: options.refire,
 		catchupMinutes: options.catchupMinutes,
 		verifyCommand: options.verifyCommand || null,
@@ -188,12 +218,19 @@ export const forkJiraAutomationProcedures = {
 				)
 				.all();
 			return rules.map((rule) => {
+				const resolved = forkAutomationRule(ctx, rule.id);
 				const own = counts.filter((row) => row.ruleId === rule.id);
 				const count = (...states: string[]) =>
 					own.filter((row) => states.includes(row.state)).length;
 				return {
 					...rule,
-					options: forkAutomationRule(ctx, rule.id)?.options ?? null,
+					options: resolved?.options ?? null,
+					workspaceTags: resolved
+						? forkAutomationWorkspaceTags(resolved)
+						: null,
+					jiraStart: resolved ? forkJiraStart(resolved) : ("inherit" as const),
+					queued: count("queued"),
+					running: count(...FORK_AUTOMATION_ACTIVE_STATES),
 					launch:
 						ctx.db
 							.select()
@@ -311,7 +348,7 @@ export const forkJiraAutomationProcedures = {
 						})
 						.run();
 			});
-			forkSaveAutomationOptions(ctx, rule.id, optionsRow(input.options));
+			forkSaveAutomationOptions(ctx, rule.id, optionsRow(input.options, rule));
 			return { ok: true, baseline: sourceChanged };
 		}),
 	automationEnable: local
@@ -374,34 +411,59 @@ export const forkJiraAutomationProcedures = {
 			.all(),
 	),
 	automationAttempts: local
-		.input(z.object({ id: z.string().uuid().optional() }))
+		.input(
+			z.object({
+				id: z.string().uuid().optional(),
+				connectionId: z.string().optional(),
+				state: z
+					.string()
+					.pipe(z.enum(FORK_AUTOMATION_ATTEMPT_STATES))
+					.optional(),
+			}),
+		)
 		.query(({ ctx, input }) => {
 			const rules = new Map(
 				ctx.db
 					.select({
 						id: forkJiraAutomations.id,
 						name: forkJiraAutomations.name,
+						connectionId: forkJiraAutomations.connectionId,
 					})
 					.from(forkJiraAutomations)
 					.where(eq(forkJiraAutomations.scope, ctx.organizationId))
 					.all()
+					.filter(
+						(rule) =>
+							!input.connectionId || rule.connectionId === input.connectionId,
+					)
 					.map((rule) => [rule.id, rule.name]),
 			);
-			if (rules.size === 0) return [];
+			if (rules.size === 0 || (input.id && !rules.has(input.id))) return [];
+			const reasons = forkQueueReasons(ctx);
 			return ctx.db
 				.select()
 				.from(forkAutomationAttempts)
 				.where(
-					input.id
-						? eq(forkAutomationAttempts.ruleId, input.id)
-						: inArray(forkAutomationAttempts.ruleId, [...rules.keys()]),
+					and(
+						input.state
+							? eq(forkAutomationAttempts.state, input.state)
+							: undefined,
+						input.id
+							? eq(forkAutomationAttempts.ruleId, input.id)
+							: inArray(forkAutomationAttempts.ruleId, [...rules.keys()]),
+					),
 				)
-				.orderBy(desc(forkAutomationAttempts.createdAt))
+				.orderBy(
+					input.state === "queued"
+						? asc(forkAutomationAttempts.createdAt)
+						: desc(forkAutomationAttempts.createdAt),
+				)
 				.limit(input.id ? 30 : 100)
 				.all()
 				.filter((attempt) => rules.has(attempt.ruleId))
 				.map(({ prompt: _prompt, ...attempt }) => ({
 					...attempt,
+					...reasons.get(attempt.id),
 					ruleName: rules.get(attempt.ruleId) ?? "",
 				}));
 		}),
@@ -472,9 +534,23 @@ export const forkJiraAutomationProcedures = {
 		const rule = ownedRule(ctx, input.id);
 		const events =
 			await forkAutomationSources(ctx)[rule.options.sourceKind](rule);
-		return forkPreviewAutomationEvents(ctx, rule, events, Date.now()).slice(
-			0,
-			50,
+		const sample = events.slice(0, 50);
+		return forkPreviewAutomationEvents(ctx, rule, sample, Date.now()).map(
+			(item, i) => {
+				const key = sample[i]?.jira?.key;
+				return {
+					...item,
+					jiraKey: key,
+					jiraStatus: key
+						? forkAutomationStatus(
+								ctx,
+								rule.connectionId,
+								key,
+								forkJiraStart(rule),
+							)
+						: undefined,
+				};
+			},
 		);
 	}),
 	automationRunNow: local
@@ -493,6 +569,14 @@ export const forkJiraAutomationProcedures = {
 			if (input.dryRun) {
 				return {
 					dryRun: true as const,
+					jiraStatus: event.jira
+						? forkAutomationStatus(
+								ctx,
+								rule.connectionId,
+								event.jira.key,
+								forkJiraStart(rule),
+							)
+						: undefined,
 					title: event.title,
 					prompt: forkAutomationPrompt(rule, event),
 					workspaceId: event.workspaceId,

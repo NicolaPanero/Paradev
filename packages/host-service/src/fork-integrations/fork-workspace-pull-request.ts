@@ -11,6 +11,7 @@ import {
 } from "../db/fork-schema";
 import type { HostServiceContext } from "../types";
 import { forkReadWorkspaceBranch } from "../workspaces/fork-sync-workspace-branch";
+import { forkCheckJiraMerges } from "./fork-jira-merge";
 import {
 	forkAdvanceLinkedTasks,
 	forkLinkedTasks,
@@ -127,6 +128,7 @@ export async function forkCreateWorkspacePullRequest(
 			set: { pullRequest: pr },
 		})
 		.run();
+	await forkCheckJiraMerges(ctx, workspace.id);
 	return pr;
 }
 

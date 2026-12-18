@@ -1,4 +1,7 @@
-import { forkTaskBranch } from "@superset/shared/fork-integrations";
+import {
+	forkDefaultAutomationTags,
+	forkTaskBranch,
+} from "@superset/shared/fork-integrations";
 import { eq } from "drizzle-orm";
 import {
 	type forkAutomationAttempts,
@@ -16,9 +19,16 @@ import {
 import {
 	type ForkAutomationRule,
 	forkAutomationSources,
+	forkAutomationWorkspaceTags,
+	forkJiraStart,
 } from "./fork-automation-sources";
 import { launchForkJiraAgent, prepareForkJiraLaunch } from "./fork-jira-launch";
-import { forkAdvanceLinkedTasks, forkLinkTask } from "./fork-jira-workflow";
+import { forkCheckJiraMerges } from "./fork-jira-merge";
+import {
+	forkAdvanceTask,
+	forkLinkedTasks,
+	forkLinkTask,
+} from "./fork-jira-workflow";
 import { forkServices } from "./fork-services";
 
 type Attempt = typeof forkAutomationAttempts.$inferSelect;
@@ -76,7 +86,9 @@ export async function forkLaunchAutomationAttempt(
 			branch: jiraTask
 				? forkTaskBranch(jiraTask.key, jiraTask.title, jiraTask.type?.name)
 				: `automation/${slug(rule.name)}-${day}-${attempt.id.slice(0, 6)}`,
-			tags: ["automation", rule.options.sourceKind],
+			tags:
+				forkAutomationWorkspaceTags(rule) ??
+				forkDefaultAutomationTags(rule.options.sourceKind),
 		});
 		if (jiraTask)
 			forkLinkTask(ctx, created.workspace.id, {
@@ -94,7 +106,19 @@ export async function forkLaunchAutomationAttempt(
 		agent: rule.agent,
 		prompt,
 	});
-	if (jiraTask) await forkAdvanceLinkedTasks(ctx, workspaceId, "progress");
+	if (jiraTask) {
+		const link = forkLinkedTasks(ctx, workspaceId).find(
+			(task) =>
+				task.connectionId === rule.connectionId && task.taskId === jiraTask.id,
+		);
+		if (link)
+			await forkAdvanceTask(
+				ctx,
+				{ ...link, key: jiraTask.key },
+				"automation",
+				forkJiraStart(rule),
+			);
+	}
 	return { workspaceId, terminalId: result.sessionId };
 }
 
@@ -131,6 +155,7 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 			return;
 		}
 		running = forkRunAutomationTick(ctx, deps)
+			.then(() => (stopped ? undefined : forkCheckJiraMerges(ctx)))
 			.catch((error) => console.warn("[fork-automations] check failed", error))
 			.finally(() => {
 				running = null;

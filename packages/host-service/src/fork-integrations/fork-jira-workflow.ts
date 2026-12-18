@@ -1,10 +1,16 @@
-import type { ForkTaskLink } from "@superset/shared/fork-integrations";
+import {
+	FORK_JIRA_KEEP,
+	type ForkJiraStart,
+	type ForkJiraWorkflow,
+	type ForkTaskLink,
+} from "@superset/shared/fork-integrations";
 import { and, eq } from "drizzle-orm";
 import { forkExternalTaskLinks } from "../db/fork-schema";
 import type { HostServiceContext } from "../types";
 import {
+	forkAutomationStatus,
 	forkJiraProjectKey,
-	forkJiraStatusMapping,
+	forkJiraWorkflow,
 } from "./fork-jira-status-mapping";
 import { forkServices } from "./fork-services";
 
@@ -61,32 +67,44 @@ export function forkPullRequestTitle(
 	return `${first}: ${title}`;
 }
 
-/** Best effort: a workflow that has no matching transition is left as it is. */
+export async function forkAdvanceTask(
+	ctx: HostServiceContext,
+	task: ForkTaskLink,
+	event: keyof ForkJiraWorkflow,
+	start: ForkJiraStart = "inherit",
+) {
+	const { jira, store } = forkServices(ctx);
+	try {
+		const destination =
+			event === "automation"
+				? forkAutomationStatus(ctx, task.connectionId, task.key, start)
+				: forkJiraWorkflow(
+						ctx,
+						task.connectionId,
+						forkJiraProjectKey(task.key),
+					)[event];
+		if (
+			destination === FORK_JIRA_KEEP ||
+			!store.get(task.connectionId)?.connection.enabled
+		)
+			return;
+		const target = event === "review" || event === "merge" ? event : "progress";
+		await jira.advance(task.connectionId, task.key, target, {
+			progressStatusId: destination,
+			reviewStatusId: destination,
+		});
+	} catch (error) {
+		console.warn("[fork-jira] could not move", task.key, error);
+	}
+}
 export async function forkAdvanceLinkedTasks(
 	ctx: HostServiceContext,
 	workspaceId: string,
-	target: "progress" | "review",
+	event: "progress" | "review",
 ): Promise<void> {
-	const { jira, store } = forkServices(ctx);
 	await Promise.all(
-		forkLinkedTasks(ctx, workspaceId)
-			.filter((task) => store.get(task.connectionId)?.connection.enabled)
-			.map((task) =>
-				jira
-					.advance(
-						task.connectionId,
-						task.key,
-						target,
-						forkJiraStatusMapping(
-							ctx,
-							task.connectionId,
-							forkJiraProjectKey(task.key),
-						),
-					)
-					.catch((error) => {
-						console.warn("[fork-jira] could not move", task.key, error);
-						return false;
-					}),
-			),
+		forkLinkedTasks(ctx, workspaceId).map((task) =>
+			forkAdvanceTask(ctx, task, event),
+		),
 	);
 }

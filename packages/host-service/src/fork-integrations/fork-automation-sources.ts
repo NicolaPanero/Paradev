@@ -1,8 +1,10 @@
 import {
+	type ForkJiraStart,
 	type ForkPullRequest,
 	type ForkTask,
 	forkRepositoryKey,
 } from "@superset/shared/fork-integrations";
+import { workspaceTagsInputSchema } from "@superset/shared/workspace-tags";
 import { and, eq, isNull } from "drizzle-orm";
 import {
 	type ForkAutomationSourceKind,
@@ -18,6 +20,20 @@ import { forkServices } from "./fork-services";
 export type ForkAutomationRule = typeof forkJiraAutomations.$inferSelect & {
 	options: typeof forkAutomationRuleOptions.$inferSelect;
 };
+
+export function forkAutomationWorkspaceTags(rule: ForkAutomationRule) {
+	const tags = rule.options.sourceConfig.workspaceTags;
+	if (tags == null) return null;
+	const parsed = workspaceTagsInputSchema.safeParse(tags);
+	return parsed.success ? parsed.data : null;
+}
+
+export function forkJiraStart(rule: ForkAutomationRule): ForkJiraStart {
+	return (
+		(rule.options.sourceConfig.jiraStart as ForkJiraStart | undefined) ??
+		"inherit"
+	);
+}
 
 export interface ForkAutomationItem {
 	key: string;
