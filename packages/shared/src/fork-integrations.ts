@@ -173,7 +173,30 @@ export const FORK_PROVIDER_DEFINITIONS = {
 >;
 export type { ForkJiraBoardContext, ForkJiraColumn } from "./fork-jira-board";
 
-export const FORK_INTEGRATIONS_VERSION = 10;
+export const FORK_INTEGRATIONS_VERSION = 11;
+
+export function forkDefaultAutomationTags(sourceKind: string): string[] {
+	return ["automation", sourceKind];
+}
+
+export const FORK_JIRA_KEEP = "__keep__";
+
+export interface ForkJiraWorkflow {
+	progress: string | null;
+	link: string | null;
+	automation: string | null;
+	review: string | null;
+	merge: string | null;
+}
+
+export type ForkJiraStart =
+	| "inherit"
+	| "keep"
+	| {
+			projectKey: string;
+			statusId: string;
+			statusName: string;
+	  };
 
 export function parseForkRemote(remote: string): ForkRepositoryRef | null {
 	const normalized = remote.trim().replace(/^git@([^:]+):/, "ssh://git@$1/");

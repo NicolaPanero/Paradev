@@ -1,8 +1,13 @@
-import { expect, test } from "bun:test";
-import { FORK_INTEGRATIONS_VERSION } from "@superset/shared/fork-integrations";
+import { afterEach, expect, test } from "bun:test";
+import {
+	FORK_INTEGRATIONS_VERSION,
+	FORK_JIRA_KEEP,
+} from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
+import { forkAutomationAttempts } from "../../src/db/fork-schema";
 import type { forkFetch } from "../../src/fork-integrations/fork-http";
 import { ForkConnectionStore } from "../../src/fork-integrations/fork-store";
+import { getWorkspaceTags } from "../../src/workspaces/local-workspace-store";
 import { createBasicScenario } from "../helpers/scenarios";
 
 const scope = "00000000-0000-0000-0000-000000000001";
@@ -78,11 +83,18 @@ function fakeJira() {
 	return { transport, posts };
 }
 
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+	for (const dispose of cleanups.splice(0).reverse()) await dispose();
+});
+
 async function setup() {
 	const jira = fakeJira();
 	const scenario = await createBasicScenario({
 		hostOptions: { forkTransport: jira.transport },
 	});
+	cleanups.push(scenario.dispose);
 	const store = new ForkConnectionStore(scenario.host.db, scope);
 	const connection = store.create("jira", "token", "https://one.atlassian.net");
 	store.save(connection, { token: "jira-token", email: "me@example.test" });
@@ -91,9 +103,9 @@ async function setup() {
 
 test("the host advertises the integration version the new desktop screens check", async () => {
 	const { host } = await setup();
-	expect(FORK_INTEGRATIONS_VERSION).toBe(10);
+	expect(FORK_INTEGRATIONS_VERSION).toBe(11);
 	const list = await host.trpc.forkConnections.list.query();
-	expect(list.version).toBe(10);
+	expect(list.version).toBe(11);
 });
 
 test("worklogs: capability, one post per operation id, history and today's time", async () => {
@@ -236,6 +248,9 @@ test("automation rules: preview, baseline scan, manual run through the live engi
 			!["queued", "launching"].includes(rows[0]?.state ?? ""),
 	);
 	expect(settled[0]?.ruleName).toBe("Triage");
+	expect(
+		getWorkspaceTags(host.db, settled[0]?.workspaceId ?? "", null),
+	).toEqual(["automation", "jira"]);
 	expect(settled[0]).not.toHaveProperty("prompt");
 
 	const retry = await host.trpc.forkTasks.automationAttemptAction.mutate({
@@ -348,4 +363,250 @@ test("agent update checks are on by default, can be turned off, and the router o
 	await expect(
 		host.trpc.forkAgentCli.update.mutate({ agent: "grok" as "codex" }),
 	).rejects.toBeDefined();
+});
+
+test("the project workflow preserves legacy choices and separates the five events", async () => {
+	const { host, connection } = await setup();
+	const api = host.trpc.forkTasks;
+	const target = { connectionId: connection.id, projectKey: "APP" };
+	expect(await api.workflow.query(target)).toEqual({
+		progress: null,
+		link: FORK_JIRA_KEEP,
+		automation: null,
+		review: null,
+		merge: FORK_JIRA_KEEP,
+	});
+	await api.setStatusMapping.mutate({
+		...target,
+		progressStatusId: "7",
+		reviewStatusId: "8",
+	});
+	expect(await api.workflow.query(target)).toEqual({
+		progress: "7",
+		link: FORK_JIRA_KEEP,
+		automation: "7",
+		review: "8",
+		merge: FORK_JIRA_KEEP,
+	});
+	const workflow = {
+		progress: "7",
+		link: null,
+		automation: FORK_JIRA_KEEP,
+		review: "8",
+		merge: "9",
+	};
+	await api.setWorkflow.mutate({ ...target, ...workflow });
+	expect(await api.workflow.query(target)).toEqual(workflow);
+	expect(
+		(await api.workflow.query({ ...target, projectKey: "OTHER" })).merge,
+	).toBe(FORK_JIRA_KEEP);
+	await api.setStatusMapping.mutate({
+		...target,
+		progressStatusId: null,
+		reviewStatusId: null,
+	});
+	expect((await api.workflow.query(target)).automation).toBe(FORK_JIRA_KEEP);
+});
+
+test("triage stays read-only across an old desktop edit, preview and manual dry run", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const fields = {
+		projectId,
+		name: "Triage",
+		jql: "project = APP",
+		agent: "codex",
+		prompt: "Diagnose",
+	};
+	const options = {
+		sourceKind: "jira",
+		refire: "never",
+		catchupMinutes: 120,
+		verifyCommand: null,
+		retryLimit: 2,
+		targetLimit: null,
+	} as const;
+	const { id } = await api.automationCreate.mutate({
+		...fields,
+		connectionId: connection.id,
+		options: { ...options, jiraStart: "keep" },
+	});
+	await api.automationUpdate.mutate({ ...fields, id, options });
+	expect(
+		(await api.automationList.query({ connectionId: connection.id }))[0]
+			?.jiraStart,
+	).toBe("keep");
+	expect((await api.automationPreview.query({ id }))[0]?.jiraStatus).toBe(
+		FORK_JIRA_KEEP,
+	);
+	const dry = await api.automationRunNow.mutate({
+		id,
+		taskKey: "APP-1",
+		dryRun: true,
+	});
+	expect(dry.dryRun && dry.jiraStatus).toBe(FORK_JIRA_KEEP);
+	await api.automationUpdate.mutate({
+		...fields,
+		id,
+		options: {
+			...options,
+			jiraStart: { projectKey: "APP", statusId: "7", statusName: "Ready" },
+		},
+	});
+	expect((await api.automationPreview.query({ id }))[0]?.jiraStatus).toBe("7");
+	const other = await api.automationRunNow.mutate({
+		id,
+		taskKey: "OTHER-1",
+		dryRun: true,
+	});
+	expect(other.dryRun && other.jiraStatus).toBe(FORK_JIRA_KEEP);
+	expect(await api.automationAttempts.query({ id })).toEqual([]);
+});
+
+test("the queue filter lists the next run first and respects the selected Jira connection", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const { id } = await api.automationCreate.mutate({
+		connectionId: connection.id,
+		projectId,
+		name: "Triage",
+		jql: "project = APP",
+		agent: "codex",
+		prompt: "Diagnose",
+	});
+	for (const [i, state] of (
+		["queued", "failed", "queued"] as const
+	).entries()) {
+		host.db
+			.insert(forkAutomationAttempts)
+			.values({
+				id: crypto.randomUUID(),
+				ruleId: id,
+				state,
+				eventKey: String(i),
+				title: String(i),
+				prompt: "Diagnose",
+				createdAt: i,
+				updatedAt: i,
+			})
+			.run();
+	}
+	const query = { connectionId: connection.id, id, state: "queued" };
+	const queue = await api.automationAttempts.query(query);
+	expect(queue.map(({ title, position }) => [title, position])).toEqual([
+		["0", 1],
+		["2", 2],
+	]);
+	expect(queue[0]?.queueReason).toBe("paused");
+	expect(
+		await api.automationAttempts.query({
+			...query,
+			connectionId: crypto.randomUUID(),
+		}),
+	).toEqual([]);
+});
+
+test("custom tags apply to new workspaces and survive edits from a desktop without tag support", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const fields = {
+		name: "Triage",
+		projectId,
+		jql: "project = APP",
+		agent: "codex",
+		prompt: "Diagnose",
+	};
+	const options = {
+		sourceKind: "jira",
+		refire: "never",
+		catchupMinutes: 120,
+		verifyCommand: null,
+		retryLimit: 1,
+		targetLimit: null,
+	} as const;
+	const connectionId = connection.id;
+	const { id } = await api.automationCreate.mutate({
+		...fields,
+		connectionId,
+		options: {
+			...options,
+			workspaceTags: [" Automation ", "automation"],
+			jiraStart: "keep",
+		},
+	});
+	const read = async () =>
+		(await api.automationList.query({ connectionId })).find(
+			(rule) => rule.id === id,
+		);
+	await api.automationUpdate.mutate({ ...fields, id, options });
+	expect(await read()).toMatchObject({
+		workspaceTags: ["automation"],
+		jiraStart: "keep",
+	});
+	const result = await api.automationRunNow.mutate({
+		id,
+		taskKey: "APP-1",
+		dryRun: false,
+	});
+	if (result.dryRun) throw new Error("expected a run");
+	const [run] = await until(
+		() => api.automationAttempts.query({ id }),
+		(rows) =>
+			rows.length > 0 &&
+			!["queued", "launching"].includes(rows[0]?.state ?? ""),
+	);
+	const workspaceId = run?.workspaceId ?? "";
+	expect(getWorkspaceTags(host.db, workspaceId, null)).toEqual(["automation"]);
+	const changed = await api.automationUpdate.mutate({
+		...fields,
+		id,
+		options: { ...options, workspaceTags: [] },
+	});
+	expect(changed.baseline).toBe(false);
+	expect((await read())?.workspaceTags).toEqual([]);
+	expect(getWorkspaceTags(host.db, workspaceId, null)).toEqual(["automation"]);
+	await api.automationUpdate.mutate({
+		...fields,
+		id,
+		options: { ...options, workspaceTags: null },
+	});
+	expect((await read())?.workspaceTags).toBeNull();
+});
+
+test("tag validation and custom folders preserve the schedule", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const fields = {
+		name: "Weekly",
+		projectId,
+		jql: "",
+		agent: "codex",
+		prompt: "Summarise",
+	};
+	const schedule = { days: [1], time: "09:00", timeZone: "Europe/Rome" };
+	const options = {
+		sourceKind: "schedule",
+		refire: "never",
+		catchupMinutes: 120,
+		verifyCommand: null,
+		retryLimit: 1,
+		targetLimit: null,
+		schedule,
+	} as const;
+	const connectionId = connection.id;
+	const { id } = await api.automationCreate.mutate({
+		...fields,
+		connectionId,
+		options: { ...options, workspaceTags: ["Triage"] },
+	});
+	await expect(
+		api.automationUpdate.mutate({
+			...fields,
+			id,
+			options: { ...options, workspaceTags: ["x".repeat(65)] },
+		}),
+	).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+	const [saved] = await api.automationList.query({ connectionId });
+	expect(saved?.workspaceTags).toEqual(["triage"]);
+	expect(saved?.options?.sourceConfig).toMatchObject(schedule);
 });

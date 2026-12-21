@@ -23,10 +23,12 @@ import { ForkGitCredentialProvider } from "../../../fork-integrations/fork-crede
 import { forkFetch } from "../../../fork-integrations/fork-http";
 import {
 	forkJiraStatusMapping,
+	forkJiraWorkflow,
 	forkSetJiraStatusMapping,
 } from "../../../fork-integrations/fork-jira-status-mapping";
 import {
 	forkAdvanceLinkedTasks,
+	forkAdvanceTask,
 	forkLinkedTasks,
 	forkLinkTask,
 } from "../../../fork-integrations/fork-jira-workflow";
@@ -72,6 +74,11 @@ import { forkJiraBoardProcedures } from "./fork-jira-board-procedures";
 const exec = promisify(execFile);
 const provider = z.enum(["github", "bitbucket", "jira"]);
 const connectionId = z.string().min(1).max(200);
+const workflowTarget = z.object({
+	connectionId,
+	projectKey: z.string().min(1).max(100),
+});
+const workflowStatus = z.string().min(1).max(100).nullable();
 const coordinate = z
 	.string()
 	.min(1)
@@ -910,6 +917,32 @@ export const forkTasksRouter = router({
 		.query(({ ctx, input }) =>
 			services(ctx).jira.projectStatuses(input.connectionId, input.projectKey),
 		),
+	workflow: read
+		.input(workflowTarget)
+		.query(({ ctx, input }) =>
+			forkJiraWorkflow(ctx, input.connectionId, input.projectKey),
+		),
+	setWorkflow: local
+		.input(
+			workflowTarget.extend({
+				progress: workflowStatus,
+				review: workflowStatus,
+				automation: workflowStatus,
+				link: workflowStatus,
+				merge: workflowStatus,
+			}),
+		)
+		.mutation(({ ctx, input }) => {
+			const { connectionId, projectKey, progress, review, ...events } = input;
+			forkSetJiraStatusMapping(ctx, {
+				connectionId,
+				projectKey,
+				progressStatusId: progress,
+				reviewStatusId: review,
+				events,
+			});
+			return { ok: true };
+		}),
 	statusMapping: read
 		.input(z.object({ connectionId, projectKey: z.string().min(1).max(100) }))
 		.query(({ ctx, input }) =>
@@ -1096,6 +1129,7 @@ export const forkTasksRouter = router({
 				url: task.url,
 			};
 			forkLinkTask(ctx, input.workspaceId, link);
+			await forkAdvanceTask(ctx, link, "link");
 			return {
 				task: link,
 				branch: forkTaskBranch(task.key, task.title, task.type?.name),

@@ -1,6 +1,7 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { formatNumber } from "@superset/i18n/format";
 import { Button } from "@superset/ui/button";
 import { cn } from "@superset/ui/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,8 @@ export const FORK_AUTOMATION_STATE_LABELS: Record<string, MessageDescriptor> = {
 };
 
 const STATE_TONE: Record<string, string> = {
+	running: "bg-success/15 text-success",
+	queued: "bg-warning/15 text-warning",
 	waiting_input: "bg-warning/15 text-warning",
 	failed: "bg-destructive/15 text-destructive",
 	unknown: "bg-destructive/15 text-destructive",
@@ -37,12 +40,18 @@ const RETRYABLE = ["failed", "unknown", "cancelled", "skipped", "agent_done"];
 
 export function ForkAutomationRuns({
 	ruleId,
+	connectionId,
+	filterState,
+	onNavigate,
 	states,
 	limit,
 	emptyText,
 	wrapTitles = false,
 }: {
 	ruleId?: string;
+	connectionId?: string;
+	filterState?: string;
+	onNavigate?: () => void;
 	states?: string[];
 	limit?: number;
 	emptyText?: ReactNode;
@@ -53,11 +62,22 @@ export function ForkAutomationRuns({
 	const navigate = useNavigate();
 	const cache = useQueryClient();
 	const supported = (data?.version ?? 0) >= 9;
-	const key = ["fork-integrations", hostUrl, "automation-attempts", ruleId];
+	const key = [
+		"fork-integrations",
+		hostUrl,
+		"automation-attempts",
+		ruleId,
+		connectionId,
+		filterState,
+	];
 	const attempts = useQuery({
 		queryKey: key,
 		queryFn: () =>
-			required(client).forkTasks.automationAttempts.query({ id: ruleId }),
+			required(client).forkTasks.automationAttempts.query({
+				id: ruleId,
+				connectionId,
+				state: filterState,
+			}),
 		enabled: !!client && supported,
 		refetchInterval: 10_000,
 		retry: false,
@@ -69,9 +89,13 @@ export function ForkAutomationRuns({
 			action: "retry" | "cancel" | "verified" | "release";
 		}) => required(client).forkTasks.automationAttemptAction.mutate(input),
 		onSuccess: () =>
-			cache.invalidateQueries({
-				queryKey: ["fork-integrations", hostUrl, "automation-attempts"],
-			}),
+			Promise.all(
+				["automation-attempts", "automations"].map((resource) =>
+					cache.invalidateQueries({
+						queryKey: ["fork-integrations", hostUrl, resource],
+					}),
+				),
+			),
 	});
 	if (!supported) return null;
 	const rows = (attempts.data ?? [])
@@ -82,6 +106,11 @@ export function ForkAutomationRuns({
 			{(attempts.error || action.error) && (
 				<p role="alert" className="text-xs text-destructive">
 					{(attempts.error ?? action.error)?.message}
+				</p>
+			)}
+			{attempts.isPending && (
+				<p className="text-xs text-muted-foreground">
+					<Trans>Loading...</Trans>
 				</p>
 			)}
 			{rows.length === 0 && attempts.isSuccess && emptyText && (
@@ -125,6 +154,20 @@ export function ForkAutomationRuns({
 							/>
 						</span>
 					</div>
+					{attempt.state === "queued" && attempt.queueReason && (
+						<p className="text-xs text-muted-foreground">
+							{attempt.position && <>#{formatNumber(attempt.position)} · </>}
+							{attempt.queueReason === "paused" ? (
+								<Trans>Rule paused</Trans>
+							) : attempt.queueReason === "global" ? (
+								<Trans>Agent limit reached</Trans>
+							) : attempt.queueReason === "project" ? (
+								<Trans>Project limit reached</Trans>
+							) : (
+								<Trans>Queued</Trans>
+							)}
+						</p>
+					)}
 					{attempt.error && (
 						<p className="text-xs text-destructive">{attempt.error}</p>
 					)}
@@ -144,16 +187,25 @@ export function ForkAutomationRuns({
 								<Button
 									size="xs"
 									variant="ghost"
-									onClick={() =>
+									onClick={() => {
+										onNavigate?.();
 										void navigate({
 											to: "/workspace/$workspaceId",
-											params: {
-												workspaceId: required(attempt.workspaceId),
-											},
-										})
-									}
+											params: { workspaceId: required(attempt.workspaceId) },
+											search: attempt.terminalId
+												? {
+														terminalId: attempt.terminalId,
+														focusRequestId: crypto.randomUUID(),
+													}
+												: {},
+										});
+									}}
 								>
-									<Trans>Open workspace</Trans>
+									{attempt.terminalId ? (
+										<Trans>Open session</Trans>
+									) : (
+										<Trans>Open workspace</Trans>
+									)}
 								</Button>
 							)}
 						{attempt.url && (

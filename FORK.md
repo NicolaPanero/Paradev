@@ -55,17 +55,31 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   board e dettaglio; un trascinamento con più stati possibili chiede quale usare.
   Il dettaglio mostra i workspace collegati con azioni compatte; **Link existing
   workspace** cerca per nome, progetto o branch e riconosce quelli già collegati.
-  **Automations** configura regole locali all’host, senza servizi cloud:
-  nuove issue Jira (filtri grafici o JQL), commenti alle PR collegate, check
-  falliti oppure un orario, anche da template. Ogni avvio è una run con stato
-  (in coda, in corso, attende input, agente terminato, verificata, fallita),
-  limite di agenti contemporanei, ripetizione dei lanci falliti, pausa dopo tre
-  errori, anteprima, avvio manuale e un comando di verifica facoltativo.
-  Può avviare una chat ACP scegliendo agente, modello e account oppure un terminale.
+  **Automations** in Tasks e **Automations & workflows** nella connessione
+  Jira di Fork Settings aprono lo stesso pannello. In **Rules** si configurano
+  regole locali per nuove issue Jira (filtri grafici o JQL), commenti alle PR,
+  check falliti o un orario. Ogni regola può avviare una chat ACP con agente,
+  modello e account oppure un terminale. Le issue già presenti all’attivazione
+  compaiono in anteprima e si possono avviare a mano.
+  In **Workspace → Tags for new workspaces** puoi personalizzare i tag delle
+  regole Jira e pianificate. Di base le nuove aree di lavoro ricevono
+  `automation` e il tag della sorgente. Puoi togliere tutti i tag o ripristinare
+  i valori predefiniti. I workspace esistenti conservano i propri tag.
+  Se rinomini il gruppo `automation` in `triage`, l’editor mostra
+  **triage (automation)**. Per continuare a usarlo senza ricreare il gruppo
+  `jira`, rimuovi solo il tag `jira` dalla regola e salva.
+  **Runs** mostra le esecuzioni per regola e stato, la posizione in coda e il
+  motivo dell’attesa. Si può aprire la sessione, annullare un avvio in coda,
+  riprovare un’esecuzione fallita e regolare i limiti di concorrenza.
+  **Workflows** sceglie per progetto Jira lo stato da applicare alla creazione
+  manuale di un workspace, al collegamento di uno esistente, all’avvio
+  automatico, all’apertura di una PR e al merge. Di base collegamento e merge
+  lasciano il ticket invariato. Il merge richiede che l’host abbia osservato
+  la PR collegata ancora aperta. All’avvio una regola Jira può ereditare la
+  scelta del progetto, lasciare il ticket invariato o indicare uno stato
+  specifico. Il template di triage lascia il ticket invariato.
   Il dettaglio di un’issue registra le ore su Jira (**Log time**) senza doppi
-  invii e mostra le ore di oggi; **Workflow statuses** nella connessione Jira
-  sceglie gli stati di avvio lavoro e PR, con una ricerca del progetto,
-  spiegazioni della scelta automatica e controlli adattivi al tema e allo spazio.
+  invii e mostra le ore di oggi.
   **Today** raccoglie agenti in attesa,
   run da controllare, review richieste e task assegnati in corso o chiusi senza
   worklog, aggiornati negli ultimi 7, 30 o 90 giorni. Il layout mette i task

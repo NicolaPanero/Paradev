@@ -476,6 +476,48 @@ function activeCounts(ctx: Ctx, rules: Map<string, ForkAutomationRule>) {
 	return { total: active.length, perProject };
 }
 
+export function forkQueueReasons(ctx: Ctx) {
+	const rules = new Map(
+		forkAutomationRules(ctx).map((rule) => [rule.id, rule]),
+	);
+	const limits = forkAutomationLimits(ctx);
+	const counts = activeCounts(ctx, rules);
+	const reasons = new Map<
+		string,
+		{
+			position: number;
+			queueReason: "paused" | "global" | "project" | "pending";
+		}
+	>();
+	const queue = ctx.db
+		.select({
+			id: forkAutomationAttempts.id,
+			ruleId: forkAutomationAttempts.ruleId,
+			manual: forkAutomationAttempts.manual,
+		})
+		.from(forkAutomationAttempts)
+		.where(eq(forkAutomationAttempts.state, "queued"))
+		.orderBy(asc(forkAutomationAttempts.createdAt))
+		.all();
+	for (const attempt of queue) {
+		const rule = rules.get(attempt.ruleId);
+		if (!rule) continue;
+		reasons.set(attempt.id, {
+			position: reasons.size + 1,
+			queueReason:
+				!attempt.manual && (!rule.enabled || rule.options.pausedReason)
+					? "paused"
+					: counts.total >= limits.maxRunning
+						? "global"
+						: (counts.perProject.get(rule.projectId) ?? 0) >=
+								limits.maxPerProject
+							? "project"
+							: "pending",
+		});
+	}
+	return reasons;
+}
+
 function recordFailure(
 	ctx: Ctx,
 	rule: ForkAutomationRule,

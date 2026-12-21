@@ -62,6 +62,12 @@ export const forkJiraStatusMappings = sqliteTable(
 		projectKey: text("project_key").notNull(),
 		progressStatusId: text("progress_status_id"),
 		reviewStatusId: text("review_status_id"),
+		events: text({ mode: "json" }).$type<
+			Pick<
+				import("@superset/shared/fork-integrations").ForkJiraWorkflow,
+				"link" | "automation" | "merge"
+			>
+		>(),
 	},
 	(table) => [
 		primaryKey({
@@ -88,19 +94,22 @@ export type ForkAutomationSourceKind =
 	| "pr_comments"
 	| "ci_failure"
 	| "schedule";
+export const FORK_AUTOMATION_ATTEMPT_STATES = [
+	"queued",
+	"launching",
+	"running",
+	"waiting_input",
+	"agent_done",
+	"verifying",
+	"verified",
+	"failed",
+	"cancelled",
+	"skipped",
+	"retried",
+	"unknown",
+] as const;
 export type ForkAutomationAttemptState =
-	| "queued"
-	| "launching"
-	| "running"
-	| "waiting_input"
-	| "agent_done"
-	| "verifying"
-	| "verified"
-	| "failed"
-	| "cancelled"
-	| "skipped"
-	| "retried"
-	| "unknown";
+	(typeof FORK_AUTOMATION_ATTEMPT_STATES)[number];
 export const forkAutomationRuleOptions = sqliteTable(
 	"fork_automation_rule_options",
 	{
@@ -244,6 +253,7 @@ export const forkExternalTaskLinks = sqliteTable(
 			.notNull()
 			.references(() => workspaces.id, { onDelete: "cascade" }),
 		taskKey: text("task_key").notNull(),
+		openPrUrl: text("open_pr_url"),
 		task: text({ mode: "json" })
 			.notNull()
 			.$type<import("@superset/shared/fork-integrations").ForkTaskLink>(),
