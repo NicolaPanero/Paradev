@@ -146,6 +146,7 @@ export const forkAgentCliUpdates = sqliteTable("fork_agent_cli_updates", {
 	checkedAt: integer("checked_at").notNull(),
 	latest: text(),
 	snoozedUntil: integer("snoozed_until"),
+	snoozedVersion: text("snoozed_version"),
 });
 export const forkAgentCliSettings = sqliteTable("fork_agent_cli_settings", {
 	scope: text().primaryKey(),

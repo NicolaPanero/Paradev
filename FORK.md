@@ -108,15 +108,18 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   con un popup in basso a destra, come per gli aggiornamenti di Paradev++.
   Claude Code segue il canale di `claude update` (`autoUpdatesChannel` nel
   `settings.json` del profilo, predefinito `latest`) e lo confronta con il tag
-  npm dello stesso canale; ogni canale ha la sua cache. Codex usa il tag npm
+  npm dello stesso canale; ogni canale ha la sua cache. Con il canale `stable`
+  segnala anche una versione più nuova su `latest`: **Install latest** esegue
+  `claude install latest` senza cambiare il canale del profilo. Per le
+  installazioni npm o Homebrew di Claude mostra solo la versione. Codex usa il tag npm
   `latest`, Cursor Agent la versione nello script `https://cursor.com/install`,
   Grok `grok update --check --json` (il suo canale). Le versioni a data di
   Cursor si confrontano senza zeri iniziali. **Update**
   esegue un comando fisso e mostrato prima (`claude update`, `cursor-agent update`,
   `grok update`, oppure
   `npm install -g @openai/codex@latest` per un’installazione npm), poi rilegge
-  la versione e dice se non è cambiata; **Later** nasconde il popup fino al
-  controllo del giorno dopo. Non aggiorna mai da solo e l’app non indovina come
+  la versione e dice se non è cambiata; **Later** nasconde per un giorno le
+  versioni mostrate; una versione uscita dopo compare comunque. Non aggiorna mai da solo e l’app non indovina come
   è stato installato un CLI: per le installazioni che non riconosce (per
   esempio Homebrew) mostra solo la versione nuova. Il controllo giornaliero si
   spegne dall’interruttore nella stessa sezione; **Check now** lo forza.
@@ -190,7 +193,10 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   `$SUPERSET_HOME_DIR/fork/model-catalog.json`, condivisa per agente sullo stesso
   host, per tutti gli account e workspace (64 voci, 30 giorni). Il catalogo resta
   valido per 24 ore anche nel renderer: cambiare account o workspace non svuota
-  la lista e non avvia una nuova lettura. Dopo 24 ore la lista salvata resta
+  la lista e non avvia una nuova lettura. Ogni catalogo ricorda la versione del CLI che lo ha prodotto:
+  se il CLI viene aggiornato, dall’app o da un terminale, la lista vecchia resta
+  visibile mentre l’host legge quella nuova. Il renderer ricontrolla l’host ogni
+  10 minuti e subito dopo **Update**. Dopo 24 ore la lista salvata resta
   visibile mentre si aggiorna; il refresh manuale aggiorna subito, anche con
   un modello già selezionato. Ogni lettura riuscita aggiorna il file. Cambiare
   la configurazione dell’agente crea un catalogo distinto. Cambiando modello resta visibile l’effort

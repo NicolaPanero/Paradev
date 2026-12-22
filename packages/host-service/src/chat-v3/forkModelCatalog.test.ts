@@ -263,3 +263,44 @@ test("a refresh that finds a new model saves it for the next start", async () =>
 	expect(restarted.configOptions[0]?.currentValue).toBe("new-model");
 	expect(starts).toBe(2);
 });
+
+test("a CLI update keeps the old list on screen and reads the new one behind it", async () => {
+	const db = cursorDb();
+	const memory = memoryStore();
+	let version = "2.1.352";
+	let failing = false;
+	let starts = 0;
+	const factory: typeof acpHarnessFactory = () => () => {
+		starts++;
+		if (failing) throw new Error("agent unavailable");
+		return fake(`models-${version}`);
+	};
+	const read = () =>
+		getForkModelCatalog(
+			db,
+			{ agent: "cursor" },
+			factory,
+			memory.store,
+			async () => version,
+		);
+	expect((await read()).outdated).toBeUndefined();
+	await read();
+	expect(starts).toBe(1);
+
+	version = "2.1.354";
+	const outdated = await read();
+	expect(outdated.configOptions[0]?.currentValue).toBe("models-2.1.352");
+	expect(outdated.outdated).toBe(true);
+	await settle(() => memory.writes.length === 2);
+	const updated = await read();
+	expect(updated.configOptions[0]?.currentValue).toBe("models-2.1.354");
+	expect(updated.outdated).toBeUndefined();
+	expect(starts).toBe(2);
+
+	version = "2.1.355";
+	failing = true;
+	await read();
+	await new Promise((resolve) => setTimeout(resolve, 5));
+	await read();
+	expect(starts).toBe(3);
+});

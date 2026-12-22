@@ -44,10 +44,20 @@ export const forkAgentCliRouter = router({
 		return { ok: true };
 	}),
 	update: local
-		.input(z.object({ agent: z.enum(FORK_AGENT_CLI_IDS) }))
+		.input(
+			z.object({
+				agent: z.enum(FORK_AGENT_CLI_IDS),
+				target: z.enum(["channel", "newest"]).optional(),
+			}),
+		)
 		.mutation(async ({ ctx, input }) => {
 			try {
-				return await forkUpdateAgentCli(ctx, forkAgentCliDeps(), input.agent);
+				return await forkUpdateAgentCli(
+					ctx,
+					forkAgentCliDeps(),
+					input.agent,
+					input.target,
+				);
 			} catch (error) {
 				throw new TRPCError({
 					code: "BAD_REQUEST",
