@@ -3730,6 +3730,9 @@ msgstr "Автоматизацію не знайдено"
 msgid "Automation not found."
 msgstr "Автоматизацію не знайдено."
 
+msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
+msgstr "Запуски автоматизацій більше не зависають після перезапуску, ручної зупинки чи архівування робочої області."
+
 msgid "Automation saved"
 msgstr "Автоматизацію збережено"
 
@@ -8770,6 +8773,9 @@ msgstr "Щоранку о 8:00 переглядай учорашні невда�
 msgid "Each run makes its own"
 msgstr "Кожен запуск створює свій"
 
+msgid "Each run shows if the Jira status changed, and why when it did not."
+msgstr "Кожен запуск показує, чи змінився статус Jira, а якщо ні, то чому."
+
 msgid "Each run starts a new agent conversation"
 msgstr "Кожен запуск починає нову розмову з агентом"
 
@@ -12082,6 +12088,24 @@ msgstr "Задачі Jira"
 msgid "Jira project"
 msgstr "Проєкт Jira"
 
+msgid "Jira status changed to {status}."
+msgstr "Статус Jira змінено на {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Статус Jira не змінено: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Статус Jira не змінено: задачу вже закрито ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Статус Jira не змінено: задача вже була в роботі ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Статус Jira не змінено: робочий процес не дозволяє цей перехід зі статусу {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Статус Jira не змінено: для цього переходу потрібно заповнити поля в Jira."
+
 msgid "Jira status on start"
 msgstr "Статус Jira під час запуску"
 
@@ -12340,9 +12364,6 @@ msgstr "Затримка"
 
 msgid "Later"
 msgstr "Пізніше"
-
-msgid "Later hides only the versions shown, so newer ones still reach you."
-msgstr "«Пізніше» приховує лише показані версії, про новіші ви все одно дізнаєтеся."
 
 msgid "Later messages are removed."
 msgstr "Пізніші повідомлення буде видалено."
@@ -14058,9 +14079,6 @@ msgstr "Нова задача Jira"
 
 msgid "New layout"
 msgstr "Новий макет"
-
-msgid "New models appear as soon as an agent is updated."
-msgstr "Нові моделі з'являються одразу після оновлення агента."
 
 msgid "New page"
 msgstr "Нова сторінка"
@@ -19279,6 +19297,9 @@ msgstr "Правило призупинено"
 msgid "Rules"
 msgstr "Правила"
 
+msgid "Rules for comments and failed checks now work on GitHub pull requests."
+msgstr "Правила для коментарів і невдалих перевірок тепер працюють із pull request на GitHub."
+
 msgid "Run"
 msgstr "Запустити"
 
@@ -19397,6 +19418,9 @@ msgstr "Запускати агента в терміналі «Налаштув
 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Запусти нічні evals і виправ регресії"
+
+msgid "Run them too"
+msgstr "Запустити і їх"
 
 msgid "Run this command?"
 msgstr "Виконати цю команду?"
@@ -20046,9 +20070,6 @@ msgstr "Подивіться, що ми створюємо зараз, що бу
 
 msgid "See what your teammates' agents are working on, shipping, and blocked on."
 msgstr "Дивіться, над чим працюють агенти ваших колег, що вони випускають і де застрягли."
-
-msgid "See when a newer Claude Code is on the latest channel, and install it from Fork Settings."
-msgstr "Дізнавайтеся про новішу версію Claude Code на каналі latest і встановлюйте її в налаштуваннях Fork."
 
 msgid "See where your last 30 days land on the public leaderboard. Token counts and model names only, no repo names, file paths or prompts."
 msgstr "Подивіться, яке місце ваші останні 30 днів посідають у публічній таблиці лідерів. Лише кількість токенів і назви моделей, без назв репозиторіїв, шляхів до файлів і промптів."
@@ -21163,6 +21184,9 @@ msgstr "Поки пропустити налаштування?"
 
 msgid "Skip the coding agent for now?"
 msgstr "Поки пропустити агента для коду?"
+
+msgid "Skip them and start from now"
+msgstr "Пропустити й почати відтепер"
 
 msgid "Skipped"
 msgstr "Пропущено"
@@ -22850,6 +22874,9 @@ msgstr "Термін дії завантаженого зображення ми
 
 msgid "The install stopped responding."
 msgstr "Встановлення перестало відповідати."
+
+msgid "The Jira issue was already in {status}."
+msgstr "Задача Jira вже була в статусі {status}."
 
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Суть професії змінюється. Інженери перестають бути друкарями зі смаком і стають диспетчерами зі смаком: розбивають роботу на частини, розподіляють її між флотами агентів, розв'язують конфлікти між агентами, які змінили той самий модуль."
@@ -24790,9 +24817,6 @@ msgstr "Сценарії використання"
 msgid "Use Claude Code, Codex, or any coding agent. Choose per task or run several side by side."
 msgstr "Використовуйте Claude Code, Codex або будь-якого кодинг-агента. Вибирайте для кожного завдання окремо або запускайте кількох паралельно."
 
-msgid "Use Claude Opus 5.6 and Sonnet 5.6."
-msgstr "Використовуйте Claude Opus 5.6 і Sonnet 5.6."
-
 msgid "Use for new chats"
 msgstr "Використовувати для нових чатів"
 
@@ -25445,6 +25469,9 @@ msgstr "Яку проблему ви намагаєтеся розв'язати?
 msgid "What shipped"
 msgstr "Що випущено"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Що робити зі збігами, які з’явилися під час паузи?"
+
 msgid "What should run automatically?"
 msgstr "Що має запускатися автоматично?"
 
@@ -25519,6 +25546,9 @@ msgstr "Коли загальний баланс (включений обсяг 
 
 msgid "When the whole balance falls below"
 msgstr "Коли загальний баланс опуститься нижче"
+
+msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
+msgstr "Коли знову вмикаєте правило, виберіть, пропустити чи запустити те, що з’явилося під час паузи."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Де відкриваються бейджі виявлених портів на бічній панелі, коли їх натиснути."

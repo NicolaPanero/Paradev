@@ -3736,6 +3736,9 @@ msgstr "Автоматизация не найдена"
 msgid "Automation not found."
 msgstr "Автоматизация не найдена."
 
+msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
+msgstr "Запуски автоматизаций больше не зависают после перезапуска, ручной остановки или архивации рабочей области."
+
 msgid "Automation saved"
 msgstr "Автоматизация сохранена"
 
@@ -8776,6 +8779,9 @@ msgstr "Каждое утро в 8:00 смотри вчерашние упавш
 msgid "Each run makes its own"
 msgstr "Каждый запуск создаёт свою"
 
+msgid "Each run shows if the Jira status changed, and why when it did not."
+msgstr "Каждый запуск показывает, изменился ли статус Jira, а если нет, то почему."
+
 msgid "Each run starts a new agent conversation"
 msgstr "Каждый запуск начинает новый разговор с агентом"
 
@@ -12088,6 +12094,24 @@ msgstr "Задачи Jira"
 msgid "Jira project"
 msgstr "Проект Jira"
 
+msgid "Jira status changed to {status}."
+msgstr "Статус Jira изменён на {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Статус Jira не изменён: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Статус Jira не изменён: задача уже закрыта ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Статус Jira не изменён: задача уже была в работе ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Статус Jira не изменён: рабочий процесс не разрешает этот переход из {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Статус Jira не изменён: для этого перехода нужно заполнить поля в Jira."
+
 msgid "Jira status on start"
 msgstr "Статус Jira при запуске"
 
@@ -12346,9 +12370,6 @@ msgstr "Задержка"
 
 msgid "Later"
 msgstr "Позже"
-
-msgid "Later hides only the versions shown, so newer ones still reach you."
-msgstr "«Позже» скрывает только показанные версии, о более новых вы всё равно узнаете."
 
 msgid "Later messages are removed."
 msgstr "Последующие сообщения будут удалены."
@@ -14064,9 +14085,6 @@ msgstr "Новая задача Jira"
 
 msgid "New layout"
 msgstr "Новый макет"
-
-msgid "New models appear as soon as an agent is updated."
-msgstr "Новые модели появляются сразу после обновления агента."
 
 msgid "New page"
 msgstr "Новая страница"
@@ -19285,6 +19303,9 @@ msgstr "Правило приостановлено"
 msgid "Rules"
 msgstr "Правила"
 
+msgid "Rules for comments and failed checks now work on GitHub pull requests."
+msgstr "Правила для комментариев и неудачных проверок теперь работают с pull request на GitHub."
+
 msgid "Run"
 msgstr "Запустить"
 
@@ -19403,6 +19424,9 @@ msgstr "Запускать агента в терминале настройки
 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Запусти ночные evals и исправь регрессии"
+
+msgid "Run them too"
+msgstr "Запустить и их"
 
 msgid "Run this command?"
 msgstr "Выполнить эту команду?"
@@ -20052,9 +20076,6 @@ msgstr "Посмотрите, что мы делаем сейчас, что бу
 
 msgid "See what your teammates' agents are working on, shipping, and blocked on."
 msgstr "Смотрите, над чем работают агенты ваших коллег, что они выпускают и где застряли."
-
-msgid "See when a newer Claude Code is on the latest channel, and install it from Fork Settings."
-msgstr "Узнавайте о более новой версии Claude Code на канале latest и устанавливайте её в настройках Fork."
 
 msgid "See where your last 30 days land on the public leaderboard. Token counts and model names only, no repo names, file paths or prompts."
 msgstr "Посмотрите, какое место ваши последние 30 дней занимают в публичном рейтинге. Только количество токенов и названия моделей — без имён репозиториев, путей к файлам и промптов."
@@ -21169,6 +21190,9 @@ msgstr "Пропустить настройку пока?"
 
 msgid "Skip the coding agent for now?"
 msgstr "Пропустить агента для кода пока?"
+
+msgid "Skip them and start from now"
+msgstr "Пропустить и начать с этого момента"
 
 msgid "Skipped"
 msgstr "Пропущено"
@@ -22856,6 +22880,9 @@ msgstr "Срок загрузки изображения истёк — прик
 
 msgid "The install stopped responding."
 msgstr "Установка перестала отвечать."
+
+msgid "The Jira issue was already in {status}."
+msgstr "Задача Jira уже была в статусе {status}."
 
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Описание работы меняется. Инженеры перестают быть машинистками со вкусом и становятся диспетчерами со вкусом: декомпозируют работу, раздают её флотам, разрешают конфликты между агентами, которые оба тронули один модуль."
@@ -24796,9 +24823,6 @@ msgstr "Сценарии"
 msgid "Use Claude Code, Codex, or any coding agent. Choose per task or run several side by side."
 msgstr "Используйте Claude Code, Codex или любого кодового агента. Выбирайте под задачу или запускайте несколько рядом."
 
-msgid "Use Claude Opus 5.6 and Sonnet 5.6."
-msgstr "Используйте Claude Opus 5.6 и Sonnet 5.6."
-
 msgid "Use for new chats"
 msgstr "Использовать для новых чатов"
 
@@ -25451,6 +25475,9 @@ msgstr "Какую задачу вы решаете?"
 msgid "What shipped"
 msgstr "Что выпущено"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Что делать с совпадениями, которые появились во время паузы?"
+
 msgid "What should run automatically?"
 msgstr "Что должно запускаться автоматически?"
 
@@ -25525,6 +25552,9 @@ msgstr "Когда общий баланс (включённый объём и �
 
 msgid "When the whole balance falls below"
 msgstr "Когда общий баланс опустится ниже"
+
+msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
+msgstr "Включая правило снова, выберите, пропустить или запустить то, что появилось во время паузы."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Куда ведут значки обнаруженных портов в боковой панели при клике."

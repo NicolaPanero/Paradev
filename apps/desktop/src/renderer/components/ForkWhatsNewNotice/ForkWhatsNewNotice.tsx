@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-agent-updates-3";
+export const FORK_WHATS_NEW_ID = "paradev-automation-reliability";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,13 +33,19 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"See when a newer Claude Code is on the latest channel, and install it from Fork Settings.",
+				"Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace.",
 		}),
-		t({ message: "New models appear as soon as an agent is updated." }),
-		t({ message: "Use Claude Opus 5.6 and Sonnet 5.6." }),
 		t({
 			message:
-				"Later hides only the versions shown, so newer ones still reach you.",
+				"Rules for comments and failed checks now work on GitHub pull requests.",
+		}),
+		t({
+			message:
+				"When you enable a rule again, choose to skip or run what arrived during the pause.",
+		}),
+		t({
+			message:
+				"Each run shows if the Jira status changed, and why when it did not.",
 		}),
 	];
 	const notice: DesktopNotice = {

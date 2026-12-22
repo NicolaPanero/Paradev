@@ -3736,6 +3736,9 @@ msgstr "Không tìm thấy tự động hóa"
 msgid "Automation not found."
 msgstr "Không tìm thấy tự động hóa."
 
+msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
+msgstr "Các lần chạy tự động hóa không còn bị kẹt sau khi khởi động lại, dừng thủ công hoặc lưu trữ không gian làm việc."
+
 msgid "Automation saved"
 msgstr "Đã lưu automation"
 
@@ -8776,6 +8779,9 @@ msgstr "Mỗi sáng lúc 8h, xem các lần chạy CI thất bại hôm qua, ch�
 msgid "Each run makes its own"
 msgstr "Mỗi lần chạy tạo riêng"
 
+msgid "Each run shows if the Jira status changed, and why when it did not."
+msgstr "Mỗi lần chạy cho biết trạng thái Jira có thay đổi không và lý do nếu không."
+
 msgid "Each run starts a new agent conversation"
 msgstr "Mỗi lần chạy bắt đầu một cuộc trò chuyện mới với agent"
 
@@ -12088,6 +12094,24 @@ msgstr "Issue Jira"
 msgid "Jira project"
 msgstr "Dự án Jira"
 
+msgid "Jira status changed to {status}."
+msgstr "Đã đổi trạng thái Jira thành {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Trạng thái Jira không đổi: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Trạng thái Jira không đổi: issue đã đóng ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Trạng thái Jira không đổi: issue đã đang được xử lý ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Trạng thái Jira không đổi: quy trình không cho phép chuyển như vậy từ {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Trạng thái Jira không đổi: bước chuyển này cần các trường bạn phải điền trong Jira."
+
 msgid "Jira status on start"
 msgstr "Trạng thái Jira khi bắt đầu"
 
@@ -12346,9 +12370,6 @@ msgstr "Độ trễ"
 
 msgid "Later"
 msgstr "Để sau"
-
-msgid "Later hides only the versions shown, so newer ones still reach you."
-msgstr "Để sau chỉ ẩn các phiên bản đang hiển thị, bạn vẫn được báo về bản mới hơn."
 
 msgid "Later messages are removed."
 msgstr "Các tin nhắn sau sẽ bị xóa."
@@ -14064,9 +14085,6 @@ msgstr "Issue Jira mới"
 
 msgid "New layout"
 msgstr "Bố cục mới"
-
-msgid "New models appear as soon as an agent is updated."
-msgstr "Mô hình mới xuất hiện ngay khi một tác nhân được cập nhật."
 
 msgid "New page"
 msgstr "Trang mới"
@@ -19285,6 +19303,9 @@ msgstr "Đã tạm dừng quy tắc"
 msgid "Rules"
 msgstr "Quy tắc"
 
+msgid "Rules for comments and failed checks now work on GitHub pull requests."
+msgstr "Quy tắc cho bình luận và kiểm tra thất bại nay hoạt động với pull request trên GitHub."
+
 msgid "Run"
 msgstr "Chạy"
 
@@ -19403,6 +19424,9 @@ msgstr "Chạy agent trong terminal Workspace Setup sau khi setup xong thay vì 
 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Chạy eval hằng đêm và sửa mọi lỗi hồi quy"
+
+msgid "Run them too"
+msgstr "Chạy cả chúng"
 
 msgid "Run this command?"
 msgstr "Chạy lệnh này?"
@@ -20052,9 +20076,6 @@ msgstr "Xem chúng tôi đang xây dựng gì, sắp tới có gì và Paradev �
 
 msgid "See what your teammates' agents are working on, shipping, and blocked on."
 msgstr "Xem agent của đồng đội đang làm gì, đang phát hành gì và đang bị chặn ở đâu."
-
-msgid "See when a newer Claude Code is on the latest channel, and install it from Fork Settings."
-msgstr "Biết khi nào kênh latest có Claude Code mới hơn và cài đặt từ phần cài đặt Fork."
 
 msgid "See where your last 30 days land on the public leaderboard. Token counts and model names only, no repo names, file paths or prompts."
 msgstr "Xem 30 ngày qua của bạn đứng ở đâu trên bảng xếp hạng công khai. Chỉ số lượng token và tên mô hình, không có tên repo, đường dẫn tệp hay prompt."
@@ -21169,6 +21190,9 @@ msgstr "Bỏ qua thiết lập bây giờ?"
 
 msgid "Skip the coding agent for now?"
 msgstr "Bỏ qua agent lập trình bây giờ?"
+
+msgid "Skip them and start from now"
+msgstr "Bỏ qua và bắt đầu từ bây giờ"
 
 msgid "Skipped"
 msgstr "Đã bỏ qua"
@@ -22856,6 +22880,9 @@ msgstr "Lượt tải lên hình ảnh đã hết hạn — hãy đính kèm l�
 
 msgid "The install stopped responding."
 msgstr "Quá trình cài đặt đã ngừng phản hồi."
+
+msgid "The Jira issue was already in {status}."
+msgstr "Issue Jira đã ở trạng thái {status}."
 
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Mô tả công việc thay đổi. Kỹ sư thôi làm thợ gõ phím có gu và trở thành người điều phối có gu: chia nhỏ công việc, phân về các đội agent, phân xử xung đột giữa những agent cùng chạm vào một module."
@@ -24796,9 +24823,6 @@ msgstr "Trường hợp sử dụng"
 msgid "Use Claude Code, Codex, or any coding agent. Choose per task or run several side by side."
 msgstr "Dùng Claude Code, Codex hay bất kỳ coding agent nào. Chọn theo từng tác vụ hoặc chạy nhiều agent cạnh nhau."
 
-msgid "Use Claude Opus 5.6 and Sonnet 5.6."
-msgstr "Dùng Claude Opus 5.6 và Sonnet 5.6."
-
 msgid "Use for new chats"
 msgstr "Dùng cho cuộc trò chuyện mới"
 
@@ -25451,6 +25475,9 @@ msgstr "Bạn đang muốn giải quyết vấn đề gì?"
 msgid "What shipped"
 msgstr "Những gì đã phát hành"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Xử lý thế nào với các kết quả khớp xuất hiện trong lúc tạm dừng?"
+
 msgid "What should run automatically?"
 msgstr "Việc gì nên chạy tự động?"
 
@@ -25525,6 +25552,9 @@ msgstr "Khi tổng số dư (hạn mức và tín dụng) xuống dưới {thres
 
 msgid "When the whole balance falls below"
 msgstr "Khi tổng số dư xuống dưới"
+
+msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
+msgstr "Khi bật lại một quy tắc, hãy chọn bỏ qua hoặc chạy những gì xuất hiện trong lúc tạm dừng."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Nơi mở khi nhấp vào huy hiệu cổng phát hiện được ở thanh bên."

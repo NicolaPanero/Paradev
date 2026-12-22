@@ -29,6 +29,7 @@ export interface ForkAutomationRule {
 	name: string;
 	jql: string;
 	enabled: boolean;
+	initialized?: boolean;
 	error: string | null;
 	checkedAt: number | null;
 	attention?: number;
@@ -57,7 +58,9 @@ export function ForkAutomationRuleCard({
 	const { client, hostUrl, data } = useForkConnections();
 	const cache = useQueryClient();
 	const v2 = (data?.version ?? 0) >= 9;
-	const [panel, setPanel] = useState<"runs" | "preview" | "run" | null>(null);
+	const [panel, setPanel] = useState<
+		"runs" | "preview" | "run" | "enable" | null
+	>(null);
 	const [taskKey, setTaskKey] = useState("");
 	const kind = rule.options?.sourceKind ?? "jira";
 	const source = FORK_AUTOMATION_SOURCES.find((s) => s.kind === kind);
@@ -78,7 +81,7 @@ export function ForkAutomationRuleCard({
 		retry: false,
 		mutationFn: async (
 			action:
-				| { kind: "enable"; enabled: boolean }
+				| { kind: "enable"; enabled: boolean; backlog?: "skip" | "run" }
 				| { kind: "delete" }
 				| { kind: "run"; dryRun: boolean },
 		) => {
@@ -87,6 +90,7 @@ export function ForkAutomationRuleCard({
 				return api.automationEnable.mutate({
 					id: rule.id,
 					enabled: action.enabled,
+					backlog: action.backlog,
 				});
 			if (action.kind === "delete")
 				return api.automationDelete.mutate({ id: rule.id });
@@ -98,6 +102,7 @@ export function ForkAutomationRuleCard({
 		},
 		onSuccess: (result, action) => {
 			if (action.kind === "run" && !action.dryRun) runs();
+			if (action.kind === "enable") setPanel(null);
 			void refresh();
 			void cache.invalidateQueries({
 				queryKey: ["fork-integrations", hostUrl, "automation-attempts"],
@@ -110,6 +115,7 @@ export function ForkAutomationRuleCard({
 			? mutation.data
 			: null;
 	const paused = rule.options?.pausedReason;
+	const off = !rule.enabled || !!paused;
 	const active = rule.active ?? 0;
 	const project = kind === "jira" ? forkQueryProject(rule.jql) : "";
 	const issueKey = taskKey.trim().toUpperCase();
@@ -141,17 +147,12 @@ export function ForkAutomationRuleCard({
 					variant="outline"
 					disabled={mutation.isPending}
 					onClick={() =>
-						mutation.mutate({
-							kind: "enable",
-							enabled: !rule.enabled || !!paused,
-						})
+						off && rule.initialized && kind !== "schedule"
+							? setPanel(panel === "enable" ? null : "enable")
+							: mutation.mutate({ kind: "enable", enabled: off })
 					}
 				>
-					{rule.enabled && !paused ? (
-						<Trans>Pause</Trans>
-					) : (
-						<Trans>Enable</Trans>
-					)}
+					{off ? <Trans>Enable</Trans> : <Trans>Pause</Trans>}
 				</Button>
 				{v2 && onEdit && (
 					<Button size="sm" variant="ghost" onClick={onEdit}>
@@ -196,6 +197,45 @@ export function ForkAutomationRuleCard({
 					</>
 				)}
 			</p>
+			{panel === "enable" && off && (
+				<div className="space-y-2 rounded-md bg-muted/40 p-2">
+					<p className="text-xs">
+						<Trans>
+							What should happen to the matches that arrived during the pause?
+						</Trans>
+					</p>
+					<div className="flex flex-wrap gap-2">
+						<Button
+							size="xs"
+							variant={paused ? "outline" : "default"}
+							disabled={mutation.isPending}
+							onClick={() =>
+								mutation.mutate({
+									kind: "enable",
+									enabled: true,
+									backlog: "skip",
+								})
+							}
+						>
+							<Trans>Skip them and start from now</Trans>
+						</Button>
+						<Button
+							size="xs"
+							variant={paused ? "default" : "outline"}
+							disabled={mutation.isPending}
+							onClick={() =>
+								mutation.mutate({
+									kind: "enable",
+									enabled: true,
+									backlog: "run",
+								})
+							}
+						>
+							<Trans>Run them too</Trans>
+						</Button>
+					</div>
+				</div>
+			)}
 			{kind === "jira" && rule.jiraStart && rule.connectionId && (
 				<p className="text-xs">
 					<span className="text-muted-foreground">

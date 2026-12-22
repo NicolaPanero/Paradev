@@ -3736,6 +3736,9 @@ msgstr "Automatisation introuvable"
 msgid "Automation not found."
 msgstr "Automatisation introuvable."
 
+msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
+msgstr "Les exécutions d'automatisation ne restent plus bloquées après un redémarrage, un arrêt manuel ou l'archivage d'un espace de travail."
+
 msgid "Automation saved"
 msgstr "Automatisation enregistrée"
 
@@ -8776,6 +8779,9 @@ msgstr "Chaque matin à 8 h, examine les exécutions CI en échec de la veille, 
 msgid "Each run makes its own"
 msgstr "Chaque exécution crée le sien"
 
+msgid "Each run shows if the Jira status changed, and why when it did not."
+msgstr "Chaque exécution indique si l'état Jira a changé et, sinon, pourquoi."
+
 msgid "Each run starts a new agent conversation"
 msgstr "Chaque exécution démarre une nouvelle conversation avec l'agent"
 
@@ -12088,6 +12094,24 @@ msgstr "Tickets Jira"
 msgid "Jira project"
 msgstr "Projet Jira"
 
+msgid "Jira status changed to {status}."
+msgstr "État Jira passé à {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "État Jira inchangé : {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "État Jira inchangé : le ticket est déjà fermé ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "État Jira inchangé : le ticket était déjà en cours ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "État Jira inchangé : le workflow n'autorise pas ce passage depuis {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "État Jira inchangé : ce passage demande des champs à remplir dans Jira."
+
 msgid "Jira status on start"
 msgstr "État Jira au démarrage"
 
@@ -12346,9 +12370,6 @@ msgstr "Latence"
 
 msgid "Later"
 msgstr "Plus tard"
-
-msgid "Later hides only the versions shown, so newer ones still reach you."
-msgstr "Plus tard masque seulement les versions affichées ; les plus récentes vous sont toujours signalées."
 
 msgid "Later messages are removed."
 msgstr "Les messages suivants seront supprimés."
@@ -14064,9 +14085,6 @@ msgstr "Nouveau ticket Jira"
 
 msgid "New layout"
 msgstr "Nouvelle disposition"
-
-msgid "New models appear as soon as an agent is updated."
-msgstr "Les nouveaux modèles apparaissent dès qu'un agent est mis à jour."
 
 msgid "New page"
 msgstr "Nouvelle page"
@@ -19285,6 +19303,9 @@ msgstr "Règle en pause"
 msgid "Rules"
 msgstr "Règles"
 
+msgid "Rules for comments and failed checks now work on GitHub pull requests."
+msgstr "Les règles sur les commentaires et les vérifications en échec fonctionnent désormais avec les pull requests GitHub."
+
 msgid "Run"
 msgstr "Exécuter"
 
@@ -19403,6 +19424,9 @@ msgstr "Exécuter l'agent dans le terminal de configuration de l'espace de trava
 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Lancez les evals nocturnes et corrigez les régressions"
+
+msgid "Run them too"
+msgstr "Les exécuter aussi"
 
 msgid "Run this command?"
 msgstr "Exécuter cette commande ?"
@@ -20052,9 +20076,6 @@ msgstr "Découvrez ce que nous construisons actuellement, ce qui arrive ensuite 
 
 msgid "See what your teammates' agents are working on, shipping, and blocked on."
 msgstr "Voyez sur quoi travaillent les agents de vos coéquipiers, ce qu'ils livrent et ce qui les bloque."
-
-msgid "See when a newer Claude Code is on the latest channel, and install it from Fork Settings."
-msgstr "Voyez quand un Claude Code plus récent est sur le canal latest et installez-le depuis les réglages Fork."
 
 msgid "See where your last 30 days land on the public leaderboard. Token counts and model names only, no repo names, file paths or prompts."
 msgstr "Découvrez où se situent vos 30 derniers jours dans le classement public. Uniquement le nombre de tokens et les noms de modèles, aucun nom de dépôt, chemin de fichier ni prompt."
@@ -21169,6 +21190,9 @@ msgstr "Passer la configuration pour l'instant ?"
 
 msgid "Skip the coding agent for now?"
 msgstr "Passer l'agent de code pour l'instant ?"
+
+msgid "Skip them and start from now"
+msgstr "Les ignorer et partir de maintenant"
 
 msgid "Skipped"
 msgstr "Ignorée"
@@ -22856,6 +22880,9 @@ msgstr "Le téléversement de l'image a expiré — joignez-la à nouveau"
 
 msgid "The install stopped responding."
 msgstr "L'installation ne répond plus."
+
+msgid "The Jira issue was already in {status}."
+msgstr "Le ticket Jira était déjà à l'état {status}."
 
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "La fiche de poste change. Les ingénieurs cessent d'être des dactylos avec du goût pour devenir des répartiteurs avec du goût : découper le travail, l'acheminer vers des flottes, arbitrer les conflits entre agents qui ont touché le même module."
@@ -24796,9 +24823,6 @@ msgstr "Cas d'usage"
 msgid "Use Claude Code, Codex, or any coding agent. Choose per task or run several side by side."
 msgstr "Utilisez Claude Code, Codex ou n'importe quel agent de code. Choisissez par tâche ou faites-en tourner plusieurs côte à côte."
 
-msgid "Use Claude Opus 5.6 and Sonnet 5.6."
-msgstr "Utilisez Claude Opus 5.6 et Sonnet 5.6."
-
 msgid "Use for new chats"
 msgstr "Utiliser pour les nouveaux chats"
 
@@ -25451,6 +25475,9 @@ msgstr "Quel problème cherchez-vous à résoudre ?"
 msgid "What shipped"
 msgstr "Ce qui a été livré"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Que faire des correspondances arrivées pendant la pause ?"
+
 msgid "What should run automatically?"
 msgstr "Qu'est-ce qui doit s'exécuter automatiquement ?"
 
@@ -25525,6 +25552,9 @@ msgstr "Quand le solde total (quota et crédits) passe sous {threshold}, {amount
 
 msgid "When the whole balance falls below"
 msgstr "Quand le solde total passe sous"
+
+msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
+msgstr "Quand vous réactivez une règle, choisissez d'ignorer ou d'exécuter ce qui est arrivé pendant la pause."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Ce qu'ouvrent les badges de ports détectés de la barre latérale lorsqu'on clique dessus."

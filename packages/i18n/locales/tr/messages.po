@@ -3736,6 +3736,9 @@ msgstr "Otomasyon bulunamadı"
 msgid "Automation not found."
 msgstr "Otomasyon bulunamadı."
 
+msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
+msgstr "Otomasyon çalıştırmaları artık yeniden başlatma, elle durdurma veya arşivlenen çalışma alanı sonrasında takılı kalmıyor."
+
 msgid "Automation saved"
 msgstr "Otomasyon kaydedildi"
 
@@ -8776,6 +8779,9 @@ msgstr "Her sabah 08.00'de dünkü başarısız CI çalıştırmalarına bak, en
 msgid "Each run makes its own"
 msgstr "Her çalıştırma kendininkini oluşturur"
 
+msgid "Each run shows if the Jira status changed, and why when it did not."
+msgstr "Her çalıştırma, Jira durumunun değişip değişmediğini ve değişmediyse nedenini gösterir."
+
 msgid "Each run starts a new agent conversation"
 msgstr "Her çalıştırma ajanla yeni bir konuşma başlatır"
 
@@ -12088,6 +12094,24 @@ msgstr "Jira kayıtları"
 msgid "Jira project"
 msgstr "Jira projesi"
 
+msgid "Jira status changed to {status}."
+msgstr "Jira durumu {status} olarak değiştirildi."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Jira durumu değişmedi: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Jira durumu değişmedi: kayıt zaten kapalı ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Jira durumu değişmedi: kayıt zaten devam ediyordu ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Jira durumu değişmedi: iş akışı {status} durumundan bu geçişe izin vermiyor."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Jira durumu değişmedi: bu geçiş, Jira'da doldurmanız gereken alanlar istiyor."
+
 msgid "Jira status on start"
 msgstr "Başlangıçta Jira durumu"
 
@@ -12346,9 +12370,6 @@ msgstr "Gecikme"
 
 msgid "Later"
 msgstr "Daha sonra"
-
-msgid "Later hides only the versions shown, so newer ones still reach you."
-msgstr "Daha sonra yalnızca gösterilen sürümleri gizler; daha yenileri yine bildirilir."
 
 msgid "Later messages are removed."
 msgstr "Sonraki mesajlar kaldırılacak."
@@ -14064,9 +14085,6 @@ msgstr "Yeni Jira kaydı"
 
 msgid "New layout"
 msgstr "Yeni düzen"
-
-msgid "New models appear as soon as an agent is updated."
-msgstr "Yeni modeller, bir ajan güncellenir güncellenmez görünür."
 
 msgid "New page"
 msgstr "Yeni sayfa"
@@ -19285,6 +19303,9 @@ msgstr "Kural duraklatıldı"
 msgid "Rules"
 msgstr "Kurallar"
 
+msgid "Rules for comments and failed checks now work on GitHub pull requests."
+msgstr "Yorum ve başarısız kontrol kuralları artık GitHub pull request'lerinde de çalışıyor."
+
 msgid "Run"
 msgstr "Çalıştır"
 
@@ -19403,6 +19424,9 @@ msgstr "Yanında ikinci bir terminal başlatmak yerine, kurulum bittikten sonra 
 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Gece değerlendirmelerini çalıştır ve gerilemeleri düzelt"
+
+msgid "Run them too"
+msgstr "Onları da çalıştır"
 
 msgid "Run this command?"
 msgstr "Bu komut çalıştırılsın mı?"
@@ -20052,9 +20076,6 @@ msgstr "Şu anda ne geliştirdiğimizi, sırada ne olduğunu ve Paradev'in nerey
 
 msgid "See what your teammates' agents are working on, shipping, and blocked on."
 msgstr "Takım arkadaşlarınızın ajanlarının ne üzerinde çalıştığını, neyi yayınladığını ve nerede takıldığını görün."
-
-msgid "See when a newer Claude Code is on the latest channel, and install it from Fork Settings."
-msgstr "Latest kanalında daha yeni bir Claude Code olduğunda görün ve Fork ayarlarından yükleyin."
 
 msgid "See where your last 30 days land on the public leaderboard. Token counts and model names only, no repo names, file paths or prompts."
 msgstr "Son 30 gününüzün herkese açık liderlik tablosunda nereye düştüğünü görün. Yalnızca token sayıları ve model adları; repo adları, dosya yolları veya prompt'lar yok."
@@ -21169,6 +21190,9 @@ msgstr "Kurulum şimdilik atlansın mı?"
 
 msgid "Skip the coding agent for now?"
 msgstr "Kodlama ajanı şimdilik atlansın mı?"
+
+msgid "Skip them and start from now"
+msgstr "Onları atla ve şimdiden başla"
 
 msgid "Skipped"
 msgstr "Atlandı"
@@ -22856,6 +22880,9 @@ msgstr "Görsel yüklemesinin süresi doldu — yeniden ekleyin"
 
 msgid "The install stopped responding."
 msgstr "Yükleme yanıt vermiyor."
+
+msgid "The Jira issue was already in {status}."
+msgstr "Jira kaydı zaten {status} durumundaydı."
 
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "İş tanımı değişir. Mühendisler zevk sahibi daktilocular olmayı bırakıp zevk sahibi dağıtıcılar olur: işi parçalara ayırır, filolara yönlendirir ve aynı modüle dokunan iki ajan arasındaki çakışmalara hakemlik eder."
@@ -24796,9 +24823,6 @@ msgstr "Kullanım alanları"
 msgid "Use Claude Code, Codex, or any coding agent. Choose per task or run several side by side."
 msgstr "Claude Code, Codex veya herhangi bir kodlama ajanını kullanın. Göreve göre seçin ya da birkaçını yan yana çalıştırın."
 
-msgid "Use Claude Opus 5.6 and Sonnet 5.6."
-msgstr "Claude Opus 5.6 ve Sonnet 5.6 kullanın."
-
 msgid "Use for new chats"
 msgstr "Yeni sohbetler için kullan"
 
@@ -25451,6 +25475,9 @@ msgstr "Hangi sorunu çözmeye çalışıyorsunuz?"
 msgid "What shipped"
 msgstr "Yayınlananlar"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Duraklatma sırasında gelen eşleşmelere ne yapılsın?"
+
 msgid "What should run automatically?"
 msgstr "Ne otomatik çalışmalı?"
 
@@ -25525,6 +25552,9 @@ msgstr "Toplam bakiye (kota ve krediler) {threshold} altına düştüğünde {am
 
 msgid "When the whole balance falls below"
 msgstr "Toplam bakiye şunun altına düştüğünde"
+
+msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
+msgstr "Bir kuralı yeniden etkinleştirdiğinizde, duraklatma sırasında gelenleri atlamayı veya çalıştırmayı seçin."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Kenar çubuğundaki algılanan port rozetlerine tıklandığında nerede açılacağı."
