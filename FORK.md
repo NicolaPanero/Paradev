@@ -2,7 +2,7 @@
 
 Paradev++ è il nuovo nome di Superset++. Fork personale di
 [ParadevAI/Paradev](https://github.com/ParadevAI/Paradev) (già Superset),
-basato sul tag desktop **2.0.11**, comprese le modifiche della **2.0.10**.
+basato sul tag desktop **2.0.22**.
 Il logo, i dati e gli aggiornamenti restano
 gli stessi: per compatibilità alcuni nomi tecnici sono invariati, come descritto
 in [Identità e nomi tecnici](#identità-e-nomi-tecnici). Usa i servizi ufficiali per
@@ -426,6 +426,19 @@ Gli host remoti richiedono il fork aggiornato per l’isolamento e la verifica
 dell’identità. I workspace cloud non espongono i profili locali del computer.
 Dettagli in [docs/fork-accounts.md](docs/fork-accounts.md).
 
+### Account del router Paradev
+
+Upstream può instradare Claude e Codex attraverso il router Paradev. Nel fork un
+account scelto vince sempre: una chat o un terminale legato a un profilo, a un login
+indicato nella configurazione dell’agente o a `SUPERSET_PINNED_ACCOUNT_ENV` usa quel
+profilo e non passa dal router. Il router vale solo per gli avvii senza account
+quando è impostato come predefinito dell’host. La continuazione automatica non
+interviene sulle chat instradate. Gli account del router si gestiscono da
+**Settings → Agents** e non compaiono negli anelli della barra del fork.
+
+Una chat del fork ricorda il proprio account: cambiare il predefinito non la sposta,
+e per questo non viene proposta tra gli agenti da riavviare.
+
 ### Letture della quota
 
 La schermata controlla la cache condivisa all’apertura, al ritorno e ogni quindici
@@ -543,6 +556,20 @@ Prima di creare i worktree vengono recuperati i commit dei branch selezionati da
 ripiegare sul `HEAD` locale. Anche un branch di destinazione già esistente viene
 segnalato, senza modificarlo. La selezione vale per la creazione corrente e
 richiede un host aggiornato. I workspace esistenti non vengono riallineati.
+
+## Archiviazione workspace
+
+**Archive** toglie il workspace dalla barra laterale e conserva cartella, branch e
+modifiche; **Unarchive** lo riporta. Upstream elimina gli archivi dopo un giorno; il
+fork aggiunge **Never** in **Settings → Git** e lo usa come predefinito, anche per i
+workspace archiviati prima dell’aggiornamento. Un valore scelto da te (subito, 1 ora,
+1, 3 o 7 giorni) resta quello scelto. Un client senza l’opzione Never la mostra come
+7 giorni, ma l’host non elimina nulla.
+
+Un minuto dopo l’archiviazione l’host chiude chat e terminali del workspace ed esegue
+lo script di teardown del progetto; ripristinandolo viene rieseguito il setup.
+Un archivio continua a possedere cartella e branch: manutenzione dei worktree,
+pulizie ed eliminazione dei branch lo trattano come un workspace attivo.
 
 ## Eliminazione workspace
 
@@ -847,6 +874,18 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   stesso effetto di luce dell’originale, e della pagina di accesso.
   `AuthProvider` cambia solo l’import; il logo della pagina di accesso arriva
   dalla riga di export in `sign-in/components/SupersetLogo/index.ts`.
+
+- Archivi: il codice del fork che legge `archivedAt` usa `tombstoned`,
+  `notTombstoned` e `isTombstoned` di `archive-state.ts`. “Never” è un numero finito
+  di ore (`fork-archive-retention.ts`) salvato all’avvio da `fork-archive-default.ts`
+  se manca una scelta; in `archived-workspace-cleanup.ts` c’è solo l’opzione in più.
+- Router: `agent-setup/src/fork-pinned-router.ts` esclude gli account scelti nei
+  wrapper; `agent-router/fork-default-route.ts` e
+  `terminal-agents/fork-configured-account.ts` decidono quando un avvio è instradato.
+- `ForkLocalAccounts` (in `renderer/components`) contiene i dialoghi di accesso;
+  `UsageView/index.ts` esporta la pagina del fork e lascia intatto il file ufficiale.
+- `fork-notices.ts` e `ForkProFeature` nascondono annuncio e onboarding cloud quando
+  **Hide paid features** è attivo.
 
 Quando upstream assorbe una funzione, confrontare comportamento, profili e
 cronologia prima di rimuovere l’estensione. Il trasferimento nativo, il ponte
