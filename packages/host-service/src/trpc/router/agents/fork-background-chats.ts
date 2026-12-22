@@ -6,6 +6,8 @@ import {
 } from "../../../chat-v3/backgroundChats";
 import { protectedProcedure } from "../../index";
 
+const WORKING = new Set(["starting", "running", "awaiting_input"]);
+
 /** ACP chats whose pane was closed but which keep running in the background. */
 export const forkBackgroundChatProcedures = {
 	parkChat: protectedProcedure
@@ -18,7 +20,21 @@ export const forkBackgroundChatProcedures = {
 			}),
 		)
 		.mutation(({ ctx, input }) => ({
-			evicted: parkChat(ctx.db, input).map((chat) => chat.paneData),
+			// Older desktops close what `evicted` lists without a notice.
+			evicted: [] as Record<string, unknown>[],
+			overLimit: parkChat(
+				ctx.db,
+				input,
+				undefined,
+				undefined,
+				({ paneData }) => {
+					const sessionId = (paneData as { acpSessionId?: unknown })
+						.acpSessionId;
+					if (typeof sessionId !== "string") return false;
+					const status = ctx.runtime.chat?.().sessions.get(sessionId)?.status;
+					return WORKING.has(status ?? "");
+				},
+			),
 		})),
 	parkedChats: protectedProcedure
 		.input(z.object({ workspaceId: z.string().uuid() }))

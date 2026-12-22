@@ -1,4 +1,4 @@
-import { and, desc, eq, notInArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { HostDb } from "../db";
 import { backgroundChats } from "../db/fork-schema";
 
@@ -6,12 +6,16 @@ export type BackgroundChat = typeof backgroundChats.$inferSelect;
 
 export const BACKGROUND_CHAT_LIMIT = 20;
 
-/** Records a closed chat pane. Returns the oldest chats past the limit, now forgotten. */
+/**
+ * Records a closed chat pane. Returns the oldest idle chats past the limit:
+ * the caller closes each one, then forgets it with `unparkChat`.
+ */
 export function parkChat(
 	db: HostDb,
 	chat: Omit<BackgroundChat, "parkedAt">,
 	now = Date.now(),
 	limit = BACKGROUND_CHAT_LIMIT,
+	isWorking: (chat: BackgroundChat) => boolean = () => false,
 ): BackgroundChat[] {
 	db.insert(backgroundChats)
 		.values({ ...chat, parkedAt: now })
@@ -25,22 +29,13 @@ export function parkChat(
 			},
 		})
 		.run();
-	const kept = listParkedChats(db, chat.workspaceId).slice(0, limit);
-	const evicted = db
-		.select()
-		.from(backgroundChats)
-		.where(
-			and(
-				eq(backgroundChats.workspaceId, chat.workspaceId),
-				notInArray(
-					backgroundChats.terminalId,
-					kept.map((row) => row.terminalId),
-				),
-			),
-		)
-		.all();
-	for (const row of evicted) unparkChat(db, row.terminalId);
-	return evicted;
+	const parked = listParkedChats(db, chat.workspaceId);
+	const excess = parked.length - limit;
+	if (excess <= 0) return [];
+	return parked
+		.filter((row) => row.terminalId !== chat.terminalId && !isWorking(row))
+		.slice(-excess)
+		.reverse();
 }
 
 export function listParkedChats(
