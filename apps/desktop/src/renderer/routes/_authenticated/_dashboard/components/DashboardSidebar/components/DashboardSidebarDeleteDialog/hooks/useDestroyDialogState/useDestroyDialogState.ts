@@ -247,6 +247,7 @@ export function useDestroyDialogState({
 		setDeleteBranch,
 		branchDeletion: preview?.branchDeletion,
 		hasChanges: preview?.hasChanges ?? false,
+		forkDirtyFolders: preview?.canDelete ? preview.forkDirtyFolders : undefined,
 		hasUnpushedCommits: preview?.hasUnpushedCommits ?? false,
 		sharesProjectCheckout:
 			preview?.canDelete === true && preview.sharesProjectCheckout === true,

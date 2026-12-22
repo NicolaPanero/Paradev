@@ -4,6 +4,10 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { pullRequests, workspaces } from "../../../db/schema";
 import { invalidateLabelCache } from "../../../ports/static-ports";
+import {
+	assertForkFoldersClean,
+	forkFolderChanges,
+} from "../../../project-folders/fork-folder-changes";
 import { removeForkFolderWorktrees as removeFolderWorktrees } from "../../../project-folders/fork-folder-worktree-cleanup";
 import { isMissingPath } from "../../../runtime/path-state";
 import { coercePullRequestState } from "../../../runtime/pull-requests/utils/pull-request-mappers";
@@ -168,6 +172,7 @@ type InspectResult = { branchDeletion?: BranchDeletion } & (
 			canDelete: true;
 			reason: null;
 			hasChanges: boolean;
+			forkDirtyFolders?: string[];
 			hasUnpushedCommits: boolean;
 			/** The files are the project's checkout: deleting drops only the
 			 * workspace record and its sessions. */
@@ -237,7 +242,12 @@ export const workspaceCleanupRouter = router({
 					branchDeletion,
 					canDelete: true,
 					reason: null,
-					hasChanges: state.hasChanges,
+					...(await forkFolderChanges(
+						ctx,
+						input.workspaceId,
+						state.hasChanges,
+						signal,
+					)),
 					hasUnpushedCommits: state.hasUnpushedCommits,
 					sharesProjectCheckout: false,
 				};
@@ -456,6 +466,9 @@ async function runDestroy(
 				}
 			}
 
+			if (!input.force && !filesBelongElsewhere)
+				await assertForkFoldersClean(ctx, input.workspaceId, signal);
+
 			// ─── Step 2: Teardown ──────────────────────────────────────
 			// Script is the user's last chance to stop services / flush state
 			// before the workspace goes away. Runs after the archive so the
@@ -648,7 +661,9 @@ async function runDestroyPhases(
 		if (local && !sharesProjectCheckout)
 			assertForkWorktreeUnshared(ctx, local.id, local.worktreePath);
 		if (!sharesProjectCheckout)
-			warnings.push(...(await removeFolderWorktrees(ctx, input.workspaceId)));
+			warnings.push(
+				...(await removeFolderWorktrees(ctx, input.workspaceId, input.force)),
+			);
 		if (sharesProjectCheckout) {
 			// The files are the repository itself; nothing on disk belongs to
 			// this workspace alone.
