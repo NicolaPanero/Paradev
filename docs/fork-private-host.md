@@ -92,6 +92,8 @@ Run `node scripts/fork/private-host/smoke-mobile.mjs` with local Chrome and work
 
 ## Update and recover
 
+**Settings → Fork Settings → Private development host** shows the installed Paradev++ release and the Claude Code and Codex versions on the host. It names a newer release or agent version when one is available. The release comes from `share/release-tag` in the package, so a host installed before this file existed shows no release. The app does not update the host. Follow the steps below for Paradev++ and update the agent CLIs under the service account.
+
 Wait for active turns and terminal jobs to finish. Stop the user service, then back up `~/.paradev-private` including SQLite sidecar files. Back up the repositories, worktrees, attachments and native agent profiles separately. Keep the backup private because it contains device and agent data. Record the current installation target with `readlink "$root/current"`.
 
 Verify the new release checksum and extract it under its own tag. Change the symlink atomically with `ln -s "$root/$release_tag" "$root/current.next" && mv -Tf "$root/current.next" "$root/current"`. Install the matching service unit and reload systemd if the unit changed. Start the service and open an existing workspace and chat from a paired device. To roll back a migrated database, stop the service, preserve the failed state separately, restore the matching pre-upgrade backup and point the symlink back to the previous tag before starting the service.
