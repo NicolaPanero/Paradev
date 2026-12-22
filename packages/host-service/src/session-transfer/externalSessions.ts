@@ -91,6 +91,14 @@ export function runTxcriptCli(binary: string): RunCli {
 		});
 }
 
+export interface UnreadableStore {
+	agent: ExternalAgent;
+	/** The profile folder; null is the default store. */
+	accountSelection: string | null;
+}
+
+type Harness = keyof typeof AGENT_BY_HARNESS;
+
 /**
  * Agent sessions recorded under a folder, from every local login: the
  * default stores first, then each extra Claude profile and Codex home.
@@ -102,8 +110,10 @@ export async function listExternalSessions({
 	codexHomes,
 	run,
 	baseEnv = process.env,
-	limit = 80,
+	limit = 500,
+	previewLimit = 80,
 	preview = true,
+	onUnreadable,
 }: {
 	cwd: string;
 	/** The project's folders; txcript before fork.8 only reads `cwd`. */
@@ -115,21 +125,29 @@ export async function listExternalSessions({
 	limit?: number;
 	/** Reading each chat's first prompt is most of the scan's time. */
 	preview?: boolean;
+	/** Only the newest chats of each scan get a preview. */
+	previewLimit?: number;
+	/** Called for each store that could not be listed while others could. */
+	onUnreadable?: (store: UnreadableStore) => void;
 }): Promise<ExternalSession[]> {
 	const { CLAUDE_CONFIG_DIR: _claude, ...env } = baseEnv;
 	const scans: {
-		args: string[];
+		harness: Harness;
 		env: NodeJS.ProcessEnv;
 		selection: string | null;
 	}[] = [
-		{ args: [], env, selection: null },
+		...(Object.keys(AGENT_BY_HARNESS) as Harness[]).map((harness) => ({
+			harness,
+			env,
+			selection: null,
+		})),
 		...claudeProfiles.map((dir) => ({
-			args: ["--from", "claude_code"],
+			harness: "claude_code" as const,
 			env: { ...env, CLAUDE_CONFIG_DIR: dir },
 			selection: dir,
 		})),
 		...codexHomes.map((home) => ({
-			args: ["--from", "codex"],
+			harness: "codex" as const,
 			env: { ...env, CODEX_HOME: home },
 			selection: home,
 		})),
@@ -137,28 +155,53 @@ export async function listExternalSessions({
 	const byIdentity = new Map<string, ExternalSession>();
 	// `--under` and `--preview` arrived together in txcript fork.8; an older
 	// CLI rejects them and each scan falls back to `--cwd`.
-	const list = async (scan: (typeof scans)[number]) => {
-		const args = ["list", "--json", "-n", String(limit)];
-		try {
-			return await run(
-				[
-					...args,
-					...folders.flatMap((folder) => ["--under", folder]),
-					...(preview ? ["--preview"] : []),
-					...scan.args,
-				],
-				scan.env,
-			);
-		} catch {
-			return run([...args, "--cwd", cwd, ...scan.args], scan.env);
-		}
+	const list = async (
+		scan: (typeof scans)[number],
+		count: number,
+		extra: string[] = [],
+	) => {
+		const args = ["list", "--json", "-n", String(count)];
+		const from = ["--from", scan.harness];
+		const under = folders.flatMap((folder) => ["--under", folder]);
+		return listedSchema.parse(
+			await run([...args, ...under, ...extra, ...from], scan.env).catch(
+				(error: unknown) => {
+					if (extra.length > 0) throw error;
+					return run([...args, "--cwd", cwd, ...from], scan.env);
+				},
+			),
+		);
 	};
-	const results = await Promise.all(scans.map(list));
+	const results = await Promise.allSettled(
+		scans.map(async (scan) => {
+			const [listed, previewed] = await Promise.all([
+				list(scan, limit),
+				preview ? list(scan, previewLimit, ["--preview"]).catch(() => []) : [],
+			]);
+			const previews = new Map(
+				previewed.map((entry) => [entry.id, entry.preview]),
+			);
+			return listed.map((entry) => ({
+				...entry,
+				preview: previews.get(entry.id) ?? entry.preview,
+			}));
+		}),
+	);
+	const failed = results.find((result) => result.status === "rejected");
+	if (failed && results.every((result) => result.status === "rejected"))
+		throw failed.reason;
 	for (const [index, scan] of scans.entries()) {
-		const listed = listedSchema.parse(results[index]);
+		const result = results[index];
+		if (result?.status !== "fulfilled") {
+			onUnreadable?.({
+				agent: AGENT_BY_HARNESS[scan.harness],
+				accountSelection: scan.selection,
+			});
+			continue;
+		}
+		const listed = result.value;
 		for (const entry of listed) {
-			const agent =
-				AGENT_BY_HARNESS[entry.harness as keyof typeof AGENT_BY_HARNESS];
+			const agent = AGENT_BY_HARNESS[entry.harness as Harness];
 			if (!agent) continue;
 			const selection =
 				agent === "claude" || agent === "codex" ? scan.selection : null;

@@ -48,7 +48,7 @@ describe("listExternalSessions", () => {
 			run,
 			preview: false,
 		});
-		expect(peak).toBe(4);
+		expect(peak).toBe(8);
 		expect(seen.every((args) => !args.includes("--preview"))).toBe(true);
 	});
 
@@ -56,6 +56,7 @@ describe("listExternalSessions", () => {
 		const calls: { args: string[]; claude?: string }[] = [];
 		const run: RunCli = async (args, env) => {
 			calls.push({ args, claude: env.CLAUDE_CONFIG_DIR });
+			if (!args.includes("claude_code") && !args.includes("cursor")) return [];
 			if (env.CLAUDE_CONFIG_DIR === "/work")
 				return [
 					{
@@ -71,19 +72,21 @@ describe("listExternalSessions", () => {
 					},
 				];
 			if (env.CLAUDE_CONFIG_DIR) return [];
+			if (args.includes("cursor"))
+				return [
+					{
+						harness: "cursor",
+						id: "c1",
+						timestamp: "2026-01-01T00:00:00Z",
+						model: "composer",
+					},
+				];
 			return [
 				{
 					harness: "claude_code",
 					id: "shared",
 					timestamp: "2026-01-02T00:00:00Z",
 				},
-				{
-					harness: "cursor",
-					id: "c1",
-					timestamp: "2026-01-01T00:00:00Z",
-					model: "composer",
-				},
-				{ harness: "pi", id: "p1", timestamp: "2026-01-04T00:00:00Z" },
 			];
 		};
 
@@ -93,10 +96,14 @@ describe("listExternalSessions", () => {
 			codexHomes: [],
 			run,
 			baseEnv: { CLAUDE_CONFIG_DIR: "/ambient", HOME: "/home" },
+			preview: false,
 		});
 
-		expect(calls.map((call) => call.claude)).toEqual([undefined, "/work"]);
-		expect(calls[1]?.args).toContain("claude_code");
+		expect(calls.map((call) => call.claude)).toEqual([
+			...Array(5).fill(undefined),
+			"/work",
+		]);
+		expect(calls.at(-1)?.args).toContain("claude_code");
 		expect(
 			sessions.map((s) => [s.agent, s.sessionId, s.accountSelection, s.title]),
 		).toEqual([
@@ -171,4 +178,59 @@ test("aliases of one session store collapse to the latest recorded version", asy
 	} finally {
 		await rm(base, { recursive: true, force: true });
 	}
+});
+
+test("one unreadable profile is reported and the other chats are still listed", async () => {
+	const unreadable: unknown[] = [];
+	const list = (fail: (env: NodeJS.ProcessEnv) => boolean) =>
+		listExternalSessions({
+			cwd: "/repo",
+			claudeProfiles: ["/broken"],
+			codexHomes: [],
+			baseEnv: { HOME: "/home" },
+			preview: false,
+			onUnreadable: (store) => unreadable.push(store),
+			run: async (args, env) => {
+				if (fail(env)) throw new Error("session_list_failed");
+				return args.includes("grok")
+					? [{ harness: "grok", id: "g1", timestamp: "2026-01-01T00:00:00Z" }]
+					: [];
+			},
+		});
+	const sessions = await list((env) => env.CLAUDE_CONFIG_DIR === "/broken");
+	expect(sessions.map((session) => session.sessionId)).toEqual(["g1"]);
+	expect(unreadable).toEqual([
+		{ agent: "claude", accountSelection: "/broken" },
+	]);
+	await expect(list(() => true)).rejects.toThrow("session_list_failed");
+});
+
+test("every agent has its own limit and only the newest chats get previews", async () => {
+	const counts: string[] = [];
+	const sessions = await listExternalSessions({
+		cwd: "/repo",
+		claudeProfiles: [],
+		codexHomes: [],
+		baseEnv: { HOME: "/home" },
+		limit: 3,
+		previewLimit: 1,
+		run: async (args) => {
+			counts.push(args[args.indexOf("-n") + 1] ?? "");
+			if (!args.includes("codex")) return [];
+			return ["3", "2", "1"]
+				.slice(0, Number(args[args.indexOf("-n") + 1]))
+				.map((day) => ({
+					harness: "codex",
+					id: day,
+					timestamp: `2026-01-0${day}T00:00:00Z`,
+					...(args.includes("--preview") ? { preview: `prompt ${day}` } : {}),
+				}));
+		},
+	});
+	expect(counts.filter((count) => count === "3")).toHaveLength(5);
+	expect(sessions.map((s) => [s.sessionId, s.preview])).toEqual([
+		["3", "prompt 3"],
+		["2", null],
+		["1", null],
+	]);
 });
