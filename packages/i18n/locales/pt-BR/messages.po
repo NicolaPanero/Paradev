@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} está limitando downloads agora. Aguarde um minuto e tente novamente."
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version} está disponível. Atualize no host."
+
 msgid "{waiting} Waiting"
 msgstr "{waiting} aguardando"
 
@@ -3736,9 +3739,6 @@ msgstr "Automação não encontrada"
 msgid "Automation not found."
 msgstr "Automação não encontrada."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "As execuções de automação não ficam mais travadas após uma reinicialização, uma parada manual ou um workspace arquivado."
-
 msgid "Automation saved"
 msgstr "Automação salva"
 
@@ -3877,6 +3877,9 @@ msgstr "Em segundo plano · {count}"
 
 msgid "Background chats"
 msgstr "Chats em segundo plano"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Chats em segundo plano acima do limite: só os inativos param, e você pode reabri-los."
 
 msgid "Background processes"
 msgstr "Processos em segundo plano"
@@ -7089,6 +7092,9 @@ msgstr "Não foi possível acessar a área de trabalho"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Não foi possível ler as notas. Tente de novo em instantes."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Não foi possível ler as conversas de: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Não foi possível ler os chats deste Mac."
 
@@ -8101,6 +8107,9 @@ msgstr "Excluindo"
 msgid "Deleting {name}..."
 msgstr "Excluindo {name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "Ao excluir uma área de trabalho, você vê as pastas extras com alterações sem commit, e elas são salvas."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Excluindo automação"
@@ -8778,9 +8787,6 @@ msgstr "Toda manhã às 8h, veja as execuções de CI que falharam ontem, diagno
 
 msgid "Each run makes its own"
 msgstr "Cada execução cria a sua"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Cada execução mostra se o status do Jira mudou e, se não mudou, o motivo."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Cada execução inicia uma nova conversa com o agente"
@@ -10061,6 +10067,9 @@ msgstr "Localizar"
 msgid "Find a chat"
 msgstr "Encontrar uma conversa"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "Encontrar uma conversa alcança conversas mais antigas e indica as contas que não pôde ler."
+
 msgid "Find a person…"
 msgstr "Buscar uma pessoa…"
 
@@ -10372,6 +10381,9 @@ msgstr "Bifurcar na CLI"
 
 msgid "Fork Settings"
 msgstr "Configurações do fork"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "As configurações do fork mostram as versões do host privado e dos agentes dele."
 
 msgid "Fork to new chat"
 msgstr "Bifurcar para um novo chat"
@@ -11062,6 +11074,9 @@ msgstr "Host não encontrado nesta organização."
 
 msgid "Host offline"
 msgstr "Host offline"
+
+msgid "Host release"
+msgstr "Versão do host"
 
 msgid "Host service"
 msgstr "Serviço de host"
@@ -15133,6 +15148,9 @@ msgstr "Não registrado"
 
 msgid "Not reported yet"
 msgstr "Ainda não informado"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Não informada. Atualize o host para ver as versões."
 
 msgid "Not reviewed by you"
 msgstr "Não revisados por você"
@@ -19303,9 +19321,6 @@ msgstr "Regra em pausa"
 msgid "Rules"
 msgstr "Regras"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "As regras para comentários e verificações com falha agora funcionam com pull requests do GitHub."
-
 msgid "Run"
 msgstr "Executar"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Parada"
 
+msgid "Stopped a background chat"
+msgstr "Um chat em segundo plano foi interrompido"
+
 msgid "Stopped by the usage limit"
 msgstr "Interrompido pelo limite de uso"
 
 msgid "Stopped moving {name}"
 msgstr "Movimentação de {name} interrompida"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "O chat em segundo plano “{title}” foi interrompido"
 
 msgid "Stopped."
 msgstr "Interrompido."
@@ -22173,6 +22194,9 @@ msgstr "Muda para {nextPlanName} em {0}."
 
 msgid "Switching account…"
 msgstr "Trocando de conta…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "A troca com resumo mantém a conversa atual aberta até a nova estar em execução."
 
 msgid "Switching…"
 msgstr "Alterando…"
@@ -23205,6 +23229,9 @@ msgstr "Eles estão ligados pela branch base, então cada um faz merge no que es
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Estas automações rodam neste computador, não na nuvem. O host verifica a cada minuto. Ativar uma regra registra o que já corresponde; só correspondências posteriores iniciam um agente. As regras são salvas pausadas."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Estes bancos de dados foram copiados como arquivos simples e podem estar incompletos:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Estas pastas ainda têm seus arquivos, mas não foram transferidas automaticamente para o novo Paradev."
 
@@ -23769,6 +23796,9 @@ msgstr "Esta área de trabalho pode ter sido removida ou você não tem mais ace
 
 msgid "This workspace moved"
 msgstr "Esta área de trabalho foi movida"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Esta área de trabalho atingiu o limite de chats em segundo plano, então o inativo mais antigo foi interrompido. O histórico é mantido."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "O registro desta área de trabalho ainda existe, mas a pasta da worktree não está mais neste host. Terminais e ações de arquivo estão indisponíveis."
@@ -24337,6 +24367,9 @@ msgstr "Sem commit · Sem push"
 
 msgid "Uncommitted changes"
 msgstr "Alterações sem commit"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Alterações sem commit em: {names}. Elas são salvas em uma ref do Git de cada pasta antes da remoção do worktree."
 
 msgid "Underline"
 msgstr "Sublinhado"
@@ -25552,9 +25585,6 @@ msgstr "Quando o saldo total (franquia e créditos) ficar abaixo de {threshold},
 
 msgid "When the whole balance falls below"
 msgstr "Quando o saldo total ficar abaixo de"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "Ao ativar uma regra novamente, escolha se quer ignorar ou executar o que chegou durante a pausa."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Onde os selos de porta detectada na barra lateral abrem ao serem clicados."

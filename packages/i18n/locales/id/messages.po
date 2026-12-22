@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} sedang membatasi unduhan. Tunggu sebentar, lalu coba lagi."
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version} tersedia. Perbarui di host."
+
 msgid "{waiting} Waiting"
 msgstr "{waiting} Menunggu"
 
@@ -3736,9 +3739,6 @@ msgstr "Otomatisasi tidak ditemukan"
 msgid "Automation not found."
 msgstr "Otomatisasi tidak ditemukan."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "Run otomatisasi tidak lagi macet setelah mulai ulang, penghentian manual, atau workspace diarsipkan."
-
 msgid "Automation saved"
 msgstr "Otomatisasi disimpan"
 
@@ -3877,6 +3877,9 @@ msgstr "Latar belakang · {count}"
 
 msgid "Background chats"
 msgstr "Chat di latar belakang"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Chat latar belakang di atas batas: hanya yang menganggur yang dihentikan, dan Anda dapat membukanya lagi."
 
 msgid "Background processes"
 msgstr "Proses latar belakang"
@@ -7089,6 +7092,9 @@ msgstr "Tidak bisa menjangkau workspace"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Tidak dapat membaca catatannya. Coba lagi sebentar lagi."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Tidak dapat membaca percakapan dari: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Tidak dapat membaca chat di Mac ini."
 
@@ -8101,6 +8107,9 @@ msgstr "Menghapus"
 msgid "Deleting {name}..."
 msgstr "Menghapus {name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "Menghapus workspace menampilkan folder tambahan dengan perubahan yang belum di-commit dan menyimpannya."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Sedang menghapus otomatisasi"
@@ -8778,9 +8787,6 @@ msgstr "Tiap pagi jam 8, lihat run CI yang gagal kemarin, diagnosis kegagalan pa
 
 msgid "Each run makes its own"
 msgstr "Setiap run membuat miliknya sendiri"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Setiap run menunjukkan apakah status Jira berubah, dan alasannya jika tidak."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Setiap run memulai percakapan baru dengan agent"
@@ -10061,6 +10067,9 @@ msgstr "Cari"
 msgid "Find a chat"
 msgstr "Cari percakapan"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "Cari percakapan menjangkau percakapan yang lebih lama dan menyebutkan akun yang tidak dapat dibaca."
+
 msgid "Find a person…"
 msgstr "Cari orang…"
 
@@ -10372,6 +10381,9 @@ msgstr "Fork ke CLI"
 
 msgid "Fork Settings"
 msgstr "Pengaturan fork"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "Pengaturan fork menampilkan versi host pribadi dan agennya."
 
 msgid "Fork to new chat"
 msgstr "Cabangkan ke chat baru"
@@ -11062,6 +11074,9 @@ msgstr "Host tidak ditemukan di organisasi ini."
 
 msgid "Host offline"
 msgstr "Host offline"
+
+msgid "Host release"
+msgstr "Rilis host"
 
 msgid "Host service"
 msgstr "Layanan host"
@@ -15133,6 +15148,9 @@ msgstr "Tidak tercatat"
 
 msgid "Not reported yet"
 msgstr "Belum dilaporkan"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Tidak dilaporkan. Perbarui host untuk melihat versinya."
 
 msgid "Not reviewed by you"
 msgstr "Belum Anda review"
@@ -19303,9 +19321,6 @@ msgstr "Aturan dijeda"
 msgid "Rules"
 msgstr "Aturan"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "Aturan untuk komentar dan pemeriksaan gagal kini berfungsi pada pull request GitHub."
-
 msgid "Run"
 msgstr "Jalankan"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Dihentikan"
 
+msgid "Stopped a background chat"
+msgstr "Chat latar belakang dihentikan"
+
 msgid "Stopped by the usage limit"
 msgstr "Dihentikan oleh batas penggunaan"
 
 msgid "Stopped moving {name}"
 msgstr "Pemindahan {name} dihentikan"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Chat latar belakang “{title}” dihentikan"
 
 msgid "Stopped."
 msgstr "Dihentikan."
@@ -22173,6 +22194,9 @@ msgstr "Beralih ke {nextPlanName} pada {0}."
 
 msgid "Switching account…"
 msgstr "Mengganti akun…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "Beralih dengan ringkasan membuat chat saat ini tetap terbuka sampai yang baru berjalan."
 
 msgid "Switching…"
 msgstr "Beralih…"
@@ -23205,6 +23229,9 @@ msgstr "Ini terhubung melalui branch dasar, jadi masing-masing di-merge ke yang 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Otomatisasi ini berjalan di komputer ini, bukan di cloud. Host memeriksa setiap menit. Mengaktifkan aturan mencatat apa yang sudah cocok; hanya kecocokan berikutnya yang memulai agen. Aturan disimpan dalam keadaan dijeda."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Database ini disalin sebagai file biasa dan mungkin tidak lengkap:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Folder ini masih berisi file Anda, tetapi tidak otomatis dipindahkan ke Paradev yang baru."
 
@@ -23769,6 +23796,9 @@ msgstr "Workspace ini mungkin sudah dihapus, atau Anda sudah tidak punya akses k
 
 msgid "This workspace moved"
 msgstr "Workspace ini telah dipindahkan"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Workspace ini mencapai batas chat latar belakang, jadi chat menganggur yang paling lama dihentikan. Riwayatnya tetap disimpan."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Catatan workspace ini masih ada, tapi folder worktree-nya sudah tidak ada di host ini. Terminal dan aksi file tidak tersedia."
@@ -24337,6 +24367,9 @@ msgstr "Belum di-commit · Belum di-push"
 
 msgid "Uncommitted changes"
 msgstr "Perubahan yang belum di-commit"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Perubahan yang belum di-commit di: {names}. Perubahan disimpan dalam ref Git setiap folder sebelum worktree-nya dihapus."
 
 msgid "Underline"
 msgstr "Garis bawah"
@@ -25552,9 +25585,6 @@ msgstr "Saat saldo keseluruhan (jatah dan kredit) turun di bawah {threshold}, ta
 
 msgid "When the whole balance falls below"
 msgstr "Saat saldo keseluruhan turun di bawah"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "Saat mengaktifkan lagi sebuah aturan, pilih untuk melewati atau menjalankan yang masuk selama jeda."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Ke mana badge port yang terdeteksi di sidebar terbuka saat diklik."

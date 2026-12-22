@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-automation-reliability";
+export const FORK_WHATS_NEW_ID = "paradev-reliable-chats-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,19 +33,23 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace.",
+				"Background chats over the limit: only idle ones stop, and you can reopen them.",
 		}),
 		t({
 			message:
-				"Rules for comments and failed checks now work on GitHub pull requests.",
+				"Find a chat reaches older chats and names the accounts it couldn't read.",
 		}),
 		t({
 			message:
-				"When you enable a rule again, choose to skip or run what arrived during the pause.",
+				"Switching with a summary keeps the current chat open until the new one runs.",
 		}),
 		t({
 			message:
-				"Each run shows if the Jira status changed, and why when it did not.",
+				"Deleting a workspace names the extra folders with uncommitted changes and saves them.",
+		}),
+		t({
+			message:
+				"Fork Settings shows the versions of the private host and its agents.",
 		}),
 	];
 	const notice: DesktopNotice = {

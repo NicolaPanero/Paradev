@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor}에서 지금 다운로드를 제한하고 있습니다. 잠시 후 다시 시도하세요."
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version}을(를) 사용할 수 있습니다. 호스트에서 업데이트하세요."
+
 msgid "{waiting} Waiting"
 msgstr "{waiting}명 대기 중"
 
@@ -3736,9 +3739,6 @@ msgstr "자동화를 찾을 수 없습니다"
 msgid "Automation not found."
 msgstr "자동화를 찾을 수 없습니다."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "재시작, 수동 중지 또는 워크스페이스 보관 후에도 자동화 실행이 더 이상 멈춘 채로 남지 않습니다."
-
 msgid "Automation saved"
 msgstr "자동화가 저장되었습니다"
 
@@ -3877,6 +3877,9 @@ msgstr "백그라운드 · {count}"
 
 msgid "Background chats"
 msgstr "백그라운드 채팅"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "한도를 넘은 백그라운드 채팅: 유휴 채팅만 중지되며 다시 열 수 있습니다."
 
 msgid "Background processes"
 msgstr "백그라운드 프로세스"
@@ -7089,6 +7092,9 @@ msgstr "워크스페이스에 연결하지 못했습니다"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "메모를 읽지 못했습니다. 잠시 후 다시 시도해 주세요."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "다음의 채팅을 읽지 못했습니다: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "이 Mac의 채팅을 읽을 수 없습니다."
 
@@ -8101,6 +8107,9 @@ msgstr "삭제 중"
 msgid "Deleting {name}..."
 msgstr "{name}을(를) 삭제하는 중..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "워크스페이스를 삭제할 때 커밋되지 않은 변경 사항이 있는 추가 폴더를 알려 주고 변경 사항을 저장합니다."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "자동화 삭제 중"
@@ -8778,9 +8787,6 @@ msgstr "매일 오전 8시에 어제 실패한 CI 실행을 살펴보고, 가장
 
 msgid "Each run makes its own"
 msgstr "실행마다 새로 만듭니다"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "각 실행에 Jira 상태가 변경되었는지, 변경되지 않았다면 그 이유가 표시됩니다."
 
 msgid "Each run starts a new agent conversation"
 msgstr "실행마다 에이전트와 새 대화를 시작합니다"
@@ -10061,6 +10067,9 @@ msgstr "찾기"
 msgid "Find a chat"
 msgstr "채팅 찾기"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "채팅 찾기가 더 오래된 채팅까지 찾고, 읽지 못한 계정을 알려 줍니다."
+
 msgid "Find a person…"
 msgstr "사람 찾기…"
 
@@ -10372,6 +10381,9 @@ msgstr "CLI로 포크"
 
 msgid "Fork Settings"
 msgstr "포크 설정"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "포크 설정에 개인 호스트와 그 에이전트의 버전이 표시됩니다."
 
 msgid "Fork to new chat"
 msgstr "새 채팅으로 포크"
@@ -11062,6 +11074,9 @@ msgstr "이 조직에서 호스트를 찾을 수 없습니다."
 
 msgid "Host offline"
 msgstr "호스트 오프라인"
+
+msgid "Host release"
+msgstr "호스트 릴리스"
 
 msgid "Host service"
 msgstr "호스트 서비스"
@@ -15133,6 +15148,9 @@ msgstr "기록 없음"
 
 msgid "Not reported yet"
 msgstr "아직 보고되지 않음"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "보고되지 않았습니다. 버전을 보려면 호스트를 업데이트하세요."
 
 msgid "Not reviewed by you"
 msgstr "내가 리뷰하지 않음"
@@ -19303,9 +19321,6 @@ msgstr "규칙 일시 중지됨"
 msgid "Rules"
 msgstr "규칙"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "댓글 및 실패한 검사 규칙이 이제 GitHub 풀 리퀘스트에서도 작동합니다."
-
 msgid "Run"
 msgstr "실행"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "중지됨"
 
+msgid "Stopped a background chat"
+msgstr "백그라운드 채팅을 중지했습니다"
+
 msgid "Stopped by the usage limit"
 msgstr "사용량 한도로 중단됨"
 
 msgid "Stopped moving {name}"
 msgstr "{name} 옮기기를 중지했습니다"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "백그라운드 채팅 “{title}”을(를) 중지했습니다"
 
 msgid "Stopped."
 msgstr "중지됨."
@@ -22173,6 +22194,9 @@ msgstr "{0}에 {nextPlanName}(으)로 전환됩니다."
 
 msgid "Switching account…"
 msgstr "계정 전환 중…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "요약으로 전환하면 새 채팅이 실행될 때까지 현재 채팅이 열려 있습니다."
 
 msgid "Switching…"
 msgstr "전환 중…"
@@ -23205,6 +23229,9 @@ msgstr "베이스 브랜치로 연결되어 있어 각각 바로 아래 항목�
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "이 자동화는 클라우드가 아니라 이 컴퓨터에서 실행됩니다. 호스트는 1분마다 확인합니다. 규칙을 활성화하면 이미 일치하는 항목이 기록되고, 이후에 일치하는 항목만 에이전트를 시작합니다. 규칙은 일시 중지된 상태로 저장됩니다."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "다음 데이터베이스는 일반 파일로 복사되어 불완전할 수 있습니다:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "이 폴더들에는 아직 파일이 있지만 새 Paradev로 자동으로 옮겨지지 않았습니다."
 
@@ -23769,6 +23796,9 @@ msgstr "이 워크스페이스가 제거되었거나 더 이상 접근 권한이
 
 msgid "This workspace moved"
 msgstr "이 워크스페이스를 옮겼습니다"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "이 워크스페이스가 백그라운드 채팅 한도에 도달하여 가장 오래된 유휴 채팅을 중지했습니다. 기록은 유지됩니다."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "이 워크스페이스 기록은 남아 있지만, worktree 폴더가 이 호스트에 더 이상 없습니다. 터미널과 파일 작업을 사용할 수 없습니다."
@@ -24337,6 +24367,9 @@ msgstr "커밋 안 됨 · 푸시 안 됨"
 
 msgid "Uncommitted changes"
 msgstr "커밋되지 않은 변경 사항"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "커밋되지 않은 변경 사항이 있는 폴더: {names}. 워크트리를 제거하기 전에 각 폴더의 Git ref에 저장됩니다."
 
 msgid "Underline"
 msgstr "밑줄"
@@ -25552,9 +25585,6 @@ msgstr "전체 잔액(제공량 및 크레딧)이 {threshold} 아래로 떨어�
 
 msgid "When the whole balance falls below"
 msgstr "전체 잔액이 다음 아래로 떨어질 때"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "규칙을 다시 활성화할 때 일시 중지 중에 들어온 항목을 건너뛸지 실행할지 선택하세요."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "사이드바의 감지된 포트 배지를 클릭했을 때 열리는 위치입니다."

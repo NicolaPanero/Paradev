@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} is limiting downloads right now. Wait a minute and try again."
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version} is available. Update it on the host."
+
 msgid "{waiting} Waiting"
 msgstr "{waiting} Waiting"
 
@@ -3736,9 +3739,6 @@ msgstr "Automation not found"
 msgid "Automation not found."
 msgstr "Automation not found."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-
 msgid "Automation saved"
 msgstr "Automation saved"
 
@@ -3877,6 +3877,9 @@ msgstr "Background · {count}"
 
 msgid "Background chats"
 msgstr "Background chats"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Background chats over the limit: only idle ones stop, and you can reopen them."
 
 msgid "Background processes"
 msgstr "Background processes"
@@ -7089,6 +7092,9 @@ msgstr "Couldn't reach workspace"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Couldn't read its notes. Try again in a moment."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Couldn't read the chats of: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Couldn't read the chats on this Mac."
 
@@ -8101,6 +8107,9 @@ msgstr "Deleting"
 msgid "Deleting {name}..."
 msgstr "Deleting {name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Deleting automation"
@@ -8778,9 +8787,6 @@ msgstr "Each morning at 8am, look at yesterday's failed CI runs, diagnose the mo
 
 msgid "Each run makes its own"
 msgstr "Each run makes its own"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Each run shows if the Jira status changed, and why when it did not."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Each run starts a new agent conversation"
@@ -10061,6 +10067,9 @@ msgstr "Find"
 msgid "Find a chat"
 msgstr "Find a chat"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "Find a chat reaches older chats and names the accounts it couldn't read."
+
 msgid "Find a person…"
 msgstr "Find a person…"
 
@@ -10372,6 +10381,9 @@ msgstr "Fork into CLI"
 
 msgid "Fork Settings"
 msgstr "Fork Settings"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "Fork Settings shows the versions of the private host and its agents."
 
 msgid "Fork to new chat"
 msgstr "Fork to new chat"
@@ -11062,6 +11074,9 @@ msgstr "Host not found in this organization."
 
 msgid "Host offline"
 msgstr "Host offline"
+
+msgid "Host release"
+msgstr "Host release"
 
 msgid "Host service"
 msgstr "Host service"
@@ -15133,6 +15148,9 @@ msgstr "Not recorded"
 
 msgid "Not reported yet"
 msgstr "Not reported yet"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Not reported. Update the host to see its versions."
 
 msgid "Not reviewed by you"
 msgstr "Not reviewed by you"
@@ -19303,9 +19321,6 @@ msgstr "Rule paused"
 msgid "Rules"
 msgstr "Rules"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "Rules for comments and failed checks now work on GitHub pull requests."
-
 msgid "Run"
 msgstr "Run"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Stopped"
 
+msgid "Stopped a background chat"
+msgstr "Stopped a background chat"
+
 msgid "Stopped by the usage limit"
 msgstr "Stopped by the usage limit"
 
 msgid "Stopped moving {name}"
 msgstr "Stopped moving {name}"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Stopped the background chat “{title}”"
 
 msgid "Stopped."
 msgstr "Stopped."
@@ -22173,6 +22194,9 @@ msgstr "Switches to {nextPlanName} on {0}."
 
 msgid "Switching account…"
 msgstr "Switching account…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "Switching with a summary keeps the current chat open until the new one runs."
 
 msgid "Switching…"
 msgstr "Switching…"
@@ -23205,6 +23229,9 @@ msgstr "These are linked by base branch, so each merges into the one below it. A
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "These databases were copied as plain files and can be incomplete:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "These folders still have your files, but they did not come over to the new Paradev on their own."
 
@@ -23769,6 +23796,9 @@ msgstr "This workspace may have been removed, or you no longer have access to it
 
 msgid "This workspace moved"
 msgstr "This workspace moved"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
@@ -24337,6 +24367,9 @@ msgstr "Uncommitted · Unpushed"
 
 msgid "Uncommitted changes"
 msgstr "Uncommitted changes"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
 
 msgid "Underline"
 msgstr "Underline"
@@ -25552,9 +25585,6 @@ msgstr "When the whole balance (allowance and credits) falls below {threshold}, 
 
 msgid "When the whole balance falls below"
 msgstr "When the whole balance falls below"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "When you enable a rule again, choose to skip or run what arrived during the pause."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Where detected-port badges in the sidebar open when clicked."

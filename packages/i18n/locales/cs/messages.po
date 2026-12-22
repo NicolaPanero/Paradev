@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} teď omezuje stahování. Počkejte minutu a zkuste to znovu."
 
+msgid "{version} is available. Update it on the host."
+msgstr "K dispozici je {version}. Aktualizujte na hostiteli."
+
 msgid "{waiting} Waiting"
 msgstr "Čeká: {waiting}"
 
@@ -3736,9 +3739,6 @@ msgstr "Automatizace nenalezena"
 msgid "Automation not found."
 msgstr "Automatizace nenalezena."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "Běhy automatizací už nezůstávají zaseknuté po restartu, ručním zastavení nebo archivaci pracovního prostoru."
-
 msgid "Automation saved"
 msgstr "Automatizace uložena"
 
@@ -3877,6 +3877,9 @@ msgstr "Na pozadí · {count}"
 
 msgid "Background chats"
 msgstr "Chaty na pozadí"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Chaty na pozadí nad limit: zastaví se jen nečinné a můžete je znovu otevřít."
 
 msgid "Background processes"
 msgstr "Procesy na pozadí"
@@ -7089,6 +7092,9 @@ msgstr "Nepodařilo se spojit s pracovním prostorem"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Poznámky se nepodařilo načíst. Zkuste to za chvíli znovu."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Nepodařilo se načíst chaty: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Chaty na tomto Macu se nepodařilo načíst."
 
@@ -8101,6 +8107,9 @@ msgstr "Mazání"
 msgid "Deleting {name}..."
 msgstr "Mažu {name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "Při smazání pracovního prostoru uvidíte další složky s necommitnutými změnami a změny se uloží."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Mažu automatizaci"
@@ -8778,9 +8787,6 @@ msgstr "Každé ráno v 8:00 se podívej na včerejší neúspěšné běhy CI, 
 
 msgid "Each run makes its own"
 msgstr "Každé spuštění si vytvoří vlastní"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Každý běh ukazuje, zda se stav v Jira změnil, a pokud ne, tak proč."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Každé spuštění začne novou konverzaci s agentem"
@@ -10061,6 +10067,9 @@ msgstr "Najít"
 msgid "Find a chat"
 msgstr "Najít chat"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "Najít chat dosáhne i na starší chaty a uvede účty, které nešlo načíst."
+
 msgid "Find a person…"
 msgstr "Najít osobu…"
 
@@ -10372,6 +10381,9 @@ msgstr "Rozvětvit do CLI"
 
 msgid "Fork Settings"
 msgstr "Nastavení forku"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "Nastavení forku ukazuje verze soukromého hostitele a jeho agentů."
 
 msgid "Fork to new chat"
 msgstr "Rozvětvit do nového chatu"
@@ -11062,6 +11074,9 @@ msgstr "Host v této organizaci nenalezen."
 
 msgid "Host offline"
 msgstr "Hostitel je offline"
+
+msgid "Host release"
+msgstr "Verze hostitele"
 
 msgid "Host service"
 msgstr "Služba hostitele"
@@ -15133,6 +15148,9 @@ msgstr "Nezaznamenáno"
 
 msgid "Not reported yet"
 msgstr "Zatím nenahlášeno"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Neuvedeno. Aktualizujte hostitele, abyste viděli jeho verze."
 
 msgid "Not reviewed by you"
 msgstr "Bez vaší revize"
@@ -19303,9 +19321,6 @@ msgstr "Pravidlo pozastaveno"
 msgid "Rules"
 msgstr "Pravidla"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "Pravidla pro komentáře a neúspěšné kontroly nyní fungují i pro pull requesty na GitHubu."
-
 msgid "Run"
 msgstr "Spustit"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Zastaveno"
 
+msgid "Stopped a background chat"
+msgstr "Chat na pozadí byl zastaven"
+
 msgid "Stopped by the usage limit"
 msgstr "Zastaveno limitem využití"
 
 msgid "Stopped moving {name}"
 msgstr "Přesun {name} byl zastaven"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Chat na pozadí „{title}“ byl zastaven"
 
 msgid "Stopped."
 msgstr "Zastaveno."
@@ -22173,6 +22194,9 @@ msgstr "Přejde na {nextPlanName} dne {0}."
 
 msgid "Switching account…"
 msgstr "Přepínání účtu…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "Při přepnutí se shrnutím zůstane aktuální chat otevřený, dokud se nový nespustí."
 
 msgid "Switching…"
 msgstr "Přepínání…"
@@ -23205,6 +23229,9 @@ msgstr "Jsou propojeny základní větví, takže se každý sloučí do toho po
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Tyto automatizace běží na tomto počítači, ne v cloudu. Host kontroluje každou minutu. Zapnutí pravidla zaznamená, co už odpovídá; agenta spustí jen pozdější shody. Pravidla se ukládají pozastavená."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Tyto databáze byly zkopírovány jako prosté soubory a mohou být neúplné:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Tyto složky stále obsahují vaše soubory, ale do nového Paradevu se samy nepřenesly."
 
@@ -23769,6 +23796,9 @@ msgstr "Tento pracovní prostor mohl být odstraněn, nebo k němu už nemáte p
 
 msgid "This workspace moved"
 msgstr "Tento pracovní prostor byl přesunut"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Tento pracovní prostor dosáhl limitu chatů na pozadí, proto byl zastaven nejstarší nečinný. Jeho historie zůstává."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Záznam tohoto pracovního prostoru pořád existuje, ale jeho složka worktree už na tomto hostu není. Terminály a operace se soubory nejsou k dispozici."
@@ -24337,6 +24367,9 @@ msgstr "Necommitnuto · Neodesláno"
 
 msgid "Uncommitted changes"
 msgstr "Necommitnuté změny"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Necommitnuté změny v: {names}. Před odebráním worktree se uloží do Git ref každé složky."
 
 msgid "Underline"
 msgstr "Podtržené"
@@ -25552,9 +25585,6 @@ msgstr "Když celkový zůstatek (zahrnuté využití a kredity) klesne pod {thr
 
 msgid "When the whole balance falls below"
 msgstr "Když celkový zůstatek klesne pod"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "Když pravidlo znovu zapnete, zvolte, zda přeskočit, nebo spustit to, co přibylo během pozastavení."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Kam vedou odznaky rozpoznaných portů v postranním panelu po kliknutí."

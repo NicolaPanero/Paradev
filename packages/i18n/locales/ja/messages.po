@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} が現在ダウンロードを制限しています。少し待ってから、もう一度お試しください。"
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version} が利用可能です。ホストで更新してください。"
+
 msgid "{waiting} Waiting"
 msgstr "{waiting}件待機中"
 
@@ -3736,9 +3739,6 @@ msgstr "オートメーションが見つかりません"
 msgid "Automation not found."
 msgstr "オートメーションが見つかりません。"
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "再起動、手動停止、ワークスペースのアーカイブの後に、自動化の実行が止まったままになることがなくなりました。"
-
 msgid "Automation saved"
 msgstr "オートメーションを保存しました"
 
@@ -3877,6 +3877,9 @@ msgstr "バックグラウンド · {count}"
 
 msgid "Background chats"
 msgstr "バックグラウンドのチャット"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "バックグラウンドのチャットが上限を超えた場合、停止するのは待機中のものだけで、再び開けます。"
 
 msgid "Background processes"
 msgstr "バックグラウンドプロセス"
@@ -7089,6 +7092,9 @@ msgstr "ワークスペースに接続できませんでした"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "メモを読み込めませんでした。しばらくしてからもう一度お試しください。"
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "次のチャットを読み取れませんでした: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "この Mac のチャットを読み取れませんでした。"
 
@@ -8101,6 +8107,9 @@ msgstr "削除中"
 msgid "Deleting {name}..."
 msgstr "{name}を削除中..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "ワークスペースの削除時に、未コミットの変更がある追加フォルダーを表示し、変更を保存します。"
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "オートメーションを削除中"
@@ -8778,9 +8787,6 @@ msgstr "毎朝午前8時に、前日の失敗したCI実行を確認し、最も
 
 msgid "Each run makes its own"
 msgstr "実行ごとに新しく作成します"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "各実行に、Jira ステータスが変わったかどうかと、変わらなかった理由が表示されます。"
 
 msgid "Each run starts a new agent conversation"
 msgstr "実行ごとにエージェントとの新しい会話を開始します"
@@ -10061,6 +10067,9 @@ msgstr "検索"
 msgid "Find a chat"
 msgstr "チャットを探す"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "「チャットを探す」で古いチャットまで見つかり、読み取れなかったアカウントも表示されます。"
+
 msgid "Find a person…"
 msgstr "メンバーを検索…"
 
@@ -10372,6 +10381,9 @@ msgstr "CLI にフォーク"
 
 msgid "Fork Settings"
 msgstr "フォーク設定"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "フォーク設定に、プライベートホストとそのエージェントのバージョンが表示されます。"
 
 msgid "Fork to new chat"
 msgstr "新しいチャットにフォーク"
@@ -11062,6 +11074,9 @@ msgstr "この組織にホストが見つかりません。"
 
 msgid "Host offline"
 msgstr "ホストがオフライン"
+
+msgid "Host release"
+msgstr "ホストのリリース"
 
 msgid "Host service"
 msgstr "ホストサービス"
@@ -15133,6 +15148,9 @@ msgstr "記録なし"
 
 msgid "Not reported yet"
 msgstr "まだ報告されていません"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "報告されていません。バージョンを表示するにはホストを更新してください。"
 
 msgid "Not reviewed by you"
 msgstr "自分がレビューしていない"
@@ -19303,9 +19321,6 @@ msgstr "ルールは一時停止中です"
 msgid "Rules"
 msgstr "ルール"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "コメントと失敗したチェックのルールが GitHub のプルリクエストでも動作するようになりました。"
-
 msgid "Run"
 msgstr "実行"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "停止"
 
+msgid "Stopped a background chat"
+msgstr "バックグラウンドのチャットを停止しました"
+
 msgid "Stopped by the usage limit"
 msgstr "使用量の上限により停止"
 
 msgid "Stopped moving {name}"
 msgstr "{name} の移動を停止しました"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "バックグラウンドのチャット「{title}」を停止しました"
 
 msgid "Stopped."
 msgstr "停止しました。"
@@ -22173,6 +22194,9 @@ msgstr "{0} に {nextPlanName} に切り替わります。"
 
 msgid "Switching account…"
 msgstr "アカウントを切り替え中…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "要約での切り替えでは、新しいチャットが動き出すまで現在のチャットが開いたままになります。"
 
 msgid "Switching…"
 msgstr "切り替え中…"
@@ -23205,6 +23229,9 @@ msgstr "これらはベースブランチでつながっているため、それ
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "これらのオートメーションはクラウドではなくこのコンピューターで実行されます。ホストは毎分チェックします。ルールを有効にすると、すでに一致しているものが記録され、それ以降に一致したものだけがエージェントを開始します。ルールは一時停止の状態で保存されます。"
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "次のデータベースは通常のファイルとしてコピーされたため、不完全な可能性があります:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "これらのフォルダにはファイルが残っていますが、新しい Paradev に自動では移行されませんでした。"
 
@@ -23769,6 +23796,9 @@ msgstr "このワークスペースは削除されたか、アクセス権がな
 
 msgid "This workspace moved"
 msgstr "このワークスペースは移動しました"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "このワークスペースはバックグラウンドのチャットの上限に達したため、最も古い待機中のチャットを停止しました。履歴は残ります。"
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "このワークスペースの記録は残っていますが、ワークツリーフォルダはこのホスト上にありません。ターミナルとファイル操作は利用できません。"
@@ -24337,6 +24367,9 @@ msgstr "未コミット · 未プッシュ"
 
 msgid "Uncommitted changes"
 msgstr "未コミットの変更"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "未コミットの変更があるフォルダー: {names}。ワークツリーを削除する前に、各フォルダーの Git ref に保存されます。"
 
 msgid "Underline"
 msgstr "下線"
@@ -25552,9 +25585,6 @@ msgstr "残高全体（利用枠とクレジット）が {threshold} を下回�
 
 msgid "When the whole balance falls below"
 msgstr "残高全体が次を下回ったとき"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "ルールを再び有効にするとき、一時停止中に届いたものをスキップするか実行するかを選べます。"
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "サイドバーの検出ポートバッジをクリックしたときの開き方。"

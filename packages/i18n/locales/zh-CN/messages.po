@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} 当前正在限制下载。请稍等片刻后重试。"
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version} 可用。请在主机上更新。"
+
 msgid "{waiting} Waiting"
 msgstr "{waiting}人等待"
 
@@ -3736,9 +3739,6 @@ msgstr "未找到自动化"
 msgid "Automation not found."
 msgstr "未找到自动化。"
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "重启、手动停止或归档工作区后，自动化运行不再卡住。"
-
 msgid "Automation saved"
 msgstr "自动化已保存"
 
@@ -3877,6 +3877,9 @@ msgstr "后台 · {count}"
 
 msgid "Background chats"
 msgstr "后台聊天"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "后台聊天超出上限时，只会停止空闲的聊天，并且可以重新打开。"
 
 msgid "Background processes"
 msgstr "后台进程"
@@ -7089,6 +7092,9 @@ msgstr "无法连接到工作区"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "无法读取它的笔记。请稍后再试。"
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "无法读取以下来源的聊天：{unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "无法读取此 Mac 上的聊天。"
 
@@ -8101,6 +8107,9 @@ msgstr "删除中"
 msgid "Deleting {name}..."
 msgstr "正在删除{name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "删除工作区时会指出有未提交改动的附加文件夹，并保存这些改动。"
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "正在删除自动化"
@@ -8778,9 +8787,6 @@ msgstr "每天早上8点，查看昨天失败的CI运行，诊断最常见的失
 
 msgid "Each run makes its own"
 msgstr "每次运行都新建一个"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "每次运行都会显示 Jira 状态是否已更改，以及未更改的原因。"
 
 msgid "Each run starts a new agent conversation"
 msgstr "每次运行都与智能体开始新的对话"
@@ -10061,6 +10067,9 @@ msgstr "查找"
 msgid "Find a chat"
 msgstr "查找聊天"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "“查找聊天”可以找到更早的聊天，并指出无法读取的账户。"
+
 msgid "Find a person…"
 msgstr "查找成员…"
 
@@ -10372,6 +10381,9 @@ msgstr "分叉到 CLI"
 
 msgid "Fork Settings"
 msgstr "Fork 设置"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "Fork 设置会显示私有主机及其智能体的版本。"
 
 msgid "Fork to new chat"
 msgstr "分叉到新聊天"
@@ -11062,6 +11074,9 @@ msgstr "在此组织中找不到该主机。"
 
 msgid "Host offline"
 msgstr "主机离线"
+
+msgid "Host release"
+msgstr "主机版本"
 
 msgid "Host service"
 msgstr "主机服务"
@@ -15133,6 +15148,9 @@ msgstr "未记录"
 
 msgid "Not reported yet"
 msgstr "尚未报告"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "未报告。请更新主机以查看其版本。"
 
 msgid "Not reviewed by you"
 msgstr "你还没有审查"
@@ -19303,9 +19321,6 @@ msgstr "规则已暂停"
 msgid "Rules"
 msgstr "规则"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "评论和失败检查的规则现在也适用于 GitHub 拉取请求。"
-
 msgid "Run"
 msgstr "运行"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "已停止"
 
+msgid "Stopped a background chat"
+msgstr "已停止一个后台聊天"
+
 msgid "Stopped by the usage limit"
 msgstr "因使用上限而停止"
 
 msgid "Stopped moving {name}"
 msgstr "已停止移动 {name}"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "已停止后台聊天“{title}”"
 
 msgid "Stopped."
 msgstr "已停止。"
@@ -22173,6 +22194,9 @@ msgstr "将于 {0} 切换到 {nextPlanName}。"
 
 msgid "Switching account…"
 msgstr "正在切换账户…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "使用摘要切换时，当前聊天会保持打开，直到新聊天开始运行。"
 
 msgid "Switching…"
 msgstr "正在切换…"
@@ -23205,6 +23229,9 @@ msgstr "它们通过基础分支相连，因此每一个都会合并到它下面
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "这些自动化在这台计算机上运行，而不是在云端。主机每分钟检查一次。启用规则时会记录已匹配的内容；只有之后的匹配才会启动智能体。规则保存后处于暂停状态。"
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "以下数据库以普通文件方式复制，可能不完整："
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "这些文件夹中仍有你的文件，但没有自动迁移到新版 Paradev。"
 
@@ -23769,6 +23796,9 @@ msgstr "此工作区可能已被移除，或者你不再拥有它的访问权限
 
 msgid "This workspace moved"
 msgstr "此工作区已移动"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "此工作区已达到后台聊天上限，因此停止了最早的空闲聊天。其历史记录会保留。"
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "此工作区记录仍然存在，但它的worktree文件夹已不在此主机上。终端和文件操作不可用。"
@@ -24337,6 +24367,9 @@ msgstr "未提交 · 未推送"
 
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "有未提交改动的文件夹：{names}。移除工作树之前，改动会保存到各文件夹的 Git ref 中。"
 
 msgid "Underline"
 msgstr "下划线"
@@ -25552,9 +25585,6 @@ msgstr "当总余额（套餐额度和已购额度）低于 {threshold} 时，�
 
 msgid "When the whole balance falls below"
 msgstr "当总余额低于"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "重新启用规则时，可选择跳过或运行暂停期间出现的内容。"
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "点击侧边栏中检测到的端口标记时打开的位置。"

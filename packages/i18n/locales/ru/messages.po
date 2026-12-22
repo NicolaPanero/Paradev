@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} ГБ"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} сейчас ограничивает загрузки. Подождите минуту и повторите попытку."
 
+msgid "{version} is available. Update it on the host."
+msgstr "Доступна версия {version}. Обновите на сервере."
+
 msgid "{waiting} Waiting"
 msgstr "Ожидают: {waiting}"
 
@@ -3736,9 +3739,6 @@ msgstr "Автоматизация не найдена"
 msgid "Automation not found."
 msgstr "Автоматизация не найдена."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "Запуски автоматизаций больше не зависают после перезапуска, ручной остановки или архивации рабочей области."
-
 msgid "Automation saved"
 msgstr "Автоматизация сохранена"
 
@@ -3877,6 +3877,9 @@ msgstr "В фоне · {count}"
 
 msgid "Background chats"
 msgstr "Фоновые чаты"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Фоновые чаты сверх лимита: останавливаются только неактивные, и их можно открыть снова."
 
 msgid "Background processes"
 msgstr "Фоновые процессы"
@@ -7089,6 +7092,9 @@ msgstr "Не удалось подключиться к рабочей обла�
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Не удалось прочитать заметки. Повторите попытку чуть позже."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Не удалось прочитать чаты: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Не удалось прочитать чаты на этом Mac."
 
@@ -8101,6 +8107,9 @@ msgstr "Удаление"
 msgid "Deleting {name}..."
 msgstr "Удаление {name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "При удалении рабочей области показываются дополнительные папки с незакоммиченными изменениями, и изменения сохраняются."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Удаление автоматизации"
@@ -8778,9 +8787,6 @@ msgstr "Каждое утро в 8:00 смотри вчерашние упавш
 
 msgid "Each run makes its own"
 msgstr "Каждый запуск создаёт свою"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Каждый запуск показывает, изменился ли статус Jira, а если нет, то почему."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Каждый запуск начинает новый разговор с агентом"
@@ -10061,6 +10067,9 @@ msgstr "Найти"
 msgid "Find a chat"
 msgstr "Найти чат"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "«Найти чат» находит и старые чаты и называет аккаунты, которые не удалось прочитать."
+
 msgid "Find a person…"
 msgstr "Найти человека…"
 
@@ -10372,6 +10381,9 @@ msgstr "Ответвить в CLI"
 
 msgid "Fork Settings"
 msgstr "Настройки форка"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "В настройках форка видны версии частного сервера и его агентов."
 
 msgid "Fork to new chat"
 msgstr "Ответвить в новый чат"
@@ -11062,6 +11074,9 @@ msgstr "Хост не найден в этой организации."
 
 msgid "Host offline"
 msgstr "Хост не в сети"
+
+msgid "Host release"
+msgstr "Релиз сервера"
 
 msgid "Host service"
 msgstr "Служба хоста"
@@ -15133,6 +15148,9 @@ msgstr "Не записано"
 
 msgid "Not reported yet"
 msgstr "Пока нет данных"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Нет данных. Обновите сервер, чтобы увидеть версии."
 
 msgid "Not reviewed by you"
 msgstr "Не проверено вами"
@@ -19303,9 +19321,6 @@ msgstr "Правило приостановлено"
 msgid "Rules"
 msgstr "Правила"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "Правила для комментариев и неудачных проверок теперь работают с pull request на GitHub."
-
 msgid "Run"
 msgstr "Запустить"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Остановлена"
 
+msgid "Stopped a background chat"
+msgstr "Фоновый чат остановлен"
+
 msgid "Stopped by the usage limit"
 msgstr "Остановлено лимитом использования"
 
 msgid "Stopped moving {name}"
 msgstr "Перенос {name} остановлен"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Фоновый чат «{title}» остановлен"
 
 msgid "Stopped."
 msgstr "Остановлено."
@@ -22173,6 +22194,9 @@ msgstr "Переход на {nextPlanName} {0}."
 
 msgid "Switching account…"
 msgstr "Смена аккаунта…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "При переключении со сводкой текущий чат остаётся открытым, пока не запустится новый."
 
 msgid "Switching…"
 msgstr "Переключение…"
@@ -23205,6 +23229,9 @@ msgstr "Они связаны базовой веткой, поэтому каж
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Эти автоматизации работают на этом компьютере, а не в облаке. Хост проверяет каждую минуту. При включении правила фиксируется то, что уже подходит; агента запускают только последующие совпадения. Правила сохраняются приостановленными."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Эти базы данных скопированы как обычные файлы и могут быть неполными:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "В этих папках всё ещё есть ваши файлы, но они не перенеслись в новый Paradev автоматически."
 
@@ -23769,6 +23796,9 @@ msgstr "Возможно, эта рабочая область удалена и
 
 msgid "This workspace moved"
 msgstr "Эта рабочая область перенесена"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "В этой рабочей области достигнут лимит фоновых чатов, поэтому самый старый неактивный остановлен. Его история сохранена."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Запись об этой рабочей области ещё существует, но её папки worktree больше нет на этом хосте. Терминалы и действия с файлами недоступны."
@@ -24337,6 +24367,9 @@ msgstr "Незакоммиченное · Неотправленное"
 
 msgid "Uncommitted changes"
 msgstr "Незакоммиченные изменения"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Незакоммиченные изменения в: {names}. Они сохраняются в Git ref каждой папки перед удалением её worktree."
 
 msgid "Underline"
 msgstr "Подчёркнутый"
@@ -25552,9 +25585,6 @@ msgstr "Когда общий баланс (включённый объём и �
 
 msgid "When the whole balance falls below"
 msgstr "Когда общий баланс опустится ниже"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "Включая правило снова, выберите, пропустить или запустить то, что появилось во время паузы."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Куда ведут значки обнаруженных портов в боковой панели при клике."

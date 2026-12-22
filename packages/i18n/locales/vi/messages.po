@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} đang giới hạn lượt tải xuống. Hãy chờ một phút rồi thử lại."
 
+msgid "{version} is available. Update it on the host."
+msgstr "Đã có {version}. Hãy cập nhật trên máy chủ."
+
 msgid "{waiting} Waiting"
 msgstr "{waiting} đang chờ"
 
@@ -3736,9 +3739,6 @@ msgstr "Không tìm thấy tự động hóa"
 msgid "Automation not found."
 msgstr "Không tìm thấy tự động hóa."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "Các lần chạy tự động hóa không còn bị kẹt sau khi khởi động lại, dừng thủ công hoặc lưu trữ không gian làm việc."
-
 msgid "Automation saved"
 msgstr "Đã lưu automation"
 
@@ -3877,6 +3877,9 @@ msgstr "Chạy nền · {count}"
 
 msgid "Background chats"
 msgstr "Cuộc trò chuyện chạy nền"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Cuộc trò chuyện chạy nền vượt giới hạn: chỉ những cuộc nhàn rỗi bị dừng và bạn có thể mở lại."
 
 msgid "Background processes"
 msgstr "Tiến trình nền"
@@ -7089,6 +7092,9 @@ msgstr "Không kết nối được workspace"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Không đọc được ghi chú. Hãy thử lại sau giây lát."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Không đọc được cuộc trò chuyện của: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Không thể đọc các cuộc trò chuyện trên máy Mac này."
 
@@ -8101,6 +8107,9 @@ msgstr "Đang xóa"
 msgid "Deleting {name}..."
 msgstr "Đang xóa {name}..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "Khi xóa workspace, bạn thấy các thư mục bổ sung có thay đổi chưa commit và các thay đổi đó được lưu."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Đang xóa tự động hóa"
@@ -8778,9 +8787,6 @@ msgstr "Mỗi sáng lúc 8h, xem các lần chạy CI thất bại hôm qua, ch�
 
 msgid "Each run makes its own"
 msgstr "Mỗi lần chạy tạo riêng"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Mỗi lần chạy cho biết trạng thái Jira có thay đổi không và lý do nếu không."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Mỗi lần chạy bắt đầu một cuộc trò chuyện mới với agent"
@@ -10061,6 +10067,9 @@ msgstr "Tìm"
 msgid "Find a chat"
 msgstr "Tìm cuộc trò chuyện"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "Tìm cuộc trò chuyện tìm được cả các cuộc cũ hơn và nêu tên những tài khoản không đọc được."
+
 msgid "Find a person…"
 msgstr "Tìm người…"
 
@@ -10372,6 +10381,9 @@ msgstr "Tách sang CLI"
 
 msgid "Fork Settings"
 msgstr "Cài đặt fork"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "Cài đặt fork hiển thị phiên bản của máy chủ riêng và các agent trên đó."
 
 msgid "Fork to new chat"
 msgstr "Tách sang cuộc trò chuyện mới"
@@ -11062,6 +11074,9 @@ msgstr "Không tìm thấy host trong tổ chức này."
 
 msgid "Host offline"
 msgstr "Máy chủ ngoại tuyến"
+
+msgid "Host release"
+msgstr "Bản phát hành của máy chủ"
 
 msgid "Host service"
 msgstr "Dịch vụ máy chủ"
@@ -15133,6 +15148,9 @@ msgstr "Không ghi nhận"
 
 msgid "Not reported yet"
 msgstr "Chưa có báo cáo"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Không có thông tin. Hãy cập nhật máy chủ để xem phiên bản."
 
 msgid "Not reviewed by you"
 msgstr "Bạn chưa review"
@@ -19303,9 +19321,6 @@ msgstr "Đã tạm dừng quy tắc"
 msgid "Rules"
 msgstr "Quy tắc"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "Quy tắc cho bình luận và kiểm tra thất bại nay hoạt động với pull request trên GitHub."
-
 msgid "Run"
 msgstr "Chạy"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Đã dừng"
 
+msgid "Stopped a background chat"
+msgstr "Đã dừng một cuộc trò chuyện chạy nền"
+
 msgid "Stopped by the usage limit"
 msgstr "Đã dừng do giới hạn sử dụng"
 
 msgid "Stopped moving {name}"
 msgstr "Đã dừng chuyển {name}"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Đã dừng cuộc trò chuyện chạy nền “{title}”"
 
 msgid "Stopped."
 msgstr "Đã dừng."
@@ -22173,6 +22194,9 @@ msgstr "Chuyển sang {nextPlanName} vào {0}."
 
 msgid "Switching account…"
 msgstr "Đang đổi tài khoản…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "Khi chuyển kèm bản tóm tắt, cuộc trò chuyện hiện tại vẫn mở cho đến khi cuộc mới chạy."
 
 msgid "Switching…"
 msgstr "Đang chuyển đổi…"
@@ -23205,6 +23229,9 @@ msgstr "Chúng được liên kết qua nhánh gốc, nên mỗi cái được m
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Các tự động hóa này chạy trên máy tính này, không phải trên cloud. Host kiểm tra mỗi phút. Khi bật một quy tắc, những gì đã khớp sẽ được ghi nhận; chỉ các kết quả khớp sau đó mới khởi chạy agent. Quy tắc được lưu ở trạng thái tạm dừng."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Các cơ sở dữ liệu này được sao chép dưới dạng tệp thường và có thể không đầy đủ:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Các thư mục này vẫn còn tệp của bạn, nhưng chưa tự chuyển sang Paradev mới."
 
@@ -23769,6 +23796,9 @@ msgstr "Workspace này có thể đã bị gỡ, hoặc bạn không còn quyề
 
 msgid "This workspace moved"
 msgstr "Không gian làm việc này đã được chuyển"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Workspace này đã đạt giới hạn cuộc trò chuyện chạy nền nên cuộc trò chuyện nhàn rỗi cũ nhất đã bị dừng. Lịch sử vẫn được giữ."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Bản ghi workspace này vẫn còn, nhưng thư mục worktree của nó không còn trên host này. Terminal và các thao tác với tệp không dùng được."
@@ -24337,6 +24367,9 @@ msgstr "Chưa commit · Chưa push"
 
 msgid "Uncommitted changes"
 msgstr "Thay đổi chưa commit"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Thay đổi chưa commit trong: {names}. Chúng được lưu vào một Git ref của từng thư mục trước khi worktree bị xóa."
 
 msgid "Underline"
 msgstr "Gạch chân"
@@ -25552,9 +25585,6 @@ msgstr "Khi tổng số dư (hạn mức và tín dụng) xuống dưới {thres
 
 msgid "When the whole balance falls below"
 msgstr "Khi tổng số dư xuống dưới"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "Khi bật lại một quy tắc, hãy chọn bỏ qua hoặc chạy những gì xuất hiện trong lúc tạm dừng."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Nơi mở khi nhấp vào huy hiệu cổng phát hiện được ở thanh bên."

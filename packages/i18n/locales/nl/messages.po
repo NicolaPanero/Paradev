@@ -1613,6 +1613,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} beperkt op dit moment downloads. Wacht een minuut en probeer het opnieuw."
 
+msgid "{version} is available. Update it on the host."
+msgstr "{version} is beschikbaar. Werk bij op de host."
+
 msgid "{waiting} Waiting"
 msgstr "{waiting} wachten"
 
@@ -3736,9 +3739,6 @@ msgstr "Automatisering niet gevonden"
 msgid "Automation not found."
 msgstr "Automatisering niet gevonden."
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "Automatiseringsruns blijven niet meer hangen na een herstart, een handmatige stop of een gearchiveerde workspace."
-
 msgid "Automation saved"
 msgstr "Automatisering opgeslagen"
 
@@ -3877,6 +3877,9 @@ msgstr "Op de achtergrond · {count}"
 
 msgid "Background chats"
 msgstr "Chats op de achtergrond"
+
+msgid "Background chats over the limit: only idle ones stop, and you can reopen them."
+msgstr "Chats op de achtergrond boven de limiet: alleen inactieve stoppen en je kunt ze opnieuw openen."
 
 msgid "Background processes"
 msgstr "Achtergrondprocessen"
@@ -7089,6 +7092,9 @@ msgstr "Kan werkruimte niet bereiken"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "De notities konden niet worden gelezen. Probeer het zo opnieuw."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Kan de chats niet lezen van: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Kan de chats op deze Mac niet lezen."
 
@@ -8101,6 +8107,9 @@ msgstr "Verwijderen"
 msgid "Deleting {name}..."
 msgstr "{name} verwijderen..."
 
+msgid "Deleting a workspace names the extra folders with uncommitted changes and saves them."
+msgstr "Bij het verwijderen van een werkruimte zie je de extra mappen met niet-gecommitte wijzigingen en worden die opgeslagen."
+
 msgctxt "Paradev tool"
 msgid "Deleting automation"
 msgstr "Automatisering verwijderen"
@@ -8778,9 +8787,6 @@ msgstr "Elke ochtend om 8 uur: bekijk de mislukte CI-runs van gisteren, diagnost
 
 msgid "Each run makes its own"
 msgstr "Elke run maakt een eigen"
-
-msgid "Each run shows if the Jira status changed, and why when it did not."
-msgstr "Elke run laat zien of de Jira-status is gewijzigd en zo niet, waarom."
 
 msgid "Each run starts a new agent conversation"
 msgstr "Elke run start een nieuw gesprek met de agent"
@@ -10061,6 +10067,9 @@ msgstr "Zoeken"
 msgid "Find a chat"
 msgstr "Een chat zoeken"
 
+msgid "Find a chat reaches older chats and names the accounts it couldn't read."
+msgstr "Een chat zoeken vindt ook oudere chats en noemt de accounts die niet gelezen konden worden."
+
 msgid "Find a person…"
 msgstr "Persoon zoeken…"
 
@@ -10372,6 +10381,9 @@ msgstr "Afsplitsen naar CLI"
 
 msgid "Fork Settings"
 msgstr "Fork-instellingen"
+
+msgid "Fork Settings shows the versions of the private host and its agents."
+msgstr "Fork-instellingen toont de versies van de privéhost en de agents ervan."
 
 msgid "Fork to new chat"
 msgstr "Forken naar nieuwe chat"
@@ -11062,6 +11074,9 @@ msgstr "Host niet gevonden in deze organisatie."
 
 msgid "Host offline"
 msgstr "Host offline"
+
+msgid "Host release"
+msgstr "Hostrelease"
 
 msgid "Host service"
 msgstr "Hostservice"
@@ -15133,6 +15148,9 @@ msgstr "Niet vastgelegd"
 
 msgid "Not reported yet"
 msgstr "Nog niet gemeld"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Niet gemeld. Werk de host bij om de versies te zien."
 
 msgid "Not reviewed by you"
 msgstr "Niet door jou gereviewd"
@@ -19303,9 +19321,6 @@ msgstr "Regel gepauzeerd"
 msgid "Rules"
 msgstr "Regels"
 
-msgid "Rules for comments and failed checks now work on GitHub pull requests."
-msgstr "Regels voor opmerkingen en mislukte controles werken nu ook met GitHub-pull requests."
-
 msgid "Run"
 msgstr "Uitvoeren"
 
@@ -21883,11 +21898,17 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Gestopt"
 
+msgid "Stopped a background chat"
+msgstr "Een chat op de achtergrond is gestopt"
+
 msgid "Stopped by the usage limit"
 msgstr "Gestopt door de gebruikslimiet"
 
 msgid "Stopped moving {name}"
 msgstr "Verplaatsen van {name} gestopt"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "De chat op de achtergrond “{title}” is gestopt"
 
 msgid "Stopped."
 msgstr "Gestopt."
@@ -22173,6 +22194,9 @@ msgstr "Gaat op {0} over naar {nextPlanName}."
 
 msgid "Switching account…"
 msgstr "Account wordt gewisseld…"
+
+msgid "Switching with a summary keeps the current chat open until the new one runs."
+msgstr "Bij wisselen met een samenvatting blijft de huidige chat open tot de nieuwe draait."
 
 msgid "Switching…"
 msgstr "Overschakelen…"
@@ -23205,6 +23229,9 @@ msgstr "Deze zijn gekoppeld via de basisbranch, dus elke wordt gemerged in die e
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Deze automatiseringen draaien op deze computer, niet in de cloud. De host controleert elke minuut. Bij het inschakelen van een regel wordt vastgelegd wat al overeenkomt; alleen latere overeenkomsten starten een agent. Regels worden gepauzeerd opgeslagen."
 
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Deze databases zijn als gewone bestanden gekopieerd en kunnen onvolledig zijn:"
+
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Deze mappen bevatten nog je bestanden, maar zijn niet vanzelf naar het nieuwe Paradev overgezet."
 
@@ -23769,6 +23796,9 @@ msgstr "Deze werkruimte is mogelijk verwijderd, of je hebt er geen toegang meer 
 
 msgid "This workspace moved"
 msgstr "Deze werkruimte is verplaatst"
+
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Deze werkruimte heeft de limiet voor chats op de achtergrond bereikt, dus de oudste inactieve is gestopt. De geschiedenis blijft bewaard."
 
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Dit werkruimterecord bestaat nog, maar de worktree-map staat niet meer op deze host. Terminals en bestandsacties zijn niet beschikbaar."
@@ -24337,6 +24367,9 @@ msgstr "Niet gecommit · Niet gepusht"
 
 msgid "Uncommitted changes"
 msgstr "Niet-gecommitte wijzigingen"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Niet-gecommitte wijzigingen in: {names}. Ze worden opgeslagen in een Git-ref van elke map voordat de worktree wordt verwijderd."
 
 msgid "Underline"
 msgstr "Onderstrepen"
@@ -25552,9 +25585,6 @@ msgstr "Wanneer het totale saldo (inbegrepen gebruik en tegoed) onder {threshold
 
 msgid "When the whole balance falls below"
 msgstr "Wanneer het totale saldo lager wordt dan"
-
-msgid "When you enable a rule again, choose to skip or run what arrived during the pause."
-msgstr "Als je een regel opnieuw inschakelt, kies je of je overslaat of uitvoert wat tijdens de pauze is binnengekomen."
 
 msgid "Where detected-port badges in the sidebar open when clicked."
 msgstr "Waar de badges van gedetecteerde poorten in de zijbalk openen bij een klik."
