@@ -65,13 +65,18 @@ export const HOST_SERVICE_PORT = SANDBOX_PORTS.hostService;
  * is really the idle stop.
  */
 export const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+/**
+ * The expiry watch quiesces and stops an idle box itself (`stopIdleSandbox`);
+ * Vercel's own timeout comes this much later, for a watch that never ran.
+ */
+export const IDLE_STOP_BACKSTOP_MS = 5 * 60 * 1000;
+const PROVIDER_TIMEOUT_MS = SESSION_TIMEOUT_MS + IDLE_STOP_BACKSTOP_MS;
 const MIN_TOP_UP_MS = 60 * 1000;
 /** What host-service bundles that do not report their keepalive interval ping at. */
 const LEGACY_KEEPALIVE_INTERVAL_MS = 15 * 60 * 1000;
 const KEEPALIVE_MARGIN_MS = 5 * 60 * 1000;
 /** 2 GB of memory per vCPU; disk is 64 GB regardless. */
 export const MEMORY_MB_PER_VCPU = 2048;
-const GOLDEN_SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 const BOOT_COMMAND = "/usr/local/bin/superset-boot";
 
 /** How long an agent keepalive keeps a session running: past the box's next ping. */
@@ -151,10 +156,13 @@ type NonResumingSandbox = Pick<
 	Sandbox,
 	| "name"
 	| "status"
+	| "statusUpdatedAt"
 	| "region"
+	| "image"
 	| "vcpus"
 	| "expiresAt"
 	| "currentSnapshotId"
+	| "tags"
 	| "domain"
 	| "currentSession"
 	| "update"
@@ -181,7 +189,7 @@ async function getSandboxToWake(
 	}
 }
 
-const getSandbox: (name: string) => Promise<NonResumingSandbox | null> =
+export const getSandbox: (name: string) => Promise<NonResumingSandbox | null> =
 	getSandboxToWake;
 
 export interface SandboxEnvironment {
@@ -235,17 +243,22 @@ function workspaceDriveMount(workspaceDrive: string): SandboxMounts {
 	};
 }
 
-/** A drive already there is a re-delivered provision's own. With no template the drive starts empty. */
+/**
+ * A drive already there is a re-delivered provision's own. With no template the drive starts empty.
+ * `maxSize` only applies to an empty drive: Vercel's fork takes no size and keeps the template's.
+ */
 export async function forkWorkspaceDrive(
 	template: string | null,
 	workspaceDrive: string,
 	region: string,
+	maxSize?: number,
 ): Promise<void> {
 	if (!template) {
 		await Drive.getOrCreate({
 			...credentials(),
 			name: workspaceDrive,
 			region: region as SandboxRegion,
+			maxSize,
 		});
 		return;
 	}
@@ -258,7 +271,8 @@ export async function forkWorkspaceDrive(
 }
 
 const DRIVE_DETACH_POLL_MS = 200;
-const DRIVE_DETACH_TIMEOUT_MS = 20_000;
+// A stop lets go of its drive after about 8 s; one that meets a box still frozen, after about 40 s.
+const DRIVE_DETACH_TIMEOUT_MS = 60_000;
 
 /** A session that stops keeps its drive attached while it flushes; a mount taken meanwhile reads a torn filesystem. */
 export async function waitForDriveDetached(
@@ -275,8 +289,8 @@ export async function waitForDriveDetached(
 	}
 }
 
-function findDrive(name: string): Promise<Drive | null> {
-	return Drive.get({ ...credentials(), name }).catch((error) => {
+function findDrive(name: string, signal?: AbortSignal): Promise<Drive | null> {
+	return Drive.get({ ...credentials(), name, signal }).catch((error) => {
 		if (isNotFound(error)) return null;
 		throw error;
 	});
@@ -401,7 +415,7 @@ export async function provisionSandbox(args: {
 		...credentials(),
 		name: args.name,
 		ports: publishedPorts(args.claim.ports),
-		timeout: SESSION_TIMEOUT_MS,
+		timeout: PROVIDER_TIMEOUT_MS,
 		env: {},
 		networkPolicy: args.claim.networkPolicy,
 		persistent: !workspaceDrive,
@@ -494,7 +508,7 @@ export class CloudWorkspaceNotStartedError extends Error {
 	}
 }
 
-const systemClock = {
+export const systemClock = {
 	now: () => Date.now(),
 	sleep: (ms: number) => delay(ms),
 };
@@ -502,6 +516,8 @@ export type WakeClock = typeof systemClock;
 
 /** The boot's phases only: the lines between the stamps are step output. */
 export class SandboxNotReadyError extends Error {
+	readonly lastPhase: string | null;
+
 	constructor(providerSandboxId: string, bootStamps: BootStamp[] | null) {
 		const start = bootStamps?.[0]?.at ?? 0;
 		const reached = bootStamps
@@ -513,6 +529,7 @@ export class SandboxNotReadyError extends Error {
 			`host-service in ${providerSandboxId} did not answer in time; the boot reached ${reached}`,
 		);
 		this.name = "SandboxNotReadyError";
+		this.lastPhase = bootStamps?.at(-1)?.phase ?? null;
 	}
 }
 
@@ -598,7 +615,11 @@ export async function provisionOnDrive(args: {
 }> {
 	const clock = args.clock ?? systemClock;
 	const drive = args.claim.workspaceDrive;
-	if (!(await waitForDriveDetached(drive, clock, args.name))) {
+	const detached = await Sentry.startSpan(
+		{ name: "wait for drive", op: "sandbox" },
+		() => waitForDriveDetached(drive, clock, args.name),
+	);
+	if (!detached) {
 		const holder = (await findDrive(drive))?.currentSandboxName;
 		const status = holder && ((await getSandbox(holder))?.status ?? "gone");
 		throw new CloudWorkspaceNotStartedError(
@@ -683,6 +704,7 @@ export async function applyClaimInPlace(args: {
 export async function describeSandbox(providerSandboxId: string): Promise<{
 	hostTarget: string;
 	running: boolean;
+	starting: boolean;
 	vcpus: number | undefined;
 	/** When the running session ends unless extended; null when stopped. */
 	expiresAt: Date | null;
@@ -695,6 +717,7 @@ export async function describeSandbox(providerSandboxId: string): Promise<{
 		return {
 			hostTarget: sandbox.domain(HOST_SERVICE_PORT),
 			running,
+			starting: sandbox.status === "pending",
 			// `sandbox.vcpus` is the configured size, which a running session does not pick up.
 			vcpus: running ? sandbox.currentSession().vcpus : sandbox.vcpus,
 			expiresAt: running ? (sandbox.expiresAt ?? null) : null,
@@ -707,16 +730,17 @@ export async function describeSandbox(providerSandboxId: string): Promise<{
 	}
 }
 
-/** How much to extend a session by so it ends `windowMs` from now; 0 when it nearly does already. */
+/** How much to extend a session by so its idle stop is `windowMs` from now; 0 when it nearly is already. */
 function extensionToEnd(expiresAt: Date | undefined, windowMs: number): number {
-	const extension = Date.now() + windowMs - (expiresAt?.getTime() ?? 0);
+	const extension =
+		Date.now() + windowMs + IDLE_STOP_BACKSTOP_MS - (expiresAt?.getTime() ?? 0);
 	return extension > MIN_TOP_UP_MS ? extension : 0;
 }
 
 /**
- * Extends a running session so it ends `windowMs` from now; never
- * wakes a stopped one. The provider only extends by a duration, and refuses
- * past the plan's 24h session cap. Goes through the session:
+ * Extends a running session so its idle stop is `windowMs` from now, or to
+ * the plan's 24h session cap, which the provider refuses to pass; never
+ * wakes a stopped one. Goes through the session:
  * `Sandbox.extendTimeout` resumes a session that stopped meanwhile.
  */
 export async function topUpSandboxSession(
@@ -725,10 +749,14 @@ export async function topUpSandboxSession(
 ): Promise<{ expiresAt: Date; sessionId: string | null } | null> {
 	const sandbox = await getSandbox(providerSandboxId);
 	if (sandbox?.status !== "running" || !sandbox.expiresAt) return null;
-	const extension = extensionToEnd(sandbox.expiresAt, windowMs);
-	if (extension) {
+	const session = sandbox.currentSession();
+	const extension = Math.min(
+		extensionToEnd(sandbox.expiresAt, windowMs),
+		SESSION_MAX_MS - session.timeout,
+	);
+	if (extension > 0) {
 		try {
-			await sandbox.currentSession().extendTimeout(extension);
+			await session.extendTimeout(extension);
 		} catch (error) {
 			if (isSessionStopped(error)) return null;
 			throw error;
@@ -874,10 +902,10 @@ export async function wakeSandbox(args: {
 					),
 			);
 		}
-		if (!wasRunning && sandbox.timeout !== SESSION_TIMEOUT_MS) {
+		if (!wasRunning && sandbox.timeout !== PROVIDER_TIMEOUT_MS) {
 			// A resume reuses the timeout saved at create, so older boxes keep theirs.
 			await providerStep("update timeout", () =>
-				sandbox.update({ timeout: SESSION_TIMEOUT_MS }),
+				sandbox.update({ timeout: PROVIDER_TIMEOUT_MS }),
 			).catch((error) =>
 				console.warn(
 					`[sandbox] timeout update failed for ${args.providerSandboxId}`,
@@ -885,17 +913,25 @@ export async function wakeSandbox(args: {
 				),
 			);
 		}
-		if (!wasRunning) {
-			const agentsDrive = sandboxAgentToolsDrive(
-				sandbox.region,
-				args.claim.identity.SUPERSET_BUNDLE_SHA,
-			);
+		const agentsDrive = sandboxAgentToolsDrive(
+			sandbox.region,
+			args.claim.identity.SUPERSET_BUNDLE_SHA,
+		);
+		// A box read running may have stopped already, and a call below then resumes it on these mounts.
+		if (
+			!wasRunning ||
+			sandbox.mounts?.[SANDBOX_PATHS.agents]?.drive !== agentsDrive
+		) {
 			await providerStep("update mounts", () =>
 				sandbox.update({
 					mounts: { ...sandbox.mounts, ...agentsMount(agentsDrive) },
 				}),
 			).catch((error) => {
-				throw agentToolsUnavailable(agentsDrive, error);
+				if (!wasRunning) throw agentToolsUnavailable(agentsDrive, error);
+				console.warn(
+					`[sandbox] mounts update failed for ${args.providerSandboxId}`,
+					error,
+				);
 			});
 		}
 		if (!wasRunning && args.beforeResume) {
@@ -904,11 +940,16 @@ export async function wakeSandbox(args: {
 		if (wasRunning) {
 			const extension = extensionToEnd(sandbox.expiresAt, SESSION_TIMEOUT_MS);
 			if (extension) {
-				// Past the plan's per-session cap the extension is refused; the
-				// session then ends and the next open resumes it.
+				// The provider refuses an extension past the plan's 24h session cap.
+				// The wake goes on: the session ends at its current expiry.
 				await providerStep("extend session", () =>
 					sandbox.extendTimeout(extension),
-				).catch(() => {});
+				).catch((error) =>
+					console.warn(
+						`[sandbox] session extension failed for workspace ${args.claim.identity.SUPERSET_SANDBOX_WORKSPACE_ID} (${args.providerSandboxId})`,
+						error,
+					),
+				);
 			}
 		}
 		const edgeAt = clock.now();
@@ -922,19 +963,21 @@ export async function wakeSandbox(args: {
 			: null;
 		const serving = host === "serving";
 		const probeAt = clock.now();
-		const crashed =
-			host === "not listening" &&
+		const dead =
+			wasRunning &&
+			!serving &&
 			args.claim.workspaceDrive &&
 			!(await providerStep("check commands", () =>
 				answersCommands(sandbox, clock),
 			));
-		if (crashed) {
+		if (dead && host === "not listening") {
 			throw new SandboxCrashedError(args.providerSandboxId, {
 				edge: host,
 				edgeMs: probeAt - edgeAt,
 				probeMs: clock.now() - probeAt,
 			});
 		}
+		if (dead) throw new CloudWorkspaceNotStartedError();
 		// A box that is already serving needs neither a fresh identity file nor
 		// another boot. The policy still goes out: a credential may have aged.
 		await Sentry.startSpan(
@@ -1010,10 +1053,21 @@ export async function wakeSandbox(args: {
 			sessionId: sessionIdOf(sandbox),
 		};
 	} catch (error) {
+		if (args.onlyIfRunning && hasNothingToResume(error)) return null;
 		if (isUnavailable(error))
 			throw new SandboxUnavailableError(args.providerSandboxId, error);
 		throw error;
 	}
+}
+
+/** A box made without `persistent` stopped under the call, and the SDK tried to resume it. */
+function hasNothingToResume(error: unknown): boolean {
+	return (
+		error instanceof APIError &&
+		(error.response.status === 400 || error.response.status === 410) &&
+		(error.json as { error?: { code?: string } } | undefined)?.error?.code ===
+			"snapshot_not_found"
+	);
 }
 
 /**
@@ -1037,13 +1091,58 @@ const INHERITED_IDENTITY = [
 	`${SANDBOX_PATHS.workspace}/.env`,
 	CODEX_AUTH_PATH,
 	CODEX_SYSTEM_CONFIG_PATH,
+	// The saver's chats, shell history and MCP sign-ins; an organization environment would hand them to every member.
+	`${SANDBOX_PATHS.home}/.claude/.credentials.json`,
+	...[
+		"projects",
+		"sessions",
+		"session-env",
+		"file-history",
+		"shell-snapshots",
+		"todos",
+		"paste-cache",
+		"tasks",
+		"plans",
+		"transcripts",
+		"backups",
+		"history.jsonl",
+	].map((name) => `${SANDBOX_PATHS.home}/.claude/${name}`),
+	// Holds the saver's userID and machineID; boot seeds a clean one only while home-seeded does not list it.
+	`${SANDBOX_PATHS.home}/.claude.json`,
+	`${SANDBOX_PATHS.state}/home-seeded`,
+	`${SANDBOX_PATHS.home}/.codex/sessions`,
+	`${SANDBOX_PATHS.home}/.codex/history.jsonl`,
+	`${SANDBOX_PATHS.home}/.local/share/opencode`,
+	`${SANDBOX_PATHS.home}/.pi/agent/sessions`,
+	`${SANDBOX_PATHS.home}/.zsh_history`,
+	`${SANDBOX_PATHS.home}/.bash_history`,
 ];
+
+const CLAUDE_SETTINGS_CREDENTIAL_KEYS = [
+	"ANTHROPIC_API_KEY",
+	"ANTHROPIC_AUTH_TOKEN",
+	"CLAUDE_CODE_OAUTH_TOKEN",
+];
+
+/** Drops credential keys from a Claude settings.json in place, keeping its owner so agent-setup can still merge hooks; a file jq cannot parse is removed. */
+export function stripClaudeSettingsCredentials(home: string): string {
+	const keys = CLAUDE_SETTINGS_CREDENTIAL_KEYS.map((key) => `.${key}`).join(
+		",",
+	);
+	const filter = `if (.env | type) == "object" then .env |= del(${keys}) else . end`;
+	return `(f='${home}/.claude/settings.json'; if [ -f "$f" ]; then if jq '${filter}' "$f" > "$f.scrub" 2>/dev/null; then cat "$f.scrub" > "$f"; else rm -f "$f"; fi; rm -f "$f.scrub"; fi)`;
+}
 
 /** Removes what a box wrote for the workspace it was, so a fork starts clean. */
 export async function stripWorkspaceIdentity(sandbox: Sandbox): Promise<void> {
 	await sandbox.runCommand({
 		cmd: "rm",
 		args: ["-rf", ...INHERITED_IDENTITY],
+		sudo: true,
+	});
+	await sandbox.runCommand({
+		cmd: "sh",
+		args: ["-c", stripClaudeSettingsCredentials(SANDBOX_PATHS.home)],
 		sudo: true,
 	});
 }
@@ -1073,7 +1172,7 @@ export async function stopForDriveFork(
 	const source = await getSandbox(name);
 	if (source?.status !== "running") return null;
 	const stopped = { sessionId: sessionIdOf(source) };
-	await source.stop();
+	await stopQuiesced(source);
 	return stopped;
 }
 
@@ -1116,14 +1215,9 @@ export async function scrubTemplateDrive(args: {
 		});
 		await runAsRoot(
 			args.box,
-			`rm -rf -- ${DRIVE_INHERITED_IDENTITY.join(" ")} && sync`,
+			`rm -rf -- ${DRIVE_INHERITED_IDENTITY.join(" ")} && ${stripClaudeSettingsCredentials(SANDBOX_PATHS.driveHome)} && sync`,
 		);
 		await stopBuildBox(args.box);
-		const deadline = Date.now() + 60_000;
-		while (!(await buildBoxStopped(args.box))) {
-			if (Date.now() > deadline) throw new Error(`${args.box} did not stop`);
-			await delay(1000);
-		}
 	} finally {
 		await deleteSandbox(args.box, { madeByCaller: true });
 	}
@@ -1147,79 +1241,13 @@ export async function stopAndSnapshot(
 	if (!sandbox) throw new SandboxUnavailableError(name);
 	const before = sandbox.currentSnapshotId;
 	const sessionId = sessionIdOf(sandbox);
-	await sandbox.stop();
+	if (sandbox.status === "running") await stopQuiesced(sandbox);
+	else await sandbox.stop();
 	if (waitForSnapshot) await waitForStopSnapshot(name, before);
 	return { sessionId };
 }
 
-/**
- * A golden is a stopped sandbox whose current snapshot is what forks start
- * from. It is built from a snapshot of the source taken now (a fork alone
- * would start from the source's last stop) and created with an empty env.
- * Taking that snapshot ends the source's session. The source stays stopped:
- * the caller starts it again through a wake, which meters the new session.
- */
-export async function promoteSandboxToEnvironment(args: {
-	sourceSandbox: string;
-	goldenName: string;
-	organizationId: string;
-	environmentId: string;
-}): Promise<{
-	goldenName: string;
-	region: string;
-	/** The session the snapshot ended; null when the source was not running. */
-	stopped: { sessionId: string | null } | null;
-}> {
-	const source = await getSandbox(args.sourceSandbox);
-	if (!source) throw new SandboxUnavailableError(args.sourceSandbox);
-	const stopped =
-		source.status === "running" ? { sessionId: sessionIdOf(source) } : null;
-	const golden = await Sandbox.create({
-		...credentials(),
-		name: args.goldenName,
-		source: { type: "snapshot", snapshotId: await snapshotNow(source) },
-		ports: publishedPorts(),
-		timeout: GOLDEN_SESSION_TIMEOUT_MS,
-		region: source.region as SandboxRegion,
-		...(source.vcpus ? { resources: { vcpus: source.vcpus } } : {}),
-		env: {},
-		persistent: true,
-		snapshotExpiration: 0,
-		keepLastSnapshots: { count: 1 },
-		tags: sandboxTags({
-			kind: SANDBOX_KINDS.environment,
-			organizationId: args.organizationId,
-			environmentId: args.environmentId,
-		}),
-	});
-	await stripWorkspaceIdentity(golden);
-	const created = golden.currentSnapshotId;
-	await golden.stop();
-	await waitForStopSnapshot(args.goldenName, created);
-	return { goldenName: args.goldenName, region: source.region, stopped };
-}
-
-/**
- * A running box's disk, snapshotted now; a stopped box's disk is the snapshot
- * its stop took, so it is not resumed to take another.
- */
-async function snapshotNow(source: NonResumingSandbox): Promise<string> {
-	if (source.status === "running") {
-		try {
-			return (await source.currentSession().snapshot()).snapshotId;
-		} catch (error) {
-			if (!isSessionStopped(error)) throw error;
-		}
-	} else if (source.status === "stopped") {
-		if (source.currentSnapshotId) return source.currentSnapshotId;
-		throw new SandboxUnavailableError(source.name);
-	} else if (source.status !== "stopping" && source.status !== "snapshotting") {
-		throw new SandboxUnavailableError(source.name);
-	}
-	return waitForStopSnapshot(source.name, source.currentSnapshotId);
-}
-
-const STOP_SNAPSHOT_POLL_MS = 500;
+const STOP_POLL_MS = 500;
 
 /**
  * stop() returns while the sandbox is still `stopping`; a fork taken before
@@ -1237,7 +1265,7 @@ async function waitForStopSnapshot(
 		if (sandbox.status === "stopped" && current && current !== previous) {
 			return current;
 		}
-		await delay(STOP_SNAPSHOT_POLL_MS);
+		await delay(STOP_POLL_MS);
 	}
 	throw new Error(`${name} did not snapshot in time`);
 }
@@ -1263,6 +1291,8 @@ export async function createBuildBox(args: {
 	templateDrive?: string;
 	/** The template the new one forks; with none it starts empty. */
 	templateFrom?: string | null;
+	/** Workspace drives fork the template and keep its size. */
+	templateMaxSize?: number;
 }): Promise<string | null> {
 	const config = {
 		...credentials(),
@@ -1293,6 +1323,7 @@ export async function createBuildBox(args: {
 			args.templateFrom ?? null,
 			args.templateDrive,
 			args.source.region,
+			args.templateMaxSize,
 		);
 	}
 	return sessionIdOf(
@@ -1450,8 +1481,96 @@ export async function stopSandbox(
 	if (!sandbox) return { sessionId: null, wasRunning: false };
 	const sessionId = sessionIdOf(sandbox);
 	const wasRunning = sandbox.status === "running";
-	if (wasRunning) await sandbox.stop();
+	if (wasRunning) await stopQuiesced(sandbox);
 	return { sessionId, wasRunning };
+}
+
+/** The point past which a session with Vercel expiry `expiresAt` is idle. */
+export function idleStopAt(expiresAt: Date): Date {
+	return new Date(expiresAt.getTime() - IDLE_STOP_BACKSTOP_MS);
+}
+
+/**
+ * Stops a box whose idle stop has passed. Null when it is not running, or
+ * when it was extended before or during the checkpoint: an open never meets
+ * a stopped box.
+ */
+export async function stopIdleSandbox(
+	providerSandboxId: string,
+	clock: WakeClock = systemClock,
+): Promise<{ sessionId: string | null } | null> {
+	const idle = (box: NonResumingSandbox | null): box is NonResumingSandbox =>
+		box?.status === "running" &&
+		Boolean(box.expiresAt) &&
+		idleStopAt(box.expiresAt as Date).getTime() <= clock.now();
+	const sandbox = await getSandbox(providerSandboxId);
+	if (!idle(sandbox)) return null;
+	await checkpoint(sandbox.currentSession(), providerSandboxId);
+	if (!idle(await getSandbox(providerSandboxId))) return null;
+	await sandbox.stop();
+	return { sessionId: sessionIdOf(sandbox) };
+}
+
+type QuiesceSession = Pick<ReturnType<Sandbox["currentSession"]>, "runCommand">;
+type QuiesceDeadline = () => AbortSignal;
+
+const QUIESCE_DEADLINE_MS = 15_000;
+const quiesceDeadline: QuiesceDeadline = () =>
+	AbortSignal.timeout(QUIESCE_DEADLINE_MS);
+
+/**
+ * Best effort, and never resumes a stopped session: a box that does not
+ * answer in time is stopped as it is. True when the command ran and exited 0.
+ */
+async function quiesce(
+	session: QuiesceSession,
+	mode: "freeze" | "thaw",
+	name: string,
+	deadline = quiesceDeadline,
+): Promise<boolean> {
+	try {
+		const done = await session.runCommand({
+			cmd: SANDBOX_PATHS.quiesceCommand,
+			args: [mode],
+			sudo: true,
+			signal: deadline(),
+		});
+		if (done.exitCode !== 0) {
+			const stderr = await done.stderr().catch(() => "");
+			console.warn(
+				`[sandbox] quiesce ${mode} of ${name} exited ${done.exitCode}: ${stderr.slice(-500)}`,
+			);
+		}
+		return done.exitCode === 0;
+	} catch (error) {
+		console.warn(`[sandbox] quiesce ${mode} of ${name} failed`, error);
+		return false;
+	}
+}
+
+/**
+ * A freeze makes ext4 empty its journal. The thaw comes before the stop: a
+ * stop of a frozen box under write load holds the drive for about 40 s. A
+ * freeze that did not finish can still land, and a thaw would remove the
+ * record its watchdog thaws from, so that box is left to the watchdog.
+ */
+async function checkpoint(
+	session: QuiesceSession,
+	name: string,
+	deadline = quiesceDeadline,
+): Promise<void> {
+	if (await quiesce(session, "freeze", name, deadline)) {
+		await quiesce(session, "thaw", name, deadline);
+	}
+}
+
+/** Every stop we send: checkpoint the drive, then stop. */
+export async function stopQuiesced(
+	sandbox: Pick<NonResumingSandbox, "name" | "currentSession" | "stop">,
+	deadline = quiesceDeadline,
+): Promise<void> {
+	await checkpoint(sandbox.currentSession(), sandbox.name, deadline);
+	await sandbox.stop();
 }
 
 export interface BoxSession {
@@ -1466,10 +1585,17 @@ export interface BoxSession {
 	crashed: boolean;
 	/** Vercel ended it at its timeout, not on a stop request. */
 	timedOut: boolean;
+	hitSessionCap: boolean;
+	/** Vercel sets `stopReason` only once the session has stopped. */
+	stopping: boolean;
 }
+
+const SESSION_MAX_MS = 24 * 60 * 60 * 1000;
+const LONGEST_EXTENSION_MS = keepaliveWindowMs();
 
 const LIVE_STATUSES = new Set(["pending", "running"]);
 const CRASHED_STATUSES = new Set(["failed", "aborted"]);
+const STOPPING_STATUSES = new Set(["stopping", "snapshotting"]);
 const SESSION_PAGE_SIZE = 20;
 
 export function sessionEndedAt(session: {
@@ -1492,6 +1618,7 @@ interface RawSession {
 	id: string;
 	memory: number;
 	vcpus: number;
+	timeout: number;
 	status: string;
 	startedAt?: number;
 	stoppedAt?: number;
@@ -1515,6 +1642,10 @@ function toBoxSession(session: RawSession): BoxSession | null {
 		egressBytes: session.networkTransfer?.egress ?? null,
 		crashed: CRASHED_STATUSES.has(session.status),
 		timedOut: session.stopReason === "timeout",
+		hitSessionCap:
+			session.stopReason === "timeout" &&
+			session.timeout + LONGEST_EXTENSION_MS > SESSION_MAX_MS,
+		stopping: STOPPING_STATUSES.has(session.status),
 	};
 }
 
@@ -1560,7 +1691,6 @@ export async function findSandboxSession(
 	return { session: null };
 }
 
-const SESSION_MAX_MS = 24 * 60 * 60 * 1000;
 const UNSETTLED_SANDBOX_STATUSES = new Set([
 	"pending",
 	"running",
@@ -1573,6 +1703,7 @@ export interface ActiveWorkspaceSandbox {
 	/** When the running session ends unless extended; null when it is not running. */
 	expiresAt: Date | null;
 	sessionId: string | null;
+	starting: boolean;
 }
 
 export async function listActiveWorkspaceSandboxes(
@@ -1599,6 +1730,7 @@ export async function listActiveWorkspaceSandboxes(
 						? new Date(sandbox.expiresAt)
 						: null,
 				sessionId: sandbox.currentSessionId ?? null,
+				starting: sandbox.status === "pending",
 			});
 		}
 	}
@@ -1655,24 +1787,59 @@ export async function deleteDrive(
 	return true;
 }
 
+const ENDED_SANDBOX_STATUSES = new Set(["stopped", "failed", "aborted"]);
+const SANDBOX_STOP_TIMEOUT_MS = 3 * 60 * 1000;
+
+/** Vercel drops a session deleted before it ended from every listing, so its usage is never reported. */
+async function endedSandbox(
+	name: string,
+	clock: WakeClock = systemClock,
+): Promise<NonResumingSandbox | null> {
+	const deadline = clock.now() + SANDBOX_STOP_TIMEOUT_MS;
+	for (let stopSent = false; ; ) {
+		const sandbox = await getSandbox(name);
+		if (!sandbox || ENDED_SANDBOX_STATUSES.has(sandbox.status)) return sandbox;
+		if (!stopSent && LIVE_STATUSES.has(sandbox.status)) {
+			await sandbox.stop();
+			stopSent = true;
+			continue;
+		}
+		if (clock.now() >= deadline) throw new Error(`${name} did not stop`);
+		await clock.sleep(STOP_POLL_MS);
+	}
+}
+
 /**
- * Best-effort: a sandbox already gone is the state we wanted. False when
- * refused. `madeByCaller`: this process or workflow made the box.
+ * A sandbox already gone is the state we wanted. False when refused or kept.
+ * Stops the box and deletes it once its session has ended; throws when it does
+ * not end in time. `madeByCaller`: this process or workflow made the box.
  * `beforeDelete` gets the box's session; its failure does not stop the delete.
+ * `keepEndedWithinMs` leaves a box whose session ended less than that long ago
+ * to the cleanup job.
  */
 export async function deleteSandbox(
 	providerSandboxId: string,
 	{
 		madeByCaller = false,
 		beforeDelete,
+		keepEndedWithinMs,
 	}: {
 		madeByCaller?: boolean;
 		beforeDelete?: (sessionId: string) => Promise<unknown>;
+		keepEndedWithinMs?: number;
 	} = {},
+	clock: WakeClock = systemClock,
 ): Promise<boolean> {
 	if (!deleteAllowed(`box ${providerSandboxId}`, madeByCaller)) return false;
-	const sandbox = await getSandbox(providerSandboxId);
+	const sandbox = await endedSandbox(providerSandboxId, clock);
 	if (!sandbox) return true;
+	const endedAt = sandbox.statusUpdatedAt?.getTime();
+	if (
+		keepEndedWithinMs !== undefined &&
+		(endedAt === undefined || clock.now() - endedAt < keepEndedWithinMs)
+	) {
+		return false;
+	}
 	const sessionId = sessionIdOf(sandbox);
 	if (sessionId && beforeDelete) {
 		await beforeDelete(sessionId).catch((error: unknown) =>

@@ -1,7 +1,8 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { forkWorkspacePullRequests } from "../db/fork-schema";
 import { workspaces } from "../db/schema";
 import type { HostServiceContext } from "../types";
+import { isTombstoned, notTombstoned } from "./archive-state";
 import {
 	getLocalWorkspace,
 	updateLocalWorkspace,
@@ -15,7 +16,7 @@ export function forkSyncWorkspaceBranch(
 	branch: string,
 ) {
 	const row = getLocalWorkspace(ctx.db, workspaceId);
-	if (!row || row.archivedAt !== null || !row.projectId || !branch) return row;
+	if (!row || isTombstoned(row) || !row.projectId || !branch) return row;
 	if (row.branch !== branch) {
 		ctx.db
 			.update(workspaces)
@@ -26,7 +27,7 @@ export function forkSyncWorkspaceBranch(
 				upstreamRepo: null,
 				upstreamBranch: null,
 			})
-			.where(and(eq(workspaces.id, workspaceId), isNull(workspaces.archivedAt)))
+			.where(and(eq(workspaces.id, workspaceId), notTombstoned))
 			.run();
 		updateLocalWorkspace(ctx, workspaceId, { branch });
 	}
@@ -61,7 +62,7 @@ export async function forkReadWorkspaceBranch(
 	workspaceId: string,
 ) {
 	const row = getLocalWorkspace(ctx.db, workspaceId);
-	if (!row || !row.projectId || row.archivedAt !== null) return row;
+	if (!row || !row.projectId || isTombstoned(row)) return row;
 	const git = await ctx.git(row.worktreePath);
 	const branch = (
 		await git
@@ -77,7 +78,7 @@ export function forkPublishWorkspaceBranch(
 	branch: string,
 ) {
 	const row = forkSyncWorkspaceBranch(ctx, workspaceId, branch);
-	if (!row || row.archivedAt !== null) return;
+	if (!row || isTombstoned(row)) return;
 	ctx.db
 		.update(workspaces)
 		.set({ pullRequestId: null })

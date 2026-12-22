@@ -1,12 +1,16 @@
 import { expect, mock, test } from "bun:test";
 import type { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
+import { forkCatalogSelection } from "renderer/lib/fork-model-options";
 import { fireEvent, flush, render } from "renderer/test-utils/fork-ui";
 import { ForkCreationModelPicker } from "./ForkCreationModelPicker";
 
 test("creation offers and launches the agent's discovered models instead of the static registry", async () => {
 	const onModelChange = mock();
 	const catalog: ReturnType<typeof useForkModelCatalog> = {
-		models: [{ id: "gemini-4-argon", label: "Gemini 4 Argon" }],
+		models: [
+			{ id: "auto", label: "Auto" },
+			{ id: "gemini-4-argon", label: "Gemini 4 Argon" },
+		],
 		efforts: [],
 		configOptions: [],
 		isFetching: false,
@@ -21,15 +25,18 @@ test("creation offers and launches the agent's discovered models instead of the 
 			agents={[{ id: "cursor", label: "Cursor", presetId: "cursor-agent" }]}
 			selectedAgent="cursor"
 			onSelectAgent={() => {}}
-			selectedModel={null}
+			selection={forkCatalogSelection({
+				presetId: "cursor-agent",
+				catalog,
+				model: "auto",
+				effort: null,
+			})}
 			onModelChange={onModelChange}
-			efforts={[]}
-			selectedEffort={null}
 			onEffortChange={() => {}}
 			catalog={catalog}
 		/>,
 	);
-	fireEvent.keyDown(view.getByRole("button", { name: /Default model/ }), {
+	fireEvent.keyDown(view.getByRole("button", { name: /Auto/ }), {
 		key: "ArrowDown",
 		code: "ArrowDown",
 	});

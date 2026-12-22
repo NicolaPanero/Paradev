@@ -16,12 +16,10 @@ export function useSettingsSectionVisibility(): SettingsSectionVisibility {
 	const { data: platform } = electronTrpc.window.getPlatform.useQuery();
 	const isMac = platform === "darwin";
 	const cloudUsageEnabled = useCloudUsageEnabled();
-	const cloudWorkspacesEnabled =
-		useFeatureFlagEnabled(FEATURE_FLAGS.CLOUD_WORKSPACES) === true;
 	const showProFeatures = useForkProFeatures();
 	const allowedSections = useMemo(
-		() => getOfferedSections(cloudWorkspacesEnabled, !showProFeatures),
-		[cloudWorkspacesEnabled, showProFeatures],
+		() => getOfferedSections(!showProFeatures),
+		[showProFeatures],
 	);
 	return useMemo(
 		() => ({

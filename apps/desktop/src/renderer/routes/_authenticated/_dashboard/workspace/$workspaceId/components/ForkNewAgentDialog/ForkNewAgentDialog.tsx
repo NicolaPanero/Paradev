@@ -16,7 +16,10 @@ import {
 import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
 import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
 import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
-import { catalogModelSelection } from "renderer/lib/fork-model-options";
+import {
+	forkCatalogSelection,
+	requestedCatalogModel,
+} from "renderer/lib/fork-model-options";
 import { ForkCreationModelPicker } from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/NewWorkspaceScreen/components/ForkCreationModelPicker";
 import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import type { CreateNewAgentSession } from "../../hooks/useAgentSessionLauncher";
@@ -60,10 +63,15 @@ export function ForkNewAgentDialog({
 		agent: selected?.id,
 		workspaceId,
 		accountSelection: account.selection,
-		model,
+		model: requestedCatalogModel(selected?.presetId, model),
 		enabled: open && (!managed || account.available),
 	});
-	const launchModel = catalogModelSelection(catalog, model);
+	const selection = forkCatalogSelection({
+		presetId: selected?.presetId ?? null,
+		catalog,
+		model,
+		effort,
+	});
 	const accountMissing =
 		managed &&
 		!showCliOptions &&
@@ -87,12 +95,12 @@ export function ForkNewAgentDialog({
 					modelCatalog: "agent",
 					placement: "new-tab",
 					prompt: "",
-					...(launchModel ? { modelId: launchModel } : {}),
+					...(selection.launchModel ? { modelId: selection.launchModel } : {}),
 					...(managed && !account.forcedApi && account.selection !== undefined
 						? { accountSelection: account.selection }
 						: {}),
 				},
-				catalog.efforts.some((option) => option.id === effort) ? effort : null,
+				selection.launchEffort,
 			);
 			if (result) onOpenChange(false);
 		} finally {
@@ -126,23 +134,21 @@ export function ForkNewAgentDialog({
 						catalog={catalog}
 						selectedAgent={selected?.id ?? ""}
 						onSelectAgent={selectConfig}
-						selectedModel={model}
+						selection={selection}
 						onModelChange={(value) => {
 							setModel(value);
 							if (
-								splitCursorContext(model ?? "").model !==
-								splitCursorContext(value ?? "").model
+								splitCursorContext(selection.modelId ?? "").model !==
+								splitCursorContext(value).model
 							)
 								setEffort(null);
 						}}
-						efforts={catalog.efforts}
-						selectedEffort={effort}
 						onEffortChange={setEffort}
 						renderAccountItem={(rowClassName, panelClassName) => (
 							<ForkAccountSubmenu
 								account={account}
 								provider={selected?.presetId ?? null}
-								model={model ?? undefined}
+								model={selection.modelId ?? undefined}
 								className={rowClassName}
 								contentClassName={panelClassName}
 							/>

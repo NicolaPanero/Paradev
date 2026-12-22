@@ -1,33 +1,81 @@
 import { expect, test } from "bun:test";
 import {
 	catalogModelSelection,
-	creationConfigOptions,
-	fromOptionValue,
+	forkCatalogSelection,
 } from "./fork-model-options";
 
-const labels = {
-	model: "Model",
-	effort: "Effort",
-	defaultModel: "Default model",
-	defaultEffort: "Default effort",
-};
+type Catalog = Parameters<typeof forkCatalogSelection>[0]["catalog"];
 
-test("an unset or unknown choice shows as the agent default", () => {
-	const [model, effort] = creationConfigOptions({
-		models: [{ id: "opus", label: "Opus" }],
-		selectedModel: "retired",
-		efforts: [{ id: "high", label: "High" }],
-		selectedEffort: null,
-		labels,
+const claude = (extra: Partial<Catalog> = {}): Catalog => ({
+	models: [
+		{ id: "default", label: "Default" },
+		{ id: "opus", label: "Opus" },
+		{ id: "sonnet", label: "Sonnet" },
+	],
+	efforts: [
+		{ id: "low", label: "Low" },
+		{ id: "high", label: "High" },
+	],
+	configOptions: [
+		{
+			id: "model",
+			label: "Model",
+			category: "model",
+			currentValue: "sonnet",
+			options: [],
+		},
+	],
+	...extra,
+});
+
+test("a launch always names a concrete model and effort", () => {
+	const selection = forkCatalogSelection({
+		presetId: "claude",
+		catalog: claude(),
+		model: null,
+		effort: null,
 	});
-	expect(model?.category).toBe("model");
-	expect(model?.options.map((option) => option.label)).toEqual([
-		"Default model",
-		"Opus",
+	expect(selection.models?.map((model) => model.id)).toEqual([
+		"opus",
+		"sonnet",
 	]);
-	expect(fromOptionValue(model?.currentValue ?? "")).toBeNull();
-	expect(effort?.category).toBe("thought_level");
-	expect(fromOptionValue(effort?.currentValue ?? "")).toBeNull();
+	expect(selection.modelId).toBe("opus");
+	expect(selection.launchModel).toBe("opus");
+	expect(selection.launchEffort).toBeTruthy();
+});
+
+test("a saved choice wins while the account offers it", () => {
+	const select = (model: string) =>
+		forkCatalogSelection({
+			presetId: "claude",
+			catalog: claude(),
+			model,
+			effort: "low",
+		}).launchModel;
+	expect(select("sonnet")).toBe("sonnet");
+	expect(select("retired")).toBe("opus");
+});
+
+test("a saved model launches as written when the catalog could not be read", () => {
+	expect(
+		forkCatalogSelection({
+			presetId: "claude",
+			catalog: { models: [], efforts: [], configOptions: [] },
+			model: "claude-new-model",
+			effort: null,
+		}).launchModel,
+	).toBe("claude-new-model");
+});
+
+test("a model that reports no effort launches without one", () => {
+	const selection = forkCatalogSelection({
+		presetId: "claude",
+		catalog: claude({ efforts: [] }),
+		model: "sonnet",
+		effort: "high",
+	});
+	expect(selection.efforts).toEqual([]);
+	expect(selection.launchEffort).toBeNull();
 });
 
 test("a saved Cursor window launches only when the host and model still offer it", () => {

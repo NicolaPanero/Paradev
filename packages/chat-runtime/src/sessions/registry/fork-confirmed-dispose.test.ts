@@ -23,7 +23,19 @@ function createSession(runtime: ReturnType<typeof createTestRuntime>) {
 	}).sessionId;
 }
 
-test("a session remains registered until concurrent closes confirm disposal", async () => {
+function reopen(
+	runtime: ReturnType<typeof createTestRuntime>,
+	sessionId: string,
+) {
+	runtime.live.create({
+		sessionId,
+		scopeId: "workspace-1",
+		harness: "closing-fake",
+		cwd: "/tmp/workspace",
+	});
+}
+
+test("a closed session cannot reopen until concurrent closes confirm disposal", async () => {
 	const stop = Promise.withResolvers<void>();
 	let calls = 0;
 	const stopped: string[] = [];
@@ -47,10 +59,16 @@ test("a session remains registered until concurrent closes confirm disposal", as
 		},
 	});
 	const sessionId = createSession(runtime);
-	const first = runtime.commands.closeSession({ sessionId });
-	const second = runtime.commands.closeSession({ sessionId });
-	expect(runtime.live.get(sessionId)).not.toBeNull();
-	expect(stopped).toEqual([]);
+	const closed: string[] = [];
+	const first = runtime.commands
+		.closeSession({ sessionId })
+		.then(() => closed.push("first"));
+	const second = runtime.commands
+		.closeSession({ sessionId })
+		.then(() => closed.push("second"));
+	await Promise.resolve();
+	expect(closed).toEqual([]);
+	expect(() => reopen(runtime, sessionId)).toThrow("already running");
 	stop.resolve();
 	await Promise.all([first, second]);
 	expect(calls).toBe(1);
@@ -59,7 +77,7 @@ test("a session remains registered until concurrent closes confirm disposal", as
 	await runtime.dispose();
 });
 
-test("failed disposal stays registered and retries cannot start a replacement writer", async () => {
+test("a failed disposal and its retries cannot start a replacement writer", async () => {
 	let created = 0;
 	let disposed = 0;
 	const runtime = createTestRuntime({
@@ -87,21 +105,13 @@ test("failed disposal stays registered and retries cannot start a replacement wr
 	await expect(runtime.commands.closeSession({ sessionId })).rejects.toThrow(
 		"writer has not exited",
 	);
-	expect(runtime.live.get(sessionId)).toBe(session);
-	expect(() =>
-		runtime.live.create({
-			sessionId,
-			scopeId: "workspace-1",
-			harness: "closing-fake",
-			cwd: "/tmp/workspace",
-		}),
-	).toThrow("already running");
+	expect(() => reopen(runtime, sessionId)).toThrow("already running");
 	expect(created).toBe(1);
 	expect(disposed).toBe(1);
 	await expect(runtime.dispose()).rejects.toThrow("writer has not exited");
 });
 
-test("scope disposal retains failed sessions and removes the ones that stopped", async () => {
+test("scope disposal blocks only the sessions that did not stop", async () => {
 	let created = 0;
 	const runtime = createTestRuntime({
 		harnesses: new Map([
@@ -125,8 +135,8 @@ test("scope disposal retains failed sessions and removes the ones that stopped",
 	await expect(runtime.commands.closeScope("workspace-1")).rejects.toThrow(
 		"writer has not exited",
 	);
-	expect(runtime.live.get(failed)).not.toBeNull();
-	expect(runtime.live.get(closed)).toBeNull();
+	expect(() => reopen(runtime, failed)).toThrow("already running");
+	expect(() => reopen(runtime, closed)).not.toThrow();
 	await expect(
 		runtime.commands.closeSession({ sessionId: failed }),
 	).rejects.toThrow("writer has not exited");

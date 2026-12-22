@@ -31,6 +31,7 @@ export interface SidebarProjectInput {
 	createdAt: Date;
 	updatedAt: Date;
 	isCollapsed: boolean;
+	groupId: string | null;
 }
 
 export interface SidebarSectionInput {

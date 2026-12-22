@@ -33,7 +33,8 @@ both are generated files that stories import.
 | `apps/storybook/.storybook/main.ts` | Story globs, addons, Vite config. |
 | `apps/storybook/.storybook/preview.tsx` | Theme, shell and locale toolbar, decorators for all stories. |
 | `apps/storybook/.storybook/surfaces/` | The two stylesheets (web and desktop) and the rule that picks one. |
-| `apps/storybook/vitest.config.ts` | The story test project. |
+| `apps/storybook/vitest.config.ts` | The story test project and the screenshot project. |
+| `apps/storybook/.storybook/screenshots/setup.ts` | Takes and compares the screenshots. |
 | `apps/desktop/src/renderer/lib/storybook/preview.tsx` | Providers for desktop stories. |
 | `apps/web/src/lib/storybook/` | Stand-ins for Next.js and server modules, and providers for web app stories. |
 | `<Component>.stories.tsx` | Next to the component, in the same folder. |
@@ -189,6 +190,13 @@ procedures you name, by path, and leaves every other call pending:
 
 A function that throws gives an error result.
 
+`StoryCloudTrpcProvider` from `apps/desktop/src/renderer/lib/storybook/StoryCloudTrpcProvider`
+does the same for cloud tRPC calls (`cloudTrpc`), for example `"apiKey.list": () => []`. It does
+not answer `authClient` calls: a component that reads the session makes a network request and
+has no story. A component that uses `Link` or `useNavigate` needs `StoryRouter` from
+`apps/desktop/src/renderer/lib/storybook/StoryRouter`, a memory router that does not change the
+page URL.
+
 `apps/storybook/.storybook/main.ts` sets `process.platform` to `"darwin"` for every story.
 
 So a component that reads data renders its loading or empty state. To show real states, split the
@@ -287,13 +295,105 @@ Server components, pages that fetch data on the server, and code that imports `n
 - To leave a story out of the tests, set `tags: ["!test"]` and write the reason in a comment.
   Use this only for a story that cannot be made stable, such as a live animation.
 
+### Default checks
+
+Two checks run on every pull request. They only report for now. Each one has a switch in
+`apps/storybook/.storybook/checks/config.ts`. Set the switch to `true` to make the check fail CI.
+
+| Check | What it does | Where the result shows | Switch |
+| --- | --- | --- | --- |
+| Layout | After each story and its `play` function, runs the layout checks from `apps/desktop/src/renderer/lib/storybook/layoutChecks` on the story canvas: no element outside the canvas and no text or in-flow child past the edge of its parent (`inside-box`), no text of three or more words narrower than 64 px that wraps or is cut off (`squeezed-text`), no horizontal page scroll (`page-scroll`). | A list (story id, check, element) at the end of `bun run test:stories`, and in the summary of the CI job **Stories**. | `LAYOUT_CHECKS_BLOCK` |
+| Story coverage | Lists each component folder in the desktop chat folders and `packages/chat-ui` that has no `.stories.tsx` file. | The output of `apps/storybook/storyCoverage/storyCoverage.test.ts` in the CI job **Test**. | `STORY_COVERAGE_BLOCKS` |
+
+A story that calls `expectSoundLayout` or another layout check in its `play` function still fails
+on a problem. The switch does not change that.
+
+The check does not report:
+
+- A short label that fits on one line, such as "1 of 4".
+- Visually hidden text, such as an `sr-only` label of an icon button.
+- An absolute element that sits outside its parent, such as a badge or a menu. It must still
+  stay inside the canvas.
+- A fixed element inside the window, such as a toast. A fixed element wholly outside the
+  window, such as a closed off-canvas sidebar, is not on screen.
+- A child that goes past its parent only by its own negative margin, such as a `-mx-1` hover
+  background.
+- Content outside an element with a `mask-image` or `clip-path`, which do not show it.
+- An element with opacity 0, or one that a transform animation moves, such as a toast that
+  slides in or a shimmer.
+
+A story that is wider than the canvas, or than the pane of its meta, on purpose declares it with
+the reason. The check then skips the left and right edges and the page scroll, and still checks
+the rest:
+
+```tsx
+parameters: { layoutChecks: { wide: "Shows the pane at 960 px inside a 640 px meta pane" } },
+```
+
+To turn the layout check off for one story or a whole file, give the reason:
+
+```tsx
+parameters: { layoutChecks: { skip: "Fixtures for the layout check itself" } },
+```
+
+The fixtures in `layoutChecks.stories.tsx` next to the check show each case.
+
+A component folder that cannot have a story yet goes in
+`apps/storybook/storyCoverage/allowList.ts`, with the blocker. Remove the entry when the story
+exists.
+
+## Screenshot tests
+
+A trial. A few desktop chat stories are also compared with a stored picture, so a change that
+makes them look different shows in CI. The step reports only and does not fail the job.
+
+**Opt a story in.** Add the `screenshot` tag to the story (or to the `meta` for every story in
+the file):
+
+```tsx
+export const NarrowPending: Story = {
+	tags: ["screenshot"],
+	parameters: { paneWidth: 320 },
+};
+```
+
+Each tagged story gives two pictures, dark and light, in
+`apps/storybook/__screenshots__/linux/<Component>/<Story>-<theme>.png`. The picture is the
+desktop story frame. The test freezes the clock with `freezeTime`, stops animations, hides the
+caret and uses UTC and `en-US`. A story in another locale sets `globals: { locale: "de" }`.
+Keep the set small: the step runs in about 20 seconds on CI for 21 stories.
+
+**Run it.** `bun run --cwd apps/storybook test:screenshots` (run `generate` there first on a clean
+checkout). Fonts differ between machines, so only the CI runner makes the baselines. A run
+without `CI=true` writes its own pictures to `__screenshots__/local-<platform>`, which git
+ignores, so a local run on Linux cannot change the CI baselines.
+
+**Update a baseline in a pull request.** When CI step "Compare story screenshots" reports a
+change, the job summary lists the stories and the `story-screenshot-diffs` artifact has the new
+picture (`-actual`) and, when the size did not change, the difference (`-diff`). If the change
+is correct, add the label `update-screenshots` to the pull request, or run the workflow
+"Story screenshot baselines" on your branch:
+
+```bash
+gh workflow run story-screenshots.yml --ref <branch>
+```
+
+It makes all baselines on the CI runner and pushes one commit to the branch. GitHub does not
+start CI for a commit that a workflow pushes, so pull it and push your next commit to get a run.
+It cannot push to a branch in a fork.
+
+**Make the step blocking.** In `.github/workflows/ci.yml`, job `stories`, remove
+`continue-on-error: true` from step "Compare story screenshots". Do it only after the step has
+given zero difference on repeated runs of the same commit. Do not raise the comparator
+threshold to make a story pass: find what moves.
+
 ## When to write a story
 
 - A new or changed component in `packages/ui`, `packages/chat-ui` or `packages/panes`.
 - A desktop component with three or more visual states.
 - A bug in how a state looks: add the state as a story with the fix.
 
-This is a review rule. CI does not check it.
+This is a review rule. CI reports chat components without a story (see "Default checks").
 
 ## When a story shows a defect
 

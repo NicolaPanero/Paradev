@@ -90,6 +90,8 @@ export const SANDBOX_ALLOWED_PROCEDURES: ReadonlySet<string> = new Set([
 	"integration.linear.workspace",
 	"integration.syncAllowed",
 	"integration.triggerOptions",
+	"leaderboard.participating",
+	"leaderboard.publish",
 	"organization.getActive",
 	"organization.getByIdFromJwt",
 	"organization.members.list",
@@ -115,6 +117,7 @@ export const SANDBOX_ALLOWED_PROCEDURES: ReadonlySet<string> = new Set([
 	"user.me",
 	"user.myOrganization",
 	"user.myOrganizations",
+	"userSettings.get",
 ]);
 
 export const sandboxMayCall = (path: string): boolean =>

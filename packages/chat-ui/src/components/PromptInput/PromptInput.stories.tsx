@@ -26,7 +26,7 @@ import {
 	ZapIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { ComposerDropZone } from "../ComposerDropZone";
 import { ScrollToBottomButton } from "../ScrollToBottomButton";
 import { PromptInput } from "./PromptInput";
@@ -787,6 +787,38 @@ export const DictationError: Story = {
 	},
 };
 
+export const Field: Story = {
+	args: { mentionProviders: [], commands: [], onSubmit: fn() },
+	render: (args) => (
+		<div className="w-96 bg-background px-6 py-16 text-foreground">
+			<PromptInput
+				{...args}
+				layout="field"
+				placeholder="Details, or @ an issue or pull request"
+				dictation={{ transcribe: async () => "" }}
+			/>
+		</div>
+	),
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByRole("button", { name: "Dictate" })).toBeVisible();
+		await expect(
+			canvas.queryByRole("button", { name: "Send message" }),
+		).toBeNull();
+		await userEvent.click(canvas.getByRole("textbox"));
+		await userEvent.keyboard("First line{Enter}Second line");
+		await expect(args.onSubmit).not.toHaveBeenCalled();
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+		await waitFor(() =>
+			expect(args.onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({
+					text: expect.stringMatching(/^First line\n+Second line$/),
+				}),
+			),
+		);
+	},
+};
+
 export const BrowseMenu: Story = {
 	args: { mentionProviders: [], commands: COMMANDS },
 	render: () => <ComposerOnly />,
@@ -859,5 +891,69 @@ export const RemovedAttachmentReturnsFocus: Story = {
 				canvasElement.querySelector(".prompt-input-editor"),
 			),
 		);
+	},
+};
+
+const LONG_SUBAGENT = "Audit the reconciliation of interrupted agent runs";
+
+/** A placeholder longer than two lines stays above the toolbar, inside the composer. */
+/** The longest blocked reason, in German, beside a long subagent name. */
+export const BlockedReasonNarrow: Story = {
+	args: { mentionProviders: [], commands: COMMANDS },
+	render: () => (
+		<div className="w-80 bg-background px-6 py-16 text-foreground">
+			<PromptInput
+				placeholder="Aktualisiere diesen Host, um Subagents Nachrichten zu senden"
+				toolbar={
+					<span className="flex h-6 min-w-0 max-w-48 items-center rounded-md border border-border/60 px-2 text-xs">
+						<span className="min-w-0 truncate">an {LONG_SUBAGENT}</span>
+					</span>
+				}
+				mentionProviders={[]}
+				commands={COMMANDS}
+				onSubmit={() => {}}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const placeholder = within(canvasElement).getByText(
+			/Nachrichten zu senden$/,
+		);
+		await expect(placeholder.scrollHeight).toBeLessThanOrEqual(
+			placeholder.clientHeight,
+		);
+	},
+};
+
+export const LongPlaceholderNarrow: Story = {
+	args: { mentionProviders: [], commands: COMMANDS },
+	render: () => (
+		<div className="w-80 bg-background px-6 py-16 text-foreground">
+			<PromptInput
+				placeholder={`${LONG_SUBAGENT} after host service restarts for missing exponential backoff can't be messaged`}
+				toolbar={
+					<span className="flex h-6 min-w-0 max-w-48 items-center rounded-md border border-border/60 px-2 text-xs">
+						<span className="min-w-0 truncate">to {LONG_SUBAGENT}</span>
+					</span>
+				}
+				mentionProviders={[]}
+				commands={COMMANDS}
+				onSubmit={() => {}}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const placeholder = canvas
+			.getByText(/can't be messaged$/)
+			.getBoundingClientRect();
+		const chip = canvas.getByText(`to ${LONG_SUBAGENT}`);
+		const composer = chip
+			.closest("[data-composer-footer]")
+			?.parentElement?.getBoundingClientRect();
+		await expect(placeholder.bottom).toBeLessThanOrEqual(
+			chip.getBoundingClientRect().top,
+		);
+		await expect(placeholder.bottom).toBeLessThanOrEqual(composer?.bottom ?? 0);
 	},
 };

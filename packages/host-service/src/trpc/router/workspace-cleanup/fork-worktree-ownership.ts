@@ -3,13 +3,14 @@ import { join, sep } from "node:path";
 import { resolveUserHomeDir } from "@superset/agent-setup/paths";
 import { TRPCError } from "@trpc/server";
 import Database from "better-sqlite3";
-import { inArray, isNotNull, isNull } from "drizzle-orm";
+import { inArray, isNotNull } from "drizzle-orm";
 import {
 	projectFolders,
 	workspaceFolderWorktrees,
 } from "../../../db/fork-schema";
 import { projects, workspaces } from "../../../db/schema";
 import type { HostServiceContext } from "../../../types";
+import { notTombstoned } from "../../../workspaces/archive-state";
 import {
 	FORK_APP_HOMES,
 	forkCanonicalPath,
@@ -67,12 +68,16 @@ export function forkOtherProfilePaths(
 					name: string;
 				}[];
 				if (columns.some((c) => c.name === "worktree_path")) {
+					// A user archive keeps its files; only a deleted row gives them up.
+					const kept = columns.some((c) => c.name === "archive_reason")
+						? "(w.archived_at IS NULL OR w.archive_reason = 'user')"
+						: "w.archived_at IS NULL";
 					paths(
-						"SELECT worktree_path AS path FROM workspaces WHERE archived_at IS NULL",
+						`SELECT w.worktree_path AS path FROM workspaces w WHERE ${kept}`,
 					);
 					if (tables.has("workspace_folder_worktrees"))
 						paths(
-							"SELECT f.worktree_path AS path FROM workspace_folder_worktrees f JOIN workspaces w ON w.id=f.workspace_id WHERE w.archived_at IS NULL",
+							`SELECT f.worktree_path AS path FROM workspace_folder_worktrees f JOIN workspaces w ON w.id=f.workspace_id WHERE ${kept}`,
 						);
 				} else if (tables.has("worktrees")) {
 					paths(
@@ -95,11 +100,7 @@ export function assertForkWorktreeUnshared(
 	path: string,
 	userHome = resolveUserHomeDir(),
 ): void {
-	const live = ctx.db
-		.select()
-		.from(workspaces)
-		.where(isNull(workspaces.archivedAt))
-		.all();
+	const live = ctx.db.select().from(workspaces).where(notTombstoned).all();
 	const liveIds = new Set(
 		live.filter((row) => row.id !== workspaceId).map((row) => row.id),
 	);

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expectSoundLayout } from "renderer/lib/storybook/layoutChecks";
+import { StoryCloudTrpcProvider } from "renderer/lib/storybook/StoryCloudTrpcProvider";
 import { expect, fn, userEvent, within } from "storybook/test";
 import {
 	expectContentInside,
@@ -68,6 +69,7 @@ function bubble(canvasElement: HTMLElement): HTMLElement {
 
 /** One line: a pill. Copy and the time are reached by keyboard. */
 export const OneLine: Story = {
+	tags: ["screenshot"],
 	play: async ({ canvasElement }) => {
 		await tabTo(
 			within(canvasElement).getByRole("button", { name: "Copy message" }),
@@ -76,6 +78,7 @@ export const OneLine: Story = {
 };
 
 export const LongTextNarrow: Story = {
+	tags: ["screenshot"],
 	args: { item: userMessage(LONG_TEXT) },
 	parameters: { paneWidth: NARROW_PANE_PX },
 	play: async ({ canvasElement }) => {
@@ -150,32 +153,7 @@ export const EditingLongTextNarrow: Story = {
 
 export const Sending: Story = {
 	args: {
-		pending: { failed: false, onRetry: fn(), onDiscard: fn() },
-	},
-};
-
-export const FailedToSend: Story = {
-	args: {
-		pending: { failed: true, onRetry: fn(), onDiscard: fn() },
-	},
-	play: async ({ args, canvasElement }) => {
-		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Retry" }),
-		);
-		await expect(args.pending?.onRetry).toHaveBeenCalledTimes(1);
-	},
-};
-
-/** Known bug: in German the badge is cut off on the left. */
-export const FailedToSendNarrow: Story = {
-	args: {
-		item: userMessage(LONG_TEXT),
-		pending: { failed: true, onRetry: fn(), onDiscard: fn() },
-	},
-	parameters: { paneWidth: NARROW_PANE_PX },
-	play: async ({ canvasElement }) => {
-		expectContentInside(storyPane(canvasElement));
-		expectNoPageScroll();
+		pending: true,
 	},
 };
 
@@ -276,4 +254,69 @@ export const Everything: Story = {
 		),
 	},
 	parameters: { paneWidth: WIDE_PANE_PX },
+};
+
+const AUTOMATION_ID = "c6986638-4376-458f-a0fb-43a9b4699ea8";
+const AUTOMATION_NAME = "Review checkout changes on every pull request";
+
+export const Automation: Story = {
+	decorators: [
+		(Story) => (
+			<StoryCloudTrpcProvider
+				answers={{
+					"automation.listOrgRuns": (input) => {
+						if (
+							(input as { automationId: string }).automationId !== AUTOMATION_ID
+						)
+							throw new Error("Unknown automation");
+						return {
+							runs: [
+								{ chatSessionId: "morning", automationName: AUTOMATION_NAME },
+							],
+						};
+					},
+				}}
+			>
+				<Story />
+			</StoryCloudTrpcProvider>
+		),
+	],
+	args: {
+		item: userMessage(
+			[
+				"<automation_trigger_info>",
+				JSON.stringify(
+					{
+						automationId: AUTOMATION_ID,
+						triggerId: "pr-opened",
+						triggerContext: { github: { url: PR_URL, title: LONG_WORD } },
+					},
+					null,
+					2,
+				),
+				"</automation_trigger_info>",
+				"<timestamp>Mon, 07 Dec 2026 12:00:00 GMT</timestamp>",
+				"",
+				"Review this pull request.",
+			].join("\n"),
+		),
+	},
+	parameters: {
+		paneWidth: NARROW_PANE_PX,
+		paneActions: { workspaceId: STORY_WORKSPACE_ID, sessionId: "morning" },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvasElement).not.toHaveTextContent(
+			/automationId|<timestamp>/,
+		);
+		await expect(canvas.getByText("Review this pull request.")).toBeVisible();
+		const trigger = await canvas.findByRole("button", {
+			name: `Automation ${AUTOMATION_NAME}`,
+		});
+		expectContentInside(storyPane(canvasElement));
+		await userEvent.click(trigger);
+		await expect(canvas.getByText(/automationId/)).toBeVisible();
+		expectNoPageScroll();
+	},
 };

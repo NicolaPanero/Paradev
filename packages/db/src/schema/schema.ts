@@ -15,6 +15,7 @@ import {
 	pgTable,
 	primaryKey,
 	real,
+	smallint,
 	text,
 	timestamp,
 	unique,
@@ -23,7 +24,12 @@ import {
 } from "drizzle-orm/pg-core";
 import { invitations, organizations, teams, users } from "./auth";
 import { channels } from "./channels";
-import type { PageReportReason } from "./enums";
+import type {
+	CloudWorkspaceFailureReason,
+	EnvironmentBuildTrigger,
+	PageReportReason,
+	StoredCloudWorkspaceStatus,
+} from "./enums";
 import {
 	actorKindValues,
 	agentCredentialKindValues,
@@ -36,8 +42,6 @@ import {
 	cloudWorkspaceActivityEventValues,
 	cloudWorkspaceBootEndReasonValues,
 	cloudWorkspaceBootOriginValues,
-	cloudWorkspaceFailureReasonValues,
-	cloudWorkspaceStatusValues,
 	cloudWorkspaceVisibilityValues,
 	commandStatusValues,
 	desktopNoticeCtaActionValues,
@@ -45,7 +49,6 @@ import {
 	desktopNoticeTriggerValues,
 	environmentBuildKindValues,
 	environmentBuildStatusValues,
-	environmentBuildTriggerValues,
 	environmentScopeValues,
 	environmentSourceKindValues,
 	integrationProviderValues,
@@ -88,10 +91,16 @@ export const agentCredentialKind = pgEnum(
 	"agent_credential_kind",
 	agentCredentialKindValues,
 );
-export const cloudWorkspaceStatus = pgEnum(
-	"cloud_workspace_status",
-	cloudWorkspaceStatusValues,
-);
+/** Lists values nothing stores any more until the migration that drops them. */
+export const cloudWorkspaceStatus = pgEnum("cloud_workspace_status", [
+	"provisioning",
+	"ready",
+	"failed",
+	"deleted",
+	"awake",
+	"asleep",
+	"archived",
+]);
 export const cloudWorkspaceVisibility = pgEnum(
 	"cloud_workspace_visibility",
 	cloudWorkspaceVisibilityValues,
@@ -104,9 +113,18 @@ export const cloudWorkspaceBootOrigin = pgEnum(
 	"cloud_workspace_boot_origin",
 	cloudWorkspaceBootOriginValues,
 );
+/** Lists values nothing stores any more until the migration that drops them. */
 export const cloudWorkspaceFailureReason = pgEnum(
 	"cloud_workspace_failure_reason",
-	cloudWorkspaceFailureReasonValues,
+	[
+		"usage_limit",
+		"needs_paid_plan",
+		"host_not_ready",
+		"create_failed",
+		"queue_failed",
+		"sandbox_gone",
+		"snapshot_expired",
+	],
 );
 export const cloudUsageFeature = pgEnum(
 	"cloud_usage_feature",
@@ -142,10 +160,13 @@ export const environmentBuildStatus = pgEnum(
 	"environment_build_status",
 	environmentBuildStatusValues,
 );
-export const environmentBuildTrigger = pgEnum(
-	"environment_build_trigger",
-	environmentBuildTriggerValues,
-);
+/** Lists values nothing stores any more until the migration that drops them. */
+export const environmentBuildTrigger = pgEnum("environment_build_trigger", [
+	"manual",
+	"daily",
+	"promote",
+	"release",
+]);
 export const environmentBuildKind = pgEnum(
 	"environment_build_kind",
 	environmentBuildKindValues,
@@ -914,6 +935,7 @@ export const environments = pgTable(
 		region: text().notNull().default("sfo1"),
 		/** The sandbox bundle every workspace of this environment boots on: the newest `sandbox_bundles` row at create, moved by every release. */
 		bundleSha: text("bundle_sha").notNull(),
+		version: smallint().notNull().default(1),
 		/**
 		 * The repository a workspace opens on. Its Paradev config is the one
 		 * the box runs. Null only after the repository is removed from GitHub.
@@ -1060,7 +1082,9 @@ export const environmentBuilds = pgTable(
 		// No foreign keys to the auth tables: creating one locks a hot parent.
 		organizationId: uuid("organization_id").notNull(),
 		status: environmentBuildStatus().notNull().default("running"),
-		trigger: environmentBuildTrigger().notNull(),
+		trigger: environmentBuildTrigger()
+			.$type<EnvironmentBuildTrigger>()
+			.notNull(),
 		kind: environmentBuildKind().notNull(),
 		repositoryIds: uuid("repository_ids").array().notNull(),
 		primaryRepositoryId: uuid("primary_repository_id"),
@@ -1115,7 +1139,10 @@ export const cloudWorkspaces = pgTable(
 		provider: text().notNull().default("vercel"),
 		providerSandboxId: text("provider_sandbox_id").notNull(),
 		sandboxUrl: text("sandbox_url"),
-		status: cloudWorkspaceStatus().notNull().default("provisioning"),
+		status: cloudWorkspaceStatus()
+			.$type<StoredCloudWorkspaceStatus>()
+			.notNull()
+			.default("provisioning"),
 		visibility: cloudWorkspaceVisibility().notNull().default("org"),
 		environmentId: uuid("environment_id")
 			.notNull()
@@ -1145,10 +1172,14 @@ export const cloudWorkspaces = pgTable(
 		createdByUserId: uuid("created_by_user_id").references(() => users.id, {
 			onDelete: "set null",
 		}),
-		failureReason: cloudWorkspaceFailureReason("failure_reason"),
+		failureReason:
+			cloudWorkspaceFailureReason(
+				"failure_reason",
+			).$type<CloudWorkspaceFailureReason>(),
 		failedAt: timestamp("failed_at", { withTimezone: true }),
 		/** The workspace's own read-write drive; null on a workspace without one. */
 		workspaceDrive: text("drive_name"),
+		version: smallint().notNull().default(1),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.notNull()
 			.defaultNow(),
@@ -1922,6 +1953,11 @@ export const chatSessions = pgTable(
 		index("chat_sessions_org_idx").on(table.organizationId),
 		index("chat_sessions_created_by_idx").on(table.createdBy),
 		index("chat_sessions_last_active_idx").on(table.lastActiveAt),
+		index("chat_sessions_creator_workspace_active_idx").on(
+			table.createdBy,
+			table.v2WorkspaceId,
+			table.lastActiveAt.desc(),
+		),
 	],
 );
 

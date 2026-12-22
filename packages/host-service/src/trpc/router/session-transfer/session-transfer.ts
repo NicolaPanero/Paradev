@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { terminalColorsSchema } from "@superset/shared/terminal-colors";
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { bridgeCursorSession } from "../../../chat-v3/cursorSessionBridge/cursorSessionBridge";
 import { copyClaudeSessionToFolder } from "../../../chat-v3/forkMoveClaudeSession";
@@ -69,6 +69,7 @@ import { claudeSessionFiles } from "../../../terminal-agents/harness-sessions/cl
 import { codexSessionFiles } from "../../../terminal-agents/harness-sessions/codex";
 import { getTerminalAgentBinding } from "../../../terminal-agents/persistence";
 import { isTrustedTranscriptPath } from "../../../terminal-agents/transcript-path";
+import { notTombstoned } from "../../../workspaces/archive-state";
 import { protectedProcedure, router } from "../../index";
 import {
 	agentAccountOptions,
@@ -153,9 +154,7 @@ async function resolveChatSource(
 	const workspace = ctx.db
 		.select()
 		.from(workspaces)
-		.where(
-			and(eq(workspaces.id, input.workspaceId), isNull(workspaces.archivedAt)),
-		)
+		.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 		.get();
 	const sourceConfig = resolveHostAgentConfig(ctx.db, input.sourceConfigId);
 	if (!workspace || !sourceConfig) throw new Error("session_unavailable");
@@ -378,12 +377,7 @@ export const sessionTransferRouter = router({
 			const workspace = ctx.db
 				.select()
 				.from(workspaces)
-				.where(
-					and(
-						eq(workspaces.id, input.workspaceId),
-						isNull(workspaces.archivedAt),
-					),
-				)
+				.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 				.get();
 			if (!workspace)
 				throw new TRPCError({
@@ -436,12 +430,7 @@ export const sessionTransferRouter = router({
 						const workspace = ctx.db
 							.select()
 							.from(workspaces)
-							.where(
-								and(
-									eq(workspaces.id, input.workspaceId),
-									isNull(workspaces.archivedAt),
-								),
-							)
+							.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 							.get();
 						const binding =
 							ctx.terminalAgentStore.get(input.terminalId) ??
@@ -865,12 +854,7 @@ export const sessionTransferRouter = router({
 				? ctx.db
 						.select()
 						.from(workspaces)
-						.where(
-							and(
-								eq(workspaces.id, input.workspaceId),
-								isNull(workspaces.archivedAt),
-							),
-						)
+						.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 						.get()
 				: undefined;
 			const project =
@@ -933,7 +917,7 @@ export const sessionTransferRouter = router({
 			for (const row of ctx.db
 				.select({ id: workspaces.id, path: workspaces.worktreePath })
 				.from(workspaces)
-				.where(isNull(workspaces.archivedAt))
+				.where(notTombstoned)
 				.all()) {
 				const path = await realpath(row.path).catch(() => null);
 				if (path && folders.includes(path) && !workspaceByFolder.has(path))
@@ -998,12 +982,7 @@ export const sessionTransferRouter = router({
 			const workspace = ctx.db
 				.select()
 				.from(workspaces)
-				.where(
-					and(
-						eq(workspaces.id, input.workspaceId),
-						isNull(workspaces.archivedAt),
-					),
-				)
+				.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 				.get();
 			const options = await agentAccountOptions("claude");
 			if (
@@ -1056,12 +1035,7 @@ export const sessionTransferRouter = router({
 						const workspace = ctx.db
 							.select()
 							.from(workspaces)
-							.where(
-								and(
-									eq(workspaces.id, input.workspaceId),
-									isNull(workspaces.archivedAt),
-								),
-							)
+							.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 							.get();
 						if (!node || !workspace)
 							throw new Error("lineage_session_unavailable");
@@ -1112,12 +1086,7 @@ export const sessionTransferRouter = router({
 			const workspace = ctx.db
 				.select({ id: workspaces.id, worktreePath: workspaces.worktreePath })
 				.from(workspaces)
-				.where(
-					and(
-						eq(workspaces.id, input.workspaceId),
-						isNull(workspaces.archivedAt),
-					),
-				)
+				.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 				.get();
 			if (!workspace)
 				throw new TRPCError({

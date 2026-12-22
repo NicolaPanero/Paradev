@@ -71,10 +71,12 @@ export function DraftChat({
 				{!transcript && prompts.length > 0 && (
 					<ForkDraftChatIntro hasPendingPrompt />
 				)}
-				<EnvironmentSetupNotice
-					workspaceId={workspaceId}
-					onSetUp={(prompt) => composerRef.current?.insertPrompt(prompt)}
-				/>
+				{!transcript && prompts.length === 0 && (
+					<EnvironmentSetupNotice
+						workspaceId={workspaceId}
+						onSetUp={(prompt) => composerRef.current?.insertPrompt(prompt)}
+					/>
+				)}
 				<WorkDrawer
 					onExit={(exit) =>
 						composerRef.current?.returnFocus(exit === "history")

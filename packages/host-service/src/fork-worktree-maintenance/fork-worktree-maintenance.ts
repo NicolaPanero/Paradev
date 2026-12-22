@@ -13,7 +13,7 @@ import {
 	resolveUserHomeDir,
 } from "@superset/agent-setup/paths";
 import { TRPCError } from "@trpc/server";
-import { eq, isNotNull, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { projectFolders, workspaceFolderWorktrees } from "../db/fork-schema";
 import { projects, workspaces } from "../db/schema";
@@ -30,6 +30,11 @@ import {
 } from "../trpc/router/workspace-cleanup/fork-worktree-ownership";
 import { removeDirectoryTree } from "../trpc/router/workspace-cleanup/remove-directory-tree";
 import type { HostServiceContext } from "../types";
+import {
+	isTombstoned,
+	notTombstoned,
+	tombstoned,
+} from "../workspaces/archive-state";
 import { installedWorktreePreview } from "./fork-installed-preview";
 import {
 	backUpMaintenanceFolder,
@@ -198,12 +203,12 @@ export class ForkWorktreeMaintenance {
 		const active = this.ctx.db
 			.select({ id: workspaces.id })
 			.from(workspaces)
-			.where(isNull(workspaces.archivedAt))
+			.where(notTombstoned)
 			.all().length;
 		const archived = this.ctx.db
 			.select({ id: workspaces.id })
 			.from(workspaces)
-			.where(isNotNull(workspaces.archivedAt))
+			.where(tombstoned)
 			.all().length;
 		return publicPlan(plan, this.options.readOnly ?? false, active, archived);
 	}
@@ -231,11 +236,7 @@ export class ForkWorktreeMaintenance {
 			.from(workspaces)
 			.where(eq(workspaces.id, workspaceId))
 			.get();
-		if (
-			!workspace ||
-			workspace.archivedAt === null ||
-			workspace.type === "local"
-		)
+		if (!workspace || !isTombstoned(workspace) || workspace.type === "local")
 			return null;
 		const project = workspace.projectId
 			? this.ctx.db
@@ -298,7 +299,7 @@ export class ForkWorktreeMaintenance {
 		const archived = this.ctx.db
 			.select()
 			.from(workspaces)
-			.where(isNotNull(workspaces.archivedAt))
+			.where(tombstoned)
 			.all();
 		for (const row of archived) {
 			if (row.archivedAt === null) continue;

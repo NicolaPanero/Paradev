@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import type { SwitchSignInTarget } from "renderer/components/ForkLocalAccounts/components/ForkAddAccountDialog";
 import { useHostUsageQuota } from "renderer/hooks/host-service/useHostUsageQuota";
 import { validateAccountLaunch } from "renderer/lib/fork-account-launch";
 import { forkLaunchAccountSelection } from "renderer/lib/fork-account-visibility";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
-import type { SwitchSignInTarget } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/AddAccountDialog";
 import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import { useNewWorkspaceDraftStore } from "renderer/stores/new-workspace-draft";
 

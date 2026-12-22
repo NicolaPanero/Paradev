@@ -9,6 +9,8 @@ import {
 	agentLaunchEnv,
 	resolveHostAgentConfig,
 } from "../../../terminal-agents/agent-config";
+import { forkConfiguredAccountPin } from "../../../terminal-agents/fork-configured-account";
+import { forkDefaultIsRouted } from "../agent-router/fork-default-route";
 import { ensureIsolatedDefault } from "../usage/fork-isolated-default";
 import { selectedAccountEnv } from "./account-selection";
 import type { AgentRunInput } from "./agents";
@@ -86,7 +88,13 @@ export async function applyForkLaunchChoices(
 		process.env.SUPERSET_HOST_RUN_MODE !== "sandbox"
 	) {
 		const config = resolveHostAgentConfig(db, input.agent);
-		if (config?.presetId === "claude" || config?.presetId === "codex") {
+		if (
+			(config?.presetId === "claude" || config?.presetId === "codex") &&
+			(config.env[
+				config.presetId === "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"
+			] ||
+				!(await forkDefaultIsRouted(config.presetId)))
+		) {
 			await waitForTerminalBaseEnv();
 			const selection = await ensureIsolatedDefault(db, config.presetId);
 			const env = { ...getTerminalBaseEnv(), ...agentLaunchEnv(db, config) };
@@ -126,6 +134,18 @@ export async function applyForkLaunchChoices(
 			input.accountSelection,
 		);
 		input = { ...input, launchSnapshot: { config, env } };
+	}
+	if (!input.launchSnapshot) {
+		const config = resolveHostAgentConfig(db, input.agent);
+		const pin = config ? forkConfiguredAccountPin(config) : {};
+		if (config && Object.keys(pin).length > 0)
+			input = {
+				...input,
+				launchSnapshot: {
+					config,
+					env: { ...agentLaunchEnv(db, config), ...pin },
+				},
+			};
 	}
 	// CLI identity applies to plain launches as well as native handoffs.
 	const launchConfig =

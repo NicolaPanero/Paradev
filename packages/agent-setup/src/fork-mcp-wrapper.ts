@@ -26,6 +26,7 @@ const CLAUDE_SUBCOMMANDS = [
 /**
  * `--mcp-config` takes several files, so it goes last where it cannot swallow
  * a prompt. Subcommands reject it, and after `--` it would become prompt text.
+ * `_superset_claude_args` comes from the router block.
  */
 export const FORK_CLAUDE_MCP_EXEC = `_superset_fork_mcp="\${SUPERSET_HOME_DIR:+$SUPERSET_HOME_DIR/state/fork-mcp-claude.json}"
 if [ -n "$_superset_fork_mcp" ] && [ -s "$_superset_fork_mcp" ]; then
@@ -36,11 +37,11 @@ if [ -n "$_superset_fork_mcp" ] && [ -s "$_superset_fork_mcp" ]; then
       for _superset_arg in "$@"; do
         [ "$_superset_arg" = "--" ] && _superset_fork_mcp_tail="0" && break
       done
-      [ "$_superset_fork_mcp_tail" = "1" ] && exec "$REAL_BIN" "$@" --mcp-config "$_superset_fork_mcp"
+      [ "$_superset_fork_mcp_tail" = "1" ] && exec "$REAL_BIN" "\${_superset_claude_args[@]}" "$@" --mcp-config "$_superset_fork_mcp"
       ;;
   esac
 fi
-exec "$REAL_BIN" "$@"`;
+exec "$REAL_BIN" "\${_superset_claude_args[@]}" "$@"`;
 
 const CODEX_ARGS_READY = "_superset_configure_project_trust\n";
 

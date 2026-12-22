@@ -11,6 +11,7 @@ import {
 } from "../trpc/router/workspace-cleanup/fork-managed-worktree-paths";
 import { assertForkWorktreeUnshared } from "../trpc/router/workspace-cleanup/fork-worktree-ownership";
 import type { HostServiceContext } from "../types";
+import { isTombstoned } from "../workspaces/archive-state";
 
 export function canReconcileForkWorktree(
 	ctx: Pick<HostServiceContext, "db">,
@@ -34,6 +35,7 @@ export function canReconcileForkWorktree(
 			!local ||
 			local.type === "local" ||
 			local.archivedAt === null ||
+			!isTombstoned(local) ||
 			local.archivedAt !== row.archivedAt ||
 			local.branch !== row.branch ||
 			local.worktreePath !== row.worktreePath

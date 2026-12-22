@@ -30,6 +30,7 @@ export type {
 	AdapterEvent,
 	AttachmentPart,
 	DiscoverNativeSessionsInput,
+	ForkCut,
 	HarnessAdapter,
 	HarnessMcpServer,
 	HarnessStartOptions,

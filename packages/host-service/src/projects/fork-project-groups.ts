@@ -16,6 +16,7 @@ import {
 	tryRevParseGitRoot,
 } from "../trpc/router/project/utils/resolve-repo";
 import type { HostServiceContext } from "../types";
+import { notTombstoned } from "../workspaces/archive-state";
 import { forkProjectGroupError } from "./fork-project-group-error";
 import { forkProjectGroups } from "./fork-project-groups-schema";
 import { emitProjectChanged, getLocalProject } from "./local-project-store";
@@ -260,9 +261,7 @@ export async function assertForkGroupAdoption(
 	const own = ctx.db
 		.select()
 		.from(workspaces)
-		.where(
-			and(eq(workspaces.projectId, projectId), isNull(workspaces.archivedAt)),
-		)
+		.where(and(eq(workspaces.projectId, projectId), notTombstoned))
 		.all();
 	for (const row of own) {
 		try {

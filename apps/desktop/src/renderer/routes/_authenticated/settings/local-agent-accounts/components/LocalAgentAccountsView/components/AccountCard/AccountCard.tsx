@@ -19,17 +19,17 @@ import {
 	LuExternalLink,
 } from "react-icons/lu";
 import { ForkAccountResets } from "renderer/components/ForkAccountResets";
+import { forkSwitchSignInCommand } from "renderer/components/ForkLocalAccounts/utils/forkSwitchSignInCommand";
 import { ForkUsageSummary } from "renderer/components/ForkUsageSummary";
 import type { UsageAccount } from "renderer/hooks/host-service/useHostUsageQuota";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
 import { useForkMenuDialog } from "renderer/hooks/useForkMenuDialog";
-import { API_BILLING_LINKS } from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/apiBilling";
-import { switchSignInCommand } from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/switchSignInCommand";
+import { API_BILLING_LINKS } from "renderer/routes/_authenticated/components/AgentAccounts/utils/apiBilling";
 import type {
 	ManagedAgent,
 	QuotaAgent,
-} from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/visibleQuotaAgents";
-import { isManagedAgent } from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/visibleQuotaAgents";
+} from "renderer/routes/_authenticated/components/AgentAccounts/utils/visibleQuotaAgents";
+import { isManagedAgent } from "renderer/routes/_authenticated/components/AgentAccounts/utils/visibleQuotaAgents";
 
 import { AGENT_LABELS } from "../../constants";
 
@@ -103,7 +103,9 @@ export function AccountCard({
 	const expiredCommand =
 		account.status === "token_expired"
 			? isManagedAgent(account.agent)
-				? switchSignInCommand(account as UsageAccount & { agent: ManagedAgent })
+				? forkSwitchSignInCommand(
+						account as UsageAccount & { agent: ManagedAgent },
+					)
 				: READ_ONLY_LOGIN_COMMANDS[account.agent]
 			: null;
 	return (

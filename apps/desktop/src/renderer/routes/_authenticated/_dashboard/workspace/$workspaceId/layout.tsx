@@ -1,9 +1,6 @@
-import { isLiveCloudWorkspaceStatus } from "@superset/shared/cloud-workspace-status";
-import { FEATURE_FLAGS } from "@superset/shared/constants";
 import { eq } from "@tanstack/db";
 import { useLiveQuery } from "@tanstack/react-db";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { useFeatureFlagEnabled } from "posthog-js/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { HostShapedWorkspace } from "renderer/hooks/host-workspaces/useHostWorkspaces";
 import {
@@ -13,17 +10,19 @@ import {
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { electronTrpc } from "renderer/lib/electron-trpc";
+import { useArchiveWorkspaceFlow } from "renderer/lib/workspaces/useArchiveWorkspaceFlow";
 import { StateScreenShell } from "renderer/routes/_authenticated/_dashboard/components/StateScreenShell";
 import { WorkspaceNotFoundState } from "renderer/routes/_authenticated/_dashboard/components/WorkspaceNotFoundState";
 import { useUnarchiveCloudWorkspace } from "renderer/routes/_authenticated/_dashboard/hooks/useUnarchiveCloudWorkspace";
 import { useCloudSidebarStore } from "renderer/routes/_authenticated/_dashboard/stores/cloudSidebarStore";
+import { cloudWorkspaceTitle } from "renderer/routes/_authenticated/_dashboard/utils/cloudWorkspaceTitle";
 import { useDashboardSidebarState } from "renderer/routes/_authenticated/hooks/useDashboardSidebarState";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
 import { useWorkspaceTransactionsStore } from "renderer/stores/workspace-creates";
-import { CloudWorkspaceArchivedState } from "../components/CloudWorkspaceArchivedState";
 import { CloudWorkspaceProvisioningState } from "../components/CloudWorkspaceProvisioningState";
+import { WorkspaceArchivedState } from "../components/WorkspaceArchivedState";
 import { WorkspaceCreateErrorState } from "../components/WorkspaceCreateErrorState";
 import { WorkspaceCreatingState } from "../components/WorkspaceCreatingState";
 import { WorkspaceHostIncompatibleState } from "../components/WorkspaceHostIncompatibleState";
@@ -31,7 +30,6 @@ import { useArchivedCloudWorkspace } from "../hooks/useArchivedCloudWorkspace";
 import { useRemoteHostStatus } from "../hooks/useRemoteHostStatus";
 import { useWorkspaceMissVerdict } from "../hooks/useWorkspaceMissVerdict";
 import { WorkspaceProvider } from "../providers/WorkspaceProvider";
-import { StoredCloudChat } from "./components/StoredCloudChat";
 
 export const Route = createFileRoute(
 	"/_authenticated/_dashboard/workspace/$workspaceId",
@@ -67,10 +65,15 @@ function WorkspaceLayout() {
 
 	const {
 		workspaces: hostWorkspaces,
+		archivedWorkspaces,
 		isReady,
 		hostsSettled,
 		cache,
 	} = useHostWorkspaces();
+	const archivedHostWorkspace =
+		archivedWorkspaces.find((candidate) => candidate.id === workspaceId) ??
+		null;
+	const { unarchiveWorkspace } = useArchiveWorkspaceFlow();
 	const hostWorkspace = useMemo(
 		() =>
 			workspaceId != null
@@ -88,10 +91,9 @@ function WorkspaceLayout() {
 	const isCloud = sandbox !== null;
 	// The cloud row exists from the moment the workspace is created, which is
 	// well before there is a sandbox to serve it.
-	const cloudFlag = useFeatureFlagEnabled(FEATURE_FLAGS.CLOUD_WORKSPACES);
 	const { workspaces: cloudWorkspaces = [], organizationId } =
 		useCloudWorkspaces();
-	const cloudEnabled = Boolean(cloudFlag && organizationId);
+	const cloudEnabled = Boolean(organizationId);
 	const cloudWorkspace =
 		cloudWorkspaces.find((row) => row.id === workspaceId) ?? null;
 	// A cloud workspace with a target opens on its own row; the box's row, when
@@ -100,7 +102,7 @@ function WorkspaceLayout() {
 	const workspace = useMemo(() => {
 		if (hostWorkspace) {
 			return cloudWorkspace
-				? { ...hostWorkspace, name: cloudWorkspace.name }
+				? { ...hostWorkspace, name: cloudWorkspaceTitle(cloudWorkspace) }
 				: hostWorkspace;
 		}
 		return isCloud && cloudWorkspace
@@ -174,26 +176,31 @@ function WorkspaceLayout() {
 		refetchAll,
 	);
 
-	// An `awake` row only means the box has started booting. Its address request
-	// is batched with the wake, which waits for host-service to answer.
 	if (!workspace && cloudWorkspace) {
-		const provisioning = (
-			<CloudWorkspaceProvisioningState
-				workspaceId={cloudWorkspace.id}
-				name={cloudWorkspace.name}
-				status={cloudWorkspace.status}
-			/>
-		);
 		return (
 			<StateScreenShell>
-				{isLiveCloudWorkspaceStatus(cloudWorkspace.status) ? (
-					<StoredCloudChat
-						fallback={provisioning}
-						workspaceId={cloudWorkspace.id}
-					/>
-				) : (
-					provisioning
-				)}
+				<CloudWorkspaceProvisioningState
+					workspaceId={cloudWorkspace.id}
+					name={cloudWorkspaceTitle(cloudWorkspace)}
+					status={cloudWorkspace.status}
+				/>
+			</StateScreenShell>
+		);
+	}
+
+	if (!workspace && archivedHostWorkspace?.archivedAt != null) {
+		return (
+			<StateScreenShell>
+				<WorkspaceArchivedState
+					name={archivedHostWorkspace.name || archivedHostWorkspace.branch}
+					archivedAt={new Date(archivedHostWorkspace.archivedAt)}
+					onUnarchive={() =>
+						void unarchiveWorkspace({
+							workspaceId: archivedHostWorkspace.id,
+							source: "deep-link",
+						})
+					}
+				/>
 			</StateScreenShell>
 		);
 	}
@@ -201,7 +208,7 @@ function WorkspaceLayout() {
 	if (!workspace && archivedCloudWorkspace?.deletedAt) {
 		return (
 			<StateScreenShell>
-				<CloudWorkspaceArchivedState
+				<WorkspaceArchivedState
 					name={archivedCloudWorkspace.name}
 					archivedAt={archivedCloudWorkspace.deletedAt}
 					onUnarchive={() => unarchive(archivedCloudWorkspace.id)}
@@ -279,7 +286,7 @@ function hostShapedCloudWorkspace(row: CloudWorkspaceRow): HostShapedWorkspace {
 		id: row.id,
 		organizationId: row.organizationId,
 		hostId: row.id,
-		name: row.name,
+		name: cloudWorkspaceTitle(row),
 		branch: row.branch,
 		projectId: null,
 		type: "local",

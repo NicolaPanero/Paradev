@@ -2,6 +2,10 @@ import type { SessionConfigOption } from "@superset/chat/protocol";
 import {
 	type AgentModelOption,
 	getAgentModelSupport,
+	type LaunchSelection,
+	modelTraitsOf,
+	pickModelVariant,
+	resolveLaunchSelection,
 } from "@superset/shared/agent-models";
 import {
 	CURSOR_CONTEXT_ID,
@@ -9,10 +13,12 @@ import {
 } from "@superset/shared/fork-cursor-context";
 import { getPresetIcon } from "renderer/assets/app-icons/preset-icons";
 import type { AgentSelectAgent } from "renderer/components/AgentSelect";
+import {
+	isLaunchTraitOption,
+	LAUNCH_MODEL_OPTION_ID,
+} from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/NewWorkspaceScreen/utils/launchConfigOptions";
 
-export const DEFAULT_OPTION_ID = "__default__";
-export const MODEL_CONFIG_ID = "model";
-export const EFFORT_CONFIG_ID = "effort";
+const RUNTIME_DEFAULT_ALIAS = "default";
 
 function contextForModel(options: SessionConfigOption[], model: string) {
 	return options.find((option) => option.category === "model")?.currentValue ===
@@ -81,63 +87,96 @@ export function agentChoices(
 	});
 }
 
-function withDefault(
-	options: AgentModelOption[],
-	selected: string | null,
-	defaultLabel: string,
+/** The model whose settings the catalog must list for a launch. */
+export function requestedCatalogModel(
+	presetId: string | null | undefined,
+	saved: string | null | undefined,
 ) {
-	return {
-		currentValue:
-			selected && options.some((option) => option.id === selected)
-				? selected
-				: DEFAULT_OPTION_ID,
-		options: [
-			{ id: DEFAULT_OPTION_ID, label: defaultLabel },
-			...options.map(({ id, label }) => ({ id, label })),
-		],
-	};
+	return (
+		saved ??
+		(presetId ? getAgentModelSupport(presetId)?.defaultModel : undefined) ??
+		null
+	);
 }
 
-export function creationConfigOptions({
-	models,
-	selectedModel,
-	efforts,
-	selectedEffort,
-	labels,
-	alwaysShowModel = false,
+export type ForkLaunchSelection = LaunchSelection & {
+	/** The shown model, with the Cursor context window when one is picked. */
+	modelId: string | null;
+};
+
+/** The model and effort a launch from an account's own catalog runs. */
+export function forkCatalogSelection({
+	presetId,
+	catalog,
+	model,
+	effort,
 }: {
-	models: AgentModelOption[];
-	alwaysShowModel?: boolean;
-	selectedModel: string | null;
-	efforts: AgentModelOption[];
-	selectedEffort: string | null;
-	labels: {
-		model: string;
-		effort: string;
-		defaultModel: string;
-		defaultEffort: string;
+	presetId: string | null;
+	catalog: Parameters<typeof catalogModelSelection>[0] & {
+		efforts: AgentModelOption[];
 	};
-}): SessionConfigOption[] {
-	const options: SessionConfigOption[] = [];
-	if (models.length > 0 || alwaysShowModel) {
-		options.push({
-			id: MODEL_CONFIG_ID,
-			label: labels.model,
-			category: "model",
-			...withDefault(models, selectedModel, labels.defaultModel),
-		});
-	}
-	if (efforts.length > 0) {
-		options.push({
-			id: EFFORT_CONFIG_ID,
-			label: labels.effort,
-			category: "thought_level",
-			...withDefault(efforts, selectedEffort, labels.defaultEffort),
-		});
-	}
-	return options;
+	model: string | null;
+	effort: string | null;
+}): ForkLaunchSelection {
+	const offered = catalog.models.filter(
+		(option) => presetId !== "claude" || option.id !== RUNTIME_DEFAULT_ALIAS,
+	);
+	const listed = offered.length > 0;
+	const picked = listed
+		? catalogModelSelection({ ...catalog, models: offered }, model)
+		: model;
+	const reported = catalog.configOptions.find(
+		(option) => option.category === "model",
+	)?.currentValue;
+	const running = offered.find((option) => option.id === reported);
+	const selection = resolveLaunchSelection({
+		presetId,
+		saved: { model: picked && splitCursorContext(picked).model, effort },
+		catalog: {
+			models: offered.map((option) =>
+				option.id === reported
+					? { ...option, efforts: catalog.efforts }
+					: option,
+			),
+			...(running ? { defaultModel: running } : {}),
+			availability: listed ? "reported" : "unknown",
+		},
+	});
+	const modelId = picked ?? selection.model?.id ?? null;
+	if (
+		selection.model &&
+		selection.model.id === reported &&
+		!catalog.efforts.length
+	)
+		return {
+			...selection,
+			modelId,
+			efforts: [],
+			effort: null,
+			launchModel: modelId,
+			launchEffort: null,
+		};
+	return {
+		...selection,
+		modelId,
+		launchModel:
+			selection.launchModel === selection.model?.id && selection.launchModel
+				? modelId
+				: selection.launchModel,
+	};
 }
 
-export function fromOptionValue(value: string) {
-	return value === DEFAULT_OPTION_ID ? null : value;
+/** The model to save for a pick in the launch picker, or null when the pick is not a model. */
+export function pickedLaunchModel(
+	{ models = [], model }: Pick<LaunchSelection, "models" | "model">,
+	configId: string,
+	value: string,
+): string | null {
+	if (configId === LAUNCH_MODEL_OPTION_ID)
+		return model
+			? pickModelVariant(models, value, {}, modelTraitsOf(models, model.id))
+			: value;
+	return model && isLaunchTraitOption(configId)
+		? pickModelVariant(models, model.id, { [configId]: value === "on" })
+		: null;
 }

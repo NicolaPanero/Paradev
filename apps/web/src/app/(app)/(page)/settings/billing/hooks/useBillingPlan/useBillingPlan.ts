@@ -49,7 +49,8 @@ export function useBillingPlan(organizationId: string | undefined) {
 		trpc.organization.listMembers.queryOptions({ includeDeactivated: false }),
 	);
 	const members = membersQuery.data;
-	const { data: activePlan } = useQuery(trpc.billing.activePlan.queryOptions());
+	const activePlanQuery = useQuery(trpc.billing.activePlan.queryOptions());
+	const activePlan = activePlanQuery.data;
 
 	const organization = organizations?.find(
 		(candidate) => candidate.id === activeOrganizationId,
@@ -75,22 +76,25 @@ export function useBillingPlan(organizationId: string | undefined) {
 		? (familyForPlan(catalog, activePlan.scheduledPlanId)?.family.name ?? null)
 		: null;
 	const isSwitching = Boolean(nextPlanName && scheduledAt);
-	const currentFamily =
-		plan === "pro"
-			? (familyForPlan(catalog, activePlan?.autumnPlanId)?.family ?? null)
-			: null;
+	const current =
+		plan === "pro" ? familyForPlan(catalog, activePlan?.autumnPlanId) : null;
+	const currentFamily = current?.family ?? null;
 
 	return {
 		isLoading:
 			sessionPending || switchingOrganization || activePlan === undefined,
+		loadFailed: activePlanQuery.isError && activePlan === undefined,
+		retry: () => activePlanQuery.refetch(),
 		activeOrganizationId,
 		organization,
 		isOwner,
+		role: currentMember?.role ?? null,
 		membersQuery,
 		activePlan,
 		plan,
 		catalogQuery,
 		currentFamily,
+		currentPlan: current?.plan ?? null,
 		cancelAt,
 		isSwitching,
 		nextPlanName,

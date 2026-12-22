@@ -13,10 +13,18 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 	],
 	["src/renderer/stores/fork-jira-filters.ts", ["superset-fork-jira-filters"]],
 	[
+		"src/renderer/stores/new-workspace-width.ts",
+		["superset-fork-new-workspace-width"],
+	],
+	[
 		"src/renderer/stores/fork-home-appearance.ts",
 		["superset-fork-home-appearance"],
 	],
 	["src/renderer/stores/getting-started/store.ts", ["pro-getting-started-v1"]],
+	[
+		"src/renderer/routes/_authenticated/utils/cloudOnboardingChoices/cloudOnboardingChoices.ts",
+		["cloud-onboarding-choices-v1"],
+	],
 	[
 		"src/renderer/routes/_authenticated/providers/CollectionsProvider/collections.ts",
 		[
@@ -73,6 +81,10 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 		["pending-chat-stops-v1"],
 	],
 	[
+		"src/renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/utils/closingTerminals/closingTerminals.ts",
+		["closing-terminals-v1"],
+	],
+	[
 		"src/renderer/routes/_authenticated/_dashboard/workspaces/stores/workspacesFilterStore/workspacesFilterStore.ts",
 		["v2-workspaces-view"],
 	],
@@ -109,14 +121,18 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 		["rail-pins"],
 	],
 	[
+		"src/renderer/stores/sidebar-lane-order/sidebar-lane-order.ts",
+		["sidebar-lane-order"],
+	],
+	[
 		"src/renderer/stores/sidebar-sections-collapse.ts",
 		["sidebar-workspaces-collapse"],
 	],
 	[
 		"src/renderer/stores/workspace-create-defaults.ts",
-		["workspace-create-defaults"],
+		["v2-workspace-create-defaults"],
 	],
-	["src/renderer/stores/project-local-meta.ts", ["project-local-meta"]],
+	["src/renderer/stores/project-local-meta.ts", ["v2-project-local-meta"]],
 	["src/renderer/stores/changes-sections/store.ts", ["v2-changes-sections-v1"]],
 	["src/renderer/stores/notifications/store.ts", ["v2-notifications-v1"]],
 	["src/renderer/stores/hiring-banner/store.ts", ["hiring-banner-v1"]],
@@ -152,8 +168,6 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 	["src/renderer/stores/workspace-agents-row.ts", ["workspace-agents-row"]],
 	["src/renderer/stores/chat-turn-snapshots.ts", ["chat-turn-snapshots"]],
 	["src/renderer/stores/paradev-shell.ts", ["paradev-shell"]],
-	["src/renderer/stores/new-workspace-page.ts", ["new-workspace-page"]],
-	["src/renderer/stores/new-workspace-width.ts", ["new-workspace-width"]],
 	[
 		"src/renderer/routes/_authenticated/settings/usage/utils/usageLastSection/usageLastSection.ts",
 		["usage-last-section-v1"],
@@ -181,6 +195,10 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 		["pull-requests-split-view-state"],
 	],
 	[
+		"src/renderer/routes/_authenticated/_dashboard/chats/$chatId/components/TaskPanel/stores/taskPanelWidthStore/taskPanelWidthStore.ts",
+		["chat-task-panel-width"],
+	],
+	[
 		"src/renderer/components/PostHogUserIdentifier/PostHogUserIdentifier.tsx",
 		["active_organization_id"],
 	],
@@ -201,16 +219,12 @@ export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 		["chatLastAgent"],
 	],
 	[
-		"src/renderer/hooks/useAgentModelPreference/useAgentModelPreference.ts",
-		["lastSelectedV2WorkspaceCreateModelByPreset"],
-	],
-	[
-		"src/renderer/hooks/useAgentEffortPreference/useAgentEffortPreference.ts",
-		["lastSelectedV2WorkspaceCreateEffortByPreset"],
-	],
-	[
-		"src/renderer/hooks/useAgentModePreference/useAgentModePreference.ts",
-		["lastSelectedV2WorkspaceCreateModeByPreset"],
+		"src/renderer/hooks/usePresetChoice/usePresetChoice.ts",
+		[
+			"lastSelectedV2WorkspaceCreateModelByPreset",
+			"lastSelectedV2WorkspaceCreateEffortByPreset",
+			"lastSelectedV2WorkspaceCreateModeByPreset",
+		],
 	],
 	[
 		"src/renderer/hooks/useAgentLaunchPreferences/useAgentLaunchPreferences.ts",

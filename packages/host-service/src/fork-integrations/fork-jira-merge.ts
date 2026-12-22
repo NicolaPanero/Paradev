@@ -1,5 +1,5 @@
 import { FORK_JIRA_KEEP } from "@superset/shared/fork-integrations";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
 	forkWorkspacePullRequests as forkPr,
 	forkExternalTaskLinks as links,
@@ -7,6 +7,7 @@ import {
 } from "../db/fork-schema";
 import { pullRequests, workspaces } from "../db/schema";
 import type { HostServiceContext } from "../types";
+import { notTombstoned } from "../workspaces/archive-state";
 import { forkJiraProjectKey } from "./fork-jira-status-mapping";
 import { forkAdvanceTask } from "./fork-jira-workflow";
 import { forkRefreshSidebarPullRequest } from "./fork-sidebar-pull-requests";
@@ -54,7 +55,7 @@ export async function forkCheckJiraMerges(
 		.where(
 			and(
 				eq(links.scope, ctx.organizationId),
-				isNull(workspaces.archivedAt),
+				notTombstoned,
 				onlyWorkspace ? eq(links.workspaceId, onlyWorkspace) : undefined,
 			),
 		)

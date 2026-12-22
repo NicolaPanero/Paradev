@@ -35,6 +35,7 @@ import {
 } from "../../../tag-folders";
 import { getStrictShellEnvironment } from "../../../terminal/clean-shell-env";
 import { gitDetectExternalWorktreesTask } from "../../../workers/tasks/git";
+import { notTombstoned } from "../../../workspaces/archive-state";
 import { updateLocalWorkspace } from "../../../workspaces/local-workspace-store";
 import {
 	machineOnlyProcedure,
@@ -879,9 +880,7 @@ export const projectRouter = router({
 					.select({ worktreePath: workspaces.worktreePath })
 					.from(workspaces)
 					.leftJoin(projects, eq(projects.id, workspaces.projectId))
-					.where(
-						or(isNull(workspaces.archivedAt), isNotNull(projects.deletedAt)),
-					)
+					.where(or(notTombstoned, isNotNull(projects.deletedAt)))
 					.all()
 					.map((row) => normalizeWorktreePath(row.worktreePath)),
 				gitEnv: await getStrictShellEnvironment().catch(

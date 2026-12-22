@@ -8,7 +8,7 @@ import {
 	parseForkRemote,
 } from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
 	forkExternalTaskLinks,
@@ -63,6 +63,7 @@ import {
 } from "../../../fork-integrations/fork-timesheet-jira";
 import { forkCreateWorkspacePullRequest } from "../../../fork-integrations/fork-workspace-pull-request";
 import { createGitFactory } from "../../../runtime/git";
+import { notTombstoned } from "../../../workspaces/archive-state";
 import { forkReadWorkspaceBranch } from "../../../workspaces/fork-sync-workspace-branch";
 import { machineOnlyProcedure, queryProcedure, router } from "../../index";
 import { runAgentInWorkspace } from "../agents";
@@ -550,7 +551,7 @@ export const forkScmRouter = router({
 					and(
 						eq(forkWorkspacePullRequests.scope, ctx.organizationId),
 						eq(workspaces.projectId, input.projectId),
-						isNull(workspaces.archivedAt),
+						notTombstoned,
 					),
 				)
 				.all()

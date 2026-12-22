@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 import type { HostDb } from "../db";
 import { projects, workspaces } from "../db/schema";
 import { resolveHostAgentConfig } from "../terminal-agents/agent-config";
+import { isTombstoned } from "../workspaces/archive-state";
 import { acpHarnessForPreset } from "./acpCatalogue";
 import { acpHarnessFactory } from "./acpHarnesses";
 import { ForkCursorModelCatalogAdapter } from "./forkCursorModelCatalogAdapter";
@@ -212,7 +213,7 @@ export async function getForkModelCatalog(
 		? db.select().from(projects).where(eq(projects.id, projectId)).get()
 		: undefined;
 	if (
-		(input.workspaceId && (!workspace || workspace.archivedAt)) ||
+		(input.workspaceId && (!workspace || isTombstoned(workspace))) ||
 		(input.projectId && !project)
 	)
 		throw new TRPCError({

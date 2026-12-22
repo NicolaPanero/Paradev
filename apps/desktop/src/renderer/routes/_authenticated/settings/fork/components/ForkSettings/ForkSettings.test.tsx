@@ -63,7 +63,7 @@ test("settings search offers Fork Settings and omits hidden Pro sections", () =>
 		isAdmin: true,
 		pluginsEnabled: false,
 		cloudUsageEnabled: false,
-		allowedSections: getOfferedSections(true, true),
+		allowedSections: getOfferedSections(true),
 	});
 	expect(hidden.fork).toBe(10);
 	expect(hidden.billing).toBeUndefined();
@@ -76,7 +76,7 @@ test("settings search offers Fork Settings and omits hidden Pro sections", () =>
 		isAdmin: true,
 		pluginsEnabled: false,
 		cloudUsageEnabled: false,
-		allowedSections: getOfferedSections(true, false),
+		allowedSections: getOfferedSections(false),
 	});
 	expect(visible.billing).toBeGreaterThan(0);
 });

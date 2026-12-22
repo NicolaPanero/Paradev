@@ -1,6 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { createWhenReachable } from "@superset/chat/client";
 import { acpHarnessForPreset } from "@superset/chat/core";
 import { AGENT_DEFAULT_MODE, type UserContent } from "@superset/chat/protocol";
+import { useSessionGoneHandoff } from "@superset/chat/react";
 import { errorMessage } from "@superset/i18n/errors";
 import { getAgentModelSupport } from "@superset/shared/agent-models";
 import { hostRemembersChatSelections } from "@superset/shared/host-version";
@@ -21,11 +23,16 @@ import { useWorkspaceTerminalSessions } from "renderer/hooks/host-service/useWor
 import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
 import { useAgentModelCatalog } from "renderer/hooks/useAgentModelCatalog";
 import { useHostChatPresets } from "renderer/hooks/useHostChatSupport";
+import { readPresetChoice } from "renderer/hooks/usePresetChoice";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import {
 	isCodingAgentId,
 	useAgentInstallRunning,
 } from "renderer/routes/_authenticated/components/CodingAgentSetup";
+import {
+	EFFORT_STORAGE_KEY,
+	MODEL_STORAGE_KEY,
+} from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/DashboardNewWorkspaceForm/PromptGroup/types";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
 import { isUnrestrictedMode } from "renderer/routes/_authenticated/utils/isUnrestrictedMode";
 import { useChatTurnSnapshotsEnabled } from "renderer/stores/chat-turn-snapshots";
@@ -70,11 +77,10 @@ import { MoveProgress } from "./components/MoveProgress";
 import { useChatSessionLiveness } from "./hooks/useChatSessionLiveness";
 import { useCloudLaunchHold } from "./hooks/useCloudLaunchHold";
 import { useReplacementSession } from "./hooks/useReplacementSession";
-import { useSessionGoneHandoff } from "./hooks/useSessionGoneHandoff";
+import { useSandboxHostReady } from "./hooks/useSandboxHostReady";
 import { useStoredChatSnapshot } from "./hooks/useStoredChatSnapshot";
 import { chatStartFailure } from "./utils/chatStartFailure";
 import { closeChatForAccountSwitch } from "./utils/closeChatForAccountSwitch";
-import { createWhenReachable } from "./utils/createWhenReachable";
 import { forkRecoveryFailure } from "./utils/forkRecoveryFailure";
 import { forkTextBranchPrompt } from "./utils/forkTextBranchPrompt";
 import { loadUnsentPrompts } from "./utils/loadUnsentPrompts";
@@ -196,7 +202,11 @@ export function AcpChatPane({
 	const snapshotWorktree = useChatTurnSnapshotsEnabled();
 	const { client, wiring } = useSessionClient(sessionId);
 	const forkChatSession = useForkChatSession(workspaceId);
-	const storedSnapshot = useStoredChatSnapshot(sessionId);
+	const hostReady = useSandboxHostReady(workspaceId);
+	const { stored: storedChat, loadOlder: loadOlderStored } =
+		useStoredChatSnapshot(sessionId);
+	const storedSnapshot =
+		storedChat === undefined ? undefined : (storedChat?.snapshot ?? null);
 	const { forkToWorktree, canForkToWorktree } = useForkChat();
 	const { hostUrl } = useWorkspaceClient();
 	const { activeHostUrl: localHostUrl } = useLocalHostService();
@@ -298,6 +308,13 @@ export function AcpChatPane({
 				const startModeId = resume
 					? modeId
 					: freshStartMode(modeId, savedModeId);
+				const fresh = !resume && agent;
+				const startModelId =
+					modelId ??
+					(fresh ? readPresetChoice(MODEL_STORAGE_KEY, agent.id) : null);
+				const startEffortId =
+					effortId ??
+					(fresh ? readPresetChoice(EFFORT_STORAGE_KEY, agent.id) : null);
 				const commandId = crypto.randomUUID();
 				const createdId = await sharedChatCreate(
 					createKey,
@@ -314,8 +331,8 @@ export function AcpChatPane({
 										...accountRecovery,
 										strictResume: Boolean(resume),
 										terminalId,
-										...(modelId ? { modelId } : {}),
-										...(effortId ? { effortId } : {}),
+										...(startModelId ? { modelId: startModelId } : {}),
+										...(startEffortId ? { effortId: startEffortId } : {}),
 										...(startModeId ? { modeId: startModeId } : {}),
 										...(resume ? {} : { rememberSelections: true }),
 										...(resume
@@ -477,7 +494,6 @@ export function AcpChatPane({
 					loading: catalog?.loading,
 					onLoad: catalog?.load,
 					catalogKey: catalog?.key,
-					defaultModelLabel: catalog?.defaultModel?.label,
 					label: config?.label ?? presetId,
 					models:
 						catalog?.models ?? getAgentModelSupport(presetId)?.models ?? [],
@@ -682,15 +698,24 @@ export function AcpChatPane({
 		[harness, sessionId, carryUnsentPrompts, start, wiring.transport],
 	);
 	const switchAccount = useCallback(
-		async (setAccount: () => Promise<unknown>) => {
+		async (
+			setAccount: () => Promise<unknown>,
+			options?: { stoppedByLimit?: boolean },
+		) => {
 			if (!harness || !sessionId || recoveryInFlight.current) return;
 			recoveryInFlight.current = true;
 			setSwitchingAccount(true);
+			let accountChanged = false;
 			try {
 				const queued = await closeChatForAccountSwitch({
 					transport: wiring.transport,
 					sessionId,
-					setAccount,
+					stoppedByLimit: options?.stoppedByLimit === true,
+					hasPanePrompts: () => waiting.current.length > 0,
+					setAccount: async () => {
+						await setAccount();
+						accountChanged = true;
+					},
 				});
 				if (!mounted.current) return;
 				setTransferredFrom(sessionId);
@@ -700,7 +725,11 @@ export function AcpChatPane({
 			} catch (error) {
 				recoveryInFlight.current = false;
 				console.error("[acp-chat] account switch failed", error);
-				toast.error(t({ message: "Couldn't stop the chat" }));
+				toast.error(
+					accountChanged
+						? t({ message: "Couldn't stop the chat" })
+						: t({ message: "Couldn't switch the account" }),
+				);
 			} finally {
 				if (mounted.current) setSwitchingAccount(false);
 			}
@@ -722,6 +751,7 @@ export function AcpChatPane({
 	const restartAndContinue = useCallback(
 		async (prompt: string) => {
 			if (!sessionId) return false;
+			if (continueAfterRestart.current !== null) return true;
 			continueAfterRestart.current = prompt;
 			try {
 				await wiring.transport.closeSession({ sessionId });
@@ -1185,7 +1215,8 @@ export function AcpChatPane({
 				</div>
 			);
 		}
-		if (storedSnapshot && sessionId) {
+		if (storedSnapshot === undefined) return null;
+		if (storedChat && sessionId) {
 			return (
 				<DraftChat
 					draftKey={draftKey}
@@ -1197,8 +1228,9 @@ export function AcpChatPane({
 					transcript={
 						<StoredChatTranscript
 							chatId={sessionId}
+							onLoadOlder={loadOlderStored}
 							pending={pendingPrompts}
-							snapshot={storedSnapshot}
+							stored={storedChat}
 						/>
 					}
 					workspaceId={workspaceId}
@@ -1212,6 +1244,7 @@ export function AcpChatPane({
 		<>
 			<SessionView
 				chatKey={terminalId}
+				hostReady={hostReady}
 				presetId={agent?.id}
 				client={client}
 				draftKey={draftKey}
@@ -1229,7 +1262,7 @@ export function AcpChatPane({
 						}
 					: {})}
 				key={sessionId}
-				storedSnapshot={storedSnapshot}
+				storedSnapshot={storedSnapshot ?? null}
 				onPendingPromptsSent={onPendingPromptsSent}
 				onLaunchPromptDelivered={
 					launching || launchPrompt ? onLaunchPromptDelivered : undefined

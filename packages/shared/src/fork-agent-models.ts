@@ -4,6 +4,7 @@ export const FORK_AGENT_MODEL_SUPPORT: readonly AgentModelSupport[] = [
 	{
 		presetId: "grok",
 		modelFlag: "--model",
+		defaultModel: "grok-4.7",
 		models: [
 			{ id: "grok-4.7", label: "Grok 4.7" },
 			{ id: "grok-4.6", label: "Grok 4.6" },

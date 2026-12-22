@@ -116,6 +116,7 @@ export class AcpRpcError extends Error {
 		readonly code: number,
 		/** The agent's own words, without the method that failed. */
 		readonly detail: string,
+		/** What the agent attached for clients to dispatch on in place of the text. */
 		readonly data?: unknown,
 	) {
 		super(`${method}: ${detail}`);

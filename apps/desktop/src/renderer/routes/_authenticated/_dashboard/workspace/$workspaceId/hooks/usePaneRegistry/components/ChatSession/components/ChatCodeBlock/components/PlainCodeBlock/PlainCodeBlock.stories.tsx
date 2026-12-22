@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { withPierreWorkerPool } from "renderer/lib/storybook/withPierreWorkerPool";
 import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import {
 	expectInside,
@@ -19,7 +20,7 @@ import { PlainCodeBlock } from "./PlainCodeBlock";
 
 const meta = {
 	component: PlainCodeBlock,
-	decorators: [withAppTheme, paneOf(640)],
+	decorators: [withAppTheme, paneOf(640), withPierreWorkerPool],
 	args: { fence: { language: "ts", file: null }, text: TS_SNIPPET },
 } satisfies Meta<typeof PlainCodeBlock>;
 
@@ -83,6 +84,11 @@ export const LongPathAndWordNarrow: Story = {
 };
 
 export const Wide: Story = {
+	parameters: {
+		layoutChecks: {
+			wide: "The story pane is wider than the pane of the meta on purpose",
+		},
+	},
 	decorators: [paneOf(WIDE_PANE)],
 	args: { text: LONG_LINE },
 };

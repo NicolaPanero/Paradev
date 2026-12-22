@@ -1,6 +1,6 @@
 import type { HostAgentConfig } from "@superset/host-service/settings";
 import type { UsageAccount } from "renderer/hooks/host-service/useHostUsageQuota";
-import { visibleQuotaAgents } from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/visibleQuotaAgents";
+import { visibleQuotaAgents } from "renderer/routes/_authenticated/components/AgentAccounts/utils/visibleQuotaAgents";
 import type { LocalAccountAgent } from "../../constants";
 export function localAccountSections(
 	accounts: Pick<UsageAccount, "agent">[],

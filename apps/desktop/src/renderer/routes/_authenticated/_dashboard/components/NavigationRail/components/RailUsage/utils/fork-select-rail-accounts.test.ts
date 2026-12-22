@@ -3,6 +3,7 @@ import type {
 	UsageAccount,
 	UsageQuotaWindow,
 } from "renderer/hooks/host-service/useHostUsageQuota";
+import { railUsageAccounts } from "renderer/routes/_authenticated/utils/railUsageAccounts";
 import { selectForkRailAccounts } from "./fork-select-rail-accounts";
 
 function quotaWindow(id: string, usedPercent: number): UsageQuotaWindow {
@@ -76,7 +77,12 @@ describe("selectForkRailAccounts", () => {
 
 		expect(selectForkRailAccounts([primary, mirror, other])).toEqual([
 			{
-				entry: { account: mirror, rings: mirror.windows },
+				entry: {
+					account: mirror,
+					name: "mirror",
+					rings: mirror.windows,
+					others: [],
+				},
 				accounts: [primary, other],
 			},
 		]);
@@ -100,7 +106,12 @@ describe("selectForkRailAccounts", () => {
 
 		expect(selectForkRailAccounts([cli, profile], false)).toEqual([
 			{
-				entry: { account: profile, rings: profile.windows },
+				entry: {
+					account: profile,
+					name: null,
+					rings: profile.windows,
+					others: [],
+				},
 				accounts: [profile],
 			},
 		]);
@@ -122,7 +133,7 @@ describe("selectForkRailAccounts", () => {
 		const [group] = selectForkRailAccounts([other, primary]);
 
 		expect(group).toEqual({
-			entry: { account: other, rings: other.windows },
+			entry: { account: other, name: null, rings: other.windows, others: [] },
 			accounts: [primary, other],
 		});
 	});
@@ -138,6 +149,31 @@ describe("selectForkRailAccounts", () => {
 			"claude",
 			"codex",
 		]);
+	});
+
+	it("gives every account chosen in the rail settings a ring and lists the accounts once", () => {
+		const first = account("first", { isDefault: true });
+		const second = account("second");
+		const ids = [first, second].map(
+			(item) => railUsageAccounts([item], "claude")[0]?.id ?? "",
+		);
+		const groups = selectForkRailAccounts([first, second], false, {
+			preferences: { selectedAccounts: { claude: ids } },
+		});
+
+		expect(groups.map(({ entry }) => entry.account.accountKey)).toEqual([
+			"first",
+			"second",
+		]);
+		expect(groups.map(({ accounts }) => accounts.length)).toEqual([2, 0]);
+	});
+
+	it("leaves out providers hidden in the rail settings", () => {
+		expect(
+			selectForkRailAccounts([account("claude")], false, {
+				preferences: { hiddenProviders: ["claude"] },
+			}),
+		).toEqual([]);
 	});
 
 	it("leaves the rail empty when no subscription has a usable quota ring", () => {

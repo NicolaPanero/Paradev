@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addAccountCommand } from "../../apps/desktop/src/renderer/routes/_authenticated/settings/usage/components/UsageView/utils/addAccountCommand/addAccountCommand";
+import { addAccountCommand } from "../../apps/desktop/src/renderer/components/ForkLocalAccounts/utils/addAccountCommand/addAccountCommand";
 
 const roots: string[] = [];
 afterEach(() => {

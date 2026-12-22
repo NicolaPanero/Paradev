@@ -9,6 +9,10 @@ import {
 import { useAgentChoices } from "renderer/hooks/useAgentChoices";
 import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
 import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
+import {
+	forkCatalogSelection,
+	requestedCatalogModel,
+} from "renderer/lib/fork-model-options";
 import { useForkNewAgentAccount } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/components/ForkNewAgentDialog/hooks/useForkNewAgentAccount";
 import { ForkCreationModelPicker } from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/NewWorkspaceScreen/components/ForkCreationModelPicker";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
@@ -55,7 +59,7 @@ export function ForkJiraAutomationAgent({
 	const catalog = useForkModelCatalog({
 		hostUrl,
 		agent: value.agent,
-		model: value.model,
+		model: requestedCatalogModel(preset, value.model),
 		accountSelection: value.accountSelection,
 		projectId,
 		enabled: supported,
@@ -72,6 +76,12 @@ export function ForkJiraAutomationAgent({
 		choose: (selection: string | null) =>
 			onChange({ ...value, accountSelection: selection ?? undefined }),
 	};
+	const selection = forkCatalogSelection({
+		presetId: preset,
+		catalog,
+		model: value.model ?? null,
+		effort: value.effort ?? null,
+	});
 	const selectClass = "h-9 w-full rounded-md border bg-background px-2 text-sm";
 	return (
 		<div className="grid grid-cols-2 gap-3">
@@ -82,12 +92,8 @@ export function ForkJiraAutomationAgent({
 					catalog={catalog}
 					selectedAgent={value.agent}
 					onSelectAgent={(agent) => onChange({ agent, surface: value.surface })}
-					selectedModel={value.model ?? null}
-					onModelChange={(model) =>
-						onChange({ ...value, model: model ?? undefined })
-					}
-					efforts={catalog.efforts}
-					selectedEffort={value.effort ?? null}
+					selection={selection}
+					onModelChange={(model) => onChange({ ...value, model })}
 					renderAccountItem={(rowClassName, panelClassName) => (
 						<ForkAccountSubmenu
 							account={account}
@@ -97,9 +103,7 @@ export function ForkJiraAutomationAgent({
 							contentClassName={panelClassName}
 						/>
 					)}
-					onEffortChange={(effort) =>
-						onChange({ ...value, effort: effort ?? undefined })
-					}
+					onEffortChange={(effort) => onChange({ ...value, effort })}
 				/>
 				<ForkAccountPicker
 					account={account}

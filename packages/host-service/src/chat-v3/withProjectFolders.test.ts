@@ -58,7 +58,7 @@ function fakeAdapter() {
 			started.push(options);
 			return (async function* () {})();
 		},
-		fork: async () => "forked",
+		canFork: () => true,
 	} as unknown as HarnessAdapter;
 	return { adapter, started };
 }
@@ -80,7 +80,7 @@ describe("withProjectFolders", () => {
 		wrapped.start({ cwd: main });
 
 		expect(started).toEqual([{ cwd: main, additionalDirectories: [extra] }]);
-		expect(wrapped.fork).toBeDefined();
+		expect(wrapped.canFork?.()).toBe(true);
 	});
 
 	test("leaves start options alone for a workspace without folders", () => {

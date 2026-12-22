@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { COMPANY } from "@superset/shared/constants";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { webParameters } from "@/lib/storybook/story-context";
 import { PENDING, trpcError } from "@/lib/storybook/trpc-react";
@@ -25,6 +26,7 @@ import {
 	PRO_PLAN,
 	PRO_USED_UP_CLOUD_USAGE,
 	TEAM_PLAN,
+	TEAM_YEARLY_PLAN,
 	TOPPED_UP_CLOUD_USAGE,
 	USED_UP_CLOUD_USAGE,
 } from "../../fixtures";
@@ -65,22 +67,109 @@ type Story = StoryObj<typeof meta>;
 
 export const Loading: Story = {
 	parameters: webParameters({ trpc: { "billing.activePlan": PENDING } }),
+};
+
+export const LoadFailed: Story = {
+	parameters: answers(FREE_PLAN, {
+		"billing.activePlan": trpcError("Plan service unavailable"),
+	}),
 	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByText("Loading...")).toBeVisible();
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText("Could not load billing."),
+		).toBeVisible();
+		await expect(canvas.getByRole("button", { name: "Retry" })).toBeVisible();
+		await expect(
+			canvas.queryByText(/Plan service unavailable/),
+		).not.toBeInTheDocument();
 	},
 };
 
+const SOLO_OWNER = OWNER_MEMBERS.slice(0, 1);
+
+/** A free organization has one member and no cloud allowance. */
 export const FreePlan: Story = {
+	parameters: answers(FREE_PLAN, {
+		"organization.listMembers": SOLO_OWNER,
+		"billing.cloudUsage": null,
+	}),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(await canvas.findByText("Free plan")).toBeVisible();
+		await expect(canvas.getByText("1 member")).toBeVisible();
+		await expect(canvas.queryByText("Free")).not.toBeInTheDocument();
+		await expect(await canvas.findByText("Upgrade to Pro")).toBeVisible();
+		await expect(canvas.getByRole("button", { name: "Upgrade" })).toBeVisible();
 		await expect(
-			canvas.getByRole("link", { name: "Change plan" }),
+			canvas.queryByRole("link", { name: "Upgrade" }),
+		).not.toBeInTheDocument();
+		await expect(
+			canvas.getByRole("link", { name: "All plans" }),
 		).toHaveAttribute("href", "/settings/billing/plans");
+		await expect(
+			canvas.queryByRole("link", { name: "Compare plans" }),
+		).not.toBeInTheDocument();
+		await expect(canvas.queryByText("Cloud usage")).not.toBeInTheDocument();
 		await expect(canvas.queryByText("Plans")).not.toBeInTheDocument();
 		await expect(canvas.queryByText("Northwind Labs")).not.toBeInTheDocument();
 		await expect(canvas.queryByText("Billing details")).not.toBeInTheDocument();
 		await expect(await canvas.findByText("Recent invoices")).toBeVisible();
+	},
+};
+
+/** An owner sees the invoices section before the first invoice. */
+export const FreeNoInvoices: Story = {
+	parameters: answers(FREE_PLAN, {
+		"organization.listMembers": SOLO_OWNER,
+		"billing.invoices": [],
+	}),
+	play: async ({ canvasElement }) => {
+		await expect(
+			await within(canvasElement).findByText("No invoices yet."),
+		).toBeVisible();
+	},
+};
+
+/** Pro, four seats at $20 a month. */
+export const ProPlan: Story = {
+	parameters: answers(PRO_PLAN, {
+		"billing.cloudUsage": {
+			...BILLING_CLOUD_USAGE,
+			pack: null,
+			creditsUsd: null,
+		},
+	}),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText("$20 per user/month")).toBeVisible();
+		await expect(
+			await canvas.findByText("Renews on Dec 18, 2026"),
+		).toBeVisible();
+		await expect(canvas.getByText("4 seats")).toBeVisible();
+		await expect(await canvas.findByText("Upgrade to Team")).toBeVisible();
+		await expect(
+			canvas.getByRole("link", { name: "Change plan" }),
+		).toBeVisible();
+	},
+};
+
+/** The top plan has nothing to upgrade to. */
+export const UltraPlan: Story = {
+	parameters: answers(
+		{
+			...TEAM_PLAN,
+			autumnPlanId: "ultra_monthly",
+			planTier: "ultra",
+		} as ActivePlan,
+		{
+			"billing.cloudUsage": BILLING_CLOUD_USAGE,
+			"cloud.periods.list": CLOUD_PERIODS,
+		},
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText("$200 per user/month")).toBeVisible();
+		await expect(canvas.queryByText(/^Upgrade to/)).not.toBeInTheDocument();
 	},
 };
 
@@ -92,6 +181,12 @@ export const TeamPlanOwner: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(await canvas.findByText("Team plan")).toBeVisible();
+		await expect(
+			await canvas.findByText("Renews on Dec 18, 2026"),
+		).toBeVisible();
+		await expect(
+			canvas.getByRole("link", { name: "All plans" }),
+		).toHaveAttribute("href", "/settings/billing/plans");
 		await expect(
 			await canvas.findByRole("button", { name: "Buy credits" }),
 		).toBeVisible();
@@ -105,6 +200,22 @@ export const TeamPlanOwner: Story = {
 		await expect(await canvas.findByText("Billing details")).toBeVisible();
 		await expect(
 			await canvas.findByRole("button", { name: "Pay now" }),
+		).toBeVisible();
+	},
+};
+
+export const TeamYearly: Story = {
+	parameters: answers(TEAM_YEARLY_PLAN, {
+		"billing.cloudUsage": BILLING_CLOUD_USAGE,
+		"cloud.periods.list": CLOUD_PERIODS,
+	}),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText("$576 per user, billed yearly"),
+		).toBeVisible();
+		await expect(
+			await canvas.findByText("Renews on Nov 18, 2027"),
 		).toBeVisible();
 	},
 };
@@ -213,7 +324,7 @@ export const CancelScheduled: Story = {
 		await expect(
 			await canvas.findByRole("button", { name: "Restore plan" }),
 		).toBeVisible();
-		await expect(canvas.getByText(/^Cancels .+\.$/)).toBeVisible();
+		await expect(canvas.getByText("Cancels on Dec 18, 2026")).toBeVisible();
 	},
 };
 
@@ -233,15 +344,22 @@ export const SwitchScheduled: Story = {
 };
 
 export const PaymentFailed: Story = {
-	parameters: answers({ ...TEAM_PLAN, status: "past_due" } as ActivePlan),
+	parameters: answers({ ...TEAM_PLAN, status: "past_due" } as ActivePlan, {
+		"billing.cloudUsage": BILLING_CLOUD_USAGE,
+		"cloud.periods.list": CLOUD_PERIODS,
+	}),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+		await expect(
+			await canvas.findByText("Renews on Dec 18, 2026"),
+		).toBeVisible();
 		await expect(
 			await canvas.findByText(/Your last payment failed/),
 		).toBeVisible();
 		await expect(
 			canvas.getByRole("button", { name: "Update payment method" }),
 		).toBeVisible();
+		await expect(canvas.queryByText(/^Upgrade to/)).not.toBeInTheDocument();
 	},
 };
 
@@ -267,8 +385,21 @@ export const Member: Story = {
 		).not.toBeInTheDocument();
 		await expect(canvas.queryByText("Credit balance")).not.toBeInTheDocument();
 		await expect(
-			canvas.queryByRole("link", { name: "Cloud usage" }),
+			canvas.queryByRole("link", { name: "View usage" }),
 		).not.toBeInTheDocument();
+	},
+};
+
+/** A member is not shown an empty invoices section. */
+export const MemberNoInvoices: Story = {
+	parameters: answers(TEAM_PLAN, {
+		"organization.listMembers": MEMBER_MEMBERS,
+		"billing.invoices": [],
+	}),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(await canvas.findByText("Team plan")).toBeVisible();
+		await expect(canvas.queryByText("Recent invoices")).not.toBeInTheDocument();
 	},
 };
 
@@ -289,15 +420,24 @@ export const Enterprise: Story = {
 		const canvas = within(canvasElement);
 		await expect(await canvas.findByText("Enterprise plan")).toBeVisible();
 		await expect(
+			canvas.queryByRole("link", { name: "All plans" }),
+		).not.toBeInTheDocument();
+		await expect(await canvas.findByText("4 seats")).toBeVisible();
+		await expect(
 			canvas.queryByText("Managed by your organization admin."),
 		).not.toBeInTheDocument();
 		await expect(
 			canvas.queryByRole("link", { name: "Change plan" }),
 		).not.toBeInTheDocument();
+		for (const contactUs of canvas.getAllByRole("link", {
+			name: "Contact us",
+		})) {
+			await expect(contactUs).toHaveAttribute("href", COMPANY.MAIL_TO);
+		}
 		await expect(await canvas.findByText("Billing details")).toBeVisible();
 		await expect(await canvas.findByText("Recent invoices")).toBeVisible();
 		await expect(
-			await canvas.findByRole("link", { name: "Cloud usage" }),
+			await canvas.findByRole("link", { name: "View usage" }),
 		).toBeVisible();
 		await expect(canvas.queryByText("Credit balance")).not.toBeInTheDocument();
 	},

@@ -1,9 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AgentModelOption } from "@superset/shared/agent-models";
 import {
 	CURSOR_CONTEXT_ID,
 	cursorModelWithContext,
-	splitCursorContext,
 } from "@superset/shared/fork-cursor-context";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useIsDarkTheme } from "renderer/assets/app-icons/preset-icons";
@@ -18,12 +16,9 @@ import type { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
 import {
 	agentChoices,
 	agentLaunchPreset,
-	creationConfigOptions,
 	cursorContextOption,
-	DEFAULT_OPTION_ID,
-	EFFORT_CONFIG_ID,
-	fromOptionValue,
-	MODEL_CONFIG_ID,
+	type ForkLaunchSelection,
+	pickedLaunchModel,
 } from "renderer/lib/fork-model-options";
 import {
 	type AgentSwitcher,
@@ -33,6 +28,10 @@ import {
 	MENU_PANEL_CLASS,
 	MENU_ROW_CLASS,
 } from "renderer/routes/_authenticated/components/AgentComposer/constants";
+import {
+	LAUNCH_EFFORT_OPTION_ID,
+	launchConfigOptions,
+} from "../../utils/launchConfigOptions";
 
 const NO_AGENT = "none";
 
@@ -40,13 +39,10 @@ export function ForkCreationModelPicker({
 	agents,
 	catalog,
 	catalogs,
-	defaultEffortLabel,
 	selectedAgent,
 	onSelectAgent,
-	selectedModel,
+	selection,
 	onModelChange,
-	efforts,
-	selectedEffort,
 	onEffortChange,
 	renderAccountItem,
 	fullWidth,
@@ -56,16 +52,13 @@ export function ForkCreationModelPicker({
 	catalog: Pick<
 		ReturnType<typeof useForkModelCatalog>,
 		"configOptions" | "supportsCursorContext" | "isFetching" | "isError"
-	> & { models: AgentModelOption[]; refetch?: () => void };
+	> & { refetch?: () => void };
 	catalogs?: ReturnType<typeof useAgentModelCatalog>;
-	defaultEffortLabel?: string;
 	selectedAgent: string;
 	onSelectAgent: (agentId: string) => void;
-	selectedModel: string | null;
-	onModelChange: (model: string | null) => void;
-	efforts: AgentModelOption[];
-	selectedEffort: string | null;
-	onEffortChange: (effort: string | null) => void;
+	selection: ForkLaunchSelection;
+	onModelChange: (model: string) => void;
+	onEffortChange: (effort: string) => void;
 	renderAccountItem?: (
 		rowClassName: string,
 		panelClassName: string,
@@ -74,6 +67,7 @@ export function ForkCreationModelPicker({
 	autoCompact?: Omit<ForkAutoCompactTarget, "agent">;
 }) {
 	const { t } = useLingui();
+	const { modelId: selectedModel, models } = selection;
 	const isDark = useIsDarkTheme();
 	const [open, setOpen] = useState(false);
 	const choices = useMemo(
@@ -81,7 +75,7 @@ export function ForkCreationModelPicker({
 			agentChoices(
 				agents.filter((agent) => !agent.disabled || agent.id === selectedAgent),
 				isDark,
-				{ [selectedAgent]: catalog.models },
+				{ [selectedAgent]: models ?? [] },
 			).map((choice) => {
 				const runtime = catalogs?.[choice.presetId];
 				return runtime
@@ -94,11 +88,10 @@ export function ForkCreationModelPicker({
 							loading: runtime.loading,
 							onLoad: runtime.load,
 							catalogKey: runtime.key,
-							defaultModelLabel: runtime.defaultModel?.label,
 						}
 					: choice;
 			}),
-		[agents, isDark, selectedAgent, catalog.models, catalogs],
+		[agents, isDark, selectedAgent, models, catalogs],
 	);
 	const current = agents.find((agent) => agent.id === selectedAgent);
 	const cursor = current && agentLaunchPreset(current) === "cursor-agent";
@@ -112,43 +105,17 @@ export function ForkCreationModelPicker({
 			: undefined;
 	const configOptions = useMemo(
 		() =>
-			creationConfigOptions({
-				models: catalog.models,
-				alwaysShowModel: selectedAgent !== NO_AGENT,
-				selectedModel:
-					cursor && selectedModel
-						? splitCursorContext(selectedModel).model
-						: selectedModel,
-				efforts,
-				selectedEffort,
-				labels: {
-					model: t({ message: "Model" }),
-					effort: t({ message: "Effort" }),
-					defaultModel: t({ message: "Default model" }),
-					defaultEffort: t({ message: "Default effort" }),
+			launchConfigOptions(selection, {
+				model: t({ message: "Model" }),
+				effort: t({ message: "Effort" }),
+				traits: {
+					fast: t({ message: "Fast" }),
+					thinking: t({ message: "Thinking" }),
 				},
-			}).map((option) =>
-				option.id === EFFORT_CONFIG_ID && defaultEffortLabel
-					? {
-							...option,
-							options: option.options.map((entry) =>
-								entry.id === DEFAULT_OPTION_ID
-									? { ...entry, description: defaultEffortLabel }
-									: entry,
-							),
-						}
-					: option,
-			),
-		[
-			catalog.models,
-			cursor,
-			selectedModel,
-			efforts,
-			selectedEffort,
-			t,
-			selectedAgent,
-			defaultEffortLabel,
-		],
+				on: t({ message: "On" }),
+				off: t({ message: "Off" }),
+			}),
+		[selection, t],
 	);
 
 	// The model preference is stored per agent, so a model picked from another
@@ -163,10 +130,9 @@ export function ForkCreationModelPicker({
 
 	const agentSwitcher: AgentSwitcher = {
 		currentPresetId: current?.id ?? NO_AGENT,
-		defaultOptionId: DEFAULT_OPTION_ID,
 		agents: choices,
 		onSwitch: (agentId, model) => {
-			pendingModel.current = model ? { agentId, model: model.id } : null;
+			pendingModel.current = { agentId, model: model.id };
 			onSelectAgent(agentId);
 		},
 		onBrowse: (agentId) => {
@@ -196,9 +162,9 @@ export function ForkCreationModelPicker({
 			onSelect={(configId, value) => {
 				if (context && selectedModel && configId === CURSOR_CONTEXT_ID)
 					onModelChange(cursorModelWithContext(selectedModel, value));
-				if (configId === MODEL_CONFIG_ID) onModelChange(fromOptionValue(value));
-				if (configId === EFFORT_CONFIG_ID)
-					onEffortChange(fromOptionValue(value));
+				const model = pickedLaunchModel(selection, configId, value);
+				if (model) onModelChange(model);
+				if (configId === LAUNCH_EFFORT_OPTION_ID) onEffortChange(value);
 			}}
 			footer={
 				<div className="flex flex-col gap-px border-t p-1 empty:hidden">

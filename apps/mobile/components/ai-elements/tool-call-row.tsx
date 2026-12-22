@@ -28,6 +28,8 @@ import { BrailleSpinner } from "./braille-spinner";
 export type ToolCallRowProps = {
 	/** Icon shown in the header. */
 	icon: LucideIcon;
+	/** Replaces the icon, e.g. with a brand mark. */
+	leading?: ReactNode;
 	/**
 	 * Header title. A plain string is rendered as mono text. Any other ReactNode
 	 * is rendered as-is (useful when the title contains interactive elements
@@ -66,6 +68,7 @@ export type ToolCallRowProps = {
  */
 export function ToolCallRow({
 	icon: IconComponent,
+	leading,
 	title,
 	description,
 	isPending = false,
@@ -116,7 +119,7 @@ export function ToolCallRow({
 		>
 			<View className="flex-row items-center">
 				<CollapsibleTrigger
-					className="h-7 min-w-0 flex-1 flex-row items-center justify-between rounded-md px-1 active:bg-white/5"
+					className="min-h-7 min-w-0 flex-1 flex-row items-center justify-between rounded-md px-1 active:bg-white/5"
 					disabled={!hasDetails}
 				>
 					<View className="min-w-0 flex-1 flex-row items-center gap-1.5">
@@ -125,10 +128,12 @@ export function ToolCallRow({
 								<BrailleSpinner className="text-xs" />
 							</View>
 						) : (
-							<Icon
-								as={IconComponent}
-								className="size-3 shrink-0 text-muted-foreground"
-							/>
+							(leading ?? (
+								<Icon
+									as={IconComponent}
+									className="size-3 shrink-0 text-muted-foreground"
+								/>
+							))
 						)}
 						{titleContent}
 						{(resolvedDescription != null || isNotConfigured) && !isOpen ? (

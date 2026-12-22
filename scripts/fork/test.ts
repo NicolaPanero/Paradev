@@ -20,7 +20,7 @@ const extra = [
 	"packages/chat-runtime/src/harness/acp/rpcClient/rpcClient.test.ts",
 	"packages/chat-runtime/src/harness/acp/imageBlocks/imageBlocks.test.ts",
 	"packages/chat-runtime/src/harness/acp/imageDimensions/imageDimensions.test.ts",
-	"apps/desktop/src/renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/hooks/useUndoableChatClose/utils/closedChatBatches/closedChatBatches.test.ts",
+	"apps/desktop/src/renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/utils/closedPaneBatches/closedPaneBatches.test.ts",
 	"apps/desktop/src/renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/components/ChatSession/components/Transcript/utils/transcriptFind",
 	"apps/desktop/src/renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/components/ChatSession/components/Transcript/hooks/useTranscriptFind/useTranscriptFind.test.tsx",
 	"packages/chat/src/core/questionPages/questionPages.test.ts",
@@ -43,6 +43,13 @@ const extra = [
 	"packages/host-service/src/trpc/router/workspace-creation/utils/workspace-naming-job.test.ts",
 	"packages/chat-runtime/src/harness/acp/cursorExtensions.test.ts",
 	"apps/desktop/src/renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/utils/sendAttachmentsToWorkspace/sendAttachmentsToWorkspace.test.ts",
+];
+const skipped = [
+	"skips injection when the selected profile dir no longer exists",
+	// A macOS login shell adds Homebrew's gh to the PATH this test isolates.
+	...(process.platform === "darwin"
+		? ["puts the app's tools after the user's PATH, so a user's gh wins"]
+		: []),
 ];
 const files = suiteRoots.flatMap((directory) =>
 	readdirSync(resolve(root, directory), {
@@ -113,7 +120,7 @@ if (process.argv.includes("--list")) {
 			process.execPath,
 			"test",
 			"--test-name-pattern",
-			"^(?!.*skips injection when the selected profile dir no longer exists)",
+			`^(?!.*(?:${skipped.join("|")}))`,
 			"--preload",
 			resolve(root, "packages/host-service/test/setup-env.ts"),
 			...(group.name === "desktop"

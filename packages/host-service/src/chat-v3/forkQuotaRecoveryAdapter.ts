@@ -504,6 +504,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 						modeId: this.mode,
 						modelId: this.model,
 						resume: { harnessSessionId: this.nativeId },
+						fork: undefined,
 						strictResume: true,
 					});
 					return true;
@@ -559,6 +560,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 			modeId: this.mode,
 			modelId: this.model,
 			resume: { harnessSessionId: this.nativeId ?? "" },
+			fork: undefined,
 			strictResume: true,
 		});
 		return true;
@@ -605,8 +607,8 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 	forkOptions() {
 		return { accountSelection: this.selection };
 	}
-	fork(cut?: { upToMessageId: string }) {
-		return this.child.fork?.(cut) ?? Promise.resolve(null);
+	canFork(cut?: { upToMessageId: string }) {
+		return this.child.canFork?.(cut) ?? false;
 	}
 	steerSubagent(taskId: string, content: UserContent[]) {
 		return (

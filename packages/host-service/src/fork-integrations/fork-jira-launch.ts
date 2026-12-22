@@ -8,9 +8,13 @@ import {
 	runAgentInWorkspace,
 	validateAgentLaunchOptions,
 } from "../trpc/router/agents";
-import { launchChatAgent } from "../trpc/router/agents/agents";
+import {
+	launchChatAgent,
+	reactivateWorkspace,
+} from "../trpc/router/agents/agents";
 import { applyForkLaunchChoices } from "../trpc/router/agents/fork-launch";
 import type { HostServiceContext } from "../types";
+import { isTombstoned } from "../workspaces/archive-state";
 import { getLocalWorkspace } from "../workspaces/local-workspace-store";
 
 export const forkJiraLaunchSchema = z.object({
@@ -52,7 +56,7 @@ export async function launchForkJiraAgent(
 ) {
 	if (input.surface !== "chat") return runAgentInWorkspace(ctx, input);
 	const workspace = getLocalWorkspace(ctx.db, input.workspaceId);
-	if (!workspace || workspace.archivedAt)
+	if (!workspace || isTombstoned(workspace))
 		throw new TRPCError({ code: "NOT_FOUND", message: "Workspace not found" });
 	const result = launchChatAgent(ctx, input, workspace.worktreePath);
 	if (!result)
@@ -60,5 +64,6 @@ export async function launchForkJiraAgent(
 			code: "PRECONDITION_FAILED",
 			message: "ACP chat is unavailable for this agent on this host",
 		});
+	reactivateWorkspace(ctx, workspace);
 	return result;
 }

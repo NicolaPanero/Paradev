@@ -1,6 +1,6 @@
 import { errorMessage } from "@superset/i18n/errors";
 import { toast } from "@superset/ui/sonner";
-import { AddAccountDialog } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/AddAccountDialog";
+import { ForkAddAccountDialog } from "renderer/components/ForkLocalAccounts/components/ForkAddAccountDialog";
 import type { useForkCreationAccount } from "../../useForkCreationAccount";
 
 export function ForkAccountDialogs({
@@ -14,7 +14,7 @@ export function ForkAccountDialogs({
 		<>
 			{(account.reconnect || account.adding) &&
 				(provider === "claude" || provider === "codex") && (
-					<AddAccountDialog
+					<ForkAddAccountDialog
 						open
 						hostUrl={account.hostUrl}
 						agent={account.reconnect?.agent ?? provider}

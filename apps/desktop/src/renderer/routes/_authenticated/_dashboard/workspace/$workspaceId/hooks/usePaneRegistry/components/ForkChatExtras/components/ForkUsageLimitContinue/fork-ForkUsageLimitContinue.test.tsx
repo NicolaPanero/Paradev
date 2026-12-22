@@ -66,7 +66,7 @@ function fixture(
 		<workspaceTrpc.Provider client={connection} queryClient={queries.client}>
 			{options.notice ? (
 				<UsageLimitNotice
-					agent="claude"
+					accountSwitch={{ agent: "claude" }}
 					fork={location}
 					limit={options.notice}
 					onRespond={onRespond}

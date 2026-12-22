@@ -5,7 +5,6 @@ import { resolveAgentLaunchPresetId } from "@superset/shared/agent-models";
 import {
 	CURSOR_CONTEXT_ID,
 	cursorModelWithContext,
-	splitCursorContext,
 } from "@superset/shared/fork-cursor-context";
 import { DropdownMenuItem } from "@superset/ui/dropdown-menu";
 import { useMemo, useState } from "react";
@@ -17,29 +16,21 @@ import { useForkMenuDialog } from "renderer/hooks/useForkMenuDialog";
 import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
 import {
 	agentChoices,
-	creationConfigOptions,
 	cursorContextOption,
-	EFFORT_CONFIG_ID,
-	fromOptionValue,
-	MODEL_CONFIG_ID,
+	forkCatalogSelection,
+	pickedLaunchModel,
+	requestedCatalogModel,
 } from "renderer/lib/fork-model-options";
 import {
 	type AgentSwitcher,
 	ModelPicker,
 } from "renderer/routes/_authenticated/components/AgentComposer/components/ModelPicker";
+import {
+	LAUNCH_EFFORT_OPTION_ID,
+	launchConfigOptions,
+} from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/NewWorkspaceScreen/utils/launchConfigOptions";
 import type { TerminalPaneData } from "../../../../../../types";
 import type { ForkSwitchRequest } from "../ForkChatSwitchDialog";
-
-function picked(
-	options: Array<{ id: string; label: string }>,
-	id: string | null,
-): { id: string; label: string } | null {
-	if (id === null) return null;
-	const option = options.find(
-		(entry) => entry.id === splitCursorContext(id).model,
-	);
-	return option ? { id, label: option.label } : null;
-}
 
 /**
  * The chat's model picker with every agent as a tab. The chat's own agent
@@ -106,40 +97,38 @@ export function ForkSessionModelPicker({
 		agent: viewedConfig?.id,
 		workspaceId,
 		accountSelection: catalogAccount.selection,
-		model: draftModel,
+		model: requestedCatalogModel(viewedConfig?.presetId, draftModel),
 		enabled:
 			browsing &&
 			!!workspaceId &&
 			catalogAccount.ready &&
 			!catalogAccount.blocked,
 	});
+	const draft = forkCatalogSelection({
+		presetId: viewedConfig?.presetId ?? null,
+		catalog,
+		model: draftModel,
+		effort: draftEffort,
+	});
 	const models = catalog.models;
-	const efforts = catalog.efforts;
 	const context =
 		viewedConfig?.presetId === "cursor-agent" && catalog.supportsCursorContext
 			? cursorContextOption(
 					catalog.configOptions,
-					draftModel,
+					draft.modelId,
 					t({ message: "Context window" }),
 				)
 			: undefined;
-	const draftOptions = useMemo(
-		() =>
-			creationConfigOptions({
-				models,
-				alwaysShowModel: true,
-				selectedModel: draftModel ? splitCursorContext(draftModel).model : null,
-				efforts,
-				selectedEffort: draftEffort,
-				labels: {
-					model: t({ message: "Model" }),
-					effort: t({ message: "Effort" }),
-					defaultModel: t({ message: "Default model" }),
-					defaultEffort: t({ message: "Default effort" }),
-				},
-			}),
-		[models, draftModel, efforts, draftEffort, t],
-	);
+	const draftOptions = launchConfigOptions(draft, {
+		model: t({ message: "Model" }),
+		effort: t({ message: "Effort" }),
+		traits: {
+			fast: t({ message: "Fast" }),
+			thinking: t({ message: "Thinking" }),
+		},
+		on: t({ message: "On" }),
+		off: t({ message: "Off" }),
+	});
 	const agents = useMemo(
 		() =>
 			agentChoices(
@@ -199,8 +188,8 @@ export function ForkSessionModelPicker({
 				const current = configOptions.find(
 					(option) => option.category === "model",
 				);
-				if (model && current) onSelect?.(current.id, model.id);
-			} else if (browsing) browse(id, model?.id ?? null);
+				if (current) onSelect?.(current.id, model.id);
+			} else if (browsing) browse(id, model.id);
 			else
 				menuDialog.afterClose(() =>
 					onRequestSwitch({ configId: id, model, effort: null }),
@@ -209,8 +198,8 @@ export function ForkSessionModelPicker({
 	};
 	const summary = [
 		viewedConfig?.label,
-		picked(models, draftModel)?.label ?? t({ message: "Default model" }),
-		picked(efforts, draftEffort)?.label,
+		draft.model?.label,
+		draft.effort?.label,
 		context?.options.find((option) => option.id === context.currentValue)
 			?.label,
 	]
@@ -253,14 +242,14 @@ export function ForkSessionModelPicker({
 					onSelect?.(configId, value);
 					return;
 				}
-				if (configId === MODEL_CONFIG_ID) {
-					setDraftModel(fromOptionValue(value));
+				const model = pickedLaunchModel(draft, configId, value);
+				if (model) {
+					setDraftModel(model);
 					setDraftEffort(null);
 				}
-				if (configId === EFFORT_CONFIG_ID)
-					setDraftEffort(fromOptionValue(value));
-				if (configId === CURSOR_CONTEXT_ID && context && draftModel)
-					setDraftModel(cursorModelWithContext(draftModel, value));
+				if (configId === LAUNCH_EFFORT_OPTION_ID) setDraftEffort(value);
+				if (configId === CURSOR_CONTEXT_ID && context && draft.modelId)
+					setDraftModel(cursorModelWithContext(draft.modelId, value));
 			}}
 			footer={
 				browsing && viewedConfig ? (
@@ -282,8 +271,11 @@ export function ForkSessionModelPicker({
 								onSelect={() => {
 									const request = {
 										configId: viewedConfig.id,
-										model: picked(models, draftModel),
-										effort: picked(efforts, draftEffort),
+										model:
+											draft.launchModel && draft.model
+												? { id: draft.launchModel, label: draft.model.label }
+												: null,
+										effort: draft.launchEffort ? draft.effort : null,
 									};
 									menuDialog.afterClose(() => onRequestSwitch(request));
 								}}

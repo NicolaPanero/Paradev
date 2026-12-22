@@ -21,6 +21,7 @@ import { useQueueActions } from "./hooks/useQueueActions";
 import type { DrawerExit, DrawerQueue, WorkDrawerHandle } from "./types";
 
 const MAX_HEIGHT = "13.5rem";
+const FIXED_BANNER_MIN_PX = 160;
 const STOP_SELECTOR = "[data-drawer-stop]";
 const forkPending = (prompt: UserMessage) => prompt.forkPending === true;
 
@@ -41,6 +42,7 @@ export function WorkDrawer({
 	ref,
 	queue,
 	notice,
+	status,
 	paneRef,
 	onExit,
 }: {
@@ -48,6 +50,8 @@ export function WorkDrawer({
 	queue?: DrawerQueue;
 	/** A row above the queue that speaks for it, e.g. the usage limit. */
 	notice?: ReactNode;
+	/** A row above the queue that says nothing about the queue. */
+	status?: ReactNode;
 	paneRef?: RefObject<HTMLElement | null>;
 	onExit: (exit: DrawerExit) => void;
 }) {
@@ -134,7 +138,7 @@ export function WorkDrawer({
 		exit("composer");
 	}, [keySignature]);
 
-	if (prompts.length === 0 && !notice) return null;
+	if (prompts.length === 0 && !notice && !status) return null;
 
 	const toggle = () => {
 		const active = document.activeElement;
@@ -226,12 +230,11 @@ export function WorkDrawer({
 	};
 
 	const onFocus = (event: FocusEvent<HTMLDivElement>) => {
-		const key =
-			event.target instanceof HTMLElement
-				? event.target.dataset.drawerStop
-				: undefined;
+		if (!(event.target instanceof HTMLElement)) return;
+		const stop = event.target.closest<HTMLElement>(STOP_SELECTOR);
+		const key = stop?.dataset.drawerStop;
 		if (!key) return;
-		setActiveKey(key);
+		if (stop === event.target) setActiveKey(key);
 		lastFocusRef.current = key;
 	};
 
@@ -254,9 +257,14 @@ export function WorkDrawer({
 					ref={rootRef}
 				>
 					{notice}
+					{status && (
+						<div className={cn(notice && "border-border/60 border-t")}>
+							{status}
+						</div>
+					)}
 					<div
 						className={cn(
-							notice && "border-border/60 border-t",
+							(notice || status) && "border-border/60 border-t",
 							prompts.length === 0 && "hidden",
 						)}
 					>
@@ -266,6 +274,9 @@ export function WorkDrawer({
 							}
 							stopKey="header:queued"
 							tabbable={tabbableKey === "header:queued"}
+							bannerScrolls={
+								paneThird !== null && paneThird < FIXED_BANNER_MIN_PX
+							}
 							banner={
 								queue?.paused &&
 								!(queue.pausedByLimit && notice) && (
@@ -278,7 +289,10 @@ export function WorkDrawer({
 													? "shutdown"
 													: "interrupt"
 										}
-										onClear={queueActions.onClear}
+										onClear={() => {
+											queueActions.onClear();
+											exit("composer");
+										}}
 										onResume={queueActions.onResume}
 									/>
 								)

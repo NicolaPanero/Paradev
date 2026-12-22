@@ -13,7 +13,7 @@ import {
 	encodeWindowsCommand,
 	windowsLoginCommand,
 	windowsLoginScript,
-} from "../../apps/desktop/src/renderer/routes/_authenticated/settings/usage/components/UsageView/utils/forkWindowsLogin/forkWindowsLogin";
+} from "../../apps/desktop/src/renderer/components/ForkLocalAccounts/utils/forkWindowsLogin/forkWindowsLogin";
 import { getCommandShellArgs } from "../../packages/agent-setup/src/shell-wrappers";
 
 if (process.platform !== "win32")
