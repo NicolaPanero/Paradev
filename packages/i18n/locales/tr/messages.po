@@ -429,7 +429,9 @@ msgstr "{0, plural, one {Yorumlar için # sayfa izleniyor} other {Yorumlar için
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · yerel oturum günlüklerinden API tarifesi tahmini"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · {1} kullanıldı"
@@ -1986,6 +1988,9 @@ msgstr "Bir kanalın en az bir yöneticisi olmalıdır"
 
 msgid "A channel with this name already exists"
 msgstr "Bu adda bir kanal zaten var"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "Bir sohbet haftalık sıfırlanmayı bekleyebilir ve ne zaman yeniden denetleyeceğini ya da neden durduğunu gösterir."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "Bir sohbet konuşmanın ortasında başka bir sağlayıcıya geçemez. Yeni bir {label} sohbeti başlatın veya bu konuşmayı yeni bir sohbete ayırın. Bu {currentLabel} sohbeti açık kalır."
@@ -3559,9 +3564,6 @@ msgstr "Arşivlenenler gösteriliyor"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "Çalışma alanı arşivlendi"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "Arşivlenen çalışma alanları, bir süre sınırı seçmediğiniz sürece siz silene kadar saklanır."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Paradev'in sizi ne zaman uyaracağını seçin."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "Yorumlardan, tasarım modundan ve Pages üzerinden başlatılan ajanların nerede açılacağını seçin."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "Kenar çubuğunda hangi hesapların kota halkalarının görüneceğini seçin."
-
 msgid "Choose…"
 msgstr "Seç…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI başarısız"
 
 msgid "Clarify this"
 msgstr "Bunu netleştir"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Claude 5.6 ve GPT-6.3 Astra kullanılabilir; her başlatma modelini ve çaba düzeyini gösterir."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code oturumları, claude --resume ile"
@@ -15184,6 +15180,9 @@ msgstr "Açık inceleme yorumu yok."
 msgid "No organization selected"
 msgstr "Kuruluş seçilmedi"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "Başka hiçbir hesapta kota yok, bu yüzden sohbet durdu."
+
 msgid "No other chats here"
 msgstr "Burada başka sohbet yok"
 
@@ -18402,6 +18401,9 @@ msgstr "Oturum bilgilerinin diske kaydedilmesi için önce kaynak tarayıcıdan 
 
 msgid "Quota exhausted"
 msgstr "Kota tükendi"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "Kota seçtiğiniz modele göre gösterilir ve Yenile onu her zaman yeniden okur."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "Sağlayıcı destekliyorsa kota gösterilir."
@@ -23367,6 +23369,12 @@ msgstr "Teşekkürler, aldık"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "Bu {plugin} oturum açma bağlantısının süresi doldu. Yeniden bağlanmayı deneyin."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "Bu hesap konuşmayı açamadı. Sohbet önceki hesaba döndü."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "Bu hesapta konuşmanın farklı bir kopyası var."
+
 msgid "That account is no longer connected — choose another."
 msgstr "Bu hesap artık bağlı değil — başka bir hesap seçin."
 
@@ -23458,6 +23466,18 @@ msgstr "Aracı bu konuşmayı yükleyemedi. Bu sohbet için kullanılan hesabı 
 msgid "The agent crashed"
 msgstr "Ajan çöktü"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "Ajan bu hesapta zamanında başlamadı. Sohbet önceki hesaba döndü."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "Ajan iki hesapta da başlamadı. Sıradaki mesajlarınız saklandı; göndermek için sohbeti sürdürün."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "Ajan bu hesapta başlamadı. Sohbet önceki hesaba döndü."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "Ajan durmadı, bu yüzden sohbet taşınmadı."
+
 msgid "The agent is signed out"
 msgstr "Ajanın oturumu kapalı"
 
@@ -23536,8 +23556,20 @@ msgstr "Düğme artık öne çıkıyor. Bölmenizde kontrol ettim."
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "Değişiklik hemen başlar. Dönemin kalanı için yalnızca farkı ödersiniz."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "Sohbet bitmeden dört kez devam etti, bu yüzden durdu."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "Sohbet bu sırada değişti. Yeniden deneyin."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "Sohbet otomatik olarak devam edemedi. Yeniden denemek için bir mesaj gönderin."
+
 msgid "The chat gets a reminder then"
 msgstr "Sohbet o zaman bir hatırlatma alır"
+
+msgid "The chat is already moving to another account."
+msgstr "Sohbet zaten başka bir hesaba taşınıyor."
 
 msgid "The chat pauses until you continue it."
 msgstr "Siz devam ettirene kadar sohbet duraklar."
@@ -23550,6 +23582,9 @@ msgstr "Mevcut yanıt tamamlandığında sohbet açılacak."
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "Mevcut ajan durduktan sonra sohbet seçilen hesapta yeniden açılır."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "Sohbetin hesabı beklerken değişti, bu yüzden sohbet durdu."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI'de özel model ayarları zaten var. Bunları gelişmiş yapılandırmada düzenleyin."
@@ -23583,6 +23618,9 @@ msgstr "Bağlantı kapatıldı"
 
 msgid "The connection was lost."
 msgstr "Bağlantı koptu."
+
+msgid "The conversation was not found on this computer."
+msgstr "Konuşma bu bilgisayarda bulunamadı."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "Geçerli derlemede üzerine derleme yapılacak bir şablon yok; önceki bir derlemeyi geri yükleyin, ardından yeniden derleyin"
@@ -23936,6 +23974,9 @@ msgstr "Uzak dal ayrıştı. Devam etmeden önce pull yapın."
 msgid "The request failed."
 msgstr "İstek başarısız oldu."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "Sıfırlanmaya sekiz günden fazla var, bu yüzden sohbet durdu."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "Yanıt şu: ajanlar ajanları inceler, insanlar da her şeyi okumak yerine örnekleme yapar. Güven fark fark değil, istatistiksel olarak kazanılır."
 
@@ -24120,6 +24161,9 @@ msgstr "Bu {plugin} hesabı zaten başka bir Paradev kuruluşuna bağlı."
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "Bu {plugin} hesabını {owner} zaten başka bir Paradev kuruluşuna bağlamış. Önce oradaki bağlantıyı kesmesini isteyin."
+
+msgid "This account is no longer on this computer."
+msgstr "Bu hesap artık bu bilgisayarda değil."
 
 msgid "This action is irreversible."
 msgstr "Bu işlem geri alınamaz."
@@ -26155,6 +26199,9 @@ msgstr "Bağlanması bekleniyor…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Paradev++ uygulamasının kapanması bekleniyor…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "Kota bekleniyor. Sonraki denetim: {nextCheck}. Durdurmak otomatik devamı iptal eder."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "Kota bekleniyor. Durdurmak otomatik devamı iptal eder."
 
@@ -26209,9 +26256,6 @@ msgstr "Bir uyarı oluştu."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "Bir tasarım incelemesinin yorumdan yeni sürüme nasıl geçtiğini izleyin."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Claude'un düşünmesini canlı izleyin ve Codex sohbetlerini dallandırın."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "YouTube'da Paradev Otomasyonlar videosunu izleyin"
@@ -26495,6 +26539,9 @@ msgstr "Sırada ne var"
 
 msgid "When"
 msgstr "Ne zaman"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "Bir sohbet sınırına ulaştığında onu başka bir hesaba taşıyın, devam eder. Bu artık Codex için de çalışıyor."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Bir tetikleyici çalıştığında seçtiğiniz Mac yeni bir çalışma alanı açar ve ajan isteminize başlar. Olaylardan gelen çalıştırmalar olayı içerir, böylece ajan neye bakacağını bilir. Devam etmek için çalıştırmaya yanıt verin."

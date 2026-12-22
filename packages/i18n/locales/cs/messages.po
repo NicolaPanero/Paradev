@@ -429,7 +429,9 @@ msgstr "{0, plural, one {Sleduje # stránku kvůli komentářům} few {Sleduje #
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · odhad v sazbách API z lokálních logů relací"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · využito {1}"
@@ -1986,6 +1988,9 @@ msgstr "Kanál musí mít alespoň jednoho správce"
 
 msgid "A channel with this name already exists"
 msgstr "Kanál s tímto názvem už existuje"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "Chat může počkat na týdenní obnovení a ukazuje, kdy znovu zkontroluje stav nebo proč se zastavil."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "Chat nemůže uprostřed přejít k jinému poskytovateli. Začněte nový chat {label}, nebo tuto konverzaci rozvětvete do nového chatu. Tento chat {currentLabel} zůstane otevřený."
@@ -3559,9 +3564,6 @@ msgstr "Archivované zobrazeny"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "Pracovní prostor archivován"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "Archivované pracovní prostory zůstanou zachované, dokud je nesmažete, pokud nezvolíte časový limit."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Zvolte, kdy vás Paradev upozorní."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "Vyberte, kde se otevřou agenti spuštění z komentářů, režimu návrhu a stránek Pages."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "Vyberte, které účty zobrazují kroužky kvót v postranním panelu."
-
 msgid "Choose…"
 msgstr "Vybrat…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI selhalo"
 
 msgid "Clarify this"
 msgstr "Vyjasni to"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "K dispozici jsou Claude 5.6 a GPT-6.3 Astra a každé spuštění ukazuje model a úsilí."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Relace Claude Code, s claude --resume"
@@ -15184,6 +15180,9 @@ msgstr "Žádné otevřené komentáře z revize."
 msgid "No organization selected"
 msgstr "Není vybraná žádná organizace"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "Žádný jiný účet nemá kvótu, proto se chat zastavil."
+
 msgid "No other chats here"
 msgstr "Žádné další chaty"
 
@@ -18402,6 +18401,9 @@ msgstr "Nejprve zdrojový prohlížeč ukončete, aby se jeho přihlášení ulo
 
 msgid "Quota exhausted"
 msgstr "Kvóta vyčerpána"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "Kvóta se řídí zvoleným modelem a Obnovit ji vždy znovu načte."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "Kvóta se zobrazuje, pokud ji poskytovatel podporuje."
@@ -23367,6 +23369,12 @@ msgstr "Děkujeme, máme to"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "Odkaz pro přihlášení k {plugin} vypršel. Zkuste se připojit znovu."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "Tento účet nedokázal konverzaci otevřít. Chat je zpět na předchozím účtu."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "Tento účet obsahuje jinou kopii této konverzace."
+
 msgid "That account is no longer connected — choose another."
 msgstr "Tento účet už není připojený — vyberte jiný."
 
@@ -23458,6 +23466,18 @@ msgstr "Agent nemohl načíst tuto konverzaci. Zkontrolujte účet použitý pro
 msgid "The agent crashed"
 msgstr "Agent spadl"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "Agent se na tomto účtu nespustil včas. Chat je zpět na předchozím účtu."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "Agent se nespustil ani na jednom účtu. Zprávy ve frontě zůstaly zachovány; pokračujte v chatu a odešlou se."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "Agent se na tomto účtu nespustil. Chat je zpět na předchozím účtu."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "Agent se nezastavil, proto se chat nepřesunul."
+
 msgid "The agent is signed out"
 msgstr "Agent je odhlášený"
 
@@ -23536,8 +23556,20 @@ msgstr "Tlačítko je teď výrazné. Zkontroloval jsem to ve vašem panelu."
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "Změna platí hned. Platíte jen rozdíl za zbytek období."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "Chat už pokračoval čtyřikrát a nedokončil práci, proto se zastavil."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "Chat se mezitím změnil. Zkuste to znovu."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "Chat nemohl automaticky pokračovat. Pošlete zprávu a zkuste to znovu."
+
 msgid "The chat gets a reminder then"
 msgstr "Chat v ten čas dostane připomenutí"
+
+msgid "The chat is already moving to another account."
+msgstr "Chat se už přesouvá na jiný účet."
 
 msgid "The chat pauses until you continue it."
 msgstr "Chat se pozastaví, dokud v něm nebudete pokračovat."
@@ -23550,6 +23582,9 @@ msgstr "Chat se otevře po dokončení aktuální odpovědi."
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "Chat se znovu otevře ve vybraném účtu, jakmile se aktuální agent zastaví."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "Účet chatu se během čekání změnil, proto se chat zastavil."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI již má vlastní nastavení modelu. Upravte je v pokročilé konfiguraci."
@@ -23583,6 +23618,9 @@ msgstr "Spojení bylo uzavřeno"
 
 msgid "The connection was lost."
 msgstr "Spojení bylo přerušeno."
+
+msgid "The conversation was not found on this computer."
+msgstr "Konverzace nebyla na tomto počítači nalezena."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "Aktuální sestavení nemá šablonu, na které by šlo stavět; obnovte dřívější sestavení a pak sestavte znovu"
@@ -23936,6 +23974,9 @@ msgstr "Vzdálená větev se rozešla. Před pokračováním udělejte pull."
 msgid "The request failed."
 msgstr "Požadavek selhal."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "Do obnovení zbývá více než osm dní, proto se chat zastavil."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "Odpověď: agenti revidují agenty a lidé místo čtení všeho jen vzorkují. Důvěra se získává statisticky, ne u jednotlivého diffu."
 
@@ -24120,6 +24161,9 @@ msgstr "Tento účet {plugin} už je připojený k jiné organizaci Paradevu."
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "Účet {plugin} už připojil(a) {owner} k jiné organizaci Paradevu. Požádejte ho/ji, aby ho tam nejprve odpojil(a)."
+
+msgid "This account is no longer on this computer."
+msgstr "Tento účet už na tomto počítači není."
 
 msgid "This action is irreversible."
 msgstr "Tuto akci nelze vrátit zpět."
@@ -26155,6 +26199,9 @@ msgstr "Čeká se na připojení…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Čekání na ukončení Paradev++…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "Čekání na kvótu. Příští kontrola: {nextCheck}. Zastavení zruší automatické pokračování."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "Čekání na kvótu. Zastavení zruší automatické pokračování."
 
@@ -26209,9 +26256,6 @@ msgstr "Došlo k varování."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "Podívejte se, jak se design review dostane od komentáře k nové verzi."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Sledujte živě přemýšlení Claude a větvěte chaty Codex."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "Podívejte se na video o Automatizacích Paradev na YouTube"
@@ -26495,6 +26539,9 @@ msgstr "Co bude dál"
 
 msgid "When"
 msgstr "Kdy"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "Když chat dosáhne limitu, přesuňte ho na jiný účet a bude pokračovat. Nově to funguje i pro Codex."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Když se spouštěč spustí, Mac, který jste vybrali, otevře nový pracovní prostor a agent začne pracovat na vašem promptu. Běhy z událostí obsahují i danou událost, takže agent ví, na co se podívat. Odpovězte v běhu a agent bude pokračovat."

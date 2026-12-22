@@ -67,6 +67,7 @@ import {
 import { ensureIsolatedDefault } from "./fork-isolated-default";
 import { forkUsageProcedures } from "./fork-procedures";
 import { getQuota, invalidateQuota } from "./fork-quota-cache";
+import { expireQuotaFetches, QUOTA_REFRESH_GAP_MS } from "./fork-quota-fetch";
 import {
 	leaderboardPayloadRunOptions,
 	leaderboardPayloadTaskInput,
@@ -246,6 +247,7 @@ export const usageRouter = router({
 				.optional(),
 		)
 		.query(async ({ ctx, input }) => {
+			if (input?.forceRefresh) expireQuotaFetches(QUOTA_REFRESH_GAP_MS);
 			const loading = getQuota(input?.forceRefresh ?? false);
 			let accounts = await loading;
 			if (input?.isolated) {

@@ -429,7 +429,9 @@ msgstr "{0, plural, one {Volgt # pagina voor reacties} other {Volgt # pagina's v
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · schatting op API-tarief uit lokale sessielogs"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · {1} gebruikt"
@@ -1986,6 +1988,9 @@ msgstr "Een kanaal heeft minstens één beheerder nodig"
 
 msgid "A channel with this name already exists"
 msgstr "Er bestaat al een kanaal met deze naam"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "Een chat kan op een wekelijkse reset wachten en laat zien wanneer hij opnieuw controleert of waarom hij is gestopt."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "Een chat kan niet halverwege naar een andere provider overstappen. Start een nieuwe {label}-chat of splits dit gesprek af naar een nieuwe chat. Deze {currentLabel}-chat blijft open."
@@ -3559,9 +3564,6 @@ msgstr "Gearchiveerde werkruimtes worden getoond"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "Werkruimte gearchiveerd"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "Gearchiveerde werkruimtes blijven bewaard tot je ze verwijdert, tenzij je een tijdslimiet kiest."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Kies wanneer Paradev je een seintje geeft."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "Kies waar agents worden geopend die vanuit opmerkingen, de ontwerpmodus en Pages worden gestart."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "Kies welke accounts quotaringen in de zijbalk tonen."
-
 msgid "Choose…"
 msgstr "Kiezen…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI mislukt"
 
 msgid "Clarify this"
 msgstr "Verduidelijk dit"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Claude 5.6 en GPT-6.3 Astra zijn beschikbaar, en elke start toont het model en de effort."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code-sessies, met claude --resume"
@@ -15184,6 +15180,9 @@ msgstr "Geen open reviewopmerkingen."
 msgid "No organization selected"
 msgstr "Geen organisatie geselecteerd"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "Geen ander account heeft quotum, dus de chat is gestopt."
+
 msgid "No other chats here"
 msgstr "Geen andere chats hier"
 
@@ -18402,6 +18401,9 @@ msgstr "Sluit eerst de bronbrowser af zodat de logins naar schijf worden weggesc
 
 msgid "Quota exhausted"
 msgstr "Limiet bereikt"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "Het quotum volgt het gekozen model, en Vernieuwen leest het altijd opnieuw."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "Het quotum wordt getoond als de provider dit ondersteunt."
@@ -23367,6 +23369,12 @@ msgstr "Bedankt, we hebben het ontvangen"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "Die aanmeldlink voor {plugin} is verlopen. Probeer opnieuw verbinding te maken."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "Dat account kon dit gesprek niet openen. De chat staat weer op het vorige."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "Dat account bevat een andere kopie van dit gesprek."
+
 msgid "That account is no longer connected — choose another."
 msgstr "Dit account is niet meer verbonden — kies een ander."
 
@@ -23458,6 +23466,18 @@ msgstr "De agent kon dit gesprek niet laden. Controleer het account dat voor dez
 msgid "The agent crashed"
 msgstr "De agent is gecrasht"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "De agent is niet op tijd gestart op dat account. De chat staat weer op het vorige."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "De agent is op geen van beide accounts gestart. Je berichten in de wachtrij zijn bewaard; hervat de chat om ze te verzenden."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "De agent is niet gestart op dat account. De chat staat weer op het vorige."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "De agent is niet gestopt, dus de chat is niet verplaatst."
+
 msgid "The agent is signed out"
 msgstr "De agent is uitgelogd"
 
@@ -23536,8 +23556,20 @@ msgstr "De knop valt nu op. Ik heb het gecontroleerd in je paneel."
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "De wijziging gaat nu in. Je betaalt alleen het verschil voor de rest van deze periode."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "De chat is al vier keer doorgegaan zonder klaar te zijn, dus hij is gestopt."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "De chat is intussen gewijzigd. Probeer het opnieuw."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "De chat kon niet automatisch doorgaan. Stuur een bericht om het opnieuw te proberen."
+
 msgid "The chat gets a reminder then"
 msgstr "De chat krijgt dan een herinnering"
+
+msgid "The chat is already moving to another account."
+msgstr "De chat wordt al naar een ander account verplaatst."
 
 msgid "The chat pauses until you continue it."
 msgstr "De chat pauzeert tot je hem voortzet."
@@ -23550,6 +23582,9 @@ msgstr "De chat opent zodra het huidige antwoord klaar is."
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "De chat wordt opnieuw geopend met het geselecteerde account nadat de huidige agent is gestopt."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "Het account van de chat is tijdens het wachten gewijzigd, dus hij is gestopt."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "De CLI heeft al aangepaste modelinstellingen. Bewerk ze in de geavanceerde configuratie."
@@ -23583,6 +23618,9 @@ msgstr "De verbinding is gesloten"
 
 msgid "The connection was lost."
 msgstr "De verbinding is verbroken."
+
+msgid "The conversation was not found on this computer."
+msgstr "Het gesprek is niet gevonden op deze computer."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "De huidige build heeft geen sjabloon om op voort te bouwen; herstel een eerdere build en build daarna opnieuw"
@@ -23936,6 +23974,9 @@ msgstr "De remote branch is uiteengelopen. Pull voordat je verdergaat."
 msgid "The request failed."
 msgstr "Het verzoek is mislukt."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "De reset is over meer dan acht dagen, dus de chat is gestopt."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "Het antwoord: agents reviewen agents, en mensen nemen steekproeven in plaats van alles te lezen. Vertrouwen wordt statistisch verdiend, niet per diff."
 
@@ -24120,6 +24161,9 @@ msgstr "Dit {plugin}-account is al verbonden door een andere Paradev-organisatie
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "Dit {plugin}-account is al door {owner} verbonden met een andere Paradev-organisatie. Vraag om het daar eerst los te koppelen."
+
+msgid "This account is no longer on this computer."
+msgstr "Dit account staat niet meer op deze computer."
 
 msgid "This action is irreversible."
 msgstr "Deze actie kan niet worden teruggedraaid."
@@ -26155,6 +26199,9 @@ msgstr "Wachten op verbinding…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Wachten tot Paradev++ is gesloten…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "Wachten op quotum. Volgende controle: {nextCheck}. Stoppen annuleert het automatisch doorgaan."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "Wachten op quotum. Stoppen annuleert het automatisch doorgaan."
 
@@ -26209,9 +26256,6 @@ msgstr "Er is een waarschuwing opgetreden."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "Bekijk hoe een designreview van opmerking naar nieuwe versie gaat."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Zie Claude live denken en vertak Codex-chats."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "Bekijk de Paradev Automations-video op YouTube"
@@ -26495,6 +26539,9 @@ msgstr "Wat volgt"
 
 msgid "When"
 msgstr "Wanneer"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "Als een chat zijn limiet bereikt, verplaats je hem naar een ander account en gaat hij door. Dit werkt nu ook voor Codex."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Als een trigger afgaat, opent de gekozen Mac een nieuwe werkruimte en begint de agent aan je prompt. Runs vanuit een gebeurtenis bevatten die gebeurtenis, dus de agent weet waar hij naar moet kijken. Antwoord in de run om verder te gaan."

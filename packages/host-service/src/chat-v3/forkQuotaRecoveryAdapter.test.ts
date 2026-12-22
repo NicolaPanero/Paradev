@@ -1727,3 +1727,101 @@ test.each([
 		await f.close();
 	}
 });
+
+test("a weekly limit that resets in five days is waited for, and one past the window says why it stopped", async () => {
+	const DAY = 24 * 60 * 60_000;
+	for (const days of [5, 9]) {
+		let time = NOW;
+		const reset = NOW + days * DAY;
+		const f = fixture(
+			{ switchAccounts: false, resumeAtReset: true },
+			{
+				now: () => time,
+				quota: async () => [
+					quota(null, time >= reset ? 5 : 100, {
+						fetchedAt: new Date(time),
+						windows: [
+							{
+								id: "seven_day",
+								label: "Weekly",
+								usedPercent: time >= reset ? 5 : 100,
+								resetsAt: new Date(time >= reset ? time + 7 * DAY : reset),
+							},
+						],
+					}),
+				],
+				wait: async (ms) => {
+					time += ms;
+				},
+			},
+		);
+		try {
+			await until(() => f.events.length > 0);
+			f.adapter.prompt([{ type: "text", text: "task" }]);
+			f.worker(0).fail();
+			if (days === 5) {
+				await until(() => f.workers[1]?.prompts.length === 1);
+				expect(time).toBe(reset);
+				expect(f.statuses).toContainEqual({
+					phase: "waiting",
+					nextCheckAt: reset,
+				});
+			} else {
+				await until(() =>
+					f.events.some((e) => e.kind === "turn" && e.turn.status === "failed"),
+				);
+				expect(f.workers).toHaveLength(1);
+				expect(f.statuses.at(-1)).toEqual({
+					phase: "stopped",
+					reason: "too_late",
+				});
+			}
+		} finally {
+			await f.close();
+		}
+	}
+});
+
+test("a failed read of the other accounts is retried before the switch gives up", async () => {
+	for (const recovers of [true, false]) {
+		let reads = 0;
+		const waits: number[] = [];
+		const f = fixture(undefined, {
+			quota: async () => {
+				reads++;
+				return [
+					quota(null, 100),
+					quota("/b", 15, {
+						status: recovers && reads > 1 ? "ok" : "unavailable",
+					}),
+				];
+			},
+			wait: async (ms) => {
+				waits.push(ms);
+			},
+		});
+		try {
+			await until(() => f.events.length > 0);
+			f.adapter.prompt([{ type: "text", text: "task" }]);
+			f.worker(0).fail();
+			if (recovers) {
+				await until(() => f.workers[1]?.prompts.length === 1);
+				expect(f.moves).toEqual(["/b"]);
+				expect(waits).toEqual([60_000]);
+			} else {
+				await until(() =>
+					f.events.some((e) => e.kind === "turn" && e.turn.status === "failed"),
+				);
+				expect(waits).toEqual([60_000, 60_000, 60_000]);
+				expect(f.statuses.at(-1)).toEqual({
+					phase: "stopped",
+					reason: "no_account",
+				});
+				f.adapter.prompt([{ type: "text", text: "again" }]);
+				expect(f.statuses.at(-1)).toEqual({ phase: "idle" });
+			}
+		} finally {
+			await f.close();
+		}
+	}
+});

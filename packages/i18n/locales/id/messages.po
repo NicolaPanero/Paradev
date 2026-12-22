@@ -429,7 +429,9 @@ msgstr "{0, plural, one {Memantau # halaman untuk komentar} other {Memantau # ha
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · perkiraan tarif API dari log sesi lokal"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · {1} terpakai"
@@ -1986,6 +1988,9 @@ msgstr "Kanal memerlukan setidaknya satu admin"
 
 msgid "A channel with this name already exists"
 msgstr "Kanal dengan nama ini sudah ada"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "Chat dapat menunggu reset mingguan dan menunjukkan kapan ia memeriksa lagi atau mengapa berhenti."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "Chat tidak bisa beralih ke penyedia lain di tengah jalan. Mulai chat {label} baru, atau cabangkan percakapan ini ke chat baru. Chat {currentLabel} ini tetap terbuka."
@@ -3559,9 +3564,6 @@ msgstr "Arsip ditampilkan"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "Workspace diarsipkan"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "Workspace yang diarsipkan disimpan sampai Anda menghapusnya, kecuali Anda memilih batas waktu."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Pilih kapan Paradev memberi tahu Anda."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "Pilih tempat membuka agen yang dimulai dari komentar, mode desain, dan Pages."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "Pilih akun yang menampilkan cincin kuota di bilah samping."
-
 msgid "Choose…"
 msgstr "Pilih…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI gagal"
 
 msgid "Clarify this"
 msgstr "Perjelas ini"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Claude 5.6 dan GPT-6.3 Astra tersedia, dan setiap peluncuran menampilkan model serta tingkat upayanya."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Sesi Claude Code, dengan claude --resume"
@@ -15184,6 +15180,9 @@ msgstr "Tidak ada komentar review yang terbuka."
 msgid "No organization selected"
 msgstr "Tidak ada organisasi yang dipilih"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "Tidak ada akun lain yang punya kuota, jadi chat berhenti."
+
 msgid "No other chats here"
 msgstr "Tidak ada obrolan lain di sini"
 
@@ -18402,6 +18401,9 @@ msgstr "Tutup dulu browser sumbernya agar login-nya tersimpan ke disk. Anda akan
 
 msgid "Quota exhausted"
 msgstr "Kuota habis"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "Kuota mengikuti model yang Anda pilih, dan Segarkan selalu membacanya lagi."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "Kuota ditampilkan jika penyedia mendukungnya."
@@ -23367,6 +23369,12 @@ msgstr "Terima kasih, laporan diterima"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "Tautan masuk {plugin} itu telah kedaluwarsa. Coba hubungkan lagi."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "Akun itu tidak dapat membuka percakapan ini. Chat kembali ke akun sebelumnya."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "Akun itu menyimpan salinan lain dari percakapan ini."
+
 msgid "That account is no longer connected — choose another."
 msgstr "Akun itu sudah tidak terhubung — pilih yang lain."
 
@@ -23458,6 +23466,18 @@ msgstr "Agen tidak dapat memuat percakapan ini. Periksa akun yang digunakan untu
 msgid "The agent crashed"
 msgstr "Agen mengalami crash"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "Agen tidak mulai tepat waktu di akun itu. Chat kembali ke akun sebelumnya."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "Agen tidak mulai di kedua akun. Pesan dalam antrean tetap disimpan; lanjutkan chat untuk mengirimnya."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "Agen tidak mulai di akun itu. Chat kembali ke akun sebelumnya."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "Agen tidak berhenti, jadi chat tidak dipindahkan."
+
 msgid "The agent is signed out"
 msgstr "Agen sudah keluar"
 
@@ -23536,8 +23556,20 @@ msgstr "Tombolnya kini menonjol. Saya sudah memeriksanya di panel Anda."
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "Perubahan berlaku sekarang. Anda hanya membayar selisih untuk sisa periode ini."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "Chat sudah dilanjutkan empat kali tanpa selesai, jadi berhenti."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "Chat berubah sementara itu. Coba lagi."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "Chat tidak dapat dilanjutkan secara otomatis. Kirim pesan untuk mencoba lagi."
+
 msgid "The chat gets a reminder then"
 msgstr "Chat mendapat pengingat saat itu"
+
+msgid "The chat is already moving to another account."
+msgstr "Chat sedang dipindahkan ke akun lain."
 
 msgid "The chat pauses until you continue it."
 msgstr "Chat berhenti sampai Anda melanjutkannya."
@@ -23550,6 +23582,9 @@ msgstr "Chat akan terbuka setelah respons saat ini selesai."
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "Chat akan dibuka kembali dengan akun yang dipilih setelah agen saat ini berhenti."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "Akun chat berubah saat menunggu, jadi chat berhenti."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI sudah memiliki pengaturan model khusus. Edit melalui konfigurasi lanjutan."
@@ -23583,6 +23618,9 @@ msgstr "Koneksinya ditutup"
 
 msgid "The connection was lost."
 msgstr "Koneksi terputus."
+
+msgid "The conversation was not found on this computer."
+msgstr "Percakapan tidak ditemukan di komputer ini."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "Build saat ini tidak memiliki templat sebagai dasar build; pulihkan build sebelumnya, lalu build lagi"
@@ -23936,6 +23974,9 @@ msgstr "Branch remote sudah menyimpang. Lakukan pull sebelum melanjutkan."
 msgid "The request failed."
 msgstr "Permintaan gagal."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "Reset masih lebih dari delapan hari lagi, jadi chat berhenti."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "Jawabannya: agen mereview agen, dan manusia mengambil sampel alih-alih membaca semuanya. Kepercayaan dibangun secara statistik, bukan per diff."
 
@@ -24120,6 +24161,9 @@ msgstr "Akun {plugin} ini sudah dihubungkan oleh organisasi Paradev lain."
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "Akun {plugin} ini sudah dihubungkan ke organisasi Paradev lain oleh {owner}. Minta dia memutuskannya di sana terlebih dahulu."
+
+msgid "This account is no longer on this computer."
+msgstr "Akun ini sudah tidak ada di komputer ini."
 
 msgid "This action is irreversible."
 msgstr "Tindakan ini tidak bisa dibatalkan."
@@ -26155,6 +26199,9 @@ msgstr "Menunggu terhubung…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Menunggu Paradev++ ditutup…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "Menunggu kuota. Pemeriksaan berikutnya: {nextCheck}. Berhenti membatalkan kelanjutan otomatis."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "Menunggu kuota. Berhenti membatalkan kelanjutan otomatis."
 
@@ -26209,9 +26256,6 @@ msgstr "Terjadi peringatan."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "Lihat bagaimana tinjauan desain berubah dari komentar menjadi versi baru."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Lihat Claude berpikir secara langsung dan cabangkan chat Codex."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "Tonton video Otomatisasi Paradev di YouTube"
@@ -26495,6 +26539,9 @@ msgstr "Selanjutnya"
 
 msgid "When"
 msgstr "Kapan"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "Saat chat mencapai batasnya, pindahkan ke akun lain dan chat akan berlanjut. Kini juga berfungsi untuk Codex."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Saat pemicu aktif, Mac yang Anda pilih membuka workspace baru dan agen mulai mengerjakan prompt Anda. Run dari peristiwa menyertakan peristiwanya, jadi agen tahu apa yang perlu dilihat. Balas di run untuk melanjutkan."

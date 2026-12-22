@@ -429,7 +429,9 @@ msgstr "{0, plural, one {Obserwuje # stronę pod kątem komentarzy} few {Obserwu
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · szacunek wg stawek API z lokalnych logów sesji"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · wykorzystano {1}"
@@ -1986,6 +1988,9 @@ msgstr "Kanał musi mieć co najmniej jednego administratora"
 
 msgid "A channel with this name already exists"
 msgstr "Kanał o tej nazwie już istnieje"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "Czat może poczekać na tygodniowy reset i pokazuje, kiedy sprawdzi ponownie albo dlaczego się zatrzymał."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "Czatu nie można przełączyć na innego dostawcę w trakcie rozmowy. Rozpocznij nowy czat {label} albo rozgałęź tę rozmowę do nowego czatu. Ten czat {currentLabel} pozostanie otwarty."
@@ -3559,9 +3564,6 @@ msgstr "Zarchiwizowane obszary robocze są widoczne"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "Zarchiwizowano obszar roboczy"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "Zarchiwizowane obszary robocze są przechowywane, dopóki ich nie usuniesz, chyba że wybierzesz limit czasu."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Wybierz, kiedy Paradev ma Cię powiadamiać."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "Wybierz, gdzie otwierać agentów uruchamianych z komentarzy, trybu projektowania i Pages."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "Wybierz konta, których pierścienie limitów są widoczne na pasku bocznym."
-
 msgid "Choose…"
 msgstr "Wybierz…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI nie przeszło"
 
 msgid "Clarify this"
 msgstr "Wyjaśnij to"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Dostępne są Claude 5.6 i GPT-6.3 Astra, a każde uruchomienie pokazuje model i poziom wysiłku."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Sesje Claude Code, z claude --resume"
@@ -15184,6 +15180,9 @@ msgstr "Brak otwartych komentarzy przeglądu."
 msgid "No organization selected"
 msgstr "Nie wybrano organizacji"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "Żadne inne konto nie ma limitu, więc czat się zatrzymał."
+
 msgid "No other chats here"
 msgstr "Brak innych czatów"
 
@@ -18402,6 +18401,9 @@ msgstr "Najpierw zamknij źródłową przeglądarkę, aby jej dane logowania zap
 
 msgid "Quota exhausted"
 msgstr "Limit wyczerpany"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "Limit zależy od wybranego modelu, a Odśwież zawsze odczytuje go ponownie."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "Limit jest wyświetlany, jeśli dostawca to obsługuje."
@@ -23367,6 +23369,12 @@ msgstr "Dzięki, mamy to"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "Ten link logowania do {plugin} wygasł. Spróbuj połączyć się ponownie."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "To konto nie mogło otworzyć tej rozmowy. Czat wrócił na poprzednie."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "To konto zawiera inną kopię tej rozmowy."
+
 msgid "That account is no longer connected — choose another."
 msgstr "To konto nie jest już połączone — wybierz inne."
 
@@ -23458,6 +23466,18 @@ msgstr "Agent nie mógł wczytać tej rozmowy. Sprawdź konto używane w tym cza
 msgid "The agent crashed"
 msgstr "Agent uległ awarii"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "Agent nie uruchomił się na czas na tym koncie. Czat wrócił na poprzednie."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "Agent nie uruchomił się na żadnym z dwóch kont. Wiadomości z kolejki zostały zachowane; wznów czat, aby je wysłać."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "Agent nie uruchomił się na tym koncie. Czat wrócił na poprzednie."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "Agent się nie zatrzymał, więc czat nie został przeniesiony."
+
 msgid "The agent is signed out"
 msgstr "Agent jest wylogowany"
 
@@ -23536,8 +23556,20 @@ msgstr "Przycisk teraz się wyróżnia. Sprawdziłem to w Twoim panelu."
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "Zmiana działa od razu. Płacisz tylko różnicę za resztę okresu."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "Czat był już wznawiany cztery razy i nie skończył, więc się zatrzymał."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "Czat w międzyczasie się zmienił. Spróbuj ponownie."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "Czat nie mógł kontynuować automatycznie. Wyślij wiadomość, aby spróbować ponownie."
+
 msgid "The chat gets a reminder then"
 msgstr "Czat dostanie wtedy przypomnienie"
+
+msgid "The chat is already moving to another account."
+msgstr "Czat jest już przenoszony na inne konto."
 
 msgid "The chat pauses until you continue it."
 msgstr "Czat wstrzymuje się, dopóki go nie wznowisz."
@@ -23550,6 +23582,9 @@ msgstr "Czat otworzy się po zakończeniu bieżącej odpowiedzi."
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "Czat otworzy się ponownie na wybranym koncie po zatrzymaniu bieżącego agenta."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "Konto czatu zmieniło się podczas oczekiwania, więc czat się zatrzymał."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI ma już niestandardowe ustawienia modelu. Edytuj je w konfiguracji zaawansowanej."
@@ -23583,6 +23618,9 @@ msgstr "Połączenie zostało zamknięte"
 
 msgid "The connection was lost."
 msgstr "Połączenie zostało przerwane."
+
+msgid "The conversation was not found on this computer."
+msgstr "Nie znaleziono rozmowy na tym komputerze."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "Bieżąca kompilacja nie ma szablonu, na którym można budować; przywróć wcześniejszą kompilację, a następnie zbuduj ponownie"
@@ -23936,6 +23974,9 @@ msgstr "Zdalna gałąź się rozjechała. Pobierz zmiany przed kontynuowaniem."
 msgid "The request failed."
 msgstr "Żądanie nie powiodło się."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "Do resetu zostało ponad osiem dni, więc czat się zatrzymał."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "Odpowiedź: agenci przeglądają agentów, a ludzie próbkują zamiast czytać wszystko. Zaufanie zdobywa się statystycznie, nie per diff."
 
@@ -24120,6 +24161,9 @@ msgstr "To konto {plugin} jest już połączone z inną organizacją Paradev."
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "To konto {plugin} zostało już połączone z inną organizacją Paradev przez {owner}. Poproś o wcześniejsze rozłączenie go tam."
+
+msgid "This account is no longer on this computer."
+msgstr "Tego konta nie ma już na tym komputerze."
 
 msgid "This action is irreversible."
 msgstr "Tej operacji nie można cofnąć."
@@ -26155,6 +26199,9 @@ msgstr "Oczekiwanie na połączenie…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Oczekiwanie na zamknięcie Paradev++…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "Oczekiwanie na limit. Następne sprawdzenie: {nextCheck}. Zatrzymanie anuluje automatyczną kontynuację."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "Oczekiwanie na limit. Zatrzymanie anuluje automatyczną kontynuację."
 
@@ -26209,9 +26256,6 @@ msgstr "Wystąpiło ostrzeżenie."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "Zobacz, jak przegląd projektu przechodzi od komentarza do nowej wersji."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Śledź na żywo rozumowanie Claude i rozgałęziaj czaty Codex."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "Obejrzyj film o Paradev Automatyzacje na YouTube"
@@ -26495,6 +26539,9 @@ msgstr "Co dalej"
 
 msgid "When"
 msgstr "Kiedy"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "Gdy czat osiągnie limit, przenieś go na inne konto, a będzie kontynuował. Teraz działa to także dla Codex."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Gdy wyzwalacz zadziała, wybrany Mac otwiera nowy obszar roboczy, a agent zaczyna pracę nad Twoim promptem. Uruchomienia ze zdarzeń zawierają to zdarzenie, więc agent wie, na co spojrzeć. Odpowiedz w uruchomieniu, aby kontynuować."

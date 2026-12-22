@@ -11,15 +11,17 @@ interface FetchResponse {
 	clone(): FetchResponse;
 }
 const TTL = ACCOUNT_QUOTA_PROVIDER_MS;
-const entries = new Map<
-	string,
-	{
-		until: number;
-		credentialKey: string;
-		promise: Promise<FetchResponse>;
-		limited?: boolean;
-	}
->();
+const FAILURE_MS = 30_000;
+/** Repeated clicks on Refresh inside this gap reuse the last read. */
+export const QUOTA_REFRESH_GAP_MS = 15_000;
+interface QuotaEntry {
+	at: number;
+	until: number;
+	credentialKey: string;
+	promise: Promise<FetchResponse>;
+	limited?: boolean;
+}
+const entries = new Map<string, QuotaEntry>();
 
 export function retryAfterMs(value: string | null, now = Date.now()) {
 	if (!value) return TTL;
@@ -49,17 +51,17 @@ export async function quotaFetch(
 	}
 	for (const [id, entry] of entries) if (now >= entry.until) entries.delete(id);
 	if (entries.size >= 384) throw new Error("quota_request_capacity");
-	const entry: {
-		until: number;
-		credentialKey: string;
-		promise: Promise<FetchResponse>;
-		limited?: boolean;
-	} = {
+	const entry: QuotaEntry = {
+		at: now,
 		until: now + TTL,
 		credentialKey,
 		promise: Promise.resolve(new Response()),
 	};
+	const retrySoon = () => {
+		entry.until = Math.min(entry.until, now + FAILURE_MS);
+	};
 	entry.promise = fetch(url, init).then(async (response) => {
+		if (response.status >= 500) retrySoon();
 		if (response.status === 429) entry.limited = true;
 		if (response.status === 429)
 			entry.until =
@@ -77,6 +79,7 @@ export async function quotaFetch(
 		});
 	});
 	entries.set(key, entry);
+	entry.promise.catch(retrySoon);
 	return (await entry.promise).clone();
 }
 
@@ -118,6 +121,7 @@ export async function invalidateQuotaFetch(url: string, identity: string) {
 }
 
 /** Lets the next read reach the provider again, except where it asked to wait. */
-export function expireQuotaFetches() {
-	for (const [id, entry] of entries) if (!entry.limited) entries.delete(id);
+export function expireQuotaFetches(minAgeMs = 0, now = Date.now()) {
+	for (const [id, entry] of entries)
+		if (!entry.limited && now - entry.at >= minAgeMs) entries.delete(id);
 }

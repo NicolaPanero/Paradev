@@ -429,7 +429,9 @@ msgstr "{0, plural, one {#개 페이지의 댓글을 감시 중} other {#개 페
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · 로컬 세션 로그 기반 API 요금 추정치"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · {1} 사용됨"
@@ -1986,6 +1988,9 @@ msgstr "채널에는 관리자가 한 명 이상 있어야 합니다"
 
 msgid "A channel with this name already exists"
 msgstr "이 이름의 채널이 이미 있습니다"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "채팅이 주간 초기화를 기다릴 수 있으며, 다음 확인 시각이나 중지된 이유를 보여 줍니다."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "채팅 도중에는 다른 제공자로 전환할 수 없습니다. 새 {label} 채팅을 시작하거나 이 대화를 새 채팅으로 분기하세요. 이 {currentLabel} 채팅은 계속 열려 있습니다."
@@ -3559,9 +3564,6 @@ msgstr "보관된 항목 표시 중"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "워크스페이스 보관 완료"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "보관한 워크스페이스는 기간 제한을 선택하지 않는 한 직접 삭제할 때까지 유지됩니다."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Paradev가 언제 알릴지 선택하세요."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "댓글, 디자인 모드 및 Pages에서 시작한 에이전트를 열 위치를 선택하세요."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "사이드바에 할당량 링을 표시할 계정을 선택하세요."
-
 msgid "Choose…"
 msgstr "선택…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI 실패"
 
 msgid "Clarify this"
 msgstr "이것을 명확히 해 주세요"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Claude 5.6과 GPT-6.3 Astra를 사용할 수 있으며, 실행할 때마다 모델과 추론 강도가 표시됩니다."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code 세션 (claude --resume 사용)"
@@ -15184,6 +15180,9 @@ msgstr "열린 리뷰 코멘트가 없습니다."
 msgid "No organization selected"
 msgstr "선택된 조직이 없습니다"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "한도가 남은 다른 계정이 없어 채팅이 중지되었습니다."
+
 msgid "No other chats here"
 msgstr "다른 채팅이 없습니다"
 
@@ -18402,6 +18401,9 @@ msgstr "로그인 정보가 디스크에 저장되도록 원본 브라우저를 
 
 msgid "Quota exhausted"
 msgstr "한도 소진"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "한도는 선택한 모델을 따르며, 새로 고침은 항상 다시 읽어옵니다."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "공급자가 지원하는 경우 할당량이 표시됩니다."
@@ -23367,6 +23369,12 @@ msgstr "감사합니다. 접수되었습니다"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "해당 {plugin} 로그인 링크가 만료되었습니다. 다시 연결해 보세요."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "해당 계정에서 이 대화를 열 수 없습니다. 채팅이 이전 계정으로 돌아갔습니다."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "해당 계정에 이 대화의 다른 사본이 있습니다."
+
 msgid "That account is no longer connected — choose another."
 msgstr "해당 계정은 더 이상 연결되어 있지 않습니다. 다른 계정을 선택하세요."
 
@@ -23458,6 +23466,18 @@ msgstr "에이전트가 이 대화를 불러오지 못했습니다. 이 채팅�
 msgid "The agent crashed"
 msgstr "에이전트가 비정상 종료되었습니다"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "해당 계정에서 에이전트가 제시간에 시작되지 않았습니다. 채팅이 이전 계정으로 돌아갔습니다."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "두 계정 모두에서 에이전트가 시작되지 않았습니다. 대기 중인 메시지는 보관되어 있으며, 채팅을 재개하면 전송됩니다."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "해당 계정에서 에이전트가 시작되지 않았습니다. 채팅이 이전 계정으로 돌아갔습니다."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "에이전트가 중지되지 않아 채팅을 옮기지 않았습니다."
+
 msgid "The agent is signed out"
 msgstr "에이전트가 로그아웃되었습니다"
 
@@ -23536,8 +23556,20 @@ msgstr "버튼이 이제 눈에 띕니다. 패널에서 확인했습니다."
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "변경은 바로 적용됩니다. 남은 기간에 대한 차액만 결제합니다."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "채팅이 네 번 이어졌지만 끝나지 않아 중지되었습니다."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "그동안 채팅이 변경되었습니다. 다시 시도하세요."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "채팅을 자동으로 이어갈 수 없습니다. 메시지를 보내 다시 시도하세요."
+
 msgid "The chat gets a reminder then"
 msgstr "그때 채팅에 알림이 옵니다"
+
+msgid "The chat is already moving to another account."
+msgstr "채팅이 이미 다른 계정으로 이동 중입니다."
 
 msgid "The chat pauses until you continue it."
 msgstr "직접 이어갈 때까지 채팅이 일시 중지됩니다."
@@ -23550,6 +23582,9 @@ msgstr "현재 응답이 완료되면 채팅이 열립니다."
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "현재 에이전트가 중지되면 선택한 계정에서 채팅이 다시 열립니다."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "기다리는 동안 채팅의 계정이 바뀌어 중지되었습니다."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI에 사용자 지정 모델 설정이 이미 있습니다. 고급 설정에서 수정하세요."
@@ -23583,6 +23618,9 @@ msgstr "연결이 닫혔습니다"
 
 msgid "The connection was lost."
 msgstr "연결이 끊어졌습니다."
+
+msgid "The conversation was not found on this computer."
+msgstr "이 컴퓨터에서 대화를 찾을 수 없습니다."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "현재 빌드에는 빌드의 기반이 될 템플릿이 없습니다. 이전 빌드를 복원한 다음 다시 빌드하세요"
@@ -23936,6 +23974,9 @@ msgstr "원격 브랜치가 갈라졌습니다. 계속하기 전에 pull하세�
 msgid "The request failed."
 msgstr "요청이 실패했습니다."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "초기화까지 8일 넘게 남아 채팅이 중지되었습니다."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "그 대응은 이렇습니다. 에이전트가 에이전트를 리뷰하고, 사람은 전부 읽는 대신 표본만 확인합니다. 신뢰는 차이 하나하나가 아니라 통계적으로 쌓입니다."
 
@@ -24120,6 +24161,9 @@ msgstr "이 {plugin} 계정은 이미 다른 Paradev 조직에 연결되어 있�
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "이 {plugin} 계정은 이미 {owner}님이 다른 Paradev 조직에 연결했습니다. 먼저 그곳에서 연결을 해제해 달라고 요청하세요."
+
+msgid "This account is no longer on this computer."
+msgstr "이 계정은 더 이상 이 컴퓨터에 없습니다."
 
 msgid "This action is irreversible."
 msgstr "이 동작은 되돌릴 수 없습니다."
@@ -26155,6 +26199,9 @@ msgstr "연결을 기다리는 중…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Paradev++가 종료되기를 기다리는 중…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "한도 대기 중입니다. 다음 확인: {nextCheck}. 중지하면 자동 계속이 취소됩니다."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "한도 대기 중입니다. 중지하면 자동 계속이 취소됩니다."
 
@@ -26209,9 +26256,6 @@ msgstr "경고가 발생했습니다."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "디자인 리뷰가 댓글에서 새 버전으로 이어지는 과정을 확인하세요."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Claude의 사고 과정을 실시간으로 보고 Codex 채팅을 분기하세요."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "YouTube에서 Paradev 자동화 영상 보기"
@@ -26495,6 +26539,9 @@ msgstr "다음 계획"
 
 msgid "When"
 msgstr "시점"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "채팅이 한도에 도달하면 다른 계정으로 옮겨 계속할 수 있습니다. 이제 Codex에서도 작동합니다."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "트리거가 실행되면 선택한 Mac이 새 워크스페이스를 열고 에이전트가 프롬프트를 시작합니다. 이벤트로 시작된 실행에는 이벤트가 포함되어 에이전트가 무엇을 봐야 할지 압니다. 계속하려면 실행에 답장하세요."

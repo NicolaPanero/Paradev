@@ -429,7 +429,9 @@ msgstr "{0, plural, one {正在关注#个页面的评论} other {正在关注#�
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · 根据本地会话日志按API价格估算"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · 已用 {1}"
@@ -1986,6 +1988,9 @@ msgstr "频道至少需要一名管理员"
 
 msgid "A channel with this name already exists"
 msgstr "已存在同名频道"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "聊天可以等待每周重置，并显示下次检查时间或停止原因。"
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "聊天进行中无法切换到其他提供方。请开始一个新的 {label} 聊天，或将此对话分叉到新聊天中。此 {currentLabel} 聊天会保持打开。"
@@ -3559,9 +3564,6 @@ msgstr "已显示归档"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "已归档工作区"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "归档的工作区会一直保留到你删除为止，除非你选择了时间限制。"
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "选择Paradev在什么时候通知你。"
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "选择从评论、设计模式和 Pages 启动的智能体的打开位置。"
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "选择在侧边栏显示配额圆环的账户。"
-
 msgid "Choose…"
 msgstr "选择…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI失败"
 
 msgid "Clarify this"
 msgstr "阐明这里"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "现已提供 Claude 5.6 和 GPT-6.3 Astra，每次启动都会显示所用的模型和推理强度。"
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code 会话（使用 claude --resume）"
@@ -15184,6 +15180,9 @@ msgstr "没有未解决的审查评论。"
 msgid "No organization selected"
 msgstr "未选择组织"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "没有其他账户有配额，因此聊天已停止。"
+
 msgid "No other chats here"
 msgstr "这里没有其他聊天"
 
@@ -18402,6 +18401,9 @@ msgstr "请先退出源浏览器，让它把登录信息写入磁盘。系统会
 
 msgid "Quota exhausted"
 msgstr "配额已耗尽"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "配额对应你选择的模型，“刷新”总会重新读取。"
 
 msgid "Quota is shown when the provider supports it."
 msgstr "提供商支持时会显示配额。"
@@ -23367,6 +23369,12 @@ msgstr "谢谢，我们已收到"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "该 {plugin} 登录链接已过期。请重新连接。"
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "该账户无法打开此对话。聊天已回到之前的账户。"
+
+msgid "That account holds a different copy of this conversation."
+msgstr "该账户中有此对话的另一份副本。"
+
 msgid "That account is no longer connected — choose another."
 msgstr "该账号已断开连接，请选择其他账号。"
 
@@ -23458,6 +23466,18 @@ msgstr "代理无法加载此对话。请检查此聊天使用的账户，然后
 msgid "The agent crashed"
 msgstr "智能体崩溃了"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "智能体未能在该账户上及时启动。聊天已回到之前的账户。"
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "智能体在两个账户上都未能启动。排队的消息已保留，继续聊天即可发送。"
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "智能体未能在该账户上启动。聊天已回到之前的账户。"
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "智能体没有停止，因此聊天未移动。"
+
 msgid "The agent is signed out"
 msgstr "智能体已退出登录"
 
@@ -23536,8 +23556,20 @@ msgstr "按钮现在更醒目了。我已在你的窗格中确认过。"
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "变更立即生效。您只需支付本期剩余时间的差价。"
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "聊天已继续四次仍未完成，因此已停止。"
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "聊天在此期间发生了变化。请重试。"
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "聊天无法自动继续。发送一条消息以重试。"
+
 msgid "The chat gets a reminder then"
 msgstr "聊天会在那时收到提醒"
+
+msgid "The chat is already moving to another account."
+msgstr "聊天正在移动到另一个账户。"
 
 msgid "The chat pauses until you continue it."
 msgstr "聊天会暂停，直到你继续。"
@@ -23550,6 +23582,9 @@ msgstr "当前回复完成后将打开聊天。"
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "当前智能体停止后，聊天将使用所选账户重新打开。"
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "等待期间聊天的账户发生了变化，因此已停止。"
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI 已有自定义模型设置。请在高级配置中编辑。"
@@ -23583,6 +23618,9 @@ msgstr "连接已被关闭"
 
 msgid "The connection was lost."
 msgstr "连接已断开。"
+
+msgid "The conversation was not found on this computer."
+msgstr "在此电脑上找不到该对话。"
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "当前构建没有可作为基础的模板；请恢复较早的构建，然后重新构建"
@@ -23936,6 +23974,9 @@ msgstr "远程分支已分叉。请先拉取再继续。"
 msgid "The request failed."
 msgstr "请求失败。"
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "距离重置还有八天以上，因此聊天已停止。"
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "应对办法是：让智能体审查智能体，人类改为抽样而不是通读。信任靠统计建立，而不是逐个差异建立。"
 
@@ -24120,6 +24161,9 @@ msgstr "该 {plugin} 账户已被另一个 Paradev 组织连接。"
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "该 {plugin} 账户已由 {owner} 连接到另一个 Paradev 组织。请先请其在那里断开连接。"
+
+msgid "This account is no longer on this computer."
+msgstr "此账户已不在这台电脑上。"
 
 msgid "This action is irreversible."
 msgstr "此操作不可逆。"
@@ -26155,6 +26199,9 @@ msgstr "正在等待连接…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "正在等待 Paradev++ 关闭…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "正在等待配额。下次检查：{nextCheck}。停止将取消自动继续。"
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "正在等待配额。停止将取消自动继续。"
 
@@ -26209,9 +26256,6 @@ msgstr "出现了警告。"
 
 msgid "Watch a design review go from comment to new version."
 msgstr "看一次设计评审如何从评论变成新版本。"
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "实时查看 Claude 的思考过程，并为 Codex 聊天创建分支。"
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "在 YouTube 上观看 Paradev 自动化视频"
@@ -26495,6 +26539,9 @@ msgstr "接下来"
 
 msgid "When"
 msgstr "触发时机"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "聊天达到限额时，将它移到另一个账户即可继续。现在 Codex 也支持。"
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "触发器触发时，你选的 Mac 会打开一个新工作区，智能体开始执行你的提示词。由事件触发的运行会带上该事件，所以智能体知道要看什么。在运行中回复即可继续。"

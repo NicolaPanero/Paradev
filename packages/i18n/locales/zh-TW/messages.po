@@ -429,7 +429,9 @@ msgstr "{0, plural, one {正在關注#個頁面的評論} other {正在關注#�
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · 根據本地會話日誌按API價格估算"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · 已用 {1}"
@@ -1986,6 +1988,9 @@ msgstr "頻道至少需要一位管理員"
 
 msgid "A channel with this name already exists"
 msgstr "已有同名頻道"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "聊天可以等待每週重設，並顯示下次檢查時間或停止原因。"
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "聊天進行中無法切換到其他提供者。請開始新的 {label} 聊天，或將此對話分岔到新聊天中。此 {currentLabel} 聊天會保持開啟。"
@@ -3559,9 +3564,6 @@ msgstr "已顯示歸檔"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "已封存工作區"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "封存的工作區會保留到你刪除為止，除非你選擇了時間限制。"
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "選擇Paradev在什麼時候通知你。"
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "選擇從留言、設計模式和 Pages 啟動的代理程式的開啟位置。"
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "選擇要在側邊欄顯示配額圓環的帳號。"
-
 msgid "Choose…"
 msgstr "選擇…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI失敗"
 
 msgid "Clarify this"
 msgstr "闡明這裡"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "現已提供 Claude 5.6 和 GPT-6.3 Astra，每次啟動都會顯示所用的模型和推理強度。"
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code 工作階段（使用 claude --resume）"
@@ -15184,6 +15180,9 @@ msgstr "沒有未解決的審查評論。"
 msgid "No organization selected"
 msgstr "未選擇組織"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "沒有其他帳號有配額，因此聊天已停止。"
+
 msgid "No other chats here"
 msgstr "這裡沒有其他聊天"
 
@@ -18402,6 +18401,9 @@ msgstr "請先退出源瀏覽器，讓它把登入資訊寫入磁碟。系統會
 
 msgid "Quota exhausted"
 msgstr "配額已耗盡"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "配額對應你選擇的模型，「重新整理」一律會重新讀取。"
 
 msgid "Quota is shown when the provider supports it."
 msgstr "供應商支援時會顯示配額。"
@@ -23367,6 +23369,12 @@ msgstr "謝謝，我們已收到"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "該 {plugin} 登入連結已過期。請重新連線。"
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "該帳號無法開啟此對話。聊天已回到先前的帳號。"
+
+msgid "That account holds a different copy of this conversation."
+msgstr "該帳號中有此對話的另一份副本。"
+
 msgid "That account is no longer connected — choose another."
 msgstr "該帳號已中斷連線，請選擇其他帳號。"
 
@@ -23458,6 +23466,18 @@ msgstr "代理無法載入此對話。請檢查此聊天使用的帳戶，然後
 msgid "The agent crashed"
 msgstr "代理當機了"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "代理程式未能在該帳號上及時啟動。聊天已回到先前的帳號。"
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "代理程式在兩個帳號上都未能啟動。佇列中的訊息已保留，繼續聊天即可傳送。"
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "代理程式未能在該帳號上啟動。聊天已回到先前的帳號。"
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "代理程式沒有停止，因此聊天未移動。"
+
 msgid "The agent is signed out"
 msgstr "代理程式已登出"
 
@@ -23536,8 +23556,20 @@ msgstr "按鈕現在更醒目了。我已在你的窗格中確認過。"
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "變更立即生效。您只需支付本期剩餘時間的差額。"
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "聊天已繼續四次仍未完成，因此已停止。"
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "聊天在這段期間有所變更。請再試一次。"
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "聊天無法自動繼續。傳送一則訊息以重試。"
+
 msgid "The chat gets a reminder then"
 msgstr "聊天會在那時收到提醒"
+
+msgid "The chat is already moving to another account."
+msgstr "聊天正在移動到另一個帳號。"
 
 msgid "The chat pauses until you continue it."
 msgstr "聊天會暫停，直到你繼續。"
@@ -23550,6 +23582,9 @@ msgstr "目前回覆完成後將開啟聊天。"
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "目前的代理程式停止後，聊天將使用所選帳號重新開啟。"
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "等待期間聊天的帳號有所變更，因此已停止。"
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI 已有自訂模型設定。請在進階設定中編輯。"
@@ -23583,6 +23618,9 @@ msgstr "連線已被關閉"
 
 msgid "The connection was lost."
 msgstr "連線已中斷。"
+
+msgid "The conversation was not found on this computer."
+msgstr "在這台電腦上找不到該對話。"
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "目前的建置沒有可作為基礎的範本；請還原較早的建置，然後重新建置"
@@ -23936,6 +23974,9 @@ msgstr "遠端分支已分叉。請先拉取再繼續。"
 msgid "The request failed."
 msgstr "請求失敗。"
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "距離重設還有八天以上，因此聊天已停止。"
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "應對辦法是：讓代理程式審查代理程式，人類改為抽樣而不是通讀。信任靠統計建立，而不是逐個差異建立。"
 
@@ -24120,6 +24161,9 @@ msgstr "這個 {plugin} 帳戶已由另一個 Paradev 組織連接。"
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "這個 {plugin} 帳戶已由 {owner} 連接到另一個 Paradev 組織。請先請對方在那裡中斷連接。"
+
+msgid "This account is no longer on this computer."
+msgstr "此帳號已不在這台電腦上。"
 
 msgid "This action is irreversible."
 msgstr "此操作不可逆。"
@@ -26155,6 +26199,9 @@ msgstr "正在等待連線…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "正在等待 Paradev++ 關閉…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "正在等待配額。下次檢查：{nextCheck}。停止將取消自動繼續。"
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "正在等待配額。停止將取消自動繼續。"
 
@@ -26209,9 +26256,6 @@ msgstr "出現了警告。"
 
 msgid "Watch a design review go from comment to new version."
 msgstr "看一次設計審查如何從留言變成新版本。"
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "即時查看 Claude 的思考過程，並為 Codex 聊天建立分支。"
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "在 YouTube 上觀看 Paradev 自動化影片"
@@ -26495,6 +26539,9 @@ msgstr "接下來"
 
 msgid "When"
 msgstr "觸發時機"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "聊天達到限額時，將它移到另一個帳號即可繼續。現在 Codex 也支援。"
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "觸發器觸發時，你選的 Mac 會開啟一個新工作區，代理程式開始執行你的提示詞。由事件觸發的執行會帶上該事件，所以代理程式知道要看什麼。在執行中回覆即可繼續。"

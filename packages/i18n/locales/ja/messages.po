@@ -429,7 +429,9 @@ msgstr "{0, plural, one {#件のページのコメントを監視中} other {#�
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · ローカルセッションログからのAPI定価換算"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · {1} 使用済み"
@@ -1986,6 +1988,9 @@ msgstr "チャンネルには少なくとも 1 人の管理者が必要です"
 
 msgid "A channel with this name already exists"
 msgstr "この名前のチャンネルはすでに存在します"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "チャットは週ごとのリセットを待てるようになり、次の確認時刻や停止した理由を表示します。"
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "チャットの途中で別のプロバイダーに切り替えることはできません。新しい {label} チャットを始めるか、この会話を新しいチャットに分岐してください。この {currentLabel} チャットは開いたままです。"
@@ -3559,9 +3564,6 @@ msgstr "アーカイブ済みを表示中"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "ワークスペースをアーカイブしました"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "アーカイブしたワークスペースは、期限を選ばない限り、削除するまで保持されます。"
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Paradevから通知するタイミングを選びます。"
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "コメント、デザインモード、Pages から起動したエージェントを開く場所を選択します。"
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "サイドバーにクォータのリングを表示するアカウントを選べます。"
-
 msgid "Choose…"
 msgstr "選択…"
 
@@ -5223,9 +5222,6 @@ msgstr "CIが失敗しました"
 
 msgid "Clarify this"
 msgstr "これを明確にして"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Claude 5.6 と GPT-6.3 Astra が利用でき、起動のたびにモデルと推論の強度が表示されます。"
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code のセッション（claude --resume で再開）"
@@ -15184,6 +15180,9 @@ msgstr "未解決のレビューコメントはありません。"
 msgid "No organization selected"
 msgstr "組織が選択されていません"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "使用枠のあるアカウントが他にないため、チャットを停止しました。"
+
 msgid "No other chats here"
 msgstr "ほかのチャットはありません"
 
@@ -18402,6 +18401,9 @@ msgstr "ログイン情報をディスクに保存させるため、先に元の
 
 msgid "Quota exhausted"
 msgstr "使用枠を使い切りました"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "使用枠は選択したモデルに対応し、「更新」で必ず読み直します。"
 
 msgid "Quota is shown when the provider supports it."
 msgstr "プロバイダーが対応している場合に利用枠を表示します。"
@@ -23367,6 +23369,12 @@ msgstr "ありがとうございます。受け付けました"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "{plugin} のサインインリンクの有効期限が切れました。もう一度接続してください。"
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "そのアカウントではこの会話を開けませんでした。チャットは元のアカウントに戻りました。"
+
+msgid "That account holds a different copy of this conversation."
+msgstr "そのアカウントには、この会話の別のコピーがあります。"
+
 msgid "That account is no longer connected — choose another."
 msgstr "このアカウントは接続されていません。別のアカウントを選択してください。"
 
@@ -23458,6 +23466,18 @@ msgstr "エージェントはこの会話を読み込めませんでした。こ
 msgid "The agent crashed"
 msgstr "エージェントがクラッシュしました"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "そのアカウントでエージェントが時間内に起動しませんでした。チャットは元のアカウントに戻りました。"
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "どちらのアカウントでもエージェントが起動しませんでした。待機中のメッセージは保持されています。チャットを再開すると送信されます。"
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "そのアカウントでエージェントが起動しませんでした。チャットは元のアカウントに戻りました。"
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "エージェントが停止しなかったため、チャットは移動していません。"
+
 msgid "The agent is signed out"
 msgstr "エージェントがサインアウトしています"
 
@@ -23536,8 +23556,20 @@ msgstr "ボタンが目立つようになりました。ペインで確認済み
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "変更はすぐに適用されます。期間の残りについて差額のみをお支払いいただきます。"
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "チャットは4回再開しても完了しなかったため、停止しました。"
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "その間にチャットが変更されました。もう一度お試しください。"
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "チャットを自動で続行できませんでした。メッセージを送信してもう一度お試しください。"
+
 msgid "The chat gets a reminder then"
 msgstr "その時刻にチャットへリマインドが届きます"
+
+msgid "The chat is already moving to another account."
+msgstr "チャットはすでに別のアカウントへ移動中です。"
 
 msgid "The chat pauses until you continue it."
 msgstr "続行するまでチャットは一時停止します。"
@@ -23550,6 +23582,9 @@ msgstr "現在の応答が完了するとチャットが開きます。"
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "現在のエージェントが停止すると、選択したアカウントでチャットが再び開きます。"
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "待機中にチャットのアカウントが変わったため、停止しました。"
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLIにはモデルのカスタム設定がすでにあります。詳細設定で編集してください。"
@@ -23583,6 +23618,9 @@ msgstr "接続が閉じられました"
 
 msgid "The connection was lost."
 msgstr "接続が切れました。"
+
+msgid "The conversation was not found on this computer."
+msgstr "このコンピューターに会話が見つかりませんでした。"
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "現在のビルドには元になるテンプレートがありません。以前のビルドを復元してから、もう一度ビルドしてください"
@@ -23936,6 +23974,9 @@ msgstr "リモートブランチが分岐しています。続ける前にpull�
 msgid "The request failed."
 msgstr "リクエストに失敗しました。"
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "リセットまで8日を超えるため、チャットを停止しました。"
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "その答えは、エージェントがエージェントをレビューし、人間はすべてを読む代わりに抜き取りで確認することです。信頼は差分ごとではなく、統計的に積み上げられます。"
 
@@ -24120,6 +24161,9 @@ msgstr "この {plugin} アカウントはすでに別の Paradev 組織が接�
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "この {plugin} アカウントはすでに {owner} が別の Paradev 組織に接続しています。そちらで先に接続を解除してもらってください。"
+
+msgid "This account is no longer on this computer."
+msgstr "このアカウントはこのコンピューターにもうありません。"
 
 msgid "This action is irreversible."
 msgstr "この操作は元に戻せません。"
@@ -26155,6 +26199,9 @@ msgstr "接続を待っています…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Paradev++ の終了を待っています…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "使用枠を待機中。次の確認: {nextCheck}。停止すると自動再開をキャンセルします。"
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "使用枠を待機中。停止すると自動再開をキャンセルします。"
 
@@ -26209,9 +26256,6 @@ msgstr "警告が発生しました。"
 
 msgid "Watch a design review go from comment to new version."
 msgstr "デザインレビューがコメントから新しいバージョンになるまでをご覧ください。"
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Claude の思考をリアルタイムで確認し、Codex のチャットを分岐できます。"
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "YouTubeでParadev オートメーションの動画を見る"
@@ -26495,6 +26539,9 @@ msgstr "今後の予定"
 
 msgid "When"
 msgstr "タイミング"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "チャットが上限に達したら、別のアカウントに移すと続行します。Codex でも使えるようになりました。"
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "トリガーが発火すると、選んだMacが新しいワークスペースを開き、エージェントがプロンプトに取りかかります。イベントによる実行にはそのイベントが含まれるので、エージェントは何を見ればよいか分かります。続けるには実行に返信します。"

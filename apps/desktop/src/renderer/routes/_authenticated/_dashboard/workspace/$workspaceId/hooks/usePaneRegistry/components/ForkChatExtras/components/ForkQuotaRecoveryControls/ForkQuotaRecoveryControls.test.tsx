@@ -18,6 +18,7 @@ function fixture(
 		live?: boolean;
 		agent?: string;
 		capabilities?: { switchAccounts: boolean; resumeAtReset: boolean };
+		status?: { phase: string; reason?: string; nextCheckAt?: number };
 	} = {},
 ) {
 	const state = {
@@ -26,6 +27,7 @@ function fixture(
 		resumeAtReset: false,
 		phase: "idle",
 		capabilities: options.capabilities,
+		...options.status,
 	};
 	const writes: unknown[] = [];
 	const queries = queryFixture();
@@ -219,4 +221,14 @@ test("waiting and rotation are shown independently when a host only supports wai
 	fireEvent.click(f.view.getByRole("radio", { name: /^Wait for the reset/ }));
 	await flush();
 	expect(f.state.resumeAtReset).toBe(true);
+});
+
+test.each([
+	[{ phase: "waiting", nextCheckAt: Date.now() }, "Next check:"],
+	[{ phase: "stopped", reason: "no_account" }, "No other account has quota"],
+	[{ phase: "stopped", reason: "too_late" }, "more than eight days away"],
+])("the chat says when it checks again or why it stopped: %o", async (status, text) => {
+	const f = fixture({ status });
+	await flush();
+	expect(f.view.container.textContent).toContain(text);
 });

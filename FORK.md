@@ -211,9 +211,13 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   attuale finché arrivano le opzioni del nuovo modello.
   Il tondino elenca gli account con la quota, la continuazione
   automatica, i reset del provider e la copia dell’ID sessione. In una chat
-  Claude, scegliere un altro account sposta subito la chat su quell’account con
-  tutta la cronologia; se l’agente sta lavorando chiede prima di interrompere il
-  turno. Per Codex scegliere un altro account apre la stessa conferma.
+  Claude o Codex, scegliere un altro account sposta subito la chat su quell’account
+  con tutta la cronologia; se l’agente sta lavorando chiede prima di interrompere il
+  turno. Con un host che non lo supporta, per Codex si apre la conferma di cambio.
+  Quando la chat si ferma per il limite, il menu account dell’avviso fa lo stesso
+  e riprende il lavoro: prima i messaggi in coda, altrimenti "Continue". L’account
+  predefinito non cambia. Se l’agente non parte su nessuno dei due account, i
+  messaggi in coda restano nella chat e partono quando la riprendi.
   Il cambio funziona anche su una chat che non è riuscita a partire.
   Se l’account salvato di una chat Claude o Codex non è più utilizzabile
   (disconnesso, token o abbonamento scaduto) e quello predefinito sì, la chat
@@ -227,7 +231,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   nuova scheda) e trasferimento: **Full history** riprende la conversazione
   nativa con gli strumenti, **Summary only** passa solo i messaggi. La chat di
   partenza resta aperta finché la nuova non è avviata; il cambio account
-  Claude mantiene la chat nello stesso pannello.
+  mantiene la chat nello stesso pannello.
   Se Claude è occupato, **Stop and switch account** interrompe il turno e
   attende l'arresto del processo prima di riaprire la cronologia sull'altro
   account. I messaggi in coda restano in pausa e la scelta **Continue** non
@@ -469,7 +473,10 @@ secondi mentre è visibile. La cache dell’host dura quindici secondi. L’host
 la quota anche da solo, ogni minuto, e 5 secondi dopo la fine di ogni turno di
 un agente (al massimo una volta al minuto); le richieste periodiche al provider
 restano distanziate di cinque minuti per account e un 429 con `Retry-After` non
-viene anticipato. La scelta dell’account e la continuazione automatica usano
+viene anticipato. Un errore di rete o del provider si ritenta dopo 30 secondi e
+**Aggiorna** richiede sempre una nuova lettura, tranne nei 15 secondi successivi
+all’ultima. I limiti per modello (per esempio Fable o Spark) valgono solo per i
+modelli di quella famiglia. La scelta dell’account e la continuazione automatica usano
 solo letture degli ultimi sei minuti; dati mancanti non equivalgono a quota libera.
 Il rinnovo passa dal CLI del profilo, senza richieste al modello, hook o MCP:
 Claude usa soltanto `/usage`, Codex soltanto le procedure RPC dell’account.
@@ -530,8 +537,11 @@ impediscono il passaggio.
 
 L’attesa richiede una lettura riuscita successiva all’errore, controlla al reset
 con un intervallo minimo di cinque minuti e rispetta `Retry-After`. Lo stato
-**Waiting for quota** compare sulla chat; **Stop** annulla l’attesa. È limitata
-a 24 ore e quattro riprese consecutive. Tool in background attivi richiedono
+**Waiting for quota** compare sulla chat con l’ora del prossimo controllo; **Stop**
+annulla l’attesa. È limitata a otto giorni, così copre anche i limiti settimanali,
+e a quattro riprese consecutive. Il solo cambio account resta limitato a 24 ore: se
+la quota degli altri account non è leggibile rinnova i login scaduti e riprova fino
+a tre volte, a un minuto di distanza. Quando si ferma, il menu dice perché. Tool in background attivi richiedono
 intervento manuale per conservarli.
 
 La funzione riguarda le chat Claude e Codex integrate. I terminali mantengono i controlli

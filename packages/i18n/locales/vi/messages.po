@@ -429,7 +429,9 @@ msgstr "{0, plural, one {Đang theo dõi # trang để nhận bình luận} othe
 msgid "{0} – {1} · API-rate estimate from local session logs"
 msgstr "{0} – {1} · ước tính theo giá API từ log phiên cục bộ"
 
+#. placeholder {0}: account.usage.label
 #. placeholder {0}: window.label
+#. placeholder {1}: formatPercent(Math.min(account.usage.usedPercent, 100) / 100)
 #. placeholder {1}: formatPercent(Math.min(window.usedPercent, 100) / 100)
 msgid "{0} · {1} used"
 msgstr "{0} · đã dùng {1}"
@@ -1986,6 +1988,9 @@ msgstr "Kênh cần có ít nhất một quản trị viên"
 
 msgid "A channel with this name already exists"
 msgstr "Đã có kênh với tên này"
+
+msgid "A chat can wait for a weekly reset, and shows when it checks again or why it stopped."
+msgstr "Cuộc trò chuyện có thể chờ hạn mức tuần được làm mới và cho biết khi nào kiểm tra lại hoặc vì sao đã dừng."
 
 msgid "A chat can't switch to another provider partway through. Start a fresh {label} chat, or fork this conversation into one. This {currentLabel} chat stays open."
 msgstr "Không thể chuyển chat sang nhà cung cấp khác giữa chừng. Hãy bắt đầu một chat {label} mới, hoặc tách cuộc trò chuyện này sang một chat mới. Chat {currentLabel} này vẫn mở."
@@ -3559,9 +3564,6 @@ msgstr "Đang hiện mục đã lưu trữ"
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "Đã lưu trữ workspace"
-
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "Workspace đã lưu trữ được giữ cho đến khi bạn xóa, trừ khi bạn chọn giới hạn thời gian."
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -5212,9 +5214,6 @@ msgstr "Chọn khi nào Paradev báo cho bạn."
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "Chọn nơi mở tác nhân được khởi chạy từ bình luận, chế độ thiết kế và Pages."
 
-msgid "Choose which accounts show quota rings in the sidebar."
-msgstr "Chọn tài khoản hiển thị vòng hạn mức trong thanh bên."
-
 msgid "Choose…"
 msgstr "Chọn…"
 
@@ -5223,9 +5222,6 @@ msgstr "CI thất bại"
 
 msgid "Clarify this"
 msgstr "Làm rõ điều này"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Đã có Claude 5.6 và GPT-6.3 Astra, và mỗi lần khởi chạy đều hiển thị mô hình cùng mức nỗ lực."
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Phiên Claude Code, với claude --resume"
@@ -15184,6 +15180,9 @@ msgstr "Không có bình luận review nào đang mở."
 msgid "No organization selected"
 msgstr "Chưa chọn tổ chức nào"
 
+msgid "No other account has quota, so the chat stopped."
+msgstr "Không còn tài khoản nào có hạn mức nên cuộc trò chuyện đã dừng."
+
 msgid "No other chats here"
 msgstr "Không có cuộc trò chuyện nào khác ở đây"
 
@@ -18402,6 +18401,9 @@ msgstr "Thoát trình duyệt nguồn trước để thông tin đăng nhập đ
 
 msgid "Quota exhausted"
 msgstr "Đã hết hạn mức"
+
+msgid "Quota follows the model you chose, and Refresh always reads it again."
+msgstr "Hạn mức theo mô hình bạn chọn, và Làm mới luôn đọc lại hạn mức."
 
 msgid "Quota is shown when the provider supports it."
 msgstr "Hạn mức được hiển thị khi nhà cung cấp hỗ trợ."
@@ -23367,6 +23369,12 @@ msgstr "Cảm ơn, chúng tôi đã nhận được"
 msgid "That {plugin} sign-in link expired. Try connecting again."
 msgstr "Liên kết đăng nhập {plugin} đó đã hết hạn. Hãy thử kết nối lại."
 
+msgid "That account could not open this conversation. The chat is back on the previous one."
+msgstr "Tài khoản đó không mở được cuộc trò chuyện này. Cuộc trò chuyện đã quay lại tài khoản trước."
+
+msgid "That account holds a different copy of this conversation."
+msgstr "Tài khoản đó có một bản sao khác của cuộc trò chuyện này."
+
 msgid "That account is no longer connected — choose another."
 msgstr "Tài khoản đó không còn được kết nối — hãy chọn tài khoản khác."
 
@@ -23458,6 +23466,18 @@ msgstr "Tác nhân không thể tải cuộc trò chuyện này. Hãy kiểm tra
 msgid "The agent crashed"
 msgstr "Agent đã gặp sự cố"
 
+msgid "The agent did not start in time on that account. The chat is back on the previous one."
+msgstr "Agent không khởi động kịp trên tài khoản đó. Cuộc trò chuyện đã quay lại tài khoản trước."
+
+msgid "The agent did not start on either account. Your queued messages are kept; resume the chat to send them."
+msgstr "Agent không khởi động trên cả hai tài khoản. Tin nhắn trong hàng đợi vẫn được giữ; hãy tiếp tục cuộc trò chuyện để gửi."
+
+msgid "The agent did not start on that account. The chat is back on the previous one."
+msgstr "Agent không khởi động trên tài khoản đó. Cuộc trò chuyện đã quay lại tài khoản trước."
+
+msgid "The agent did not stop, so the chat did not move."
+msgstr "Agent không dừng nên cuộc trò chuyện chưa được chuyển."
+
 msgid "The agent is signed out"
 msgstr "Agent đã đăng xuất"
 
@@ -23536,8 +23556,20 @@ msgstr "Nút giờ đã nổi bật. Tôi đã kiểm tra trong ngăn của bạ
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "Thay đổi có hiệu lực ngay. Bạn chỉ trả phần chênh lệch cho thời gian còn lại của kỳ này."
 
+msgid "The chat already continued four times without finishing, so it stopped."
+msgstr "Cuộc trò chuyện đã tiếp tục bốn lần mà chưa xong nên đã dừng."
+
+msgid "The chat changed in the meantime. Try again."
+msgstr "Cuộc trò chuyện đã thay đổi trong lúc đó. Hãy thử lại."
+
+msgid "The chat could not continue automatically. Send a message to try again."
+msgstr "Cuộc trò chuyện không thể tự động tiếp tục. Gửi một tin nhắn để thử lại."
+
 msgid "The chat gets a reminder then"
 msgstr "Cuộc trò chuyện nhận lời nhắc vào lúc đó"
+
+msgid "The chat is already moving to another account."
+msgstr "Cuộc trò chuyện đang được chuyển sang tài khoản khác."
 
 msgid "The chat pauses until you continue it."
 msgstr "Cuộc trò chuyện tạm dừng cho đến khi bạn tiếp tục."
@@ -23550,6 +23582,9 @@ msgstr "Cuộc trò chuyện sẽ mở khi phản hồi hiện tại hoàn tất
 
 msgid "The chat will reopen on the selected account after the current agent stops."
 msgstr "Cuộc trò chuyện sẽ mở lại bằng tài khoản đã chọn sau khi tác tử hiện tại dừng."
+
+msgid "The chat's account changed while it waited, so it stopped."
+msgstr "Tài khoản của cuộc trò chuyện đã thay đổi trong lúc chờ nên cuộc trò chuyện đã dừng."
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLI đã có thiết lập mô hình tùy chỉnh. Hãy chỉnh sửa trong cấu hình nâng cao."
@@ -23583,6 +23618,9 @@ msgstr "Kết nối đã bị đóng"
 
 msgid "The connection was lost."
 msgstr "Mất kết nối."
+
+msgid "The conversation was not found on this computer."
+msgstr "Không tìm thấy cuộc trò chuyện trên máy tính này."
 
 msgid "The current build has no template to build on; restore an earlier build, then build again"
 msgstr "Bản build hiện tại không có mẫu để build tiếp; hãy khôi phục một bản build trước đó, rồi build lại"
@@ -23936,6 +23974,9 @@ msgstr "Nhánh remote đã rẽ nhánh khác. Hãy pull trước khi tiếp tụ
 msgid "The request failed."
 msgstr "Yêu cầu thất bại."
 
+msgid "The reset is more than eight days away, so the chat stopped."
+msgstr "Còn hơn tám ngày nữa mới làm mới nên cuộc trò chuyện đã dừng."
+
 msgid "The response: agents review agents, and humans sample instead of reading everything. Trust is earned statistically, not per diff."
 msgstr "Cách phản ứng: agent review agent, còn con người lấy mẫu thay vì đọc tất cả. Niềm tin được xây bằng thống kê, không phải theo từng diff."
 
@@ -24120,6 +24161,9 @@ msgstr "Tài khoản {plugin} này đã được một tổ chức Paradev khác
 
 msgid "This {plugin} account is already connected to another Paradev organization by {owner}. Ask them to disconnect it there first."
 msgstr "Tài khoản {plugin} này đã được {owner} kết nối với một tổ chức Paradev khác. Hãy đề nghị họ ngắt kết nối ở đó trước."
+
+msgid "This account is no longer on this computer."
+msgstr "Tài khoản này không còn trên máy tính này."
 
 msgid "This action is irreversible."
 msgstr "Không thể hoàn tác thao tác này."
@@ -26155,6 +26199,9 @@ msgstr "Đang chờ kết nối…"
 msgid "Waiting for Paradev++ to close…"
 msgstr "Đang chờ Paradev++ đóng…"
 
+msgid "Waiting for quota. Next check: {nextCheck}. Stop cancels automatic continuation."
+msgstr "Đang chờ hạn mức. Lần kiểm tra tiếp theo: {nextCheck}. Dừng sẽ hủy việc tiếp tục tự động."
+
 msgid "Waiting for quota. Stop cancels automatic continuation."
 msgstr "Đang chờ hạn mức. Dừng sẽ hủy việc tiếp tục tự động."
 
@@ -26209,9 +26256,6 @@ msgstr "Có cảnh báo."
 
 msgid "Watch a design review go from comment to new version."
 msgstr "Xem một buổi duyệt thiết kế đi từ bình luận đến phiên bản mới."
-
-msgid "Watch Claude think live, and branch Codex chats."
-msgstr "Xem Claude suy nghĩ trực tiếp và tạo nhánh từ cuộc trò chuyện Codex."
 
 msgid "Watch the Paradev Automations video on YouTube"
 msgstr "Xem video Tự động hóa Paradev trên YouTube"
@@ -26495,6 +26539,9 @@ msgstr "Tiếp theo"
 
 msgid "When"
 msgstr "Khi nào"
+
+msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
+msgstr "Khi cuộc trò chuyện chạm giới hạn, hãy chuyển nó sang tài khoản khác và nó sẽ tiếp tục. Giờ đây cũng dùng được cho Codex."
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Khi trigger kích hoạt, chiếc Mac bạn chọn mở một workspace mới và agent bắt đầu với prompt của bạn. Lượt chạy do sự kiện có kèm sự kiện đó, nên agent biết cần xem gì. Trả lời trong lượt chạy để tiếp tục."

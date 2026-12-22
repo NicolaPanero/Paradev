@@ -1,12 +1,13 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { moveClaudeSession } from "../../../chat-v3/forkMoveClaudeSession";
-import { writeRecovery } from "../../../chat-v3/forkQuotaRecoveryStore";
+import { chatAccountKey } from "../../../chat-v3/forkChatKeepsAccount";
+import { forkMoveChatSession } from "../../../chat-v3/forkMoveChatSession";
+import {
+	readRecovery,
+	writeRecovery,
+} from "../../../chat-v3/forkQuotaRecoveryStore";
 import { protectedProcedure } from "../../index";
 import { assertIsolatedAccount } from "../usage/fork-isolated-accounts";
-import { discoverClaudeProfiles } from "../usage/profiles";
 import { agentAccountOptions } from "./account-selection";
 
 /** Moving a chat between logins of the same agent, for the chat's account menu. */
@@ -14,7 +15,7 @@ export const forkChatAccountProcedures = {
 	moveChatToAccount: protectedProcedure
 		.input(
 			z.object({
-				agent: z.literal("claude"),
+				agent: z.enum(["claude", "codex"]),
 				sessionId: z.string().uuid(),
 				targetSelection: z.string().nullable(),
 				workspaceId: z.string().uuid().optional(),
@@ -30,18 +31,23 @@ export const forkChatAccountProcedures = {
 					code: "BAD_REQUEST",
 					message: "account_selection_unavailable",
 				});
-			const systemDir = join(homedir(), ".claude");
-			const result = await moveClaudeSession({
+			const remembered =
+				input.workspaceId !== undefined
+					? readRecovery(
+							ctx.db,
+							input.workspaceId,
+							chatAccountKey(input.agent, input.sessionId),
+						)
+					: undefined;
+			const result = await forkMoveChatSession({
+				agent: input.agent,
 				sessionId: input.sessionId,
-				configDirs: [
-					systemDir,
-					...(await discoverClaudeProfiles()).map(
-						(profile) => profile.configDir,
-					),
+				current: [
+					remembered?.hasSelection ? remembered.accountSelection : undefined,
 				],
-				targetDir: input.targetSelection ?? systemDir,
+				target: input.targetSelection,
 			});
-			if (!result.moved && result.reason === "session_not_found")
+			if (result.empty)
 				throw new TRPCError({
 					code: "NOT_FOUND",
 					message: "session_not_found",

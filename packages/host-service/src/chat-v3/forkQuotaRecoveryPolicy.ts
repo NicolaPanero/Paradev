@@ -6,6 +6,14 @@ import {
 import type { UsageAccount } from "../trpc/router/usage/types";
 
 const MIN_RECOVERY_POLL_MS = 5 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+export const RECOVERY_READ_RETRY_MS = 60_000;
+export const RECOVERY_READ_RETRIES = 3;
+
+/** A weekly limit can reset seven days after the failure. */
+export function recoveryWindowMs(settings: { resumeAtReset: boolean }) {
+	return settings.resumeAtReset ? 8 * DAY_MS : DAY_MS;
+}
 
 export function recoveryEmailKey(email: string | null | undefined) {
 	const normalized = email?.trim().toLowerCase();
@@ -57,14 +65,26 @@ export function isAccountQuotaFailure(
 	);
 }
 
-export function suggestedRecoveryAccount(
+type CandidateArguments = [
 	accounts: UsageAccount[],
 	current: string | null,
 	model: string | undefined,
 	blocked: Map<string, number>,
-	now = Date.now(),
-	agent: "claude" | "codex" = "claude",
+	now?: number,
+	agent?: "claude" | "codex",
 	currentEmail?: string,
+];
+
+function otherAccounts(
+	...[
+		accounts,
+		current,
+		,
+		blocked,
+		now = Date.now(),
+		agent = "claude",
+		currentEmail,
+	]: CandidateArguments
 ) {
 	const source = accounts.find(
 		(a) =>
@@ -73,22 +93,37 @@ export function suggestedRecoveryAccount(
 			a.credentialKind === "subscription",
 	);
 	const sourceEmail = recoveryEmailKey(currentEmail ?? source?.email);
-	return accounts
-		.filter(
-			(a) =>
-				a.agent === agent &&
-				a.selection !== null &&
-				a.selection !== current &&
-				a.credentialKind === "subscription" &&
-				(!sourceEmail || recoveryEmailKey(a.email) !== sourceEmail) &&
-				recoveryBlockedUntil(a, blocked) <= now &&
-				accountQuotaState(a, model, now).reason === "ready",
-		)
+	return accounts.filter(
+		(a) =>
+			a.agent === agent &&
+			a.selection !== null &&
+			a.selection !== current &&
+			a.credentialKind === "subscription" &&
+			(!sourceEmail || recoveryEmailKey(a.email) !== sourceEmail) &&
+			recoveryBlockedUntil(a, blocked) <= now,
+	);
+}
+
+export function suggestedRecoveryAccount(...args: CandidateArguments) {
+	const [, , model, , now = Date.now()] = args;
+	return otherAccounts(...args)
+		.filter((a) => accountQuotaState(a, model, now).reason === "ready")
 		.sort(
 			(a, b) =>
 				(accountQuotaState(b, model, now).remaining ?? 0) -
 				(accountQuotaState(a, model, now).remaining ?? 0),
 		)[0];
+}
+
+/** Another account could have quota, but its last read failed or is old. */
+export function hasUnreadRecoveryAccount(...args: CandidateArguments) {
+	const [accounts, , model, , now = Date.now()] = args;
+	if (!accounts.length) return true;
+	return otherAccounts(...args).some((account) => {
+		if (account.status === "signed_out") return false;
+		const { reason } = accountQuotaState(account, model, now);
+		return reason === "stale" || reason === "unknown";
+	});
 }
 
 export function recoveryResetAt(

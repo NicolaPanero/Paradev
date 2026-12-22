@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-upstream-2.0.22";
+export const FORK_WHATS_NEW_ID = "paradev-accounts-and-quota-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,14 +33,16 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Archived workspaces are kept until you delete them, unless you choose a time limit.",
+				"When a chat reaches its limit, move it to another account and it continues. This now works for Codex too.",
 		}),
 		t({
 			message:
-				"Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort.",
+				"A chat can wait for a weekly reset, and shows when it checks again or why it stopped.",
 		}),
-		t({ message: "Watch Claude think live, and branch Codex chats." }),
-		t({ message: "Choose which accounts show quota rings in the sidebar." }),
+		t({
+			message:
+				"Quota follows the model you chose, and Refresh always reads it again.",
+		}),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

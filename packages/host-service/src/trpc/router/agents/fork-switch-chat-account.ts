@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { switchClaudeChatAccount } from "../../../chat-v3/forkSwitchChatAccount";
+import { switchChatAccount } from "../../../chat-v3/forkSwitchChatAccount";
 import { protectedProcedure } from "../../index";
 
 export const forkSwitchChatAccountProcedures = {
 	switchChatAccount: protectedProcedure
-		.meta({ timeoutMs: 30_000 })
+		.meta({ timeoutMs: 120_000 })
 		.input(
 			z.object({
 				workspaceId: z.string().uuid(),
@@ -12,7 +12,8 @@ export const forkSwitchChatAccountProcedures = {
 				chatSessionId: z.string().min(1),
 				sessionId: z.string().uuid(),
 				targetSelection: z.string().nullable(),
+				continueTask: z.boolean().optional(),
 			}),
 		)
-		.mutation(({ ctx, input }) => switchClaudeChatAccount(ctx, input)),
+		.mutation(({ ctx, input }) => switchChatAccount(ctx, input)),
 };

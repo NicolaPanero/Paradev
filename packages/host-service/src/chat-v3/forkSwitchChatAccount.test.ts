@@ -90,7 +90,7 @@ class Worker implements HarnessAdapter {
 	}
 }
 
-async function fixture(queued = true) {
+async function fixture(queued = true, harness = "claude-acp") {
 	const trace: string[] = [];
 	const workers: Worker[] = [];
 	const nativeId = randomUUID();
@@ -101,7 +101,7 @@ async function fixture(queued = true) {
 	const runtime = createTestRuntime({
 		harnesses: new Map([
 			[
-				"claude-acp",
+				harness,
 				(options: HarnessFactoryOptions) => {
 					trace.push(`create:${options.accountSelection}`);
 					const state =
@@ -121,7 +121,7 @@ async function fixture(queued = true) {
 		commandId: randomUUID(),
 		scopeId: "workspace",
 		terminalId: "terminal",
-		harness: "claude-acp",
+		harness,
 		cwd: "/tmp/project",
 		accountSelection: "/source",
 		agentConfigId: "custom-claude",
@@ -352,14 +352,19 @@ test("an unconfirmed target stop never starts the original account again", async
 	}
 });
 
-test("a failed recovery bootstrap is reported only after closing that worker", async () => {
+test("when neither login opens the chat, its queued messages come back to the caller", async () => {
 	const f = await fixture();
 	f.bootstrap.target = "dead";
 	f.bootstrap.recovery = "held";
 	try {
-		await expect(
-			forkSwitchChatAccount(f.runtime, f.input, f.deps),
-		).rejects.toThrow("chat_account_recovery_failed");
+		expect(
+			await forkSwitchChatAccount(f.runtime, f.input, f.deps),
+		).toMatchObject({
+			switched: false,
+			sessionId: f.input.chatSessionId,
+			error: "chat_account_recovery_failed",
+			prompts: [text("queued task")],
+		});
 		expect(f.trace.at(-1)).toBe("close");
 		expect(f.workers).toHaveLength(3);
 	} finally {
@@ -454,6 +459,29 @@ test("a chat that never saved a conversation switches to a new session on the ta
 		});
 		expect(f.workers[1]?.options.resume).toBeUndefined();
 		expect(f.workers[1]?.options.strictResume).toBeFalsy();
+	} finally {
+		await f.runtime.dispose();
+		f.sqlite.close();
+	}
+});
+
+test.each([
+	["claude-acp", true, "queued task"],
+	["codex-acp", false, "Continue where you left off."],
+] as const)("a %s chat stopped by its limit continues on the new account", async (harness, queued, first) => {
+	const f = await fixture(queued, harness);
+	try {
+		f.workers[0]?.quotaFailure();
+		await flush();
+		const result = await forkSwitchChatAccount(
+			f.runtime,
+			{ ...f.input, continueTask: true },
+			f.deps,
+		);
+		await flush();
+		expect(result.switched).toBe(true);
+		expect(f.workers[1]?.options.accountSelection).toBe("/target");
+		expect(f.workers[1]?.prompts).toEqual([text(first)]);
 	} finally {
 		await f.runtime.dispose();
 		f.sqlite.close();

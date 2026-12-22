@@ -17,19 +17,25 @@ import { forkAccountLabel } from "renderer/lib/fork-account-label";
 import { validateAccountLaunch } from "renderer/lib/fork-account-launch";
 import { visibleForkAccountOptions } from "renderer/lib/fork-account-visibility";
 import { useForkCliOptions } from "renderer/stores/fork-cli-options";
-import type { PaneViewerData, TerminalPaneData } from "../../../../../../types";
+import type {
+	ChatPaneData,
+	PaneViewerData,
+	TerminalPaneData,
+} from "../../../../../../types";
 import { markChatSessionClosed } from "../../../../../../utils/closedChatSessions";
+import { prependChatPrompts } from "../../../ChatPane/utils/pendingChatPrompts";
 import { useChatWiring } from "../../../ChatSession/hooks/useSessionClient";
 import type {
 	ForkAccountChoice,
 	ForkAccountSwitcher,
 } from "../../../ChatSession/providers/ForkAccountSwitchProvider";
 import { forkActiveAccount } from "../useForkSessionAccount/fork-active-account";
+import { forkSwitchErrorText } from "./utils/forkSwitchErrorText";
 
 const GENERAL_WINDOWS = ["five_hour", "seven_day", "primary", "secondary"];
 
 /**
- * The account menu of a Claude chat: every local login, with its quota, and a
+ * The account menu of a Claude or Codex chat: every local login, with its quota, and a
  * switch that moves the conversation to the picked login in the same pane.
  */
 export function useForkAccountSwitch(
@@ -39,10 +45,11 @@ export function useForkAccountSwitch(
 	const showCliOptions = useForkCliOptions();
 	const { t } = useLingui();
 	const data = ctx.pane.data as TerminalPaneData;
-	const enabled = data.agentSurface === "acp" && data.agent?.id === "claude";
+	const agent = data.agent?.id === "codex" ? "codex" : "claude";
+	const enabled = data.agentSurface === "acp" && data.agent?.id === agent;
 	const hostUrl = useWorkspaceHostUrl(workspaceId);
 	const { data: options } = workspaceTrpc.agents.accountOptions.useQuery(
-		{ agent: "claude", isolated: true },
+		{ agent, isolated: true },
 		{ enabled, staleTime: 60_000 },
 	);
 	const quota = useHostUsageQuota(enabled ? hostUrl : null);
@@ -52,7 +59,7 @@ export function useForkAccountSwitch(
 	const { mutateAsync: switchChat } =
 		workspaceTrpc.agents.switchChatAccount.useMutation();
 	const recovery = workspaceTrpc.agents.quotaRecovery.useQuery(
-		{ workspaceId, terminalId: data.terminalId, agent: "claude" },
+		{ workspaceId, terminalId: data.terminalId, agent },
 		{ enabled, retry: false, staleTime: 60_000 },
 	);
 	const wiring = useChatWiring();
@@ -64,7 +71,7 @@ export function useForkAccountSwitch(
 			visibleForkAccountOptions(options ?? [], showCliOptions).map((option) => {
 				const usage = quota.data?.find(
 					(account) =>
-						account.agent === "claude" &&
+						account.agent === agent &&
 						account.selection === option.selection &&
 						account.credentialKind === "subscription",
 				);
@@ -96,16 +103,24 @@ export function useForkAccountSwitch(
 							: null,
 				};
 			}),
-		[options, quota.data, t, showCliOptions],
+		[options, quota.data, t, showCliOptions, agent],
 	);
 
-	if (!enabled || accounts.length < 1) return undefined;
-	const active = forkActiveAccount("claude", data.acpSessionId, binding);
+	if (
+		!enabled ||
+		accounts.length < 1 ||
+		(agent === "codex" && recovery.data?.codexAccountSwitch !== true)
+	)
+		return undefined;
+	const active = forkActiveAccount(agent, data.acpSessionId, binding);
 	const current = active ? active.selection : data.acpAccountSelection;
 	const nativeSessionId = binding?.agentSessionId ?? data.agent?.sessionId;
 
 	const canStop = recovery.data?.manualAccountSwitch === true;
-	const onSwitch = async (selection: string | null): Promise<boolean> => {
+	const onSwitch: ForkAccountSwitcher["onSwitch"] = async (
+		selection,
+		{ continueTask = false } = {},
+	) => {
 		if (
 			switchInFlight.current ||
 			selection === current ||
@@ -122,8 +137,8 @@ export function useForkAccountSwitch(
 				!hostUrl ||
 				!(await validateAccountLaunch({
 					hostUrl,
-					agent: data.acpAgentConfigId ?? "claude",
-					provider: "claude",
+					agent: data.acpAgentConfigId ?? agent,
+					provider: agent,
 					selection,
 				}))
 			)
@@ -156,15 +171,26 @@ export function useForkAccountSwitch(
 					chatSessionId: acpSessionId,
 					sessionId,
 					targetSelection: selection,
+					continueTask,
 				});
-				ctx.actions.updateData({
+				const lost = result.switched ? undefined : result.prompts;
+				if (lost) restoreSource();
+				const next = {
 					...data,
 					acpSessionId: result.sessionId,
 					acpAccountSelection: result.switched ? selection : current,
-				});
+				};
+				ctx.actions.updateData(
+					lost
+						? {
+								...next,
+								...prependChatPrompts(next as unknown as ChatPaneData, lost),
+							}
+						: next,
+				);
 				if (!result.switched) {
 					toast.error(t({ message: "Couldn't switch account" }), {
-						description: result.error,
+						description: forkSwitchErrorText(result.error),
 					});
 					return false;
 				}
@@ -174,7 +200,7 @@ export function useForkAccountSwitch(
 				sourceClosed = true;
 				if (sessionId)
 					await moveChat({
-						agent: "claude",
+						agent,
 						sessionId,
 						targetSelection: selection,
 						workspaceId,
@@ -202,7 +228,9 @@ export function useForkAccountSwitch(
 				ctx.actions.updateData(data);
 			}
 			toast.error(t({ message: "Couldn't switch account" }), {
-				description: errorMessage(error, t({ message: "Unknown error" })),
+				description: forkSwitchErrorText(
+					errorMessage(error, t({ message: "Unknown error" })),
+				),
 			});
 			return false;
 		} finally {
@@ -212,7 +240,7 @@ export function useForkAccountSwitch(
 	};
 
 	return {
-		agentLabel: AGENT_IDENTITY_LABELS.claude,
+		agentLabel: AGENT_IDENTITY_LABELS[agent],
 		current,
 		accounts,
 		switching,

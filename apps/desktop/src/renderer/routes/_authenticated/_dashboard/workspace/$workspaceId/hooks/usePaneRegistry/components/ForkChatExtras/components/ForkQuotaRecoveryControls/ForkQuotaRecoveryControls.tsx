@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { cn } from "@superset/ui/utils";
 import { useId } from "react";
+import { ForkRecoveryStatus } from "./components/ForkRecoveryStatus";
 import { useForkQuotaRecovery } from "./useForkQuotaRecovery";
 
 export function ForkQuotaRecoveryControls({
@@ -120,15 +121,11 @@ export function ForkQuotaRecoveryControls({
 					<Trans>Automatic continuation is not supported on this host.</Trans>
 				</p>
 			)}
-			{offered && state?.phase === "waiting" && (
-				<output className="block px-1 text-foreground">
-					<Trans>Waiting for quota. Stop cancels automatic continuation.</Trans>
-				</output>
-			)}
-			{canSwitch && state?.phase === "switching" && (
-				<output className="block px-1 text-foreground">
-					<Trans>Continuing on {state.accountLabel}…</Trans>
-				</output>
+			{offered && (
+				<ForkRecoveryStatus
+					className="block px-1 text-foreground"
+					state={state}
+				/>
 			)}
 			{offered && (
 				<p className="border-t px-1 pt-2 text-muted-foreground">

@@ -6,8 +6,15 @@ export type RecoverySettings = {
 	switchAccounts: boolean;
 	resumeAtReset: boolean;
 };
+export type RecoveryStopReason =
+	| "no_account"
+	| "too_late"
+	| "attempts"
+	| "account_changed"
+	| "failed";
 export type RecoveryStatus = {
 	phase: "idle" | "switching" | "waiting" | "stopped";
+	reason?: RecoveryStopReason;
 	nextCheckAt?: number;
 	accountLabel?: string;
 };
