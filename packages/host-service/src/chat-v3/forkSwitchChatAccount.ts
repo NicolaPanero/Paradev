@@ -1,14 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { CONTINUE_PROMPT } from "@superset/chat/core";
+import type { UserContent } from "@superset/chat/protocol";
 import type { ChatRuntime } from "@superset/chat-runtime";
 import { TRPCError } from "@trpc/server";
 import { agentAccountOptions } from "../trpc/router/agents/account-selection";
 import { assertIsolatedAccount } from "../trpc/router/usage/fork-isolated-accounts";
-import { discoverClaudeProfiles } from "../trpc/router/usage/profiles";
 import type { HostServiceContext } from "../types";
-import { moveClaudeSession } from "./forkMoveClaudeSession";
-import { writeRecovery } from "./forkQuotaRecoveryStore";
+import { chatAccountKey } from "./forkChatKeepsAccount";
+import {
+	forkMoveChatSession,
+	type SwitchableAgent,
+} from "./forkMoveChatSession";
+import { readRecovery, writeRecovery } from "./forkQuotaRecoveryStore";
+
+const HARNESS_AGENTS: Record<string, SwitchableAgent | undefined> = {
+	"claude-acp": "claude",
+	"codex-acp": "codex",
+};
 
 export interface ForkSwitchChatAccountInput {
 	workspaceId: string;
@@ -16,11 +24,20 @@ export interface ForkSwitchChatAccountInput {
 	chatSessionId: string;
 	sessionId: string;
 	targetSelection: string | null;
+	/** Runs the queue on the new login, or a plain "Continue" when it is empty. */
+	continueTask?: boolean;
 }
 
 export type ForkSwitchChatAccountResult =
 	| { switched: true; sessionId: string; moved: boolean }
-	| { switched: false; sessionId: string; moved: false; error: string };
+	| {
+			switched: false;
+			sessionId: string;
+			moved: false;
+			error: string;
+			/** Queued messages no session holds any more: neither login could open the chat. */
+			prompts?: UserContent[][];
+	  };
 
 type SwitchDependencies = {
 	validateTarget(): Promise<void>;
@@ -70,7 +87,7 @@ export async function forkSwitchChatAccount(
 			!live ||
 			live.scopeId !== input.workspaceId ||
 			live.terminalId !== input.terminalId ||
-			live.harness !== "claude-acp" ||
+			!HARNESS_AGENTS[live.harness] ||
 			nativeSessionId(live) !== input.sessionId
 		)
 			throw new TRPCError({
@@ -117,12 +134,12 @@ export async function forkSwitchChatAccount(
 			}
 		};
 		const awaitReady = async (sessionId: string, fresh: boolean) => {
-			const readyBy = now() + (deps.readinessMs ?? 10_000);
+			const readyBy = now() + (deps.readinessMs ?? 45_000);
 			while (true) {
 				const current = runtime.live.get(sessionId);
 				if (!current || current.state.status === "dead")
 					throw new Error("chat_account_bootstrap_failed");
-				if (current.state.status === "idle") {
+				if (current.state.status !== "starting") {
 					if (!fresh && current.state.harnessSessionId !== input.sessionId)
 						throw new Error("chat_account_resume_mismatch");
 					return;
@@ -134,6 +151,7 @@ export async function forkSwitchChatAccount(
 		await stop(input.chatSessionId);
 		const reopen = async (
 			accountSelection: string | null | undefined,
+			prompts: { run: UserContent[][]; paused: UserContent[][] },
 			fresh = false,
 		) => {
 			const { resume: _resume, strictResume: _strict, ...rest } = launch;
@@ -153,7 +171,7 @@ export async function forkSwitchChatAccount(
 			try {
 				runtime.live
 					.require(created.sessionId)
-					.promptOnceStarted([], pausedPrompts);
+					.promptOnceStarted(prompts.run, prompts.paused);
 				await awaitReady(created.sessionId, fresh);
 			} catch (error) {
 				await stop(created.sessionId);
@@ -164,13 +182,20 @@ export async function forkSwitchChatAccount(
 		const recover = async (
 			error: unknown,
 		): Promise<ForkSwitchChatAccountResult> => {
-			const source = await reopen(launch.accountSelection);
-			if (!source.ready)
-				throw new TRPCError({
-					code: "INTERNAL_SERVER_ERROR",
-					message: "chat_account_recovery_failed",
-					cause: source.error,
-				});
+			const source = await reopen(launch.accountSelection, {
+				run: [],
+				paused: pausedPrompts,
+			});
+			if (!source.ready) {
+				console.warn("[fork-accounts] chat lost both logins", source.error);
+				return {
+					switched: false,
+					sessionId: input.chatSessionId,
+					moved: false,
+					error: "chat_account_recovery_failed",
+					prompts: pausedPrompts,
+				};
+			}
 			return {
 				switched: false,
 				sessionId: source.sessionId,
@@ -185,7 +210,16 @@ export async function forkSwitchChatAccount(
 		} catch (error) {
 			return await recover(error);
 		}
-		const target = await reopen(input.targetSelection, moved.empty === true);
+		const continued: UserContent[][] = pausedPrompts.length
+			? pausedPrompts
+			: [[{ type: "text", text: CONTINUE_PROMPT }]];
+		const target = await reopen(
+			input.targetSelection,
+			input.continueTask
+				? { run: continued, paused: [] }
+				: { run: [], paused: pausedPrompts },
+			moved.empty === true,
+		);
 		if (!target.ready) return await recover(target.error);
 		return {
 			switched: true,
@@ -197,7 +231,7 @@ export async function forkSwitchChatAccount(
 	}
 }
 
-export async function switchClaudeChatAccount(
+export async function switchChatAccount(
 	ctx: HostServiceContext,
 	input: ForkSwitchChatAccountInput,
 ): Promise<ForkSwitchChatAccountResult> {
@@ -207,36 +241,34 @@ export async function switchClaudeChatAccount(
 			code: "PRECONDITION_FAILED",
 			message: "chat_runtime_unavailable",
 		});
-	const systemDir = join(homedir(), ".claude");
+	const launch = runtime.live.get(input.chatSessionId);
+	const agent = HARNESS_AGENTS[launch?.harness ?? ""] ?? "claude";
+	const remembered = readRecovery(
+		ctx.db,
+		input.workspaceId,
+		chatAccountKey(agent, input.sessionId),
+	);
 	return forkSwitchChatAccount(runtime, input, {
 		validateTarget: async () => {
 			if (input.targetSelection !== null)
-				await assertIsolatedAccount("claude", input.targetSelection);
-			const options = await agentAccountOptions("claude");
+				await assertIsolatedAccount(agent, input.targetSelection);
+			const options = await agentAccountOptions(agent);
 			if (!options.some((option) => option.selection === input.targetSelection))
 				throw new TRPCError({
 					code: "BAD_REQUEST",
 					message: "account_selection_unavailable",
 				});
 		},
-		move: async () => {
-			const source = runtime.live.get(input.chatSessionId)?.launchOptions
-				?.accountSelection;
-			const result = await moveClaudeSession({
+		move: () =>
+			forkMoveChatSession({
+				agent,
 				sessionId: input.sessionId,
-				configDirs: [
-					systemDir,
-					...(typeof source === "string" ? [source] : []),
-					...(await discoverClaudeProfiles()).map(
-						(profile) => profile.configDir,
-					),
+				current: [
+					remembered?.hasSelection ? remembered.accountSelection : undefined,
+					launch?.launchOptions?.accountSelection,
 				],
-				targetDir: input.targetSelection ?? systemDir,
-			});
-			if (!result.moved && result.reason === "session_not_found")
-				return { moved: false, empty: true };
-			return result;
-		},
+				target: input.targetSelection,
+			}),
 		clearRecovery: () =>
 			writeRecovery(ctx.db, input.workspaceId, input.terminalId, {
 				hasSelection: false,

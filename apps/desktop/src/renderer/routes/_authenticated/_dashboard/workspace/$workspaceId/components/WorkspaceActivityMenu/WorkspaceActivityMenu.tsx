@@ -68,8 +68,13 @@ import {
 	getBackgroundTerminalRefetchInterval,
 	getBackgroundTerminalSessions,
 	getTabbedTerminalIds,
+	parseAttachedTerminalIdsKey,
 } from "../../utils/backgroundTerminals";
 import { changesPillStats } from "../../utils/changesPillStats";
+import {
+	getClosingTerminalIdsKey,
+	subscribeClosingTerminals,
+} from "../../utils/closingTerminals";
 import type { AgentWork } from "../../utils/collectAgentWork";
 import { computeChecksRollup } from "../../utils/computeChecksStatus";
 import { focusOrAddTerminalPane } from "../../utils/focusTerminalPane";
@@ -350,15 +355,23 @@ export function WorkspaceActivityMenu({
 		attachedTerminalIdsKey,
 		BACKGROUND_TERMINAL_ATTACHMENT_DEBOUNCE_MS,
 	);
+	const closingTerminalIdsKey = useSyncExternalStore(
+		subscribeClosingTerminals,
+		getClosingTerminalIdsKey,
+		getClosingTerminalIdsKey,
+	);
 	const detachedTerminals = useMemo(
 		() =>
 			isLayoutReady
 				? getBackgroundTerminalSessions(
 						terminalSessionsQuery.data?.sessions ?? [],
-						getTabbedTerminalIds(
-							attachedTerminalIdsKey,
-							settledAttachedTerminalIdsKey,
-						),
+						[
+							...getTabbedTerminalIds(
+								attachedTerminalIdsKey,
+								settledAttachedTerminalIdsKey,
+							),
+							...parseAttachedTerminalIdsKey(closingTerminalIdsKey),
+						],
 					)
 				: [],
 		[
@@ -366,6 +379,7 @@ export function WorkspaceActivityMenu({
 			terminalSessionsQuery.data?.sessions,
 			settledAttachedTerminalIdsKey,
 			attachedTerminalIdsKey,
+			closingTerminalIdsKey,
 		],
 	);
 	const processes = useMemo(

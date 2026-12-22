@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ACP_HARNESSES } from "../../../chat-v3/acpCatalogue";
+import { resolveForkAcpCli } from "../../../chat-v3/forkAcpLaunch";
 import {
 	type ForkModelCatalog,
 	getForkModelCatalog,
@@ -19,7 +21,19 @@ export const forkModelCatalogProcedures = {
 		)
 		.query(
 			async ({ ctx, input }): Promise<ForkModelCatalog> => ({
-				...(await getForkModelCatalog(ctx.db, input)),
+				...(await getForkModelCatalog(
+					ctx.db,
+					input,
+					undefined,
+					undefined,
+					async (options, projectId) => {
+						const entry = ACP_HARNESSES[options.harness];
+						return entry
+							? (await resolveForkAcpCli(ctx.db, entry, options, projectId))
+									.version
+							: undefined;
+					},
+				)),
 				supportsCursorContext: true,
 			}),
 		),

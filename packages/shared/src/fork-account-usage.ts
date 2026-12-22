@@ -34,19 +34,29 @@ export interface AccountQuota {
 	}>;
 }
 
+const SHARED_MODEL_WORDS = new Set(["claude", "gpt", "codex", "weekly"]);
+
+/** A scoped limit counts for a model when the model has the family the limit names, such as Fable or Spark. */
+function limitCoversModel(window: { label: string }, model: string) {
+	const scope = window.label.split("·").at(-1)?.toLowerCase() ?? "";
+	const chosen = model.toLowerCase();
+	const families = (scope.match(/[a-z]+/g) ?? []).filter(
+		(word) => !SHARED_MODEL_WORDS.has(word),
+	);
+	if (families.length) return families.every((word) => chosen.includes(word));
+	const name = scope.trim().replace(/\s+/g, "-");
+	return name !== "" && chosen.includes(name);
+}
+
 export function accountQuotaWindows(account: AccountQuota, model?: string) {
 	const general = new Set(["five_hour", "seven_day", "primary", "secondary"]);
-	return account.windows.filter((window) => {
-		if (general.has(window.id)) return true;
-		if (!model) return true;
-		const name = `${window.id} ${window.label}`.toLowerCase();
-		const chosen = model.toLowerCase();
-		return (
-			["sonnet", "opus", "haiku", "spark", "gpt-5"].some(
-				(key) => chosen.includes(key) && name.includes(key),
-			) || name.includes(chosen)
-		);
-	});
+	return account.windows.filter(
+		(window) =>
+			general.has(window.id) ||
+			!model ||
+			model === "default" ||
+			limitCoversModel(window, model),
+	);
 }
 
 /** A window past its reset time is a new, empty window. */

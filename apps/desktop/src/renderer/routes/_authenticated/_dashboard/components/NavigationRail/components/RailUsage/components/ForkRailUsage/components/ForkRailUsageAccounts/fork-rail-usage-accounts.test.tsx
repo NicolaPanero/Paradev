@@ -49,7 +49,12 @@ test("opens separate account usage and hands off the chosen account", () => {
 	);
 	const view = render(
 		<ForkRailUsageAccounts
-			entry={{ account: primary, rings: primary.windows }}
+			entry={{
+				account: primary,
+				name: null,
+				rings: primary.windows,
+				others: [],
+			}}
 			accounts={[primary, secondary, disconnected]}
 			hostUrl={hostUrl}
 			onOpen={(account) => selected.push(account.accountKey)}

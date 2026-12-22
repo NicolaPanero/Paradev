@@ -14,7 +14,16 @@ export function ForkAgentCliUpdatesSettings() {
 		useForkAgentCliUpdates();
 	if (!supported) return null;
 	const enabled = status.data?.enabled ?? true;
-	const agents = checkNow.data?.agents ?? status.data?.agents ?? [];
+	const agents = status.data?.agents ?? checkNow.data?.agents ?? [];
+	const run = (agent: string, target?: "newest") =>
+		update.mutate(
+			{ agent: agent as ForkAgentCliAgent, target },
+			{ onError: (error) => toast.error(errorMessage(error)) },
+		);
+	const running = (agent: string, target?: "newest") =>
+		update.isPending &&
+		update.variables.agent === agent &&
+		update.variables.target === target;
 	return (
 		<div className="divide-y rounded-lg border">
 			<div className="flex items-center justify-between gap-6 px-5 py-4">
@@ -36,7 +45,8 @@ export function ForkAgentCliUpdatesSettings() {
 				/>
 			</div>
 			{agents.map((agent) => {
-				const { installed, latest } = agent;
+				const { installed, latest, newest } = agent;
+				const newestVersion = newest?.version;
 				return (
 					<div
 						key={agent.id}
@@ -67,24 +77,49 @@ export function ForkAgentCliUpdatesSettings() {
 									</Trans>
 								</p>
 							)}
+							{newest && (
+								<p className="text-xs text-muted-foreground">
+									<Trans>
+										Your profile follows the stable channel. Version{" "}
+										{newestVersion} is on the latest channel.
+									</Trans>
+								</p>
+							)}
+							{newest?.command && (
+								<p className="truncate font-mono text-[11px] text-muted-foreground">
+									{newest.command}
+								</p>
+							)}
 						</div>
-						{agent.newer && agent.command && (
-							<Button
-								size="sm"
-								disabled={update.isPending}
-								onClick={() =>
-									update.mutate(agent.id as ForkAgentCliAgent, {
-										onError: (error) => toast.error(errorMessage(error)),
-									})
-								}
-							>
-								{update.isPending && update.variables === agent.id ? (
-									<Trans>Updating…</Trans>
-								) : (
-									<Trans>Update</Trans>
-								)}
-							</Button>
-						)}
+						<div className="flex shrink-0 items-center gap-2">
+							{newest?.command && (
+								<Button
+									size="sm"
+									variant="outline"
+									disabled={update.isPending}
+									onClick={() => run(agent.id, "newest")}
+								>
+									{running(agent.id, "newest") ? (
+										<Trans>Updating…</Trans>
+									) : (
+										<Trans>Install latest</Trans>
+									)}
+								</Button>
+							)}
+							{agent.newer && agent.command && (
+								<Button
+									size="sm"
+									disabled={update.isPending}
+									onClick={() => run(agent.id)}
+								>
+									{running(agent.id) ? (
+										<Trans>Updating…</Trans>
+									) : (
+										<Trans>Update</Trans>
+									)}
+								</Button>
+							)}
+						</div>
 					</div>
 				);
 			})}

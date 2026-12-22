@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { msg } from "@lingui/core/macro";
 import { i18n } from "@superset/i18n";
-import { app, dialog, powerMonitor } from "electron";
+import { app, BrowserWindow, dialog, powerMonitor } from "electron";
 import log from "electron-log/main";
 import { env } from "main/env.main";
 import {
@@ -9,6 +9,7 @@ import {
 	quitAppCompletely,
 	setSkipQuitConfirmation,
 } from "main/index";
+import { forgetPreviousForkApp } from "./fork-previous-app";
 import { createForkReleaseLookup } from "./fork-release-lookup";
 import { createForkUpdateCheck } from "./fork-update-check";
 import {
@@ -29,6 +30,11 @@ let availableTag: string | undefined;
 let installing: Promise<boolean> | undefined;
 
 const releases = createForkReleaseLookup({ repository: FORK_REPOSITORY });
+/** Null in a build that does not know its repository. */
+export async function latestForkReleaseTag(): Promise<string | null> {
+	return FORK_REPOSITORY ? releases.latestTag() : null;
+}
+
 async function latestRelease(): Promise<string> {
 	availableTag = await releases.latestTag();
 	return availableTag;
@@ -210,6 +216,15 @@ export async function installAvailableForkUpdate(
 export function setupForkUpdates(): void {
 	if (!canCheckForkUpdates()) return;
 	log.info("[fork-updates] automatic checks enabled", FORK_RELEASE);
+	if (process.platform === "darwin")
+		forgetPreviousForkApp({
+			appPath: () => installedForkAppPath(process.execPath),
+			healthy: () =>
+				BrowserWindow.getAllWindows().some(
+					(window) =>
+						!window.webContents.isCrashed() && !window.webContents.isLoading(),
+				),
+		});
 	const dispose = scheduleForkUpdateChecks({
 		check: runCheck,
 		now: Date.now,

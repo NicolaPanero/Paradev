@@ -6,6 +6,7 @@ import { useState } from "react";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { ForkPrivateHostAccountsLink } from "./components/ForkPrivateHostAccountsLink";
 import { ForkPrivateHostSshCode } from "./components/ForkPrivateHostSshCode";
+import { ForkPrivateHostVersions } from "./components/ForkPrivateHostVersions";
 import { privateHostInput } from "./privateHostInput";
 
 export function ForkPrivateHostSettings() {
@@ -110,6 +111,13 @@ export function ForkPrivateHostSettings() {
 					</div>
 					<ForkPrivateHostSshCode url={url} onCode={setCode} />
 				</>
+			)}
+			{host?.online && (
+				<ForkPrivateHostVersions
+					url={host.url}
+					release={host.release}
+					agents={host.agents}
+				/>
 			)}
 			{error && (
 				<p role="alert" className="text-xs text-destructive">

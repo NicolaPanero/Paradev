@@ -3,6 +3,7 @@ import { isKnownItem } from "@superset/chat/protocol";
 import { memo } from "react";
 import type { ChatForkTarget } from "../../../../../../types";
 import { forkToolPlan } from "../../../../utils/forkPlanDocument";
+import { pluginConnectCall } from "../../../../utils/pluginConnectCall";
 import { rowKindForItem } from "../../../../utils/rowKind";
 import { isNestedTool, subagentLines } from "../../../../utils/subagentLines";
 import { AgentMessageRow } from "../../../AgentMessageRow";
@@ -11,10 +12,11 @@ import { ForkPlanCard } from "../../../ForkPlanCard";
 import { NestedToolCallRow } from "../../../NestedToolCallRow";
 import { NoticeRow } from "../../../NoticeRow";
 import { PlanRow } from "../../../PlanRow";
+import { PluginConnectCard } from "../../../PluginConnectCard";
 import { ReasoningRow } from "../../../ReasoningRow";
 import { ToolCallRow } from "../../../ToolCallRow";
 import { UnknownItemRow } from "../../../UnknownItemRow";
-import { type PendingPrompt, UserMessageRow } from "../../../UserMessageRow";
+import { UserMessageRow } from "../../../UserMessageRow";
 import { RailStep } from "../RailStep";
 
 export type ItemRowProps = {
@@ -26,7 +28,7 @@ export type ItemRowProps = {
 	text: string;
 	harness: string | undefined;
 	commands?: ReadonlyMap<string, AvailableCommand> | undefined;
-	pending?: PendingPrompt | undefined;
+	pending?: boolean | undefined;
 	onRespond: (approvalId: string, decision: Decision) => void;
 	onFork?: ((target: ChatForkTarget, fromItemId: string) => void) | undefined;
 	canForkToWorktree?: boolean;
@@ -85,6 +87,17 @@ export const ItemRow = memo(function ItemRow({
 		case "tool_call": {
 			const plan = forkToolPlan(item);
 			if (plan) return <ForkPlanCard item={plan} />;
+			const connectCall = pluginConnectCall(item);
+			if (connectCall) {
+				return (
+					<RailStep>
+						<PluginConnectCard
+							call={connectCall}
+							fallback={<ToolCallRow item={item} />}
+						/>
+					</RailStep>
+				);
+			}
 			if (subagentLines(item, childItems)) {
 				return <NestedToolCallRow item={item} />;
 			}

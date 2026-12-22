@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
 import { useState } from "react";
-import { AddAccountDialog } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/AddAccountDialog";
+import { ForkAddAccountDialog } from "renderer/components/ForkLocalAccounts/components/ForkAddAccountDialog";
 
 export function ForkAccountEmptyState({
 	hostUrl,
@@ -28,7 +28,7 @@ export function ForkAccountEmptyState({
 				<Trans>Add account</Trans>
 			</Button>
 			{open && (
-				<AddAccountDialog
+				<ForkAddAccountDialog
 					open
 					hostUrl={hostUrl}
 					agent={agent}

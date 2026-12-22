@@ -1,22 +1,13 @@
-import {
-	findModelLevel,
-	getAgentEfforts,
-	getAgentModelSupport,
-} from "@superset/shared/agent-models";
-import { useEffect } from "react";
 import type { AgentSelectAgent } from "renderer/components/AgentSelect";
 import { useForkCreationAccount } from "renderer/components/ForkAccountPicker";
-import { useAgentEffortPreference } from "renderer/hooks/useAgentEffortPreference";
 import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
 import {
 	agentLaunchPreset,
-	catalogModelSelection,
+	type ForkLaunchSelection,
+	forkCatalogSelection,
+	requestedCatalogModel,
 } from "renderer/lib/fork-model-options";
-import {
-	EFFORT_STORAGE_KEY,
-	MODEL_STORAGE_KEY,
-} from "../../../DashboardNewWorkspaceForm/PromptGroup/types";
-import { useLaunchModels } from "../useLaunchModels";
+import { useLaunchSelection } from "../useLaunchSelection";
 
 function usesForkCatalog(presetId: string | null) {
 	return (
@@ -34,28 +25,24 @@ export function useForkCreationSelections(input: {
 	enabled: boolean;
 }) {
 	const forkModel = !!input.hostUrl && usesForkCatalog(input.presetId);
-	const preference = useLaunchModels({
-		agents: input.hostUrl
-			? input.agents.filter(
-					(agent) => !usesForkCatalog(agentLaunchPreset(agent)),
-				)
-			: input.agents,
-		selectedAgent: input.agent,
-		selectedPresetId: input.presetId,
-		hostUrl: input.enabled ? input.hostUrl : null,
-		projectId: input.hostUrl ? (input.projectId ?? undefined) : undefined,
-		storageKey: MODEL_STORAGE_KEY,
-	});
-	const effort = useAgentEffortPreference(
-		EFFORT_STORAGE_KEY,
-		input.presetId,
-		true,
-	);
+	const { catalogs, selection, saved, setModel, setEffort } =
+		useLaunchSelection({
+			agents: input.hostUrl
+				? input.agents.filter(
+						(agent) => !usesForkCatalog(agentLaunchPreset(agent)),
+					)
+				: input.agents,
+			selectedAgent: input.agent,
+			selectedPresetId: input.presetId,
+			hostUrl: input.enabled ? input.hostUrl : null,
+			projectId: input.hostUrl ? (input.projectId ?? undefined) : undefined,
+		});
+	const requestedModel = requestedCatalogModel(input.presetId, saved.model);
 	const forkAccount = useForkCreationAccount(
 		input.hostUrl,
 		input.agent,
 		input.presetId,
-		preference.selectedModel,
+		requestedModel,
 		input.resetKey,
 	);
 	const forkCatalog = useForkModelCatalog({
@@ -63,77 +50,35 @@ export function useForkCreationSelections(input: {
 		agent: input.agent,
 		accountSelection: forkAccount.selection,
 		projectId: input.projectId ?? undefined,
-		model: preference.selectedModel,
+		model: requestedModel,
 		enabled:
 			forkModel &&
 			input.enabled &&
 			((input.presetId !== "claude" && input.presetId !== "codex") ||
 				forkAccount.available),
 	});
-	const runtime = preference.catalogs[input.agent];
-	const { selectedModel: preferredModel, setSelectedModel } = preference;
-	const { setSelectedEffort } = effort;
-	const catalogModels = runtime?.models;
-	useEffect(() => {
-		if (forkModel || !preferredModel || !catalogModels) return;
-		const level = findModelLevel(catalogModels, preferredModel);
-		if (!level) return;
-		setSelectedModel(level.model.id);
-		setSelectedEffort(level.effort.id);
-	}, [
-		forkModel,
-		preferredModel,
-		catalogModels,
-		setSelectedModel,
-		setSelectedEffort,
-	]);
-	const models = forkModel
-		? forkCatalog.models
-		: (preference.modelSupport?.models ?? []);
-	const selectedModel = forkModel
-		? catalogModelSelection(forkCatalog, preference.selectedModel)
-		: preference.modelForLaunch;
-	const preset = input.presetId;
-	const knownEffortModel =
-		!selectedModel ||
-		getAgentModelSupport(preset ?? "")?.models.some(
-			(entry) => entry.id === selectedModel,
-		);
-	const efforts = forkModel
-		? forkCatalog.efforts
-		: preference.catalogEfforts?.length
-			? preference.catalogEfforts
-			: preset && knownEffortModel
-				? getAgentEfforts(preset, selectedModel ?? undefined)
-				: [];
-	const selectedLevel = efforts.find(
-		(option) => option.id === effort.selectedEffort,
-	);
-	const effortModel =
-		!forkModel &&
-		selectedLevel &&
-		"model" in selectedLevel &&
-		typeof selectedLevel.model === "string"
-			? selectedLevel.model
-			: undefined;
+	const runtime = catalogs[input.agent];
+	const launch: ForkLaunchSelection = forkModel
+		? forkCatalogSelection({
+				presetId: input.presetId,
+				catalog: forkCatalog,
+				...saved,
+			})
+		: { ...selection, modelId: selection.model?.id ?? null };
 	return {
-		...preference,
-		selectedModel,
-		defaultEffortLabel: selectedModel
-			? undefined
-			: preference.defaultEffortLabel,
-		...effort,
-		modelForLaunch: effortModel ?? selectedModel,
-		effortForLaunch: effortModel ? null : (selectedLevel?.id ?? null),
+		catalogs,
+		selection: launch,
+		setModel,
+		setEffort,
+		launchModel: launch.launchModel,
+		launchEffort: launch.launchEffort,
 		forkAccount,
 		catalog: {
-			models,
 			configOptions: forkCatalog.configOptions,
 			supportsCursorContext: forkCatalog.supportsCursorContext,
 			isFetching: forkModel ? forkCatalog.isFetching : !!runtime?.loading,
 			isError: forkModel && forkCatalog.isError,
 			refetch: forkModel ? forkCatalog.refetch : runtime?.load,
 		},
-		effortOptions: efforts,
 	};
 }

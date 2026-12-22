@@ -72,7 +72,8 @@ export async function forkSearchPullRequests(
 		connections: store.list(),
 		bitbucket: (id, repository, query) =>
 			scm.searchBitbucket(id, repository, query),
-		diffstat: (id, repository, number) => scm.diffstat(id, repository, number),
+		diffstat: (id, repository, number, commits) =>
+			scm.diffstat(id, repository, number, commits),
 		checks: (id, repository, commit) =>
 			scm.commitChecks(id, repository, commit),
 		github: (query) =>
@@ -148,7 +149,14 @@ export async function forkSearchProviderPullRequests(
 								.map(
 									(pr) =>
 										providers
-											.diffstat?.(connectionId, p.repository, pr.number)
+											.diffstat?.(
+												connectionId,
+												p.repository,
+												pr.number,
+												pr.targetCommit
+													? `${pr.headCommit}..${pr.targetCommit}`
+													: undefined,
+											)
 											.catch(() => null) ?? null,
 								),
 						)),

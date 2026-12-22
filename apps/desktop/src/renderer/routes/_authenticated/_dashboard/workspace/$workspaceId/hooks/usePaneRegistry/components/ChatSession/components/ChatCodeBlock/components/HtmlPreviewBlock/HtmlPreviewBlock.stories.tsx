@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { withPierreWorkerPool } from "renderer/lib/storybook/withPierreWorkerPool";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
 	expectInside,
@@ -25,7 +26,7 @@ const longFile = {
 
 const meta = {
 	component: HtmlPreviewBlock,
-	decorators: [withAppTheme, paneOf(640)],
+	decorators: [withAppTheme, paneOf(640), withPierreWorkerPool],
 	args: { fence: { language: "html", file: null }, text: HTML_PAGE },
 } satisfies Meta<typeof HtmlPreviewBlock>;
 
@@ -72,6 +73,11 @@ export const WidePageNarrow: Story = {
 };
 
 export const Wide: Story = {
+	parameters: {
+		layoutChecks: {
+			wide: "The story pane is wider than the pane of the meta on purpose",
+		},
+	},
 	decorators: [paneOf(WIDE_PANE)],
 	args: { text: WIDE_PAGE },
 };

@@ -1,6 +1,7 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app, safeStorage, shell } from "electron";
+import { latestForkReleaseTag } from "main/lib/fork-updates";
 import { z } from "zod";
 import { publicProcedure, router } from "..";
 import {
@@ -15,6 +16,7 @@ import {
 	listBrowserAccess,
 } from "./fork-private-host-browser-access";
 import { pairingCodeOverSsh, sshTarget } from "./fork-private-host-ssh-code";
+import { privateHostVersions } from "./fork-private-host-versions";
 
 const endpoint = z
 	.string()
@@ -76,11 +78,18 @@ export const forkPrivateHostRouter = router({
 				browserApproval:
 					Array.isArray(info.capabilities) &&
 					info.capabilities.includes("browser-approval"),
+				...privateHostVersions(info),
 			};
 		} catch {
-			return { ...host, online: false, browserApproval: false };
+			return {
+				...host,
+				online: false,
+				browserApproval: false,
+				...privateHostVersions(null),
+			};
 		}
 	}),
+	latestRelease: publicProcedure.query(() => latestForkReleaseTag()),
 	browserAccess: publicProcedure.query(async () => {
 		const host = configured();
 		return host ? listBrowserAccess(host) : null;

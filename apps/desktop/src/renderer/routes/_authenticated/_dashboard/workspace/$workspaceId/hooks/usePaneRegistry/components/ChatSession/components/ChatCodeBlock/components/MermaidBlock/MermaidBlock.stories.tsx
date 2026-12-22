@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { withPierreWorkerPool } from "renderer/lib/storybook/withPierreWorkerPool";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
 	expectInside,
@@ -17,7 +18,7 @@ const WIDE_FLOW = `flowchart LR
 
 const meta = {
 	component: MermaidBlock,
-	decorators: [withAppTheme, paneOf(640)],
+	decorators: [withAppTheme, paneOf(640), withPierreWorkerPool],
 	args: { fence: { language: "mermaid", file: null }, text: MERMAID_FLOW },
 } satisfies Meta<typeof MermaidBlock>;
 
@@ -88,6 +89,11 @@ export const WideDiagramNarrow: Story = {
 };
 
 export const Wide: Story = {
+	parameters: {
+		layoutChecks: {
+			wide: "The story pane is wider than the pane of the meta on purpose",
+		},
+	},
 	decorators: [paneOf(WIDE_PANE)],
 	args: { text: WIDE_FLOW },
 };

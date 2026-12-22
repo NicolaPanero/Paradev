@@ -44,3 +44,16 @@ export const Inherited: Story = {
 		rule: { ...rule, jiraStart: "inherit", jql: "assignee = currentUser()" },
 	},
 };
+export const EnableAgain: Story = {
+	args: { rule: { ...rule, enabled: false, initialized: true, running: 0 } },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement);
+		await userEvent.click(card.getByRole("button", { name: "Enable" }));
+		await expect(
+			card.getByRole("button", { name: "Skip them and start from now" }),
+		).toBeVisible();
+		await expect(
+			card.getByRole("button", { name: "Run them too" }),
+		).toBeVisible();
+	},
+};

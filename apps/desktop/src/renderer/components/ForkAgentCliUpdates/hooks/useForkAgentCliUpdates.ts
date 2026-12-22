@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FORK_MODEL_CATALOG_KEY } from "renderer/hooks/useForkModelCatalog/useForkModelCatalog";
 import { useForkConnections } from "../../ForkIntegrations/hooks/useForkConnections";
 
 type ForkAgentCliUpdateInput = Parameters<
@@ -46,9 +47,13 @@ export function useForkAgentCliUpdates() {
 		onSuccess: () => cache.invalidateQueries({ queryKey: key }),
 	});
 	const update = useMutation({
-		mutationFn: (agent: ForkAgentCliAgent) =>
-			required(client).forkAgentCli.update.mutate({ agent }),
-		onSettled: () => cache.invalidateQueries({ queryKey: key }),
+		mutationFn: (input: ForkAgentCliUpdateInput) =>
+			required(client).forkAgentCli.update.mutate(input),
+		onSettled: () =>
+			Promise.all([
+				cache.invalidateQueries({ queryKey: key }),
+				cache.invalidateQueries({ queryKey: [FORK_MODEL_CATALOG_KEY] }),
+			]),
 	});
 	return { supported, status, checkNow, setEnabled, snooze, update };
 }

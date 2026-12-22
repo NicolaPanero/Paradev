@@ -20,6 +20,8 @@ import {
 	chatLaunchPresetId,
 	resolveHostAgentConfig,
 } from "../terminal-agents/agent-config";
+import { forkConfiguredAccountPin } from "../terminal-agents/fork-configured-account";
+import { forkDefaultIsRouted } from "../trpc/router/agent-router/fork-default-route";
 import { selectedAccountEnv } from "../trpc/router/agents/account-selection";
 import { resolveDefaultAccountTerminalEnv } from "../trpc/router/usage/default-account";
 import { assertIsolatedAccount } from "../trpc/router/usage/fork-isolated-accounts";
@@ -98,15 +100,29 @@ export async function buildChatAgentEnv(options: {
 		(!options.presetId || chatLaunchPresetId(resolved) === options.presetId)
 			? resolved
 			: null;
+	const routed =
+		options.accountSelection === undefined &&
+		(config?.presetId === "claude" || config?.presetId === "codex") &&
+		!config.env[
+			config.presetId === "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME"
+		] &&
+		(await forkDefaultIsRouted(config.presetId));
 	if (
+		!routed &&
 		!options.preserveLegacyAccount &&
 		options.accountSelection === undefined &&
 		process.env.SUPERSET_HOST_RUN_MODE !== "sandbox" &&
 		(config?.presetId === "claude" || config?.presetId === "codex")
 	)
 		await ensureIsolatedDefault(options.db, config.presetId);
-	let configEnv = config ? agentLaunchEnv(options.db, config) : {};
+	let configEnv: Record<string, string> = config
+		? {
+				...agentLaunchEnv(options.db, config),
+				...forkConfiguredAccountPin(config),
+			}
+		: {};
 	if (
+		!routed &&
 		options.accountSelection === undefined &&
 		(config?.presetId === "claude" || config?.presetId === "codex")
 	) {

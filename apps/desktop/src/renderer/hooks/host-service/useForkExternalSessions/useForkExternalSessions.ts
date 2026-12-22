@@ -20,6 +20,12 @@ export function useForkExternalSessions(scope: Scope, enabled = true) {
 		...options,
 		enabled: enabled && (quick.isFetched || quick.isError),
 	});
+	const settled = full.isFetched || full.isError;
+	const problems =
+		workspaceTrpc.sessionTransfer.externalSessionProblems.useQuery(scope, {
+			...options,
+			enabled: enabled && settled && !full.isError,
+		});
 	const [refreshing, setRefreshing] = useState(false);
 	const scopeKey = JSON.stringify(scope);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: scopeKey stands for scope
@@ -31,6 +37,7 @@ export function useForkExternalSessions(scope: Scope, enabled = true) {
 				{ staleTime: 0 },
 			);
 			utils.sessionTransfer.externalSessions.setData(scope, fresh);
+			void utils.sessionTransfer.externalSessionProblems.invalidate(scope);
 		} finally {
 			setRefreshing(false);
 		}
@@ -40,6 +47,7 @@ export function useForkExternalSessions(scope: Scope, enabled = true) {
 		isPending: quick.isPending && full.isPending,
 		isFetching: refreshing || quick.isFetching || full.isFetching,
 		loadingPreviews: !full.data && !!quick.data && full.isFetching,
+		unreadable: problems.data ?? [],
 		error: full.data ? null : (full.error ?? (quick.data ? null : quick.error)),
 		refetch,
 	};

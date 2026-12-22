@@ -294,6 +294,12 @@ export function createForkPortableBackupRouter(
 									message: "Backup operation completed. Paradev++ will reopen.",
 								}),
 							),
+							rawDatabases: i18n._(
+								msg({
+									message:
+										"These databases were copied as plain files and can be incomplete:",
+								}),
+							),
 							failed: i18n._(
 								msg({
 									message:

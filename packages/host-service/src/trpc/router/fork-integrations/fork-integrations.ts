@@ -21,6 +21,7 @@ import { SYSTEM_GITHUB } from "../../../fork-integrations/fork-api";
 import { forkAvailability } from "../../../fork-integrations/fork-availability";
 import { ForkGitCredentialProvider } from "../../../fork-integrations/fork-credentials";
 import { forkFetch } from "../../../fork-integrations/fork-http";
+import { forkFollowAppMerge } from "../../../fork-integrations/fork-jira-merge";
 import {
 	forkJiraStatusMapping,
 	forkJiraWorkflow,
@@ -63,6 +64,7 @@ import {
 } from "../../../fork-integrations/fork-timesheet-jira";
 import { forkCreateWorkspacePullRequest } from "../../../fork-integrations/fork-workspace-pull-request";
 import { createGitFactory } from "../../../runtime/git";
+import { notTombstoned } from "../../../workspaces/archive-state";
 import { forkReadWorkspaceBranch } from "../../../workspaces/fork-sync-workspace-branch";
 import { machineOnlyProcedure, queryProcedure, router } from "../../index";
 import { runAgentInWorkspace } from "../agents";
@@ -550,7 +552,7 @@ export const forkScmRouter = router({
 					and(
 						eq(forkWorkspacePullRequests.scope, ctx.organizationId),
 						eq(workspaces.projectId, input.projectId),
-						isNull(workspaces.archivedAt),
+						notTombstoned,
 					),
 				)
 				.all()
@@ -856,6 +858,7 @@ export const forkScmRouter = router({
 				input.action,
 				input,
 			);
+			if (input.action === "merge") await forkFollowAppMerge(ctx, input);
 			return { ok: true };
 		}),
 });
@@ -1153,6 +1156,7 @@ export const forkTasksRouter = router({
 							forkExternalTaskLinks.taskKey,
 							`${input.connectionId}:${input.taskId}`,
 						),
+						isNull(workspaces.archivedAt),
 					),
 				)
 				.all(),

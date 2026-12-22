@@ -67,6 +67,14 @@ test("expired or malformed local auth never becomes a valid login", () => {
 			100000,
 		),
 	).toBe("missing");
+	expect(
+		grokSetupAuth(
+			null,
+			'{"login":{"key":"secret","expires_at":1,"refresh_token":"renewable"}}',
+			{},
+			100000,
+		),
+	).toBe("login");
 	expect(grokSetupAuth(null, "broken", {})).toBe("unknown");
 	expect(grokSetupAuth(null, null, {})).toBe("missing");
 });

@@ -14,6 +14,7 @@ import {
 	PILL_CHEVRON_CLASS,
 	PILL_TRIGGER_CLASS,
 } from "renderer/routes/_authenticated/components/AgentComposer/constants";
+import { ForkRecoveryStatus } from "../ForkQuotaRecoveryControls/components/ForkRecoveryStatus";
 import { useForkQuotaRecovery } from "../ForkQuotaRecoveryControls/useForkQuotaRecovery";
 
 const ARMED_CLASS =
@@ -96,6 +97,10 @@ export function ForkUsageLimitContinue({
 				className={cn(MENU_PANEL_CLASS, "w-[280px] p-1")}
 				side="top"
 			>
+				<ForkRecoveryStatus
+					className="block px-2 py-1.5 text-[11px] text-muted-foreground"
+					state={state}
+				/>
 				{choices
 					.filter((choice) => choice.available)
 					.map((choice) => (

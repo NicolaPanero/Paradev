@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-automation-center-2";
+export const FORK_WHATS_NEW_ID = "paradev-upstream-2.0.22-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,11 +33,24 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Manage rules, runs and Jira workflows from Tasks or Fork Settings.",
+				"See when a newer Claude Code is on the latest channel, and install it from Fork Settings.",
 		}),
-		t({ message: "Keep Jira status unchanged during triage." }),
-		t({ message: "Choose which tags each automation adds to new workspaces." }),
-		t({ message: "See why a run is queued and open its session." }),
+		t({
+			message:
+				"Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort.",
+		}),
+		t({
+			message:
+				"When a chat reaches its limit, move it to another account and it continues. This now works for Codex too.",
+		}),
+		t({
+			message:
+				"Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace.",
+		}),
+		t({
+			message:
+				"Archived workspaces are kept until you delete them, unless you choose a time limit.",
+		}),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

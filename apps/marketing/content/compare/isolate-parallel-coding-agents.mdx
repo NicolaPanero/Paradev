@@ -1,6 +1,6 @@
 ---
 title: "How to Isolate Parallel Coding Agents in One Repository (2026): Worktrees, Ports, and Resuming Work"
-description: "Isolate parallel coding agents with worktrees, clones, containers, or cloud sandboxes, keep ports and previews apart, and resume a task later."
+description: "Stop parallel coding agents from overwriting each other: worktrees, clones, or containers, ports, and resuming in Paradev."
 date: 2026-10-07
 lastUpdated: 2026-12-07
 type: "tutorial"
@@ -181,7 +181,7 @@ paradev workspaces create --project <project-id> --name billing-ui \
   --branch feat/billing-ui --local --agent codex --prompt "Build the billing page"
 ```
 
-Add `--tag <name>` to group a batch into one sidebar folder. `paradev workspaces archive <id>` runs teardown and removes the workspace when you're done. See the [CLI reference](https://docs.paradev.com/cli/cli-reference) and [orchestration docs](https://docs.paradev.com/orchestration).
+Add `--tag <name>` to group a batch into one sidebar folder. `paradev workspaces delete <id>` runs teardown and removes the workspace when you're done. See the [CLI reference](https://docs.paradev.com/cli/cli-reference) and [orchestration docs](https://docs.paradev.com/orchestration).
 
 ## Frequently Asked Questions
 

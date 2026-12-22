@@ -30,7 +30,7 @@ export const useNewWorkspaceWidthStore = create<NewWorkspaceWidthState>()(
 									),
 					}),
 			}),
-			{ name: "new-workspace-width" },
+			{ name: "superset-fork-new-workspace-width" },
 		),
 		{ name: "NewWorkspaceWidthStore" },
 	),

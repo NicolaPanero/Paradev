@@ -95,6 +95,7 @@ import { runQuitCleanup } from "./lib/quit-sequence";
 import { startResourceJournal } from "./lib/resource-metrics/resource-journal";
 import { initSentry } from "./lib/sentry";
 import { stopPtyDaemons } from "./lib/stop-pty-daemons";
+import { syncCustomSystemSound } from "./lib/system-notification-sounds";
 import { stopMigratedV1SessionsOnBoot } from "./lib/terminal";
 import { readMigratedV1WorkspaceIds } from "./lib/terminal/stop-v1-sessions/migrated-v1-workspaces";
 import {
@@ -682,6 +683,9 @@ if (!gotTheLock) {
 		);
 		void adoptDesktopInstalls().catch((error) =>
 			console.error("[main] Failed to move the desktop's plugin list:", error),
+		);
+		void syncCustomSystemSound().catch((error) =>
+			console.error("[main] Failed to install the custom ringtone:", error),
 		);
 		try {
 			installBundledCliShim();

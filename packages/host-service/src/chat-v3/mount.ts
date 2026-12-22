@@ -37,7 +37,10 @@ import { resolveAgentCli } from "./agentCli";
 import { buildChatAgentEnv } from "./agentEnv";
 import type { ChatAgentBridge } from "./chatAgentBridge";
 import { type ClosedMidTurnChat, createClosedMidTurn } from "./closedMidTurn";
-import { pruneSessionEventsOnce } from "./forkJournalCleanup";
+import {
+	pruneSessionEventsOnce,
+	pruneToolCallsOnce,
+} from "./forkJournalCleanup";
 import { quotaRecoveryNeedsManualResume } from "./forkQuotaRecoveryStore";
 import { createGitCheckpoints } from "./gitCheckpoints";
 import { createAttachmentResolver } from "./resolveAttachment";
@@ -238,6 +241,7 @@ export function createChatV3Mount(options: {
 			onAppend: options.onAppend,
 		});
 		pruneSessionEventsOnce(built.db, dirname(options.dbPath));
+		pruneToolCallsOnce(built.db, dirname(options.dbPath));
 		return built;
 	};
 

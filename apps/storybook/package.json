@@ -13,6 +13,7 @@
 		"pretest:stories": "bun run generate",
 		"test": "bun test",
 		"test:stories": "vitest run --project=storybook",
+		"test:screenshots": "vitest run --project=screenshots --reporter=default $(grep -rl --include='*.stories.tsx' '\"screenshot\"' ../desktop/src | xargs -n1 basename)",
 		"typecheck": "tsc --noEmit --emitDeclarationOnly false"
 	},
 	"devDependencies": {
@@ -38,7 +39,7 @@
 		"storybook": "11.0.1",
 		"tailwindcss": "4.2.2",
 		"typescript": "7.0.2",
-		"vite": "8.3.6",
+		"vite": "8.3.8",
 		"vitest": "5.1.2"
 	}
 }

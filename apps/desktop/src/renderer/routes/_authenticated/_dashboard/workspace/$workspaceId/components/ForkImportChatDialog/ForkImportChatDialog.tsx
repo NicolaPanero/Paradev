@@ -273,6 +273,7 @@ export function ForkImportChatDialog({
 			isFetching={listing.isFetching}
 			error={listing.error?.message}
 			loadingPreviews={listing.loadingPreviews}
+			unreadable={listing.unreadable}
 			onRefresh={() => void listing.refetch()}
 			configs={configs}
 			verified={verified}

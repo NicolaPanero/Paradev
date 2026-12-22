@@ -1,6 +1,8 @@
 import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useEffect } from "react";
 import { BRAND_RENAME_NOTICE_ID } from "renderer/hooks/useDesktopNotices/utils/brandRenameNotice";
+import { isCloudAnnouncement } from "renderer/hooks/useDesktopNotices/utils/cloudAnnouncementNotice";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 
 export function isForkReplacedBrandNotice(
 	notice: DesktopNotice | null,
@@ -12,6 +14,16 @@ export function isForkReplacedBrandNotice(
 	);
 }
 
+export function isForkHiddenNotice(
+	notice: DesktopNotice | null,
+	showProFeatures: boolean,
+): boolean {
+	return (
+		isForkReplacedBrandNotice(notice) ||
+		(!showProFeatures && notice !== null && isCloudAnnouncement(notice))
+	);
+}
+
 export function useForkDesktopNotices<
 	T extends {
 		current: DesktopNotice | null;
@@ -19,11 +31,12 @@ export function useForkDesktopNotices<
 	},
 >(notices: T): T {
 	const { current, dismiss } = notices;
-	const replacedId = isForkReplacedBrandNotice(current)
+	const showProFeatures = useForkProFeatures();
+	const hiddenId = isForkHiddenNotice(current, showProFeatures)
 		? current?.id
 		: undefined;
 	useEffect(() => {
-		if (replacedId) dismiss(replacedId);
-	}, [replacedId, dismiss]);
-	return replacedId ? { ...notices, current: null } : notices;
+		if (hiddenId) dismiss(hiddenId);
+	}, [hiddenId, dismiss]);
+	return hiddenId ? { ...notices, current: null } : notices;
 }

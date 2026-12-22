@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "superset-realtime",
+	"name": "realtime",
 	"main": "src/index.ts",
 	// Its own Worker rather than a class on the relay: every relay deploy drops
 	// every host's control socket, and a change to how invalidations fan out
@@ -62,7 +62,7 @@
 		"logs": {
 			"enabled": true,
 			"invocation_logs": false,
-			"destinations": ["sazabi-logs", "axiom-logs"]
+			"destinations": ["axiom-logs"]
 		}
 	}
 }

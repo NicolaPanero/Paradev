@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { ACP_HARNESSES } from "../../../chat-v3/acpCatalogue";
 import { acpDefaultModel } from "../../../chat-v3/acpDefaultModel";
@@ -18,6 +18,7 @@ import {
 	agentLaunchEnv,
 	resolveHostAgentConfig,
 } from "../../../terminal-agents/agent-config";
+import { notTombstoned } from "../../../workspaces/archive-state";
 import { protectedProcedure } from "../../index";
 import { listAccountAliases } from "../usage/account-aliases";
 import { isolatedAccountOptions } from "../usage/fork-isolated-accounts";
@@ -56,12 +57,7 @@ export const forkAgentProcedures = {
 			const workspace = ctx.db
 				.select()
 				.from(workspaces)
-				.where(
-					and(
-						eq(workspaces.id, input.workspaceId),
-						isNull(workspaces.archivedAt),
-					),
-				)
+				.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 				.get();
 			const config = resolveHostAgentConfig(ctx.db, input.configId);
 			if (!workspace || !config || config.presetId !== "cursor-agent")
@@ -140,12 +136,7 @@ export const forkAgentProcedures = {
 			const workspace = ctx.db
 				.select()
 				.from(workspaces)
-				.where(
-					and(
-						eq(workspaces.id, input.workspaceId),
-						isNull(workspaces.archivedAt),
-					),
-				)
+				.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
 				.get();
 			if (!config || !workspace)
 				throw new TRPCError({

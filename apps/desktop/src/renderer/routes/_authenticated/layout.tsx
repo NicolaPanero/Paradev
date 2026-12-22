@@ -1,9 +1,4 @@
-import { canUseWASM } from "@pierre/diffs";
-import {
-	type WorkerInitializationRenderOptions,
-	WorkerPoolContextProvider,
-	type WorkerPoolOptions,
-} from "@pierre/diffs/react";
+import { WorkerPoolContextProvider } from "@pierre/diffs/react";
 import { Button } from "@superset/ui/button";
 import { Spinner } from "@superset/ui/spinner";
 import {
@@ -37,6 +32,7 @@ import { DaemonAutoUpdateFailureDialog } from "renderer/routes/_authenticated/co
 import { DiffThemeSync } from "renderer/routes/_authenticated/components/DiffThemeSync";
 import { InterruptedChatsDialog } from "renderer/routes/_authenticated/components/InterruptedChatsDialog";
 import { LeaderboardAutoPublish } from "renderer/routes/_authenticated/components/LeaderboardAutoPublish";
+import { Onboarding } from "renderer/routes/_authenticated/components/Onboarding";
 import { OrganizationPluginSync } from "renderer/routes/_authenticated/components/OrganizationPluginSync";
 import { ParadevShellSync } from "renderer/routes/_authenticated/components/ParadevShellSync";
 import { PendingDeletionScreen } from "renderer/routes/_authenticated/components/PendingDeletionScreen";
@@ -75,7 +71,10 @@ import { InviteMemberDialog } from "./components/InviteMemberDialog";
 import { NotificationController } from "./components/NotificationController";
 import { ResizeMachineConfirmDialog } from "./components/ResizeMachineConfirmDialog";
 import { WindowTitle } from "./components/WindowTitle";
-import { createPierreWorker } from "./lib/pierreWorker";
+import {
+	PIERRE_HIGHLIGHTER_OPTIONS,
+	PIERRE_POOL_OPTIONS,
+} from "./lib/pierreWorker";
 import { CollectionsProvider } from "./providers/CollectionsProvider";
 import { HostWorkspacesProvider } from "./providers/HostWorkspacesProvider";
 import { LocalHostServiceProvider } from "./providers/LocalHostServiceProvider";
@@ -93,18 +92,6 @@ const createOrganizationRedirect = (
 const onboardingRedirect = <Redirect to="/onboarding" replace />;
 
 const SESSION_PENDING_TIMEOUT_MS = 15_000;
-
-const HIGHLIGHT_WITH_WASM = canUseWASM();
-const PIERRE_POOL_OPTIONS: WorkerPoolOptions = HIGHLIGHT_WITH_WASM
-	? {
-			workerFactory: createPierreWorker,
-			poolSize: 2,
-			mainThreadMaxCharacters: 200_000,
-		}
-	: { workerFactory: createPierreWorker, poolSize: 8 };
-const PIERRE_HIGHLIGHTER_OPTIONS: WorkerInitializationRenderOptions = {
-	preferredHighlighter: HIGHLIGHT_WITH_WASM ? "highlights" : "shiki-js",
-};
 
 function AuthenticatedLayout() {
 	const {
@@ -338,6 +325,7 @@ function AuthenticatedLayout() {
 										<>
 											<PostOnboardingSetup />
 											<OrganizationPluginSync />
+											<Onboarding />
 										</>
 									)}
 									<RealtimeNudges />

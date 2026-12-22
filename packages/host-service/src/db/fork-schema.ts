@@ -146,6 +146,7 @@ export const forkAgentCliUpdates = sqliteTable("fork_agent_cli_updates", {
 	checkedAt: integer("checked_at").notNull(),
 	latest: text(),
 	snoozedUntil: integer("snoozed_until"),
+	snoozedVersion: text("snoozed_version"),
 });
 export const forkAgentCliSettings = sqliteTable("fork_agent_cli_settings", {
 	scope: text().primaryKey(),
@@ -181,6 +182,9 @@ export const forkAutomationAttempts = sqliteTable("fork_automation_attempts", {
 	manual: integer({ mode: "boolean" }).notNull().default(false),
 	error: text(),
 	verifyOutput: text("verify_output"),
+	jiraMove: text("jira_move", { mode: "json" }).$type<
+		import("@superset/shared/fork-integrations").ForkJiraMove
+	>(),
 	createdAt: integer("created_at").notNull(),
 	updatedAt: integer("updated_at").notNull(),
 });

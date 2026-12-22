@@ -11,12 +11,14 @@ import type { ChatCheckpoints, SessionCheckpoints } from "../../checkpoints";
 import type {
 	DiscoverNativeSessionsInput,
 	HarnessAdapter,
+	HarnessStartOptions,
 } from "../../harness";
 import type { ChatJournal } from "../../journal";
 import { HOST_STOPPED } from "../../journal";
 import type { UnfinishedSession } from "../liveSession";
 import { LiveSession } from "../liveSession";
 import { forkActiveNativeSession } from "./forkActiveNativeSession";
+import { ForkClosingSessions } from "./forkClosingSessions";
 
 export type HarnessFactoryOptions = ChatSelections & {
 	sessionId: string;
@@ -26,7 +28,8 @@ export type HarnessFactoryOptions = ChatSelections & {
 	agentConfigId?: string;
 	cwd: string;
 	forkEffort?: string;
-	resume?: { harnessSessionId: string; quiet?: boolean };
+	resume?: HarnessStartOptions["resume"];
+	fork?: HarnessStartOptions["fork"];
 	accountSelection?: string | null;
 	forkAccountRecovery?: CreateSessionInput["forkAccountRecovery"];
 	strictResume?: boolean;
@@ -85,6 +88,7 @@ function sessionCheckpoints(
 
 export class LiveSessionRegistry {
 	private readonly live = new Map<string, LiveSession>();
+	private readonly closing = new ForkClosingSessions();
 
 	constructor(private readonly options: LiveSessionRegistryOptions) {}
 
@@ -95,7 +99,10 @@ export class LiveSessionRegistry {
 	hasNativeSession(
 		input: Pick<HarnessFactoryOptions, "harness" | "resume">,
 	): boolean {
-		return forkActiveNativeSession(this.live.values(), input);
+		return forkActiveNativeSession(
+			[...this.live.values(), ...this.closing.writers()],
+			input,
+		);
 	}
 
 	/**
@@ -152,7 +159,10 @@ export class LiveSessionRegistry {
 	create(options: HarnessFactoryOptions): LiveSession {
 		const factory = this.options.harnesses.get(options.harness);
 		if (!factory) throw new Error(`unknown harness ${options.harness}`);
-		if (this.live.has(options.sessionId)) {
+		if (
+			this.live.has(options.sessionId) ||
+			this.closing.blocks(options.sessionId)
+		) {
 			throw new Error(`chat session ${options.sessionId} is already running`);
 		}
 
@@ -199,6 +209,7 @@ export class LiveSessionRegistry {
 				forkEffort: options.forkEffort,
 				resume: options.resume,
 				strictResume: options.strictResume,
+				fork: options.fork,
 			});
 		} catch (error) {
 			this.live.delete(options.sessionId);
@@ -251,13 +262,12 @@ export class LiveSessionRegistry {
 		});
 	}
 
-	async dispose(sessionId: string, error?: TurnError): Promise<void> {
+	async dispose(sessionId: string): Promise<void> {
 		const session = this.live.get(sessionId);
-		if (!session) return;
-		await session.dispose(error);
-		if (this.live.get(sessionId) !== session) return;
+		if (!session) return this.closing.settled(sessionId);
 		this.live.delete(sessionId);
 		this.observe(() => this.options.observer?.stopped(sessionId));
+		await this.closing.track(session, () => session.dispose());
 	}
 
 	/** The host is going away, so every running turn ends without the user asking. */
@@ -274,9 +284,17 @@ export class LiveSessionRegistry {
 		error?: TurnError,
 	): Promise<string[]> {
 		const sessions = [...this.live.values()].filter(matches);
-		const results = await Promise.allSettled(
-			sessions.map((session) => this.dispose(session.sessionId, error)),
-		);
+		const stopping = this.closing.all().filter(matches);
+		for (const session of sessions) this.live.delete(session.sessionId);
+		for (const session of sessions) {
+			this.observe(() => this.options.observer?.stopped(session.sessionId));
+		}
+		const results = await Promise.allSettled([
+			...sessions.map((session) =>
+				this.closing.track(session, () => session.dispose(error)),
+			),
+			...stopping.map((session) => session.dispose(error)),
+		]);
 		const failure = results.find((result) => result.status === "rejected");
 		if (failure?.status === "rejected") throw failure.reason;
 		return sessions.map((session) => session.sessionId);

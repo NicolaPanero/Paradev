@@ -14,7 +14,7 @@ test.each([
 			isAdmin: true,
 			pluginsEnabled: false,
 			cloudUsageEnabled: false,
-			allowedSections: getOfferedSections(true, hidePro),
+			allowedSections: getOfferedSections(hidePro),
 		});
 	expect(counts("acp").behavior).toBe(1);
 	if (hidePro) expect(counts("billing").billing).toBeUndefined();

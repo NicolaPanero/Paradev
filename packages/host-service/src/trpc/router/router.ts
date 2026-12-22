@@ -1,5 +1,6 @@
 import { router } from "../index";
 import { agentJobsRouter } from "./agent-jobs";
+import { agentRouterRouter } from "./agent-router";
 import { agentToolingRouter } from "./agent-tooling";
 import { agentsRouter } from "./agents";
 import { attachmentsRouter } from "./attachments";
@@ -56,6 +57,7 @@ export const appRouter = router({
 	forkTasks: forkTasksRouter,
 	agents: agentsRouter,
 	agentJobs: agentJobsRouter,
+	agentRouter: agentRouterRouter,
 	sessions: sessionsRouter,
 	agentTooling: agentToolingRouter,
 	attachments: attachmentsRouter,

@@ -1,9 +1,10 @@
 "use client";
 
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useFormat } from "@superset/i18n/react";
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Section } from "../../../Section";
 import {
 	type ChartConfig,
 	ChartContainer,
@@ -14,7 +15,6 @@ import { useUsageFormat } from "../../hooks/useUsageFormat";
 import type { CloudUsage } from "../../types";
 import { billingDays } from "../../utils/billingDay";
 import type { Priced } from "../../utils/priced";
-import { Section } from "../Section";
 
 const TICK_STEP_DAYS = 5;
 /** No tick on the last bars, where its label would run past the chart's edge. */
@@ -105,9 +105,6 @@ export function UsageByDay({ usage, title, today }: UsageByDayProps) {
 					/>
 				</BarChart>
 			</ChartContainer>
-			<p className="text-muted-foreground text-xs">
-				<Trans>Days are in Pacific time.</Trans>
-			</p>
 		</Section>
 	);
 }

@@ -3,7 +3,10 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ChatDb } from "@superset/chat-runtime";
-import { pruneSessionEventsOnce } from "./forkJournalCleanup";
+import {
+	pruneSessionEventsOnce,
+	pruneToolCallsOnce,
+} from "./forkJournalCleanup";
 
 const folders: string[] = [];
 afterEach(() => {
@@ -50,4 +53,17 @@ test("a failed cleanup runs again on the next start", async () => {
 	pruneSessionEventsOnce(db, dataDir, failing, 0);
 	await settle();
 	expect(runs).toBe(2);
+});
+
+test("tool call snapshots are cleaned under their own marker", async () => {
+	const dataDir = folder();
+	writeFileSync(join(dataDir, "fork-session-events-pruned-v1"), "");
+	let runs = 0;
+	const prune = async () => ++runs;
+	pruneToolCallsOnce(db, dataDir, prune, 0);
+	await settle();
+	pruneToolCallsOnce(db, dataDir, prune, 0);
+	await settle();
+	expect(runs).toBe(1);
+	expect(existsSync(join(dataDir, "fork-tool-calls-pruned-v1"))).toBe(true);
 });

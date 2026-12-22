@@ -2,6 +2,7 @@ import { expect, spyOn, test } from "bun:test";
 import {
 	expireQuotaFetches,
 	invalidateQuotaFetch,
+	QUOTA_REFRESH_GAP_MS,
 	quotaFetch,
 	quotaResponseTiming,
 	retryAfterMs,
@@ -170,5 +171,57 @@ test("a read that finds an account near its limit lets the next one reach the pr
 	} finally {
 		clock.mockRestore();
 		await server.stop(true);
+	}
+});
+
+test("a provider or network error is asked again after 30 seconds, not after the full interval", async () => {
+	let now = Date.parse("2026-10-09T12:00:00Z"),
+		calls = 0;
+	const clock = spyOn(Date, "now").mockImplementation(() => now);
+	const request = spyOn(globalThis, "fetch").mockImplementation((async () => {
+		calls++;
+		if (calls === 1) throw new Error("offline");
+		return new Response("{}", { status: calls === 2 ? 503 : 200 });
+	}) as unknown as typeof fetch);
+	const read = () => quotaFetch("https://quota.test/errors", {});
+	try {
+		await expect(read()).rejects.toThrow("offline");
+		now += 10_000;
+		await expect(read()).rejects.toThrow("offline");
+		expect(calls).toBe(1);
+		now += 20_000;
+		expect((await read()).status).toBe(503);
+		now += 30_000;
+		expect((await read()).status).toBe(200);
+		now += 30_000;
+		await read();
+		expect(calls).toBe(3);
+	} finally {
+		request.mockRestore();
+		clock.mockRestore();
+	}
+});
+
+test("a manual refresh asks the provider again unless the last read is seconds old", async () => {
+	let now = Date.parse("2026-10-09T13:00:00Z"),
+		calls = 0;
+	const clock = spyOn(Date, "now").mockImplementation(() => now);
+	const request = spyOn(globalThis, "fetch").mockImplementation((async () => {
+		calls++;
+		return new Response("{}");
+	}) as unknown as typeof fetch);
+	try {
+		await quotaFetch("https://quota.test/manual", {});
+		now += 5_000;
+		expireQuotaFetches(QUOTA_REFRESH_GAP_MS);
+		await quotaFetch("https://quota.test/manual", {});
+		expect(calls).toBe(1);
+		now += 10_000;
+		expireQuotaFetches(QUOTA_REFRESH_GAP_MS);
+		await quotaFetch("https://quota.test/manual", {});
+		expect(calls).toBe(2);
+	} finally {
+		request.mockRestore();
+		clock.mockRestore();
 	}
 });

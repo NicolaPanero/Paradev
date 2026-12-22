@@ -116,7 +116,7 @@ export function ForkSessionControls({
 		quiet: true,
 	});
 	// A Claude chat resumed from another agent's transcript (switch, account
-	// change, automatic continuation) reports that agent's model; select Default.
+	// change, automatic continuation) reports that agent's model; select our default.
 	const resetTried = useRef(new Set<string>());
 	useEffect(() => {
 		if (!onSelect) return;
@@ -129,7 +129,7 @@ export function ForkSessionControls({
 		)
 			return;
 		clearPendingModelReset(data.terminalId);
-		const change = pendingModelResetChange(configOptions);
+		const change = pendingModelResetChange(configOptions, provider);
 		const key = `${data.terminalId}:${modelId ?? ""}`;
 		if (!change || resetTried.current.has(key)) return;
 		resetTried.current.add(key);

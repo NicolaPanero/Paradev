@@ -37,6 +37,7 @@ export const forkQuotaRecoveryProcedures = {
 		return {
 			supported: true,
 			manualAccountSwitch: true,
+			codexAccountSwitch: true,
 			accountRecovery: true,
 			capabilities: chatRecoveryCapabilities(
 				input.agent ?? live?.agent ?? "claude",

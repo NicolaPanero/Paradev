@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { TranscriptHarnessProvider } from "../../providers/TranscriptHarnessProvider";
 import { TranscriptPluginsProvider } from "../../providers/TranscriptPluginsProvider";
 import { freezeNow, TOOLS } from "./fixtures";
 import {
+	expectEllipsisWhereCut,
 	expectLaidOut,
 	NARROW_PANE,
 	paneDecorator,
@@ -105,6 +107,27 @@ export const PluginTool: Story = {
 	],
 };
 
+export const PluginToolHyphenated: Story = {
+	args: { item: TOOLS.pluginPdevHyphenated },
+	decorators: [
+		(Story) => (
+			<TranscriptHarnessProvider value="pdev-acp">
+				<TranscriptPluginsProvider
+					value={[
+						{
+							name: "google-calendar",
+							displayName: "Google Calendar",
+							description: "",
+						},
+					]}
+				>
+					<Story />
+				</TranscriptPluginsProvider>
+			</TranscriptHarnessProvider>
+		),
+	],
+};
+
 export const PluginToolNotInstalled: Story = { args: { item: TOOLS.plugin } };
 
 export const ParadevTaskChip: Story = { args: { item: TOOLS.paradevTask } };
@@ -132,10 +155,13 @@ export const LongTitleNarrow: Story = {
 	},
 };
 
-/** Known bug: a running title is cut with no ellipsis, as the shimmer is an inline block. */
 export const RunningLongTitleNarrow: Story = {
 	args: { item: { ...TOOLS.longTitle, status: "running" } },
 	parameters: { paneWidth: NARROW_PANE },
+	play: async ({ canvasElement }) => {
+		await expectLaidOut(canvasElement);
+		await expectEllipsisWhereCut(canvasElement);
+	},
 };
 
 export const UnbrokenTitleNarrow: Story = {
@@ -162,11 +188,16 @@ export const LongDirectoryOpenNarrow: Story = {
 	},
 };
 
-/** Known bug: in the open diff, a long file name hides the copy button and stats. */
 export const LongFileNameOpenNarrow: Story = {
 	args: { item: TOOLS.editLongPath },
 	parameters: { paneWidth: NARROW_PANE },
-	play: async ({ canvasElement }) => openRow(canvasElement, "Edit"),
+	play: async ({ canvasElement }) => {
+		await openRow(canvasElement, "Edit");
+		await expect(
+			within(canvasElement).getByRole("button", { name: "Copy path" }),
+		).toBeVisible();
+		await expectLaidOut(canvasElement);
+	},
 };
 
 export const LongReadPathNarrow: Story = {

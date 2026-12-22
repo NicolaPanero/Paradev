@@ -6,6 +6,7 @@ import { delimiter, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import { getBinDir } from "@superset/agent-setup";
 import { grokDefaultModel } from "../../../chat-v3/acpDefaultModel/acpDefaultModel";
+import { classifyGrokToken } from "../usage/grok-quota";
 
 export type SetupAgent = "grok" | "cursor-agent";
 export type SetupProbe = {
@@ -146,23 +147,11 @@ export function grokSetupAuth(
 		const entries = Object.values(JSON.parse(auth));
 		for (const value of entries) {
 			if (!value || typeof value !== "object") continue;
-			const entry = value as { key?: unknown; expires_at?: unknown };
+			const entry = value as Parameters<typeof classifyGrokToken>[0] & {
+				key?: unknown;
+			};
 			if (typeof entry.key !== "string" || !entry.key) continue;
-			const numeric =
-				typeof entry.expires_at === "string" ? Number(entry.expires_at) : NaN;
-			const expiry =
-				typeof entry.expires_at === "number"
-					? entry.expires_at < 1e12
-						? entry.expires_at * 1000
-						: entry.expires_at
-					: typeof entry.expires_at === "string"
-						? Number.isFinite(numeric)
-							? numeric < 1e12
-								? numeric * 1000
-								: numeric
-							: Date.parse(entry.expires_at)
-						: Infinity;
-			if (expiry > now) return "login";
+			if (classifyGrokToken(entry, now) !== "token_expired") return "login";
 		}
 		return "missing";
 	} catch {

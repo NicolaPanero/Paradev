@@ -10,17 +10,22 @@ import { accountQuotaState } from "@superset/shared/fork-account-usage";
 import type { SessionAccount } from "../trpc/router/usage/session-account/session-account";
 import type { UsageAccount } from "../trpc/router/usage/types";
 import {
+	hasUnreadRecoveryAccount,
 	isAccountQuotaFailure,
 	isClaudeQuotaMessage,
 	nextRecoveryCheckAt,
+	RECOVERY_READ_RETRIES,
+	RECOVERY_READ_RETRY_MS,
 	recoveryBlockedUntil,
 	recoveryEmailKey,
 	recoveryResetAt,
+	recoveryWindowMs,
 	suggestedRecoveryAccount,
 } from "./forkQuotaRecoveryPolicy";
 import type {
 	RecoverySettings,
 	RecoveryStatus,
+	RecoveryStopReason,
 } from "./forkQuotaRecoveryStore";
 
 export type RecoveryDependencies = {
@@ -29,7 +34,8 @@ export type RecoveryDependencies = {
 	onInitialReady?(nativeSessionId: string): void;
 	settings(): RecoverySettings;
 	account(): SessionAccount | undefined;
-	quota(): Promise<UsageAccount[]>;
+	/** `others`: also renew the lapsed logins the chat could move to. */
+	quota(others: boolean): Promise<UsageAccount[]>;
 	move(sessionId: string, selection: string | null): Promise<void>;
 	selected(selection: string | null, nativeId: string): void;
 	status(status: RecoveryStatus): void;
@@ -44,7 +50,8 @@ const CONTINUE: UserContent[] = [
 		text: "Continue the interrupted task from where it stopped. Check the work already completed before taking further actions; do not repeat completed steps.",
 	},
 ];
-const wait = (ms: number, signal: AbortSignal) =>
+const WAIT_STEP_MS = 60_000;
+const pause = (ms: number, signal: AbortSignal) =>
 	new Promise<void>((resolve) => {
 		const finish = () => {
 			clearTimeout(timer);
@@ -56,6 +63,12 @@ const wait = (ms: number, signal: AbortSignal) =>
 		if (signal.aborted) finish();
 		else signal.addEventListener("abort", finish, { once: true });
 	});
+/** Short steps against the clock: one long timer stops while the computer sleeps. */
+const wait = async (ms: number, signal: AbortSignal) => {
+	const until = Date.now() + ms;
+	while (!signal.aborted && Date.now() < until)
+		await pause(Math.min(WAIT_STEP_MS, until - Date.now()), signal);
+};
 
 /** Runs on the host, including while the pane is closed. The public runtime
  * session and its journal stay put; only the proprietary ACP worker changes. */
@@ -162,7 +175,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 			failure.nativeId !== this.nativeId ||
 			account?.identity !== failure.identity ||
 			account?.selection !== failure.selection ||
-			this.now() - failure.at >= 24 * 60 * 60_000
+			this.now() - failure.at >= recoveryWindowMs(settings)
 		)
 			return;
 		this.quotaFailure = undefined;
@@ -314,7 +327,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 					this.heldTurn = undefined;
 					this.attempts = 0;
 					this.blocked.clear();
-					this.deps.status({ phase: "idle" });
+					if (!quotaTurn) this.deps.status({ phase: "idle" });
 				}
 			}
 		} catch {
@@ -347,7 +360,10 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 		this.heldTurn = undefined;
 		this.pendingContinue = false;
 		this.restarting = false;
-		this.deps.status({ phase: "stopped" });
+		this.stopped("failed");
+	}
+	private stopped(reason?: RecoveryStopReason) {
+		this.deps.status({ phase: "stopped", ...(reason ? { reason } : {}) });
 	}
 	private async recover(
 		turn: Turn,
@@ -379,10 +395,13 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 			account.credentialKind !== "subscription" ||
 			account.agent !== (this.deps.agent ?? "claude") ||
 			(this.activeBackground && !settings.resumeAtReset) ||
-			this.attempts >= 4 ||
 			this.disposed
 		)
 			return false;
+		if (this.attempts >= 4) {
+			this.stopped("attempts");
+			return false;
+		}
 		this.cancelled = false;
 		this.recoveryOption = settings.switchAccounts
 			? "switchAccounts"
@@ -401,11 +420,12 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 		}
 		this.selection = account.selection;
 		const identity = account.identity;
-		const expires = failureAt + 24 * 60 * 60_000;
+		let reason: RecoveryStopReason = "failed";
+		let readRetries = 0;
 		this.abort = new AbortController();
 		try {
 			this.deps.status({ phase: "waiting" });
-			let rows = await this.deps.quota().catch(() => []);
+			let rows = await this.deps.quota(settings.switchAccounts).catch(() => []);
 			const failed = rows.find(
 				(a) =>
 					a.agent === (this.deps.agent ?? "claude") &&
@@ -416,33 +436,41 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 			if (failed) this.blocked.set(failed.accountKey, blockedUntil);
 			const emailKey = recoveryEmailKey(account.email ?? failed?.email);
 			if (emailKey) this.blocked.set(emailKey, blockedUntil);
-			while (!this.disposed && !this.cancelled && this.now() < expires) {
+			while (!this.disposed && !this.cancelled) {
 				const prefs = this.deps.settings(),
-					live = this.deps.account();
+					live = this.deps.account(),
+					expires = failureAt + recoveryWindowMs(prefs);
+				if (this.now() >= expires) {
+					reason = "too_late";
+					break;
+				}
 				if (
 					!live ||
 					live.identity !== identity ||
 					live.selection !== account.selection ||
 					live.credentialKind !== "subscription" ||
 					(!prefs.switchAccounts && !prefs.resumeAtReset)
-				)
+				) {
+					reason = "account_changed";
 					break;
+				}
 				const now = this.now();
 				const canSwitch = prefs.switchAccounts && !this.activeBackground;
+				const others: Parameters<typeof suggestedRecoveryAccount> = [
+					rows.filter(
+						(a) =>
+							!recoveryBlockedUntil(a, this.blocked) ||
+							a.fetchedAt.getTime() > this.failureAt,
+					),
+					this.selection ?? null,
+					this.model,
+					this.blocked,
+					now,
+					this.deps.agent ?? "claude",
+					account.email,
+				];
 				const other = canSwitch
-					? suggestedRecoveryAccount(
-							rows.filter(
-								(a) =>
-									!recoveryBlockedUntil(a, this.blocked) ||
-									a.fetchedAt.getTime() > this.failureAt,
-							),
-							this.selection ?? null,
-							this.model,
-							this.blocked,
-							now,
-							this.deps.agent ?? "claude",
-							account.email,
-						)
+					? suggestedRecoveryAccount(...others)
 					: undefined;
 				const own = rows.find(
 					(a) =>
@@ -504,24 +532,34 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 						modeId: this.mode,
 						modelId: this.model,
 						resume: { harnessSessionId: this.nativeId },
+						fork: undefined,
 						strictResume: true,
 					});
 					return true;
 				}
-				if (!prefs.resumeAtReset) break;
+				if (!prefs.resumeAtReset) {
+					reason = "no_account";
+					if (
+						!canSwitch ||
+						readRetries >= RECOVERY_READ_RETRIES ||
+						!hasUnreadRecoveryAccount(...others)
+					)
+						break;
+					readRetries++;
+				}
 				const candidates = rows.filter(
 					(a) =>
 						a.agent === (this.deps.agent ?? "claude") &&
 						a.credentialKind === "subscription" &&
 						(canSwitch || a.selection === this.selection),
 				);
-				const nextCheckAt = nextRecoveryCheckAt(
-					candidates,
-					this.blocked,
-					now,
-					this.model,
-				);
-				if (nextCheckAt >= expires) break;
+				const nextCheckAt = prefs.resumeAtReset
+					? nextRecoveryCheckAt(candidates, this.blocked, now, this.model)
+					: now + RECOVERY_READ_RETRY_MS;
+				if (nextCheckAt >= expires) {
+					reason = "too_late";
+					break;
+				}
 				this.deps.status({ phase: "waiting", nextCheckAt });
 				this.waitingForQuota = true;
 				try {
@@ -532,7 +570,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 				if (this.disposed) return true;
 				if (this.cancelled) break;
 				if (this.abort.signal.aborted) this.abort = new AbortController();
-				rows = await this.deps.quota().catch(() => []);
+				rows = await this.deps.quota(canSwitch).catch(() => []);
 			}
 		} catch {
 			/* Preserve the failed turn; never fall back to another credential. */
@@ -540,7 +578,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 		if (this.disposed) return true;
 		if (this.workerStopped) return this.restoreAfterFailedSwitch(turn);
 		this.heldTurn = undefined;
-		this.deps.status({ phase: "stopped" });
+		this.stopped(this.cancelled ? undefined : reason);
 		return false;
 	}
 	private restoreAfterFailedSwitch(turn: Turn) {
@@ -553,12 +591,13 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 		// The replacement worker queues them until the original login has loaded.
 		this.emit({ kind: "turn", turn });
 		this.heldTurn = undefined;
-		this.deps.status({ phase: "stopped" });
+		this.stopped(this.cancelled ? undefined : "failed");
 		void this.consume(this.child, {
 			...this.startOptions,
 			modeId: this.mode,
 			modelId: this.model,
 			resume: { harnessSessionId: this.nativeId ?? "" },
+			fork: undefined,
 			strictResume: true,
 		});
 		return true;
@@ -567,6 +606,7 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 		this.quotaFailure = undefined;
 		this.cancelled = false;
 		if (this.unavailable) throw new Error("source_account_unverified");
+		this.deps.status({ phase: "idle" });
 		this.attempts = 0;
 		this.blocked.clear();
 		this.child.prompt(content);
@@ -605,8 +645,8 @@ export class ForkQuotaRecoveryAdapter implements HarnessAdapter {
 	forkOptions() {
 		return { accountSelection: this.selection };
 	}
-	fork(cut?: { upToMessageId: string }) {
-		return this.child.fork?.(cut) ?? Promise.resolve(null);
+	canFork(cut?: { upToMessageId: string }) {
+		return this.child.canFork?.(cut) ?? false;
 	}
 	steerSubagent(taskId: string, content: UserContent[]) {
 		return (

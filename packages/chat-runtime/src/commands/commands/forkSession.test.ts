@@ -19,7 +19,11 @@ test("point forks keep launch credentials, deduplicate retries and preserve the 
 							start: [
 								{
 									kind: "session",
-									session: { status: "idle", forkAtMessage: true },
+									session: {
+										status: "idle",
+										forkAtMessage: true,
+										harnessSessionId: "native-source",
+									},
 								},
 							],
 							turns: [],
@@ -28,9 +32,9 @@ test("point forks keep launch credentials, deduplicate retries and preserve the 
 							forkOptions: () => ({
 								accountSelection: "account-after-recovery",
 							}),
-							fork: async (point: unknown) => {
+							canFork: (point: unknown) => {
 								points.push(point);
-								return "native-fork";
+								return true;
 							},
 						},
 					);
@@ -89,6 +93,7 @@ test("point forks keep launch credentials, deduplicate retries and preserve the 
 			sessionId: source.sessionId,
 			cwd: "/project",
 			fromItemId: "u2",
+			terminalId: "branch-terminal",
 		};
 		const [first, retry] = await Promise.all([
 			runtime.commands.forkSession(command),
@@ -99,11 +104,13 @@ test("point forks keep launch credentials, deduplicate retries and preserve the 
 		expect(launches.at(-1)).toMatchObject({
 			agentConfigId: "configured",
 			accountSelection: "account-after-recovery",
-			terminalId: "terminal",
+			terminalId: "branch-terminal",
 			modeId: "saved-mode",
 			modelId: "saved-model",
-			strictResume: true,
-			resume: { harnessSessionId: "native-fork" },
+			fork: {
+				harnessSessionId: "native-source",
+				cut: { upToMessageId: "native-1" },
+			},
 		});
 		expect(
 			runtime.commands.getOutline({ sessionId: source.sessionId }).ok,
@@ -115,6 +122,7 @@ test("point forks keep launch credentials, deduplicate retries and preserve the 
 			fromItemId: "u1",
 		});
 		expect(fresh?.sessionId).not.toBe(first?.sessionId);
+		expect(launches.at(-1)?.fork).toBeUndefined();
 		expect(launches.at(-1)?.resume).toBeUndefined();
 		expect(points).toHaveLength(1);
 		await runtime.commands.closeSession({ sessionId: source.sessionId });
@@ -137,9 +145,9 @@ test("an unsupported agent declines point forks without invoking its whole-sessi
 							turns: [],
 						}),
 						{
-							fork: async () => {
+							canFork: () => {
 								called = true;
-								return "whole";
+								return true;
 							},
 						},
 					),
@@ -188,9 +196,9 @@ test("a running agent cannot be rewound while it is changing the session", async
 							turns: [],
 						}),
 						{
-							fork: async () => {
+							canFork: () => {
 								called = true;
-								return "whole";
+								return true;
 							},
 						},
 					),

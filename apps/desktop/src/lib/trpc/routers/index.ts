@@ -1,6 +1,7 @@
 import type { BrowserWindow } from "electron";
 import { router } from "..";
 import { createAnalyticsRouter } from "./analytics";
+import { createAppRunRouter } from "./app-run";
 import { createAttachmentsRouter } from "./attachments";
 import { createAuthRouter } from "./auth";
 import { createAutoUpdateRouter } from "./auto-update";
@@ -39,6 +40,7 @@ export const createAppRouter = (getWindow: () => BrowserWindow | null) => {
 		forkPrivateHost: forkPrivateHostRouter,
 		forkPortableBackup: createForkPortableBackupRouter(getWindow),
 		analytics: createAnalyticsRouter(),
+		appRun: createAppRunRouter(),
 		attachments: createAttachmentsRouter(),
 		browser: createBrowserRouter(),
 		browserHistory: createBrowserHistoryRouter(),

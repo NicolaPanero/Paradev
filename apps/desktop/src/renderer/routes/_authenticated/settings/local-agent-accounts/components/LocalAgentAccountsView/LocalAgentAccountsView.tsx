@@ -11,21 +11,19 @@ import {
 	useIsDarkTheme,
 } from "renderer/assets/app-icons/preset-icons";
 import { ForkExternalAccount } from "renderer/components/ForkExternalAccount";
+import { useAccountRename } from "renderer/components/ForkLocalAccounts/components/AccountRenameDialog";
+import type { SwitchSignInTarget } from "renderer/components/ForkLocalAccounts/components/ForkAddAccountDialog";
+import { ForkAddAccountDialog } from "renderer/components/ForkLocalAccounts/components/ForkAddAccountDialog";
 import type { UsageAccount } from "renderer/hooks/host-service/useHostUsageQuota";
 import { useHostUsageQuota } from "renderer/hooks/host-service/useHostUsageQuota";
 import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
+import { RemoveAccountDialog } from "renderer/routes/_authenticated/components/AgentAccounts/components/RemoveAccountDialog";
+import { useRemoveUsageAccount } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useRemoveUsageAccount";
+import { useRestartRunningAgents } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useRestartRunningAgents";
+import { useSetDefaultUsageAccount } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useSetDefaultUsageAccount";
+import type { ManagedAgent } from "renderer/routes/_authenticated/components/AgentAccounts/utils/visibleQuotaAgents";
+import { isManagedAgent } from "renderer/routes/_authenticated/components/AgentAccounts/utils/visibleQuotaAgents";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
-import { useAccountRename } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/AccountRenameDialog";
-import type { SwitchSignInTarget } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/AddAccountDialog";
-import { AddAccountDialog } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/AddAccountDialog";
-import { RemoveAccountDialog } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/RemoveAccountDialog";
-import type { RestartSessionsPrompt } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/RestartSessionsDialog";
-import { RestartSessionsDialog } from "renderer/routes/_authenticated/settings/usage/components/UsageView/components/RestartSessionsDialog";
-import type { ManagedAgent } from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/visibleQuotaAgents";
-import { isManagedAgent } from "renderer/routes/_authenticated/settings/usage/components/UsageView/utils/visibleQuotaAgents";
-import { useRemoveUsageAccount } from "renderer/routes/_authenticated/settings/usage/hooks/useRemoveUsageAccount";
-import { useRestartAgentSessions } from "renderer/routes/_authenticated/settings/usage/hooks/useRestartAgentSessions";
-import { useSetDefaultUsageAccount } from "renderer/routes/_authenticated/settings/usage/hooks/useSetDefaultUsageAccount";
 import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import { LocalAgentConnection } from "../LocalAgentConnection";
 import { OpenCodeConnection } from "../OpenCodeConnection";
@@ -61,10 +59,7 @@ export function LocalAgentAccountsView({
 		null,
 	);
 	const [removeTarget, setRemoveTarget] = useState<UsageAccount | null>(null);
-	const [restartPrompt, setRestartPrompt] =
-		useState<RestartSessionsPrompt | null>(null);
-	const { countRestartCandidates, restartMutation } =
-		useRestartAgentSessions(hostUrl);
+	const restartAgents = useRestartRunningAgents(hostUrl);
 
 	const showCliOptions = useForkCliOptions();
 	const accounts = (quotaQuery.data ?? []).filter(
@@ -90,10 +85,8 @@ export function LocalAgentAccountsView({
 	]);
 	const isBusy = quotaQuery.isFetching || isRefreshing;
 
-	const showMadeDefaultToast = (
-		providerLabel: string,
-		accountLabel: string,
-	) => {
+	const handleDefaultSwitched = (agent: ManagedAgent, accountLabel: string) => {
+		const providerLabel = AGENT_LABELS[agent];
 		toast.success(
 			t({
 				message: `New ${providerLabel} agents will use ${accountLabel}.`,
@@ -102,34 +95,9 @@ export function LocalAgentAccountsView({
 				description: t({
 					message: "Relaunch running agents to switch them.",
 				}),
+				...restartAgents.offer([agent]),
 			},
 		);
-	};
-
-	// Running agents keep the previous account (their PTY env froze at
-	// spawn) — after a switch, offer to restart them onto the new one. When
-	// the host can't be asked, fall back to the plain toast.
-	const handleDefaultSwitched = async (
-		agent: ManagedAgent,
-		accountLabel: string,
-	) => {
-		const providerLabel = AGENT_LABELS[agent];
-		let candidateCount = 0;
-		try {
-			candidateCount = await countRestartCandidates(agent);
-		} catch {
-			// Fall through to the plain toast.
-		}
-		if (candidateCount > 0) {
-			setRestartPrompt({
-				agent,
-				providerLabel,
-				accountLabel,
-				count: candidateCount,
-			});
-			return;
-		}
-		showMadeDefaultToast(providerLabel, accountLabel);
 	};
 
 	const makeDefaultAccount = (account: UsageAccount) => {
@@ -139,41 +107,7 @@ export function LocalAgentAccountsView({
 			{ agent, selection: account.selection },
 			{
 				onSuccess: () => {
-					void handleDefaultSwitched(
-						agent,
-						account.email ?? account.sourceLabel,
-					);
-				},
-				onError: (error) => toast.error(errorMessage(error)),
-			},
-		);
-	};
-
-	const declineRestartSessions = () => {
-		if (!restartPrompt) return;
-		const { providerLabel, accountLabel } = restartPrompt;
-		setRestartPrompt(null);
-		showMadeDefaultToast(providerLabel, accountLabel);
-	};
-
-	const confirmRestartSessions = () => {
-		if (!restartPrompt) return;
-		const { agent, accountLabel } = restartPrompt;
-		setRestartPrompt(null);
-		restartMutation.mutate(
-			{ agent },
-			{
-				onSuccess: () => {
-					toast.success(
-						t({
-							message: `Restarting agents on ${accountLabel}.`,
-						}),
-						{
-							description: t({
-								message: "Each session resumes where it left off.",
-							}),
-						},
-					);
+					handleDefaultSwitched(agent, account.email ?? account.sourceLabel);
 				},
 				onError: (error) => toast.error(errorMessage(error)),
 			},
@@ -423,13 +357,9 @@ export function LocalAgentAccountsView({
 				}}
 			/>
 
-			<RestartSessionsDialog
-				prompt={restartPrompt}
-				onDecline={declineRestartSessions}
-				onConfirm={confirmRestartSessions}
-			/>
+			{restartAgents.dialog}
 
-			<AddAccountDialog
+			<ForkAddAccountDialog
 				open={isDialogOpen}
 				onOpenChange={(open) => {
 					setIsDialogOpen(open);
@@ -439,7 +369,7 @@ export function LocalAgentAccountsView({
 				switchTarget={switchTarget}
 				hostUrl={hostUrl}
 				onDefaultSwitched={(agent, accountLabel) => {
-					void handleDefaultSwitched(agent, accountLabel);
+					handleDefaultSwitched(agent, accountLabel);
 				}}
 				onAccountAdded={() => {
 					setIsRefreshing(true);

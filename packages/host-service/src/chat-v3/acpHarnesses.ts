@@ -1,6 +1,12 @@
+import { presetForAcpHarness } from "@superset/chat/core";
 import type { HarnessFactory, ResolveAttachment } from "@superset/chat-runtime";
 import { createAcpAdapter } from "@superset/chat-runtime";
+import {
+	DEFAULT_EFFORT_ID,
+	getAgentModelSupport,
+} from "@superset/shared/agent-models";
 import type { HostDb } from "../db";
+import { forkLaunchIsRouted } from "../trpc/router/agent-router/fork-default-route";
 import { captureSessionAccount } from "../trpc/router/usage/session-account/session-account";
 import { ACP_HARNESSES } from "./acpCatalogue";
 import { type AcpLaunch, resolveAcpLaunch } from "./acpLaunch";
@@ -22,6 +28,12 @@ export function acpHarnessFactory(
 ): HarnessFactory | null {
 	const entry = ACP_HARNESSES[harness];
 	if (!entry) return null;
+	const preset = presetForAcpHarness(harness);
+	// Discovery reads what the agent runs on its own, so it takes no default of ours.
+	const defaultModelId =
+		preset && !discovery
+			? getAgentModelSupport(preset)?.defaultModel
+			: undefined;
 
 	return (options) =>
 		forkQuotaRecoveryHarness(
@@ -51,6 +63,8 @@ export function acpHarnessFactory(
 					resolveAttachment,
 					storeImage: storeAgentImage,
 					...(entry.startModeId ? { defaultModeId: entry.startModeId } : {}),
+					...(defaultModelId ? { defaultModelId } : {}),
+					...(discovery ? {} : { defaultEffortId: DEFAULT_EFFORT_ID }),
 					...(entry.failureReply ? { failureReply: entry.failureReply } : {}),
 					...(entry.clientApprovalModes ? { clientApprovalModes: true } : {}),
 					onSpawn: (pid) => {
@@ -75,9 +89,10 @@ export function acpHarnessFactory(
 									: env.CLAUDE_CONFIG_DIR) ?? "",
 								chatAccountUsesApiCredentials(entry.binary, env),
 							)
-								.then((account) => {
+								.then(async (account) => {
 									if (account) {
-										captured(account);
+										if (!(await forkLaunchIsRouted(account.agent, env)))
+											captured(account);
 										agents?.accountCaptured(options.sessionId, account);
 									}
 								})

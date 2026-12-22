@@ -1,21 +1,23 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { COMPANY } from "@superset/shared/constants";
 import { type ComponentType, useState } from "react";
+import { usePrefersReducedMotion } from "../../../../hooks/use-prefers-reduced-motion";
 import { cn } from "../../../../lib/utils";
 import { Badge } from "../../../ui/badge";
 import type { ProFeature } from "../../constants";
 import { PRO_FEATURES } from "../../constants";
 import { AutomationsDemo } from "./components/AutomationsDemo";
+import { CloudWorkspacesDemo } from "./components/CloudWorkspacesDemo";
 import { DitheredBackground } from "./components/DitheredBackground";
 import { MobileAppDemo } from "./components/MobileAppDemo";
 import { RemoteAccessDemo } from "./components/RemoteAccessDemo";
 import { SlackIntegrationDemo } from "./components/SlackIntegrationDemo";
 import { TasksDemo } from "./components/TasksDemo";
 import { TeamCollaborationDemo } from "./components/TeamCollaborationDemo";
-import { usePrefersReducedMotion } from "./hooks/usePrefersReducedMotion";
 
 const DEMO_COMPONENTS: Record<string, ComponentType> = {
 	automations: AutomationsDemo,
+	"cloud-workspaces": CloudWorkspacesDemo,
 	"team-collaboration": TeamCollaborationDemo,
 	tasks: TasksDemo,
 	"slack-integration": SlackIntegrationDemo,

@@ -17,7 +17,11 @@ export interface ForkAccountSwitcher {
 	accounts: ForkAccountChoice[];
 	switching: boolean;
 	canStop?: boolean;
-	onSwitch: (selection: string | null) => Promise<boolean>;
+	/** `continueTask` runs the queue, or "Continue", on the new login. */
+	onSwitch: (
+		selection: string | null,
+		options?: { continueTask?: boolean },
+	) => Promise<boolean>;
 }
 
 const ForkAccountSwitchContext = createContext<ForkAccountSwitcher | undefined>(

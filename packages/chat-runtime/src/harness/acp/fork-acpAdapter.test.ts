@@ -442,17 +442,19 @@ describe("AcpAdapter fork extensions", () => {
 				createTransport: (_opts, handlers) => agent.transport(handlers),
 			});
 			const events: AdapterEvent[] = [];
-			void collect(adapter.start({ cwd: "/work" }), events);
+			void collect(
+				adapter.start({
+					cwd: "/work",
+					fork: {
+						harnessSessionId: "sess-1",
+						cut: { upToMessageId: "native:reply-1" },
+					},
+				}),
+				events,
+			);
 			await flush(40);
-			expect(
-				events.some(
-					(event) =>
-						event.kind === "session" &&
-						event.session.forkAtMessage === supported,
-				),
-			).toBe(true);
-			expect(await adapter.fork({ upToMessageId: "native:reply-1" })).toBe(
-				supported ? "sess-forked" : null,
+			expect(adapter.canFork({ upToMessageId: "native:reply-1" })).toBe(
+				supported,
 			);
 			const request = agent.sent.find(
 				(frame) => frame.method === "session/fork",

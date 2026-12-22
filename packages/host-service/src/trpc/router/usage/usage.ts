@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 import { MAX_BACKFILL_DAYS } from "@superset/trpc/leaderboard-periods";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import type { HostDb } from "../../../db/index";
 import { projects, workspaces } from "../../../db/schema";
 import { WorkerPoolUnavailableError } from "../../../workers/host-worker-pool";
 import {
@@ -19,12 +20,40 @@ import {
 	type OffLoopArgs,
 	type OffLoopSpec,
 } from "../../off-loop";
+import {
+	caller,
+	listAndSyncRouterAccounts,
+} from "../agent-router/agent-router";
+import { callRouter } from "../agent-router/client";
+import {
+	clearLocalDefault,
+	isAgentRouted,
+	makeLocalDefault,
+} from "../agent-router/route-state";
 import { setAccountAlias } from "./account-aliases";
+import {
+	agentOrder,
+	forgetAccount,
+	inAccountOrderQueue,
+	isOrderKey,
+	launchTarget,
+	localOrderKey,
+	mergeAccountOrder,
+	moveAccountToFront,
+	ORDERED_AGENTS,
+	readAccountOrder,
+	routerIdsInOrder,
+	writeAccountOrder,
+} from "./account-order";
 import {
 	provisionClaudeAccount,
 	provisionCodexAccount,
 } from "./account-provisioning";
-import { readClaudeLoginFingerprint, readDefaultLoginEmail } from "./claude";
+import {
+	readClaudeLoginFingerprint,
+	readClaudeLoginState,
+	readDefaultLoginEmail,
+} from "./claude";
 import {
 	getDefaultAccountSelections,
 	setDefaultAccountSelection,
@@ -38,7 +67,17 @@ import {
 import { ensureIsolatedDefault } from "./fork-isolated-default";
 import { forkUsageProcedures } from "./fork-procedures";
 import { getQuota, invalidateQuota } from "./fork-quota-cache";
-import { countAgentPrsByDay } from "./history/agent-prs";
+import { expireQuotaFetches, QUOTA_REFRESH_GAP_MS } from "./fork-quota-fetch";
+import {
+	leaderboardPayloadRunOptions,
+	leaderboardPayloadTaskInput,
+} from "./leaderboard-payload";
+import {
+	createLocalClaudeProfile,
+	findLocalClaudeProfile,
+	localClaudeTokenInput,
+	replaceLocalClaudeToken,
+} from "./local-claude-token";
 import { removeClaudeProfile, removeCodexHome } from "./profile-remove";
 import {
 	discoverClaudeProfiles,
@@ -46,6 +85,67 @@ import {
 	readCodexProfileKind,
 } from "./profiles";
 import { validateSessionAccount } from "./session-account/session-account";
+import type { UsageAccount } from "./types";
+
+async function provisionAccount(
+	agent: "claude" | "codex",
+	selection: string,
+): Promise<void> {
+	try {
+		await (agent === "claude"
+			? provisionClaudeAccount(selection)
+			: provisionCodexAccount(selection));
+	} catch (error) {
+		console.warn(
+			"[host-service] provisioning an account failed, continuing (agent, selection):",
+			agent,
+			selection,
+			error instanceof Error ? error.message : error,
+		);
+	}
+}
+
+let orderAppliedTo: Promise<UsageAccount[]> | null = null;
+
+function warnOrderNotApplied(error: unknown): void {
+	console.warn(
+		"[host-service] could not apply the account order:",
+		error instanceof Error ? error.message : error,
+	);
+}
+
+/** Points new launches at the first account in the person's order that can take work. */
+async function applyAccountOrder(
+	ctx: { db: HostDb; organizationId: string },
+	accounts: readonly UsageAccount[],
+): Promise<void> {
+	const saved = readAccountOrder();
+	for (const agent of ["claude", "codex"] as const) {
+		const order = agentOrder(saved, agent);
+		if (order.length === 0) continue;
+		const target = launchTarget(order, {
+			routed: await isAgentRouted(agent, ctx.organizationId),
+			// The fork never selects the CLI's own login on its own.
+			localAccounts: accounts.filter(
+				(account) => account.agent === agent && account.selection !== null,
+			),
+		});
+		if (!target) continue;
+		if (target.kind === "router") {
+			await clearLocalDefault(agent);
+			continue;
+		}
+		const defaults = getDefaultAccountSelections(ctx.db);
+		const current =
+			agent === "claude" ? defaults.claudeConfigDir : defaults.codexHome;
+		if (current !== target.selection) {
+			setDefaultAccountSelection(ctx.db, agent, target.selection);
+			if (target.selection !== null)
+				await provisionAccount(agent, target.selection);
+		}
+		await makeLocalDefault(agent, ctx.organizationId);
+	}
+}
 
 const offUsageWorker = createOffLoop(getUsageWorkerPool);
 
@@ -83,6 +183,30 @@ export const leaderboardPayloadInput = z.object({
 
 export const usageRouter = router({
 	...forkUsageProcedures,
+	addLocalClaudeToken: protectedProcedure
+		.input(localClaudeTokenInput)
+		.mutation(async ({ ctx, input }) => {
+			const existing =
+				input.replace ?? (await findLocalClaudeProfile(input.token));
+			if (existing) {
+				await replaceLocalClaudeToken(input, existing).catch((error) => {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message: error instanceof Error ? error.message : String(error),
+					});
+				});
+			}
+			const dir =
+				existing ??
+				(await createLocalClaudeProfile(input, provisionClaudeAccount));
+			invalidateQuota();
+			if (input.makeDefault) {
+				setDefaultAccountSelection(ctx.db, "claude", dir);
+				moveAccountToFront("claude", localOrderKey(dir));
+				await makeLocalDefault("claude", ctx.organizationId);
+			}
+			return { success: true as const };
+		}),
 	sessionAccount: queryProcedure
 		.input(
 			z.object({
@@ -123,11 +247,18 @@ export const usageRouter = router({
 				.optional(),
 		)
 		.query(async ({ ctx, input }) => {
-			let accounts = await getQuota(input?.forceRefresh ?? false);
+			if (input?.forceRefresh) expireQuotaFetches(QUOTA_REFRESH_GAP_MS);
+			const loading = getQuota(input?.forceRefresh ?? false);
+			let accounts = await loading;
 			if (input?.isolated) {
 				accounts = holdLapsedAccounts(await isolatedAccountQuota(accounts));
 				await ensureIsolatedDefault(ctx.db, "claude");
 				await ensureIsolatedDefault(ctx.db, "codex");
+			} else if (orderAppliedTo !== loading) {
+				orderAppliedTo = loading;
+				await inAccountOrderQueue(() => applyAccountOrder(ctx, accounts)).catch(
+					warnOrderNotApplied,
+				);
 			}
 			// isDefault is applied per query, not cached with the quota: changing
 			// the default must reflect immediately without re-hitting providers.
@@ -157,12 +288,12 @@ export const usageRouter = router({
 	 * to the same account.
 	 */
 	logins: queryProcedure.query(async () => {
-		const [profiles, codexHomes, claudeDefaultEmail, claudeDefaultFingerprint] =
+		const [profiles, codexHomes, claudeDefaultEmail, claudeDefaultLogin] =
 			await Promise.all([
 				discoverClaudeProfiles(),
 				discoverCodexHomes(),
 				readDefaultLoginEmail(),
-				readClaudeLoginFingerprint(null),
+				readClaudeLoginState(null),
 			]);
 		// auth.json fingerprints let the UI notice a re-login on any Codex home
 		// (its email is only knowable via the network). The first home is the
@@ -199,7 +330,8 @@ export const usageRouter = router({
 		return {
 			...profileMetadata,
 			homeDir: homedir(),
-			claudeDefaultFingerprint,
+			claudeDefaultFingerprint: claudeDefaultLogin.fingerprint,
+			claudeDefaultSignedIn: claudeDefaultLogin.signedIn,
 			claude: await Promise.all(
 				profiles.map(async (profile) => ({
 					configDir: profile.configDir,
@@ -254,6 +386,8 @@ export const usageRouter = router({
 				}
 			}
 			setDefaultAccountSelection(ctx.db, input.agent, input.selection);
+			moveAccountToFront(input.agent, localOrderKey(input.selection));
+			await makeLocalDefault(input.agent, ctx.organizationId);
 			// A profile dir is a whole config root, not just a login: without
 			// provisioning, agents launched there lose the user's skills,
 			// plugins, MCP servers and settings along with Superset's lifecycle
@@ -276,6 +410,50 @@ export const usageRouter = router({
 			}
 			return { success: true as const };
 		}),
+
+	setAccountOrder: protectedProcedure
+		.input(
+			z.object({
+				order: z
+					.array(
+						z.object({
+							agent: z.enum(ORDERED_AGENTS),
+							key: z.string().max(4096).refine(isOrderKey),
+						}),
+					)
+					.max(500),
+			}),
+		)
+		.mutation(({ ctx, input }) =>
+			inAccountOrderQueue(async () => {
+				const before = readAccountOrder();
+				const target = caller(ctx);
+				let routerChanged = false;
+				for (const agent of ORDERED_AGENTS) {
+					const ids = routerIdsInOrder(agentOrder(input.order, agent));
+					const previous = routerIdsInOrder(agentOrder(before, agent)).filter(
+						(id) => ids.includes(id),
+					);
+					if (ids.length === 0 || ids.join() === previous.join()) continue;
+					await callRouter(target, "/v1/accounts/order", {
+						method: "POST",
+						body: { agent, ids },
+					});
+					routerChanged = true;
+				}
+				writeAccountOrder(mergeAccountOrder(before, input.order));
+				let applied = true;
+				try {
+					if (routerChanged) await listAndSyncRouterAccounts(target);
+					await applyAccountOrder(ctx, await getQuota(false));
+				} catch (error) {
+					warnOrderNotApplied(error);
+					orderAppliedTo = null;
+					applied = false;
+				}
+				return { success: true as const, applied };
+			}),
+		),
 
 	/**
 	 * Deletes a secondary profile: its dir plus, for Claude on macOS, its
@@ -335,6 +513,7 @@ export const usageRouter = router({
 					setDefaultAccountSelection(ctx.db, input.agent, null);
 			}
 			forkAccountRegistry().forget(input.agent, input.selection);
+			forgetAccount(localOrderKey(input.selection), input.agent);
 			// The quota cache still lists the removed account; drop it so the
 			// next query re-discovers.
 			invalidateQuota();
@@ -453,23 +632,9 @@ export const usageRouter = router({
 		.query(
 			usageOffLoop({
 				task: leaderboardPayloadTask,
-				prepare: ({ ctx, input }) => {
-					const nowMs = Date.now();
-					return {
-						days: input.days,
-						nowMs,
-						agentPrsByDay: countAgentPrsByDay(
-							ctx.db,
-							input.days,
-							new Date(nowMs),
-						),
-					};
-				},
-				options: ({ input }) => ({
-					dedupeKey: `usage-leaderboard-payload:${input.days}`,
-					strategy: "coalesce",
-					timeoutMs: 110_000,
-				}),
+				prepare: ({ ctx, input }) =>
+					leaderboardPayloadTaskInput(ctx.db, input.days),
+				options: ({ input }) => leaderboardPayloadRunOptions(input.days),
 			}),
 		),
 });

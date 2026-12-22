@@ -2,13 +2,18 @@ import { randomBytes } from "node:crypto";
 import * as Sentry from "@sentry/core";
 import { db } from "@superset/db/client";
 import type { CloudWorkspaceFailureReason } from "@superset/db/enums";
-import { cloudWorkspaces, environments } from "@superset/db/schema";
+import {
+	cloudWorkspaces,
+	DRIVE_VERSION,
+	environments,
+} from "@superset/db/schema";
 import { cloudUsageRefusalKey } from "@superset/shared/billing";
 import type { CloudAgentLaunch } from "@superset/shared/cloud-agent-launch";
 import { CLOUD_WORKSPACE_FALLBACK_NAME } from "@superset/shared/cloud-workspace-status";
 import { CLOUD_WORKSPACE_PROVISION_TRANSACTION } from "@superset/shared/constants";
 import { sandboxWorkspaceDrive } from "@superset/shared/sandbox/contract";
 import { eq } from "drizzle-orm";
+import { organizationWorkspaceDriveBytes } from "../../lib/billing/plan";
 import { controlTags } from "../../lib/control-log";
 import { nudge } from "../../lib/realtime";
 import {
@@ -21,11 +26,7 @@ import {
 	settleSandbox,
 	stopSandbox,
 } from "../../lib/sandbox";
-import { currentTemplate } from "../../lib/sandbox/environment-build";
-import {
-	OVERLAY_ROOT_REGION,
-	overlayRootEnabled,
-} from "../../lib/sandbox/overlay-root";
+import { newWorkspaceTemplate } from "../../lib/sandbox/environment-build";
 import { failChatMovesTo } from "../chat-move/utils/failChatMovesTo";
 import { queueChatMovesTo } from "../chat-move/utils/queueChatMove";
 import { generateCloudWorkspaceName } from "./generate-name";
@@ -110,41 +111,66 @@ export async function provisionCloudWorkspace(
 	return outcome;
 }
 
+class WorkspaceTemplateMissingError extends Error {
+	constructor(environmentId: string) {
+		super(`environment ${environmentId} has no template for new workspaces`);
+		this.name = "WorkspaceTemplateMissingError";
+	}
+}
+
+/** An environment that forks a golden with no template: a workspace from it would have no drive. */
+export async function workspaceTemplateMissing(environment: {
+	id: string;
+	sourceKind: string;
+}): Promise<boolean> {
+	return (
+		environment.sourceKind === "fork" &&
+		!(await newWorkspaceTemplate(environment.id))
+	);
+}
+
 /** The fork runs while the claim is built; the box must not be made before it ends. */
 async function withDrive<T extends typeof cloudWorkspaces.$inferSelect>(
 	row: T,
 ): Promise<{ row: T; forked: Promise<void> }> {
 	const unchanged = { row, forked: Promise.resolve() };
-	if (!row.workspaceDrive && !(await overlayRootEnabled(row.organizationId))) {
-		return unchanged;
-	}
-	const [template, environment] = await Promise.all([
-		currentTemplate(row.environmentId),
-		db.query.environments.findFirst({
-			columns: { region: true, sourceKind: true },
-			where: eq(environments.id, row.environmentId),
-		}),
-	]);
+	const environment = await db.query.environments.findFirst({
+		columns: { region: true, sourceKind: true },
+		where: eq(environments.id, row.environmentId),
+	});
 	if (!environment) return unchanged;
+	const template = await newWorkspaceTemplate(row.environmentId);
+	const maxSize = template
+		? undefined
+		: await organizationWorkspaceDriveBytes(row.organizationId);
+	if (row.workspaceDrive) {
+		return {
+			row,
+			forked: forkWorkspaceDrive(
+				template,
+				row.workspaceDrive,
+				environment.region,
+				maxSize,
+			),
+		};
+	}
 	// An empty drive would drop what a fork environment's golden installed.
-	if (
-		!row.workspaceDrive &&
-		(environment.region !== OVERLAY_ROOT_REGION ||
-			(!template && environment.sourceKind === "fork"))
-	) {
-		return unchanged;
+	if (!template && environment.sourceKind === "fork") {
+		throw new WorkspaceTemplateMissingError(row.environmentId);
 	}
-	const workspaceDrive =
-		row.workspaceDrive ?? sandboxWorkspaceDrive(row.providerSandboxId);
-	if (!row.workspaceDrive) {
-		await db
-			.update(cloudWorkspaces)
-			.set({ workspaceDrive })
-			.where(eq(cloudWorkspaces.id, row.id));
-	}
+	const workspaceDrive = sandboxWorkspaceDrive(row.providerSandboxId);
+	await db
+		.update(cloudWorkspaces)
+		.set({ workspaceDrive, version: DRIVE_VERSION })
+		.where(eq(cloudWorkspaces.id, row.id));
 	return {
-		row: { ...row, workspaceDrive },
-		forked: forkWorkspaceDrive(template, workspaceDrive, environment.region),
+		row: { ...row, workspaceDrive, version: DRIVE_VERSION },
+		forked: forkWorkspaceDrive(
+			template,
+			workspaceDrive,
+			environment.region,
+			maxSize,
+		),
 	};
 }
 

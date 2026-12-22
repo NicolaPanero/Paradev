@@ -22,6 +22,7 @@ import {
 	PILL_TRIGGER_CLASS,
 } from "../../constants";
 import { useOptimisticSelections } from "../../hooks/useOptimisticSelections";
+import { FORK_HIDDEN_MODE_IDS } from "./utils/forkHiddenModes";
 import { FORK_KNOWN_MODES } from "./utils/forkModeCopy";
 import { forkModeOrder } from "./utils/forkModeOrder";
 
@@ -34,17 +35,12 @@ type ModeCopy = {
 	unrestricted?: boolean;
 };
 
-const HIDDEN_MODE_IDS = new Set([
-	"acceptEdits",
-	"accept-edits",
-	"workspace-write",
-]);
 const SOLID_ICONS = new Set<LucideIcon>([Pause, Play, FastForward]);
 const UNRESTRICTED_TINT = "text-highlight";
 
 export function ModePicker({
 	currentModeId,
-	hiddenModeIds = HIDDEN_MODE_IDS,
+	hiddenModeIds = FORK_HIDDEN_MODE_IDS,
 	iconOnly,
 	modes,
 	onSelect,

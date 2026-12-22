@@ -12,6 +12,7 @@ import {
 	type SessionAccount,
 	validateSessionAccount,
 } from "../trpc/router/usage/session-account/session-account";
+import { chatAccountKey } from "./forkChatKeepsAccount";
 import { moveClaudeSession } from "./forkMoveClaudeSession";
 import { moveCodexSession } from "./forkMoveCodexSession";
 import { ForkQuotaRecoveryAdapter } from "./forkQuotaRecoveryAdapter";
@@ -45,7 +46,7 @@ export function forkQuotaRecoveryHarness(
 	const agent = harness === "codex-acp" ? "codex" : "claude";
 	const terminalId = options.terminalId;
 	// A resumed chat can have both a new terminal id and a new journal id.
-	const profileKey = (nativeId: string) => `chat:${agent}:${nativeId}`;
+	const profileKey = (nativeId: string) => chatAccountKey(agent, nativeId);
 	const remember = (selection: string | null, nativeSessionId: string) => {
 		if (!nativeSessionId) return;
 		writeRecovery(db, options.scopeId, profileKey(nativeSessionId), {
@@ -184,7 +185,7 @@ export function forkQuotaRecoveryHarness(
 				!!account &&
 				account.agent === agent &&
 				(await validateSessionAccount(account)),
-			quota: () => forkRecoveryQuota(agent, account),
+			quota: (others) => forkRecoveryQuota(agent, account, undefined, others),
 			move: async (sessionId, selection) => {
 				if (!account || !(await validateSessionAccount(account)))
 					throw new Error("source_account_unverified");

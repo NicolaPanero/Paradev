@@ -81,3 +81,39 @@ test("an identity change during verification cannot supply fresh quota to the ol
 	expect(reads).toBe(1);
 	expect(checks).toBe(2);
 });
+
+test("a chat that may switch renews the lapsed logins it could move to, unless one is ready", async () => {
+	const own = { ...sample, status: "ok" as const };
+	const other = {
+		...sample,
+		selection: "/other",
+		accountKey: "other",
+		email: "other@example.invalid",
+	};
+	const ready = {
+		...other,
+		selection: "/ready",
+		status: "ok" as const,
+		windows: [{ id: "primary", label: "5h", usedPercent: 10, resetsAt: null }],
+	};
+	const probed = async (rows: UsageAccount[], others: boolean) => {
+		const probes: unknown[] = [];
+		await forkRecoveryQuota(
+			"codex",
+			account,
+			{
+				read: async () => rows,
+				probe: async (_agent, selection) => {
+					probes.push(selection);
+					return { status: "checked" };
+				},
+				validate: async () => true,
+			},
+			others,
+		);
+		return probes;
+	};
+	expect(await probed([own, other], true)).toEqual(["/other"]);
+	expect(await probed([own, other], false)).toEqual([]);
+	expect(await probed([own, other, ready], true)).toEqual([]);
+});

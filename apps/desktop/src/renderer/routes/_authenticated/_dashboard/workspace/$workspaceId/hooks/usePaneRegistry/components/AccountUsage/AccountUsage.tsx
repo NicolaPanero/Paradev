@@ -9,6 +9,7 @@ import { ArrowUpRight, CircleHelp, Loader2, Zap } from "lucide-react";
 import { useState } from "react";
 import { useForkAccountResetControls } from "renderer/components/ForkAccountResets";
 import { ForkUsageSummary } from "renderer/components/ForkUsageSummary";
+import { UsageWindowRow } from "renderer/components/ForkUsageSummary/components/UsageWindowRow";
 import { useForkMenuDialog } from "renderer/hooks/useForkMenuDialog";
 import { useAccountUsage } from "../../hooks/useAccountUsage";
 import { UsageProgressRing } from "./components/UsageProgressRing/UsageProgressRing";
@@ -26,10 +27,11 @@ export function AccountUsage({ workspaceId, terminalId }: AccountUsageProps) {
 	const sessionKey = `${hostUrl}:${terminalId}:${binding?.startedAt}:${binding?.agentSessionId}`;
 	const open = openSession === sessionKey;
 	const setOpen = (value: boolean) => setOpenSession(value ? sessionKey : null);
+	const login = account && "credentialKind" in account ? account : undefined;
 	const resetMenu = useForkMenuDialog();
 	const resets = useForkAccountResetControls({
 		hostUrl,
-		account,
+		account: login,
 		active: open,
 	});
 	if (!binding) return null;
@@ -107,9 +109,16 @@ export function AccountUsage({ workspaceId, terminalId }: AccountUsageProps) {
 					{status && (
 						<p className="mt-3 text-xs text-muted-foreground">{status}</p>
 					)}
-					{account && (
+					{account && !login && (
+						<div className="mt-3 space-y-2 text-xs">
+							{account.windows.map((window) => (
+								<UsageWindowRow key={window.id} window={window} />
+							))}
+						</div>
+					)}
+					{login && (
 						<div className="mt-3">
-							<ForkUsageSummary account={account} />
+							<ForkUsageSummary account={login} />
 							{resets.renderControls({
 								afterClose: (action) => {
 									resetMenu.afterClose(action);
@@ -118,16 +127,16 @@ export function AccountUsage({ workspaceId, terminalId }: AccountUsageProps) {
 							})}
 						</div>
 					)}
-					{account?.credentialKind === "subscription" && (
+					{login?.credentialKind === "subscription" && (
 						<p className="mt-4 border-t pt-3 text-[11px] text-muted-foreground">
 							<Trans>Shared across sessions using this login.</Trans>
 						</p>
 					)}
 					<div className="mt-3 flex items-center justify-between gap-3">
 						<span className="text-[10px] text-muted-foreground">
-							{account &&
+							{login &&
 								(() => {
-									const date = formatDate(new Date(account.fetchedAt), {
+									const date = formatDate(new Date(login.fetchedAt), {
 										hour: "numeric",
 										minute: "2-digit",
 									});

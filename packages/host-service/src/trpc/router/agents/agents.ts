@@ -7,12 +7,10 @@ import {
 	buildAgentModeArgs,
 	buildAgentModelArgs,
 	buildAgentModelEnv,
-	type CatalogEffort,
 	getAgentEffortSupport,
-	getAgentEfforts,
 	getAgentModelSupport,
 	getAgentModeSupport,
-	isLaunchableAgentModel,
+	isWellFormedOptionId,
 	resolveAgentLaunchPresetId,
 } from "@superset/shared/agent-models";
 import {
@@ -27,7 +25,7 @@ import {
 	terminalColorsSchema,
 } from "@superset/shared/terminal-colors";
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { trackAgentLaunched } from "../../../agent-launch-analytics";
 import { acpHarnessForPreset } from "../../../chat-v3/acpCatalogue";
@@ -41,6 +39,7 @@ import {
 import { refreshModelMetadata } from "../../../model-catalog/metadata";
 import { reportedEfforts } from "../../../model-catalog/reported";
 import { sessionModelCatalog } from "../../../model-catalog/session";
+import { isRemoteUser } from "../../../terminal/remote-user";
 import { createTerminalSessionInternal } from "../../../terminal/terminal";
 import type {
 	TerminalAgentBinding,
@@ -55,6 +54,11 @@ import {
 import { hasHarnessSession } from "../../../terminal-agents/harness-sessions";
 import { sendToAgent } from "../../../terminal-agents/send-to-agent";
 import type { HostServiceContext } from "../../../types";
+import {
+	isUserArchived,
+	notTombstoned,
+} from "../../../workspaces/archive-state";
+import { unarchiveLocalWorkspace } from "../../../workspaces/local-workspace-store";
 import { protectedProcedure, router } from "../../index";
 import {
 	handOutAttachment,
@@ -193,15 +197,7 @@ export type AgentRunResult = {
 	chatAgentId?: string;
 };
 
-/**
- * Validate an explicit model override before launch. Omitting model always
- * delegates to the underlying agent's own default.
- *
- * Without this the launch builder silently drops an id outside the curated
- * list, so a stale or mistyped model reads as "Superset ignored my choice":
- * the agent starts on its own default with no flag, no warning, and a
- * success exit code.
- */
+/** The model goes to the agent as written; only an agent with no model control is refused here. */
 export function validateAgentModelSelection(
 	presetId: string,
 	label: string,
@@ -219,53 +215,33 @@ export function validateAgentModelSelection(
 		});
 	}
 
-	if (!isLaunchableAgentModel(presetId, model)) {
-		throw new TRPCError({
-			code: "BAD_REQUEST",
-			message: `Unsupported model "${model}" for ${label}. Choose one of: ${support.models.map((option) => option.id).join(", ")}.`,
-		});
-	}
+	requireWellFormed("model", model);
 }
 
-/**
- * Validate an explicit effort override before launch. Omitting effort always
- * delegates to the underlying agent's own default.
- */
+function requireWellFormed(field: "model" | "effort", id: string): void {
+	if (isWellFormedOptionId(id)) return;
+	throw new TRPCError({
+		code: "BAD_REQUEST",
+		message: `Invalid ${field} ${JSON.stringify(id)}: use an id with no spaces, at most 200 characters.`,
+	});
+}
+
+/** The agent decides if its model takes the effort; only an agent with no effort control is refused here. */
 export function validateAgentEffortSelection(
 	presetId: string,
 	label: string,
 	effort: string | undefined,
-	model?: string,
-	reported?: readonly CatalogEffort[],
 	choices?: Array<{ id: string }>,
 ): void {
 	if (!effort) return;
 	if (choices?.some((option) => option.id === effort)) return;
-
-	const support = getAgentEffortSupport(presetId);
-	if (!support) {
+	if (!getAgentEffortSupport(presetId)) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
 			message: `${label} does not support a reasoning effort override. Omit effort to use the agent default.`,
 		});
 	}
-
-	// Some efforts only exist on some of the agent's models (Codex's Luna
-	// models stop at max; cursor-agent only has a ladder for some models),
-	// so the accepted set follows the selected model.
-	const efforts = getAgentEfforts(presetId, model, reported);
-	if (efforts.length === 0) {
-		throw new TRPCError({
-			code: "BAD_REQUEST",
-			message: `${label} does not support a reasoning effort override${model ? ` with model ${model}` : " without a model"}. Omit effort to use the agent default.`,
-		});
-	}
-	if (!efforts.some((option) => option.id === effort)) {
-		throw new TRPCError({
-			code: "BAD_REQUEST",
-			message: `Unsupported reasoning effort "${effort}" for ${label}${model ? ` with model ${model}` : ""}. Choose one of: ${efforts.map((option) => option.id).join(", ")}.`,
-		});
-	}
+	requireWellFormed("effort", effort);
 }
 
 /**
@@ -410,22 +386,20 @@ export function validateAgentLaunchOptions(
 	const chat =
 		input.surface === "chat" &&
 		!!acpHarnessForPreset(chatLaunchPresetId(config));
-	if (!chat) {
+	if (!chat)
 		validateAgentModelSelection(
 			launchPresetId,
 			config.label,
 			input.model,
 			forkCatalogChoices(input)?.models,
 		);
+	if (!chat)
 		validateAgentEffortSelection(
 			launchPresetId,
 			config.label,
 			input.effort,
-			input.model,
-			reportedEfforts(db, config.id, input.model),
 			forkCatalogChoices(input)?.efforts,
 		);
-	}
 	validateAgentModeSelection(
 		launchPresetId,
 		config.label,
@@ -434,12 +408,34 @@ export function validateAgentLaunchOptions(
 	);
 }
 
+/** A chat sends its model and effort to the agent as written; the agent answers for them. */
+export function validateChatLaunchOptions(
+	launch: Pick<AgentRunInput, "model" | "effort" | "surface">,
+): void {
+	if (launch.surface !== "chat") return;
+	if (launch.model) requireWellFormed("model", launch.model);
+	if (launch.effort) requireWellFormed("effort", launch.effort);
+}
+
 /**
  * Resolve a terminal agent launch to the shell command that runs it, without
  * creating a terminal. Used by `runTerminalAgent` and by the workspace-create
  * wait-for-setup gate, which chains this command behind the setup commands in
  * the setup terminal. Throws NOT_FOUND for unknown agents or attachments.
  */
+/** A chat launch that falls back to a terminal drops an effort only its chat runtime offered. */
+function terminalEffort(
+	presetId: string,
+	input: Pick<AgentRunInput, "agent" | "effort" | "surface">,
+): string | undefined {
+	if (input.surface !== "chat" || !input.effort) return input.effort;
+	if (getAgentEffortSupport(presetId)) return input.effort;
+	console.warn(
+		`[agent-launch] dropped effort "${input.effort}" for ${input.agent}: its terminal command takes no effort`,
+	);
+	return undefined;
+}
+
 export function buildTerminalAgentLaunch(
 	db: HostDb,
 	input: AgentRunInput,
@@ -466,12 +462,11 @@ export function buildTerminalAgentLaunch(
 		forkCatalogChoices(input)?.models,
 	);
 	const reported = reportedEfforts(db, config.id, input.model);
+	const effort = terminalEffort(launchPresetId, input);
 	validateAgentEffortSelection(
 		launchPresetId,
 		config.label,
-		input.effort,
-		input.model,
-		reported,
+		effort,
 		forkCatalogChoices(input)?.efforts,
 	);
 	validateAgentModeSelection(launchPresetId, config.label, input.mode);
@@ -505,10 +500,10 @@ export function buildTerminalAgentLaunch(
 	const prompt = buildAttachmentBlock(input.prompt, resolvedAttachments);
 	const modelArgs =
 		forkCatalogChoices(input)?.modelArgs ??
-		buildAgentModelArgs(launchPresetId, input.model, input.effort, reported);
+		buildAgentModelArgs(launchPresetId, input.model, effort, reported);
 	const effortArgs =
 		forkCatalogChoices(input)?.effortArgs ??
-		buildAgentEffortArgs(launchPresetId, input.effort, input.model, reported);
+		buildAgentEffortArgs(launchPresetId, effort, reported);
 	const modeArgs = buildAgentModeArgs(launchPresetId, input.mode);
 	const compact = forkAutoCompactLaunch(
 		config,
@@ -586,7 +581,7 @@ export function trackTerminalAgentLaunched(
 async function runTerminalAgent(
 	ctx: Pick<
 		HostServiceContext,
-		"api" | "db" | "eventBus" | "terminalAgentStore"
+		"api" | "db" | "eventBus" | "terminalAgentStore" | "isLocalCaller"
 	>,
 	input: AgentRunInput,
 	terminalId: string = crypto.randomUUID(),
@@ -604,6 +599,7 @@ async function runTerminalAgent(
 		initialCommand: fullCommand,
 		cwd: input.terminalCwd,
 		colors: input.colors,
+		createdByRemoteUser: isRemoteUser(ctx.isLocalCaller),
 	});
 
 	if ("error" in result) {
@@ -919,10 +915,7 @@ export async function runAgentInWorkspace(
 			// the filter an archived workspace still resolves, and the failure
 			// surfaces one layer deeper as a worktree-path error that carries
 			// no workspace id (#6521).
-			where: and(
-				eq(workspaces.id, input.workspaceId),
-				isNull(workspaces.archivedAt),
-			),
+			where: and(eq(workspaces.id, input.workspaceId), notTombstoned),
 		})
 		.sync();
 	if (!workspace) {
@@ -937,8 +930,12 @@ export async function runAgentInWorkspace(
 	input = await applyForkLaunchChoices(ctx.db, input);
 	// Ahead of the launch path: continuing costs no pty and no trust seeding.
 	const continued = await continueAgent(ctx, input);
-	if (continued) return continued;
+	if (continued) {
+		reactivateWorkspace(ctx, workspace);
+		return continued;
+	}
 
+	validateChatLaunchOptions(input);
 	const config =
 		input.launchSnapshot?.config ?? resolveHostAgentConfig(ctx.db, input.agent);
 	if (config)
@@ -949,10 +946,27 @@ export async function runAgentInWorkspace(
 				? { ...config, env: input.launchSnapshot.env }
 				: config,
 		);
-	return (
-		launchChatAgent(ctx, input, workspace.worktreePath, launch.terminalId) ??
-		runTerminalAgent(ctx, input, launch.terminalId)
+	const chat = launchChatAgent(
+		ctx,
+		input,
+		workspace.worktreePath,
+		launch.terminalId,
 	);
+	if (chat) {
+		reactivateWorkspace(ctx, workspace);
+		return chat;
+	}
+	return runTerminalAgent(ctx, input, launch.terminalId);
+}
+
+/** New agent work brings a user-archived workspace back, so it never runs hidden. */
+export function reactivateWorkspace(
+	ctx: HostServiceContext,
+	workspace: Parameters<typeof isUserArchived>[0] & { id: string },
+): void {
+	if (isUserArchived(workspace)) {
+		unarchiveLocalWorkspace(ctx, workspace.id, "terminal-create");
+	}
 }
 
 export const agentsRouter = router({

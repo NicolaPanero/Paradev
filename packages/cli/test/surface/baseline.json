@@ -207,10 +207,16 @@
 					"required": false
 				},
 				{
+					"name": "session",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				},
+				{
 					"name": "terminal",
 					"aliases": [],
 					"type": "string",
-					"required": true
+					"required": false
 				},
 				{
 					"name": "timeout",
@@ -267,6 +273,13 @@
 			"args": []
 		},
 		"auth mcp-headers": {
+			"runnable": true,
+			"hidden": true,
+			"sandbox": false,
+			"options": [],
+			"args": []
+		},
+		"auth token": {
 			"runnable": true,
 			"hidden": true,
 			"sandbox": false,
@@ -2140,6 +2153,58 @@
 				}
 			]
 		},
+		"pages storage-remove": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "key",
+					"aliases": [],
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "scope",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				}
+			],
+			"args": [
+				{
+					"name": "page",
+					"required": true
+				}
+			]
+		},
+		"pages storage-set": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "key",
+					"aliases": [],
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "scope",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "value",
+					"aliases": [],
+					"type": "string",
+					"required": true
+				}
+			],
+			"args": [
+				{
+					"name": "page",
+					"required": true
+				}
+			]
+		},
 		"pages unarchive": {
 			"runnable": true,
 			"options": [],
@@ -2931,6 +2996,42 @@
 				}
 			]
 		},
+		"plugins request-connection": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "marketplace",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				}
+			],
+			"args": [
+				{
+					"name": "plugin",
+					"required": true
+				}
+			]
+		},
+		"plugins search": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "limit",
+					"aliases": [],
+					"type": "number",
+					"required": false,
+					"default": 8,
+					"int": true
+				}
+			],
+			"args": [
+				{
+					"name": "query",
+					"required": true
+				}
+			]
+		},
 		"plugins sync": {
 			"runnable": true,
 			"options": [
@@ -3604,6 +3705,13 @@
 					"aliases": [],
 					"type": "boolean",
 					"required": false
+				},
+				{
+					"name": "mode",
+					"aliases": [],
+					"type": "string",
+					"required": false,
+					"enum": ["queue", "steer"]
 				},
 				{
 					"name": "prompt",
@@ -4493,7 +4601,6 @@
 		},
 		"workspaces archive": {
 			"runnable": true,
-			"aliases": ["delete"],
 			"options": [
 				{
 					"name": "host",
@@ -4645,6 +4752,30 @@
 			],
 			"args": []
 		},
+		"workspaces delete": {
+			"runnable": true,
+			"options": [
+				{
+					"name": "host",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "local",
+					"aliases": [],
+					"type": "boolean",
+					"required": false
+				}
+			],
+			"args": [
+				{
+					"name": "ids",
+					"required": true,
+					"variadic": true
+				}
+			]
+		},
 		"workspaces description": {
 			"runnable": false,
 			"options": [],
@@ -4700,10 +4831,23 @@
 			"runnable": true,
 			"options": [
 				{
+					"name": "archived",
+					"aliases": [],
+					"type": "boolean",
+					"required": false
+				},
+				{
 					"name": "host",
 					"aliases": [],
 					"type": "string",
 					"required": false
+				},
+				{
+					"name": "limit",
+					"aliases": [],
+					"type": "number",
+					"required": false,
+					"int": true
 				},
 				{
 					"name": "local",
@@ -4873,7 +5017,20 @@
 		"workspaces unarchive": {
 			"runnable": true,
 			"aliases": ["restore"],
-			"options": [],
+			"options": [
+				{
+					"name": "host",
+					"aliases": [],
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "local",
+					"aliases": [],
+					"type": "boolean",
+					"required": false
+				}
+			],
 			"args": [
 				{
 					"name": "id",

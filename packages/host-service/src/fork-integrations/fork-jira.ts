@@ -1,4 +1,8 @@
-import type { ForkComment, ForkTask } from "@superset/shared/fork-integrations";
+import type {
+	ForkComment,
+	ForkJiraMove,
+	ForkTask,
+} from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
 import { type AdfNode, adfToMarkdown, markdownToAdf } from "./fork-adf";
 import type { ForkApi } from "./fork-api";
@@ -211,27 +215,46 @@ export class ForkJiraProvider implements ForkTaskProvider {
 			fields: Object.entries(t.fields ?? {}).map(([id, f]) => ({ id, ...f })),
 		}));
 	}
-	/**
-	 * Moves an issue forward without asking: to work in progress when work
-	 * starts, to a review status when a pull request opens. Transitions that
-	 * need input are skipped, so a site's own workflow rules stay in charge.
-	 */
 	async advance(
 		id: string,
 		key: string,
 		target: "progress" | "review" | "merge",
 		mapping?: ForkJiraStatusMapping | null,
 	): Promise<boolean> {
+		return (await this.move(id, key, target, mapping)).outcome === "moved";
+	}
+	/**
+	 * Moves an issue forward without asking: to work in progress when work
+	 * starts, to a review status when a pull request opens. Transitions that
+	 * need input are skipped, so a site's own workflow rules stay in charge.
+	 * `chosen` applies a mapped status also to an issue already in progress.
+	 */
+	async move(
+		id: string,
+		key: string,
+		target: "progress" | "review" | "merge",
+		mapping?: ForkJiraStatusMapping | null,
+		chosen = false,
+	): Promise<ForkJiraMove> {
 		const issue = await this.get(id, key);
 		const mapped =
 			target === "progress"
 				? mapping?.progressStatusId
 				: mapping?.reviewStatusId;
-		if (issue.status.category === "done") return false;
-		if (mapped && issue.status.id === mapped) return false;
-		if (target === "progress" && issue.status.category !== "new") return false;
+		const stay = (outcome: ForkJiraMove["outcome"]): ForkJiraMove => ({
+			outcome,
+			status: issue.status.name,
+		});
+		if (mapped && issue.status.id === mapped) return stay("already");
+		if (issue.status.category === "done") return stay("done");
+		if (
+			target === "progress" &&
+			issue.status.category !== "new" &&
+			!(mapped && chosen)
+		)
+			return stay("started");
 		if (target === "review" && !mapped && /review/i.test(issue.status.name))
-			return false;
+			return stay("already");
 		const d = await this.api.request<{
 			transitions: {
 				id: string;
@@ -242,32 +265,29 @@ export class ForkJiraProvider implements ForkTaskProvider {
 			id,
 			`/rest/api/3/issue/${encodeURIComponent(key)}/transitions?expand=transitions.fields`,
 		);
-		const usable = d.transitions.filter(
+		type Transition = (typeof d.transitions)[number];
+		const matches = (t: Transition) =>
+			mapped
+				? t.to.id === mapped
+				: target === "merge"
+					? t.to.statusCategory?.key === "done"
+					: target === "progress"
+						? t.to.statusCategory?.key === "indeterminate" &&
+							!/review/i.test(t.to.name)
+						: /review/i.test(t.to.name) && t.to.statusCategory?.key !== "done";
+		const candidates = d.transitions.filter(matches);
+		const pick = candidates.find(
 			(t) => !Object.values(t.fields ?? {}).some((f) => f.required),
 		);
-		const pick = mapped
-			? usable.find((t) => t.to.id === mapped)
-			: target === "merge"
-				? usable.find((t) => t.to.statusCategory?.key === "done")
-				: target === "progress"
-					? usable.find(
-							(t) =>
-								t.to.statusCategory?.key === "indeterminate" &&
-								!/review/i.test(t.to.name),
-						)
-					: usable.find(
-							(t) =>
-								/review/i.test(t.to.name) &&
-								t.to.statusCategory?.key !== "done",
-						);
-		if (!pick) return false;
+		if (!pick)
+			return stay(candidates.length ? "needs_fields" : "no_transition");
 		await this.api.request(
 			id,
 			`/rest/api/3/issue/${encodeURIComponent(key)}/transitions`,
 			"POST",
 			{ transition: { id: pick.id } },
 		);
-		return true;
+		return { outcome: "moved", status: pick.to.name };
 	}
 	/** Statuses used by any issue type of a project, without duplicates. */
 	async projectStatuses(

@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { acpHarnessForPreset } from "@superset/chat/core";
 import type { RendererContext } from "@superset/panes";
 import { Button } from "@superset/ui/button";
 import {
@@ -35,6 +36,10 @@ import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import type { PaneViewerData, TerminalPaneData } from "../../../../../../types";
 import { markChatSessionClosed } from "../../../../../../utils/closedChatSessions";
 import type { OpenAgentChat } from "../../../../../useAgentSessionLauncher/useAgentSessionLauncher";
+import {
+	freshStartMode,
+	readSavedChatMode,
+} from "../../../../utils/savedChatMode";
 import { useForkAgentSwitch } from "../../../AgentTerminalPane/hooks/useForkAgentSwitch";
 import { useChatWiring } from "../../../ChatSession/hooks/useSessionClient";
 import { useForkAccountSwitch } from "../../hooks/useForkAccountSwitch";
@@ -51,6 +56,7 @@ import {
 	forkTransferPolicy,
 	runForkTransfer,
 } from "./utils/forkTransferPolicy";
+import { startChatBeside } from "./utils/startChatBeside";
 
 type Placement = "this-chat" | "split-pane" | "new-tab";
 type Transfer = "native" | "context";
@@ -429,6 +435,7 @@ export function ForkChatSwitchDialog({
 										? { sourceAccountSelection: sourceSelection }
 										: {}),
 									targetModelId: model?.id ?? null,
+									targetConfigId: target.id,
 								}),
 						}
 					: {}),
@@ -454,6 +461,26 @@ export function ForkChatSwitchDialog({
 			)
 				return;
 			if (placement === "this-chat") {
+				const harness = acpHarnessForPreset(target.presetId);
+				if (!harness) throw new Error("chat_unavailable");
+				const modeId = freshStartMode(
+					undefined,
+					readSavedChatMode(target.presetId),
+				);
+				const startedId = await startChatBeside(wiring.transport, {
+					commandId: crypto.randomUUID(),
+					workspaceId,
+					harness,
+					agentConfigId: launch.agentConfigId,
+					...(launch.accountSelection !== undefined
+						? { accountSelection: launch.accountSelection }
+						: {}),
+					strictResume: false,
+					terminalId: data.terminalId,
+					...(model ? { modelId: model.id } : {}),
+					...(modeId ? { modeId } : {}),
+					rememberSelections: true,
+				});
 				restoreRecovery = markChatSessionClosed(chatSessionId);
 				rememberEffort(data.terminalId);
 				rememberPreviousChat(data, sourceLabel, true);
@@ -463,6 +490,7 @@ export function ForkChatSwitchDialog({
 					agent: { id: target.presetId },
 					acpAgentConfigId: launch.agentConfigId,
 					acpAccountSelection: launch.accountSelection,
+					acpSessionId: startedId,
 					pendingPrompt: prompt,
 					...(model
 						? { chatModelId: model.id, chatModelLabel: model.label }

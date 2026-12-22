@@ -29,6 +29,7 @@ interface Overrides {
 	cloudPrompt?: (typed: string) => string;
 	ignoreDraft?: boolean;
 	cloudAgent?: WorkspaceCreateAgent;
+	fromOnboarding?: boolean;
 }
 
 /**
@@ -220,6 +221,10 @@ export function useSubmitWorkspace(
 								)
 								.slice(0, 10),
 							branch: draft.baseBranch ?? branchName ?? undefined,
+							...(overrides?.fromOnboarding ? { fromOnboarding: true } : {}),
+							...(projectId && !isSession
+								? { analyticsProjectId: projectId }
+								: {}),
 							...(attachmentIds.length > 0
 								? { attachmentFileIds: attachmentIds }
 								: {}),

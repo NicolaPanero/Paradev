@@ -6,6 +6,7 @@ import {
 	accountQuotaProviderMs,
 	accountQuotaRings,
 	accountQuotaState,
+	accountQuotaWindows,
 } from "./fork-account-usage";
 
 const now = Date.now();
@@ -368,4 +369,25 @@ test("an account is read more often the closer it is to a limit, never faster th
 	expect(accountQuotaProviderMs([])).toBe(ACCOUNT_QUOTA_PROVIDER_MS);
 	for (const percent of [0, 30, 60, 90, 120])
 		expect(at(percent)).toBeGreaterThanOrEqual(ACCOUNT_QUOTA_PROVIDER_MIN_MS);
+});
+
+test.each([
+	["Weekly · Fable", "claude-fable-5-2", true],
+	["Weekly · Fable", "claude-opus-5-6", false],
+	["Weekly · Opus", "opus", true],
+	["Session (5h) · GPT-5.3-Codex-Spark", "gpt-5.3-codex-spark", true],
+	["Session (5h) · GPT-5.3-Codex-Spark", "gpt-5.6-sol", false],
+	["Weekly · GPT-5.3-Codex", "gpt-5.3-codex", true],
+	["Weekly · GPT-5.3-Codex", "gpt-5.6-sol", false],
+	["Weekly · Fable", "default", true],
+])("the limit %s counts for %s: %s", (label, model, counts) => {
+	const scoped = {
+		id: `scoped:${label}`,
+		label,
+		usedPercent: 100,
+		resetsAt: null,
+	};
+	expect(accountQuotaWindows({ ...account, windows: [scoped] }, model)).toEqual(
+		counts ? [scoped] : [],
+	);
 });

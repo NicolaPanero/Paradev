@@ -152,8 +152,11 @@ Older hosts retain the original agent selector. Rules are local to this host
 and organization; they do not use the hosted automation service.
 
 Rules are saved paused. After enabling, the first successful poll records
-existing matches without launching them. The host checks once a minute while
-running. Queries must match at most 1000 issues; narrow a query that exceeds
+existing matches without launching them. When you enable a rule again, choose
+**Skip them and start from now** (new baseline; its waiting automatic runs are
+cancelled) or **Run them too**. An older desktop sends no choice: a rule you
+paused starts from now, a rule the host paused after failures keeps its backlog.
+The host checks once a minute while running. Queries must match at most 1000 issues; narrow a query that exceeds
 this limit. Offline reads launch nothing.
 
 ### Runs, queue and limits (integration version 9)
@@ -166,12 +169,24 @@ finished, `Failed` → failed. "Agent finished" ends a turn, not the task: the r
 stays open until the optional check command exits with 0 in the workspace, or
 until you mark it verified.
 
+Some ends send no event, so the host also compares each active run with the
+agent and terminal it knows, at every agent change and every minute. A stop made
+by hand ends the turn. A closed session (after a minute) or an archived
+workspace turns the run into "to check" and frees its slot. A session resumed in
+another terminal is still followed.
+
+A run on an issue whose branch already has a workspace uses that workspace. Each
+run on a Jira issue stores what happened to the issue status: changed, already
+there, already in progress, closed, move not allowed by the workflow, fields
+required, or the Jira error.
+
 A scan queues at most five new runs per rule; the rest wait for the next scan.
 A dispatcher starts queued runs while at most two run at the same time and one
 per project (both editable). A launch that fails is retried after 1, 5 and 15
 minutes up to the rule's attempt limit; three failed launches in a row pause the
-rule until it is enabled again. A host that stops while a run is starting marks
-it "to check" instead of starting another agent. **Run again** creates a new run
+rule until it is enabled again. After a restart, runs whose terminal or chat is
+still alive continue; the others become "to check". A terminal agent that sends
+nothing for 15 minutes after the restart becomes "to check" too. **Run again** creates a new run
 linked to the previous one and reuses its workspace.
 
 **Preview** shows, without changes, what the next scan would do with each match.
@@ -185,9 +200,16 @@ prompt.
   another status.
 - **Pull request comments**: new comments, not written by you, on open pull
   requests linked to the project's workspaces. Comments found in one scan run
-  together in the PR's workspace.
+  together in the PR's workspace. On GitHub this covers conversation comments,
+  comments on lines and review summaries; they are read again only after the
+  pull request changes.
 - **Failed checks**: failed checks on a linked pull request, once per head
   commit. Both PR triggers accept a limit of runs per pull request.
+
+  GitHub pull requests are the ones the app's GitHub sync found for a workspace;
+  their checks come from the same sync. A rule that was already on records what
+  it finds on older GitHub pull requests without starting runs. A pull request
+  that cannot be read shows its error on the rule and does not stop the others.
 - **Schedule**: chosen weekdays and time in the host time zone. A slot missed
   while the computer was off or asleep runs late within the rule's window,
   otherwise it is skipped.
@@ -195,6 +217,20 @@ prompt.
 Templates prefill the trigger, prompt and limits for triage, review fixes,
 failed checks and a daily digest file. The hosted Paradev automation service is
 never used; with **Hide paid features** its screens and requests stay off.
+
+### Merge transitions and request limits
+
+The move configured for a merge stays pending until Jira answers: network
+errors, rate limits and expired logins are tried again every minute, while a
+refused or missing issue is final. A merge made in the app moves the issue at
+once. Archived workspaces with an open pull request are still checked, every
+five minutes.
+
+After HTTP 429 (or 403 with a rate-limit header) the host stops reads on that
+connection for the time in `Retry-After`, one minute when it is absent and one
+hour at most; changes you make are still sent. A Bitbucket pull request that
+cannot be read is tried again after a minute, line counts are cached per pair of
+commits, and the sidebar and the failed-check rules share the same data.
 
 ## Jira time
 
@@ -212,7 +248,8 @@ active theme and available panel width. Changes are saved per project.
 **Today** lists your assigned in-progress and completed tasks with no worklogs.
 The 7d, 30d and 90d filters use the issue's last update date. Tasks come first;
 reviews and active automation groups sit alongside them in wide windows and
-below them in narrow windows. Empty automation groups are collapsed into one
+below them in narrow windows. Repositories whose reviews could not be read are
+named, and "No review requested" shows only when all were read. Empty automation groups are collapsed into one
 compact message. Titles wrap to fit the available width. Status badges share the Jira palette
 used by Tasks; surfaces, text and accents use the active theme colors.
 **Refresh** reloads

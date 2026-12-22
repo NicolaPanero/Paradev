@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "superset-relay",
+	"name": "relay",
 	"main": "src/index.ts",
 	// relay.superset.sh is the relay: it is what every shipped build bakes into
 	// its CSP and what the API hands out. The Workers route is how the hostname
@@ -35,12 +35,12 @@
 		"logs": {
 			"enabled": true,
 			"invocation_logs": false,
-			"destinations": ["sazabi-logs", "axiom-logs"]
+			"destinations": ["axiom-logs"]
 		},
 		"traces": {
 			"enabled": true,
-			"destinations": ["axiom-traces", "sazabi-traces"],
-			"head_sampling_rate": 0.05,
+			"destinations": ["axiom-traces"],
+			"head_sampling_rate": 0.01,
 			"persist": false
 		}
 	}

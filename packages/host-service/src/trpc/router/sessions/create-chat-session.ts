@@ -1,4 +1,6 @@
+import { presetForAcpHarness } from "@superset/chat/core";
 import type { ChatRuntime } from "@superset/chat-runtime";
+import { resolveModel } from "@superset/shared/agent-models";
 import type { ChatLaunchAttachment } from "../agents/agents";
 import type {
 	ChatSessionResult,
@@ -28,6 +30,10 @@ export function createChatSession(
 	},
 ): ChatSessionResult {
 	const commandId = input.commandId ?? crypto.randomUUID();
+	const model = input.model
+		? resolveModel(presetForAcpHarness(target.harness) ?? "", input.model)
+				.modelId
+		: undefined;
 	const created = chat.commands.createSession({
 		commandId,
 		scopeId: input.workspaceId,
@@ -39,7 +45,7 @@ export function createChatSession(
 		terminalId,
 		...(sessionId ? { sessionId } : {}),
 		...fork,
-		...(input.model ? { modelId: input.model } : {}),
+		...(model ? { modelId: model } : {}),
 		...(input.effort ? { effortId: input.effort } : {}),
 		...(input.mode ? { modeId: input.mode } : {}),
 		...(input.resumeSessionId

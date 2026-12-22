@@ -10,8 +10,9 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { getBinDir } from "@superset/agent-setup";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { coerce, gt } from "semver";
+import { clearAgentCliCache } from "../chat-v3/agentCli";
 import { forkAgentCliSettings, forkAgentCliUpdates } from "../db/fork-schema";
 import { getTerminalBaseEnv } from "../terminal/env";
 import type { HostServiceContext } from "../types";
@@ -39,7 +40,19 @@ interface Spec {
 	/** Each update channel keeps its own cached version. */
 	cacheKey?: (deps: ForkAgentCliDeps) => string;
 	/** The command that updates this install, or null when the app cannot tell how it was installed. */
-	update: (installPath: string) => { command: string; args: string[] } | null;
+	update: (installPath: string) => Command | null;
+	/** A faster channel than the one this install follows, or null when it already follows it. */
+	newest?: {
+		cacheKey: string;
+		follows: (deps: ForkAgentCliDeps) => boolean;
+		latest: (deps: ForkAgentCliDeps) => Promise<string | null>;
+		update: (installPath: string) => Command | null;
+	};
+}
+
+interface Command {
+	command: string;
+	args: string[];
 }
 
 const CURSOR_INSTALL_SCRIPT = "https://cursor.com/install";
@@ -56,6 +69,16 @@ const SPECS: Spec[] = [
 		cacheKey: (deps) =>
 			claudeChannel(deps) === "latest" ? "claude" : "claude@stable",
 		update: (installPath) => ({ command: installPath, args: ["update"] }),
+		newest: {
+			cacheKey: "claude",
+			follows: (deps) => claudeChannel(deps) === "latest",
+			latest: (deps) => deps.latest("@anthropic-ai/claude-code", "latest"),
+			// `claude install` adds a native build beside an npm or Homebrew one.
+			update: (installPath) =>
+				/node_modules|homebrew|Cellar|Caskroom/.test(resolved(installPath))
+					? null
+					: { command: installPath, args: ["install", "latest"] },
+		},
 	},
 	{
 		id: "codex",
@@ -136,6 +159,8 @@ export interface ForkAgentCliStatus {
 	/** The command the update runs, shown before it runs. */
 	command: string | null;
 	snoozed: boolean;
+	/** A newer version on the `latest` channel, for an install that follows `stable`. */
+	newest: { version: string; command: string | null; snoozed: boolean } | null;
 }
 
 /** Where a link on the PATH really points, to tell an npm install from another. */
@@ -300,18 +325,16 @@ export function forkAgentCliIsNewer(
 	return Boolean(a && b && gt(b, a));
 }
 
-async function statusOf(
+async function published(
 	ctx: Ctx,
-	deps: ForkAgentCliDeps,
-	spec: Spec,
+	now: number,
+	key: string,
 	force: boolean,
-): Promise<ForkAgentCliStatus> {
-	const now = deps.now();
-	const path = deps.find(spec.binary);
-	const key = spec.cacheKey?.(deps) ?? spec.id;
+	read: () => Promise<string | null>,
+) {
 	let row = saved(ctx, key);
-	if (path && (force || !row || now - row.checkedAt >= FORK_AGENT_CLI_DAY_MS)) {
-		const latest = await spec.latest(deps, path);
+	if (force || !row || now - row.checkedAt >= FORK_AGENT_CLI_DAY_MS) {
+		const latest = await read();
 		save(ctx, key, {
 			// A failed check tries again within the hour, not on every call.
 			checkedAt: latest
@@ -321,17 +344,70 @@ async function statusOf(
 		});
 		row = saved(ctx, key);
 	}
+	return {
+		version: row?.latest ?? null,
+		snoozed:
+			(row?.snoozedUntil ?? 0) > now &&
+			(!row?.snoozedVersion || row.snoozedVersion === row.latest),
+	};
+}
+
+function commandLine(command: Command | null): string | null {
+	return command ? [command.command, ...command.args].join(" ") : null;
+}
+
+async function newestOf(
+	ctx: Ctx,
+	deps: ForkAgentCliDeps,
+	spec: Spec,
+	path: string,
+	force: boolean,
+	offered: (string | null)[],
+): Promise<ForkAgentCliStatus["newest"]> {
+	const { newest } = spec;
+	if (!newest || newest.follows(deps)) return null;
+	const { version, snoozed } = await published(
+		ctx,
+		deps.now(),
+		newest.cacheKey,
+		force,
+		() => newest.latest(deps),
+	);
+	if (!version || !offered.every((v) => !v || forkAgentCliIsNewer(v, version)))
+		return null;
+	return { version, command: commandLine(newest.update(path)), snoozed };
+}
+
+async function statusOf(
+	ctx: Ctx,
+	deps: ForkAgentCliDeps,
+	spec: Spec,
+	force: boolean,
+): Promise<ForkAgentCliStatus> {
+	const path = deps.find(spec.binary);
+	const channel = path
+		? await published(
+				ctx,
+				deps.now(),
+				spec.cacheKey?.(deps) ?? spec.id,
+				force,
+				() => spec.latest(deps, path),
+			)
+		: null;
 	const installed = path ? await installedVersion(deps, path) : null;
-	const latest = row?.latest ?? null;
-	const update = path ? spec.update(path) : null;
+	const latest = channel?.version ?? null;
 	return {
 		id: spec.id,
 		label: spec.label,
 		installed,
 		latest,
 		newer: forkAgentCliIsNewer(installed, latest),
-		command: update ? [update.command, ...update.args].join(" ") : null,
-		snoozed: (row?.snoozedUntil ?? 0) > now,
+		command: path ? commandLine(spec.update(path)) : null,
+		snoozed: channel?.snoozed ?? false,
+		newest:
+			path && installed
+				? await newestOf(ctx, deps, spec, path, force, [installed, latest])
+				: null,
 	};
 }
 
@@ -346,11 +422,14 @@ export async function forkAgentCliStatuses(
 	);
 }
 
-/** "Later" hides the notice until the next daily check. */
+/** "Later" hides these versions for a day; a version published after it shows at once. */
 export function forkSnoozeAgentCliUpdates(ctx: Ctx, now: number): void {
 	ctx.db
 		.update(forkAgentCliUpdates)
-		.set({ snoozedUntil: now + FORK_AGENT_CLI_DAY_MS })
+		.set({
+			snoozedUntil: now + FORK_AGENT_CLI_DAY_MS,
+			snoozedVersion: sql`${forkAgentCliUpdates.latest}`,
+		})
 		.run();
 }
 
@@ -360,13 +439,15 @@ export async function forkUpdateAgentCli(
 	ctx: Ctx,
 	deps: ForkAgentCliDeps,
 	id: ForkAgentCliId,
+	target: "channel" | "newest" = "channel",
 ): Promise<ForkAgentCliStatus> {
 	const spec = SPECS.find((entry) => entry.id === id);
 	if (!spec) throw new Error("Unknown agent");
 	if (updating.has(id)) throw new Error(`${spec.label} is already updating`);
 	const path = deps.find(spec.binary);
 	if (!path) throw new Error(`${spec.label} is not installed on this computer`);
-	const update = spec.update(path);
+	const update =
+		target === "newest" ? spec.newest?.update(path) : spec.update(path);
 	if (!update)
 		throw new Error(
 			`Paradev++ cannot tell how ${spec.label} was installed. Update it with the same tool you used to install it.`,
@@ -382,11 +463,12 @@ export async function forkUpdateAgentCli(
 		}
 	} finally {
 		updating.delete(id);
+		clearAgentCliCache();
 	}
 	const after = await statusOf(ctx, deps, spec, true);
-	if (after.newer)
+	if (target === "newest" ? after.newest : after.newer)
 		throw new Error(
-			`${spec.label} is still ${after.installed ?? "unknown"}. Run "${after.command ?? spec.binary}" in a terminal to see why.`,
+			`${spec.label} is still ${after.installed ?? "unknown"}. Run "${commandLine(update)}" in a terminal to see why.`,
 		);
 	return after;
 }

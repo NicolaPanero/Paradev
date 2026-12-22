@@ -238,11 +238,13 @@ export async function probeAccount(
 			env.SUPERSET_PINNED_ACCOUNT_ENV = "CLAUDE_CONFIG_DIR";
 			if (selection) env.CLAUDE_CONFIG_DIR = selection;
 			else delete env.CLAUDE_CONFIG_DIR;
-		} else
+		} else {
+			env.SUPERSET_PINNED_ACCOUNT_ENV = "CODEX_HOME";
 			env.CODEX_HOME =
 				selection ??
 				(await discoverCodexHomes())[0]?.home ??
 				join(homedir(), ".codex");
+		}
 		const root = join(resolveAppHomeDir(), "fork", "usage-probes");
 		await mkdir(root, { recursive: true, mode: 0o700 });
 		const cwd = await mkdtemp(join(root, "probe-"));

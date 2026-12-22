@@ -7,6 +7,23 @@ export interface ForkServiceAvailability {
 	retryAt: number;
 }
 
+/** What happened when the host tried to change the status of an issue. */
+export interface ForkJiraMove {
+	outcome:
+		| "moved"
+		| "kept"
+		| "already"
+		| "started"
+		| "done"
+		| "no_transition"
+		| "needs_fields"
+		| "failed";
+	/** The issue's status after the attempt. */
+	status?: string;
+	detail?: string;
+	/** The same request can succeed later. */
+	retry?: boolean;
+}
 export function isForkServiceUnavailable(error: unknown): boolean {
 	if (!error || typeof error !== "object") return false;
 	const value = error as { code?: string; data?: { code?: string } | null };
@@ -63,6 +80,7 @@ export interface ForkPullRequest {
 	sourceBranch: string;
 	targetBranch: string;
 	headCommit: string;
+	targetCommit?: string;
 	updatedAt: string;
 	sourceRepository?: ForkRepositoryRef;
 	mergeMethods?: string[];

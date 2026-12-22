@@ -48,6 +48,12 @@ import type {
 	PaneViewerData,
 	TerminalPaneData,
 } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/types";
+import {
+	getClosingTerminalIdsKey,
+	markTerminalClosing,
+	subscribeClosingTerminals,
+	unmarkTerminalClosing,
+} from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/utils/closingTerminals";
 import { forkTerminalPaneData } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/utils/fork-terminal-folder-pane";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
 import type { SurfaceForkSource } from "../../../../hooks/useSurfaceFork";
@@ -191,8 +197,17 @@ export function TerminalSessionDropdown({
 		localWorkspaceRows[0]?.workspaceRunTerminals ?? {};
 	const workspaceRunState = workspaceRunTerminals[terminalId]?.state ?? null;
 
+	const closingTerminalIdsKey = useSyncExternalStore(
+		subscribeClosingTerminals,
+		getClosingTerminalIdsKey,
+		getClosingTerminalIdsKey,
+	);
 	const sessions = useMemo<VisibleTerminalSession[]>(() => {
-		const liveSessions = sessionsQuery.data?.sessions ?? [];
+		const closing = new Set<unknown>(JSON.parse(closingTerminalIdsKey));
+		const liveSessions = (sessionsQuery.data?.sessions ?? []).filter(
+			(session) =>
+				session.terminalId === terminalId || !closing.has(session.terminalId),
+		);
 		const ordered = [...liveSessions].sort((a, b) => {
 			if (a.terminalId === terminalId) return -1;
 			if (b.terminalId === terminalId) return 1;
@@ -213,7 +228,7 @@ export function TerminalSessionDropdown({
 			},
 			...ordered,
 		];
-	}, [sessionsQuery.data?.sessions, terminalId]);
+	}, [sessionsQuery.data?.sessions, terminalId, closingTerminalIdsKey]);
 	const currentSession = sessions.find(
 		(session) => session.terminalId === terminalId,
 	);
@@ -289,6 +304,7 @@ export function TerminalSessionDropdown({
 	};
 
 	const removeTerminalSession = async (session: VisibleTerminalSession) => {
+		markTerminalClosing(workspaceId, session.terminalId);
 		try {
 			await killTerminalSession.mutateAsync({
 				terminalId: session.terminalId,
@@ -301,6 +317,7 @@ export function TerminalSessionDropdown({
 			}
 		} finally {
 			await utils.terminal.list.invalidate({ workspaceId });
+			unmarkTerminalClosing(session.terminalId);
 		}
 	};
 

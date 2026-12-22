@@ -11,9 +11,7 @@ import { HostTimeoutError, RelayDispatchError } from "./relay-client";
  * What a run started. A chat's `sessionId` is the host's chat session id;
  * `terminalId` is the pane binding older clients still open it by.
  */
-export type AgentRunResult =
-	| { kind: "terminal"; sessionId: string; label: string }
-	| { kind: "chat"; sessionId: string; terminalId: string; label: string };
+export type { AgentRunResult } from "@superset/shared/agent-run-result";
 
 /** The session this automation's own last run left behind, of either kind. */
 export type PreviousRunSession = {
@@ -26,11 +24,15 @@ export type RunWorkspace =
 	| { v2WorkspaceId: string }
 	| { cloudWorkspaceId: string };
 
-/** A dispatch failure that already knows which guidance a client should show. */
+/**
+ * A dispatch failure that already knows which guidance a client should show.
+ * `retryable` only when no agent was sent, so running again cannot start a second one.
+ */
 export class RunFailure extends Error {
 	constructor(
 		message: string,
 		readonly code: AutomationRunErrorCode | null,
+		readonly retryable = false,
 	) {
 		super(message);
 		this.name = "RunFailure";
@@ -165,6 +167,10 @@ const CLOUD_ERROR_CODES: Record<string, AutomationRunErrorCode> = {
 	"serverError.cloudWorkspace.environmentNotFound":
 		"cloud_environment_unusable",
 	"serverError.cloudWorkspace.environmentHasNoRepositories":
+		"cloud_environment_unusable",
+	"serverError.cloudWorkspace.environmentHasNoTemplate":
+		"cloud_environment_unusable",
+	"serverError.cloudWorkspace.environmentPredatesDrives":
 		"cloud_environment_unusable",
 	"serverError.cloudWorkspace.cloudNeedsPaidPlan": "cloud_usage_limit_reached",
 	"serverError.cloudWorkspace.usageLimitReached": "cloud_usage_limit_reached",

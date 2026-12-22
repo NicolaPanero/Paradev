@@ -218,6 +218,7 @@ jobs:
     uses: ./.github/workflows/fork-private-host.yml
     with:
       revision: ${{ needs.check.outputs.sha }}
+      release: ${{ needs.check.outputs.tag }}
 
   publish:
     needs: [check, build, private-host]
