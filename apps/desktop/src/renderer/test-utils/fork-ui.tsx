@@ -14,8 +14,10 @@ export const { act, cleanup, render, renderHook, fireEvent } = await import(
 	"@testing-library/react"
 );
 const clients: QueryClient[] = [];
-afterEach(() => {
+afterEach(async () => {
 	cleanup();
+	// Radix gives focus back in a timer, which would close the next test's menu.
+	await new Promise((resolve) => setTimeout(resolve, 0));
 	for (const client of clients.splice(0)) client.clear();
 });
 afterAll(async () => {
