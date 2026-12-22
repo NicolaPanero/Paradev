@@ -1,6 +1,7 @@
 import { createUserSimpleGit } from "../../runtime/git/simple-git.ts";
 import { defineWorkerTask } from "../define-worker-task.ts";
 import { forkReadGitBranchTask } from "./fork-git-head";
+import { forkSaveWorktreeTask } from "./fork-save-worktree";
 
 export const gitAddFolderWorktreeTask = defineWorkerTask<
 	{
@@ -27,4 +28,5 @@ export const gitAddFolderWorktreeTask = defineWorkerTask<
 export const folderWorktreeTasks = [
 	gitAddFolderWorktreeTask,
 	forkReadGitBranchTask,
+	forkSaveWorktreeTask,
 ];

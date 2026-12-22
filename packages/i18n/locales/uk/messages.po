@@ -1213,6 +1213,9 @@ msgstr "Тема: {kindLabel}"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} → {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} з {installed} до {latest} (канал latest)"
+
 msgid "{label} access to {pluginName}"
 msgstr "Доступ ролі {label} до {pluginName}"
 
@@ -1690,6 +1693,9 @@ msgstr "{vcpuCount} vCPU · {memory} ГБ"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} зараз обмежує завантаження. Зачекайте хвилину й спробуйте ще раз."
+
+msgid "{version} is available. Update it on the host."
+msgstr "Доступна версія {version}. Оновіть на сервері."
 
 msgid "{waiting} Waiting"
 msgstr "Очікують: {waiting}"
@@ -7345,6 +7351,9 @@ msgstr "Не вдалося зв'язатися з робочим простор
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Не вдалося прочитати нотатки. Спробуйте ще раз за мить."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Не вдалося прочитати чати: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Не вдалося прочитати чати на цьому Mac."
 
@@ -11431,6 +11440,9 @@ msgstr "Хост не знайдено в цій організації."
 msgid "Host offline"
 msgstr "Хост не в мережі"
 
+msgid "Host release"
+msgstr "Реліз сервера"
+
 msgid "Host service"
 msgstr "Служба хоста"
 
@@ -12055,6 +12067,9 @@ msgstr "Встановити GitHub CLI"
 msgid "Install it yourself"
 msgstr "Встановити самостійно"
 
+msgid "Install latest"
+msgstr "Установити latest"
+
 msgid "Install on your phone"
 msgstr "Встановити на телефон"
 
@@ -12488,6 +12503,24 @@ msgstr "Задачі Jira"
 
 msgid "Jira project"
 msgstr "Проєкт Jira"
+
+msgid "Jira status changed to {status}."
+msgstr "Статус Jira змінено на {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Статус Jira не змінено: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Статус Jira не змінено: задачу вже закрито ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Статус Jira не змінено: задача вже була в роботі ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Статус Jira не змінено: робочий процес не дозволяє цей перехід зі статусу {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Статус Jira не змінено: для цього переходу потрібно заповнити поля в Jira."
 
 msgid "Jira status on start"
 msgstr "Статус Jira під час запуску"
@@ -15602,6 +15635,9 @@ msgstr "Не записано"
 
 msgid "Not reported yet"
 msgstr "Поки немає даних"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Немає даних. Оновіть сервер, щоб побачити версії."
 
 msgid "Not reviewed by you"
 msgstr "Без вашого рев'ю"
@@ -20095,6 +20131,9 @@ msgstr "Запускати агента в терміналі «Налаштув
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Запусти нічні evals і виправ регресії"
 
+msgid "Run them too"
+msgstr "Запустити і їх"
+
 msgid "Run this command?"
 msgstr "Виконати цю команду?"
 
@@ -21959,6 +21998,9 @@ msgstr "Поки пропустити налаштування?"
 msgid "Skip the coding agent for now?"
 msgstr "Поки пропустити агента для коду?"
 
+msgid "Skip them and start from now"
+msgstr "Пропустити й почати відтепер"
+
 msgid "Skipped"
 msgstr "Пропущено"
 
@@ -22651,6 +22693,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Зупинено"
 
+msgid "Stopped a background chat"
+msgstr "Фоновий чат зупинено"
+
 msgid "Stopped by the usage limit"
 msgstr "Зупинено через ліміт використання"
 
@@ -22660,6 +22705,9 @@ msgstr "Перенесення {name} зупинено"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Зупинено відстеження сторінки"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Фоновий чат «{title}» зупинено"
 
 msgid "Stopped."
 msgstr "Зупинено."
@@ -23696,6 +23744,9 @@ msgstr "Термін дії завантаженого зображення ми
 msgid "The install stopped responding."
 msgstr "Встановлення перестало відповідати."
 
+msgid "The Jira issue was already in {status}."
+msgstr "Задача Jira вже була в статусі {status}."
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Суть професії змінюється. Інженери перестають бути друкарями зі смаком і стають диспетчерами зі смаком: розбивають роботу на частини, розподіляють її між флотами агентів, розв'язують конфлікти між агентами, які змінили той самий модуль."
 
@@ -24019,6 +24070,9 @@ msgstr "Вони пов'язані базовою гілкою, тож коже�
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Ці автоматизації працюють на цьому комп’ютері, а не в хмарі. Хост перевіряє щохвилини. Коли ви вмикаєте правило, воно фіксує те, що вже збігається; агента запускають лише пізніші збіги. Правила зберігаються призупиненими."
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Ці бази даних скопійовано як звичайні файли, і вони можуть бути неповними:"
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "У цих папках досі є ваші файли, але вони не перенеслися в новий Paradev самі."
@@ -24611,6 +24665,9 @@ msgstr "Можливо, цей робочий простір видалено а
 msgid "This workspace moved"
 msgstr "Цей робочий простір переміщено"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "У цьому робочому просторі досягнуто ліміту фонових чатів, тому найстаріший неактивний зупинено. Його історію збережено."
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Запис цього робочого простору ще існує, але його папки worktree більше немає на цьому хості. Термінали й дії з файлами недоступні."
 
@@ -25187,6 +25244,9 @@ msgstr "Незакомічено · Незапушено"
 
 msgid "Uncommitted changes"
 msgstr "Незакомічені зміни"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Незакомічені зміни в: {names}. Їх буде збережено в Git ref кожної папки перед видаленням її worktree."
 
 msgid "Underline"
 msgstr "Підкреслення"
@@ -26373,6 +26433,9 @@ msgstr "Яку проблему ви намагаєтеся розв'язати?
 msgid "What shipped"
 msgstr "Що випущено"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Що робити зі збігами, які з’явилися під час паузи?"
+
 msgid "What should run automatically?"
 msgstr "Що має запускатися автоматично?"
 
@@ -27219,6 +27282,9 @@ msgstr "Тепер ваш план містить хмарні робочі пр
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "Ваш тариф зміниться на {planName} {startDate}. Сьогодні нічого не списується."
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "Ваш профіль використовує канал stable. Версія {newestVersion} доступна на каналі latest."
 
 msgid "Your prompt"
 msgstr "Ваш промпт"

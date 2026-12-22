@@ -167,6 +167,8 @@ const FORK_ADDED_COLUMNS = [
 	"ALTER TABLE fork_jira_status_mappings ADD COLUMN events text",
 	"ALTER TABLE fork_external_task_links ADD COLUMN open_pr_url text",
 	"ALTER TABLE fork_jira_automation_launches ADD COLUMN effort text",
+	"ALTER TABLE fork_agent_cli_updates ADD COLUMN snoozed_version text",
+	"ALTER TABLE fork_automation_attempts ADD COLUMN jira_move text",
 ];
 
 export function ensureForkTables(sqlite: { exec(sql: string): unknown }): void {

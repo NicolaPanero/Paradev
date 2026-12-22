@@ -10,6 +10,7 @@ import { accessRequests, browserToken } from "./access.mjs";
 import { deviceStore } from "./devices.mjs";
 import { createGateway, requestOrigin } from "./gateway.mjs";
 import { desktopOrigin, proxySocket } from "./proxy.mjs";
+import { agentVersions, releaseTag } from "./versions.mjs";
 
 process.umask(0o077);
 const state = join(homedir(), ".paradev-private");
@@ -56,6 +57,9 @@ async function serve(origin, webOrigin) {
 	const secret = randomBytes(32).toString("hex");
 	const backend = "http://127.0.0.1:48271";
 	const access = accessRequests(devices);
+	const release = releaseTag(prefix);
+	const agents = agentVersions();
+	agents();
 	const server = createServer(
 		createGateway({
 			origin,
@@ -65,6 +69,7 @@ async function serve(origin, webOrigin) {
 			organizationId,
 			secret,
 			backend,
+			versions: () => ({ release, agents: agents() }),
 		}),
 	);
 	server.on("upgrade", (req, socket, head) => {

@@ -8,7 +8,7 @@ import {
 	parseForkRemote,
 } from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
 	forkExternalTaskLinks,
@@ -21,6 +21,7 @@ import { SYSTEM_GITHUB } from "../../../fork-integrations/fork-api";
 import { forkAvailability } from "../../../fork-integrations/fork-availability";
 import { ForkGitCredentialProvider } from "../../../fork-integrations/fork-credentials";
 import { forkFetch } from "../../../fork-integrations/fork-http";
+import { forkFollowAppMerge } from "../../../fork-integrations/fork-jira-merge";
 import {
 	forkJiraStatusMapping,
 	forkJiraWorkflow,
@@ -857,6 +858,7 @@ export const forkScmRouter = router({
 				input.action,
 				input,
 			);
+			if (input.action === "merge") await forkFollowAppMerge(ctx, input);
 			return { ok: true };
 		}),
 });
@@ -1154,6 +1156,7 @@ export const forkTasksRouter = router({
 							forkExternalTaskLinks.taskKey,
 							`${input.connectionId}:${input.taskId}`,
 						),
+						isNull(workspaces.archivedAt),
 					),
 				)
 				.all(),

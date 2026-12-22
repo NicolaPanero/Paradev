@@ -49,16 +49,20 @@ describe("background chats", () => {
 		]);
 	});
 
-	test("returns the oldest chats past the limit", () => {
+	test("offers the oldest idle chats past the limit and keeps their records", () => {
 		const db = open();
 		parkChat(db, chat("a"), 1, 2);
 		parkChat(db, chat("b"), 2, 2);
-		const evicted = parkChat(db, chat("c"), 3, 2);
-		expect(evicted.map((row) => row.terminalId)).toEqual(["a"]);
-		expect(listParkedChats(db, "ws").map((row) => row.terminalId)).toEqual([
-			"c",
-			"b",
-		]);
+		const working = new Set(["a"]);
+		const over = (terminalId: string, now: number) =>
+			parkChat(db, chat(terminalId), now, 2, (row) =>
+				working.has(row.terminalId),
+			).map((row) => row.terminalId);
+		expect(over("c", 3)).toEqual(["b"]);
+		expect(over("d", 4)).toEqual(["b", "c"]);
+		expect(listParkedChats(db, "ws")).toHaveLength(4);
+		for (const id of ["b", "c", "d"]) working.add(id);
+		expect(over("e", 5)).toEqual([]);
 	});
 });
 
@@ -89,11 +93,12 @@ test("the background limit belongs to each workspace independently", () => {
 		.run();
 	parkChat(db, { ...chat("other-pane"), workspaceId: "other" }, 1, 1);
 	parkChat(db, chat("a"), 2, 1);
-	parkChat(db, chat("b"), 3, 1);
+	expect(parkChat(db, chat("b"), 3, 1).map((row) => row.terminalId)).toEqual([
+		"a",
+	]);
 	expect(listParkedChats(db, "other").map((row) => row.terminalId)).toEqual([
 		"other-pane",
 	]);
-	expect(listParkedChats(db, "ws").map((row) => row.terminalId)).toEqual(["b"]);
 });
 test("deleting a workspace discards its parked panes without touching another workspace", () => {
 	const db = open();

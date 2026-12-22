@@ -6,7 +6,9 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, GitPullRequest, Loader2 } from "lucide-react";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
 import { required } from "../../../../utils/required";
+import { ForkPullRequestNotices } from "../../../ForkPullRequestNotices";
 import { ForkTodayPanel } from "../ForkTodayPanel";
+
 export function ForkTodayReviews() {
 	const { client, hostUrl } = useForkConnections();
 	const projects = useQuery({
@@ -35,6 +37,7 @@ export function ForkTodayReviews() {
 		!!client &&
 		(projects.isPending || (projectIds.length > 0 && reviews.isPending));
 	const items = reviews.data?.pullRequests ?? [];
+	const warnings = reviews.data?.warnings ?? [];
 	return (
 		<ForkTodayPanel
 			icon={GitPullRequest}
@@ -48,7 +51,13 @@ export function ForkTodayReviews() {
 				) : undefined
 			}
 		>
-			<div className="p-4 @min-[640px]/today:p-5">
+			{warnings.length > 0 && (
+				<ForkPullRequestNotices
+					warnings={warnings}
+					onRetry={() => void reviews.refetch()}
+				/>
+			)}
+			<div className="p-4 empty:hidden @min-[640px]/today:p-5">
 				{error ? (
 					<p role="alert" className="break-words text-xs text-destructive">
 						{error.message}
@@ -59,10 +68,12 @@ export function ForkTodayReviews() {
 						<Trans>Loading...</Trans>
 					</p>
 				) : items.length === 0 ? (
-					<p className="flex items-center gap-2 text-sm text-muted-foreground">
-						<Check className="size-4 shrink-0 text-success" aria-hidden />
-						<Trans>No review requested.</Trans>
-					</p>
+					warnings.length === 0 && (
+						<p className="flex items-center gap-2 text-sm text-muted-foreground">
+							<Check className="size-4 shrink-0 text-success" aria-hidden />
+							<Trans>No review requested.</Trans>
+						</p>
+					)
 				) : (
 					<ul className="divide-y divide-border/60">
 						{items.map((pr) => (

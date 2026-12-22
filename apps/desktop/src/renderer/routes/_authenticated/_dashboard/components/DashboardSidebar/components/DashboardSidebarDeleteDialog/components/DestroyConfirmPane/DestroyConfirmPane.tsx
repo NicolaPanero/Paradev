@@ -14,6 +14,7 @@ import { Label } from "@superset/ui/label";
 import { useId } from "react";
 import { ForkChatsKeptNote } from "renderer/components/ForkChatsKeptNote";
 import { shouldConfirmDeleteDialogKey } from "../../utils/shouldConfirmDeleteDialogKey";
+import { ForkFolderChangesNote } from "./components/ForkFolderChangesNote";
 
 interface DestroyConfirmPaneProps {
 	open: boolean;
@@ -28,6 +29,7 @@ interface DestroyConfirmPaneProps {
 	branchDeletion?: { branch: string | null; eligible: boolean; reason: string };
 	onDeleteBranchChange: (next: boolean) => void;
 	hasChanges: boolean;
+	forkDirtyFolders?: string[];
 	hasUnpushedCommits: boolean;
 	canConfirm: boolean;
 	blockingReason: string | null;
@@ -48,6 +50,7 @@ export function DestroyConfirmPane({
 	branchDeletion,
 	onDeleteBranchChange,
 	hasChanges,
+	forkDirtyFolders,
 	hasUnpushedCommits,
 	canConfirm,
 	blockingReason,
@@ -110,6 +113,7 @@ export function DestroyConfirmPane({
 						)}
 					</div>
 				</div>
+				<ForkFolderChangesNote folders={forkDirtyFolders} />
 				{!isSession && <ForkChatsKeptNote />}
 				{blockingReason && (
 					<div className="px-4 pb-2">

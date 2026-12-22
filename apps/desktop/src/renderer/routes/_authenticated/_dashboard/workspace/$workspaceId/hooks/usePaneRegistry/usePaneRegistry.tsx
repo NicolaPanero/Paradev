@@ -228,7 +228,7 @@ export function usePaneRegistry({
 	const workspaceId = workspace.id;
 	const { workspaceKeyForPath } = useWorkspaceFolders(workspaceId);
 	const agentSurface = useAgentSurfaceSwitch(workspaceId);
-	const { park: parkChat } = useForkBackgroundChats(workspaceId);
+	const { park: parkChat } = useForkBackgroundChats(workspaceId, store);
 	const closeChatWithUndo = useUndoableChatClose({
 		workspaceId,
 		store,

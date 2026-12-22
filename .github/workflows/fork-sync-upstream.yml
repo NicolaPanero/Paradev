@@ -88,7 +88,7 @@ jobs:
 
       # Upstream's own workflows would run here too (and fail without its
       # secrets), including ones added later, so keep them switched off; only
-      # this fork's sync, regression and release workflows stay on.
+      # this fork's own workflows stay on.
       - name: Keep upstream workflows disabled
         if: always()
         env:
@@ -96,7 +96,7 @@ jobs:
         run: |
           gh workflow list --repo "$GITHUB_REPOSITORY" --all --json path,state \
             --jq '.[] | select(.state == "active") | .path
-              | select(. != ".github/workflows/fork-sync-upstream.yml" and . != ".github/workflows/fork-release.yml" and . != ".github/workflows/fork-tests.yml")' |
+              | select(. != ".github/workflows/fork-sync-upstream.yml" and . != ".github/workflows/fork-release.yml" and . != ".github/workflows/fork-tests.yml" and . != ".github/workflows/fork-private-host.yml" and . != ".github/workflows/fork-watch.yml")' |
           while read -r path; do
             gh workflow disable "$(basename "$path")" --repo "$GITHUB_REPOSITORY"
           done

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { required } from "../../utils/required";
 import { ForkRelativeTime } from "../ForkRelativeTime";
+import { ForkJiraMoveNote } from "./components/ForkJiraMoveNote";
 
 export const FORK_AUTOMATION_STATE_LABELS: Record<string, MessageDescriptor> = {
 	queued: msg({ message: "Queued" }),
@@ -171,6 +172,7 @@ export function ForkAutomationRuns({
 					{attempt.error && (
 						<p className="text-xs text-destructive">{attempt.error}</p>
 					)}
+					{attempt.jiraMove && <ForkJiraMoveNote move={attempt.jiraMove} />}
 					{attempt.verifyOutput && (
 						<details className="text-xs">
 							<summary className="cursor-pointer text-muted-foreground">

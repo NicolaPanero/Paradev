@@ -9,7 +9,8 @@ import { forkServices } from "./fork-services";
 
 const REFRESH_MS = 60_000;
 const DISCOVER_MS = 5 * 60_000;
-const refreshing = new Set<string>();
+const refreshing = new Map<string, Promise<ForkPullRequest | null>>();
+const failed = new Map<string, number>();
 const discovered = new Map<string, number>();
 
 /** Finds the open Bitbucket pull request of a workspace branch and links it. */
@@ -65,49 +66,66 @@ function reviewDecision(pr: ForkPullRequest) {
 	return reviewers.length ? ("pending" as const) : null;
 }
 
-export async function forkRefreshSidebarPullRequest(
+/** Returns the new snapshot, or null when the service could not be read. */
+export function forkRefreshSidebarPullRequest(
 	ctx: HostServiceContext,
 	workspaceId: string,
 	stored: ForkPullRequest,
-) {
-	const key = `${ctx.organizationId}:${workspaceId}`;
-	if (refreshing.has(key)) return;
-	refreshing.add(key);
-	try {
-		const { scm } = forkServices(ctx);
-		const pr = await scm.get(
-			stored.connectionId,
-			stored.repository,
-			stored.number,
-		);
-		const checks =
-			pr.state === "open"
-				? await scm
-						.commitChecks(stored.connectionId, stored.repository, pr.headCommit)
-						.catch(() => null)
-				: null;
-		ctx.db
-			.update(forkWorkspacePullRequests)
-			.set({
-				pullRequest: {
-					...pr,
-					checksStatus: checks?.status ?? stored.checksStatus ?? "none",
-					fetchedAt: Date.now(),
-				},
-			})
-			.where(
-				and(
-					eq(forkWorkspacePullRequests.scope, ctx.organizationId),
-					eq(forkWorkspacePullRequests.workspaceId, workspaceId),
-					eq(forkWorkspacePullRequests.pullRequest, stored),
-				),
-			)
-			.run();
-	} catch (error) {
-		console.warn("[fork-sidebar] pull request refresh failed", error);
-	} finally {
-		refreshing.delete(key);
-	}
+	now = Date.now(),
+): Promise<ForkPullRequest | null> {
+	const key = `${ctx.organizationId}:${workspaceId}:${stored.connectionId}:${stored.number}`;
+	const running = refreshing.get(key);
+	if (running) return running;
+	if (now - (failed.get(key) ?? 0) < REFRESH_MS) return Promise.resolve(null);
+	const refresh = readPullRequest(ctx, workspaceId, stored)
+		.then((pullRequest) => {
+			failed.delete(key);
+			return pullRequest;
+		})
+		.catch((error) => {
+			failed.set(key, now);
+			console.warn("[fork-sidebar] pull request refresh failed", error);
+			return null;
+		})
+		.finally(() => refreshing.delete(key));
+	refreshing.set(key, refresh);
+	return refresh;
+}
+
+async function readPullRequest(
+	ctx: HostServiceContext,
+	workspaceId: string,
+	stored: ForkPullRequest,
+): Promise<ForkPullRequest> {
+	const { scm } = forkServices(ctx);
+	const pr = await scm.get(
+		stored.connectionId,
+		stored.repository,
+		stored.number,
+	);
+	const checks =
+		pr.state === "open" && pr.repository.provider === "bitbucket"
+			? await scm
+					.commitChecks(stored.connectionId, stored.repository, pr.headCommit)
+					.catch(() => null)
+			: null;
+	const pullRequest: ForkPullRequest = {
+		...pr,
+		checksStatus: checks?.status ?? stored.checksStatus ?? "none",
+		fetchedAt: Date.now(),
+	};
+	ctx.db
+		.update(forkWorkspacePullRequests)
+		.set({ pullRequest })
+		.where(
+			and(
+				eq(forkWorkspacePullRequests.scope, ctx.organizationId),
+				eq(forkWorkspacePullRequests.workspaceId, workspaceId),
+				eq(forkWorkspacePullRequests.pullRequest, stored),
+			),
+		)
+		.run();
+	return pullRequest;
 }
 
 /**

@@ -55,8 +55,15 @@ export async function finishForkFolderWorktreeRemoval(
 export async function removeForkFolderWorktrees(
 	ctx: Pick<HostServiceContext, "db" | "credentials">,
 	workspaceId: string,
+	force = false,
 ): Promise<string[]> {
-	const warnings = await removeFolderWorktrees(ctx, workspaceId);
-	if (warnings.length) throw new Error(warnings.join("; "));
-	return warnings;
+	const saved: string[] = [];
+	const failures = await removeFolderWorktrees(
+		ctx,
+		workspaceId,
+		force,
+		(message) => saved.push(message),
+	);
+	if (failures.length) throw new Error([...failures, ...saved].join("; "));
+	return saved;
 }

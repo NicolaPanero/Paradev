@@ -3,10 +3,15 @@ import { and, eq } from "drizzle-orm";
 import { projectFolders, workspaceFolderWorktrees } from "../db/fork-schema.ts";
 import { workspaces } from "../db/schema.ts";
 import { createGitEnvResolver } from "../runtime/git/git.ts";
+import { isMissingPath } from "../runtime/path-state";
 import type { HostServiceContext } from "../types.ts";
 import { getHostWorkerPool } from "../workers/host-worker-pool.ts";
 import { gitAddFolderWorktreeTask } from "../workers/tasks/folder-worktrees.ts";
-import { gitWorktreeRemoveTask } from "../workers/tasks/git.ts";
+import { forkSaveWorktreeTask } from "../workers/tasks/fork-save-worktree";
+import {
+	gitWorktreeRemoveTask,
+	gitWorktreeStateTask,
+} from "../workers/tasks/git.ts";
 import { finishForkFolderWorktreeRemoval } from "./fork-folder-worktree-cleanup";
 import { isGitRepoPath } from "./project-folders.ts";
 
@@ -26,12 +31,26 @@ export const folderWorktreeGit = {
 			timeoutMs: 120_000,
 		});
 	},
-	remove(input: { repoPath: string; worktreePath: string; gitEnv: GitEnv }) {
-		return getHostWorkerPool().run(
-			gitWorktreeRemoveTask,
-			{ ...input, force: false },
-			{ timeoutMs: 120_000 },
-		);
+	remove(input: {
+		repoPath: string;
+		worktreePath: string;
+		gitEnv: GitEnv;
+		force: boolean;
+	}) {
+		return getHostWorkerPool().run(gitWorktreeRemoveTask, input, {
+			timeoutMs: 120_000,
+		});
+	},
+	state(input: { worktreePath: string; gitEnv: GitEnv }, signal?: AbortSignal) {
+		return getHostWorkerPool().run(gitWorktreeStateTask, input, {
+			timeoutMs: 15_000,
+			signal,
+		});
+	},
+	save(input: { worktreePath: string; refPrefix: string; gitEnv: GitEnv }) {
+		return getHostWorkerPool().run(forkSaveWorktreeTask, input, {
+			timeoutMs: 120_000,
+		});
 	},
 };
 
@@ -132,12 +151,15 @@ export async function provisionFolderWorktrees(
 }
 
 /**
- * Removes the workspace's folder worktrees. Never forces: a worktree with
- * uncommitted work stays on disk and is reported. Branches are kept.
+ * Removes the workspace's folder worktrees. A worktree with uncommitted work
+ * stays on disk and is reported, or with `force` is first saved to a ref that
+ * `onSaved` names. Branches are kept.
  */
 export async function removeFolderWorktrees(
 	ctx: FolderWorktreeContext,
 	workspaceId: string,
+	force = false,
+	onSaved: (message: string) => void = () => {},
 ): Promise<string[]> {
 	let rows: { folderId: string; worktreePath: string; folderPath: string }[];
 	try {
@@ -160,10 +182,25 @@ export async function removeFolderWorktrees(
 	const warnings: string[] = [];
 	for (const row of rows) {
 		try {
+			const gitEnv = await createGitEnvResolver(ctx.credentials)(
+				row.folderPath,
+			);
+			if (force && !isMissingPath(row.worktreePath)) {
+				const saved = await folderWorktreeGit.save({
+					worktreePath: row.worktreePath,
+					refPrefix: `refs/paradev/removed-worktrees/${workspaceId}`,
+					gitEnv,
+				});
+				if (saved)
+					onSaved(
+						`Saved the uncommitted changes of ${basename(row.folderPath)} in ${row.folderPath} as ${saved.ref}`,
+					);
+			}
 			const result = await folderWorktreeGit.remove({
 				repoPath: row.folderPath,
 				worktreePath: row.worktreePath,
-				gitEnv: await createGitEnvResolver(ctx.credentials)(row.folderPath),
+				gitEnv,
+				force,
 			});
 			await finishForkFolderWorktreeRemoval(ctx, workspaceId, row, result);
 			ctx.db

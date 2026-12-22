@@ -43,6 +43,7 @@ export type DestroyWorkspacePreview = {
 			canDelete: true;
 			reason: null;
 			hasChanges: boolean;
+			forkDirtyFolders?: string[];
 			hasUnpushedCommits: boolean;
 			/** Local workspace: only the record goes; files and branches stay.
 			 * Absent from hosts that predate local workspaces. */

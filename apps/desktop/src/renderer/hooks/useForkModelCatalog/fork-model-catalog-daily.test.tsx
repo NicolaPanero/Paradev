@@ -9,6 +9,7 @@ import {
 import { useForkModelCatalog } from "./useForkModelCatalog";
 
 const DAY = 24 * 60 * 60_000;
+const RECHECK = 10 * 60_000;
 const catalog = (model: string, fetchedAt: number) => ({
 	configOptions: [
 		{
@@ -22,7 +23,7 @@ const catalog = (model: string, fetchedAt: number) => ({
 	fetchedAt,
 });
 
-test("account and workspace changes reuse the agent catalog for 24 hours; another agent has its own catalog", async () => {
+test("account and workspace changes reuse the agent catalog; another agent has its own catalog", async () => {
 	let now = Date.now();
 	const clock = spyOn(Date, "now").mockImplementation(() => now);
 	const calls: string[] = [];
@@ -68,7 +69,7 @@ test("account and workspace changes reuse the agent catalog for 24 hours; anothe
 		await flush();
 		expect(view.result.current.models[0]?.id).toBe("claude");
 		expect(calls).toHaveLength(2);
-		now += DAY - 1;
+		now += RECHECK - 1;
 		view.rerender({ ...props, enabled: false });
 		view.rerender(props);
 		await flush();
@@ -117,4 +118,33 @@ test("an expired catalog saved by the host stays visible while its daily refresh
 	await flush();
 	expect(view.result.current.models[0]?.id).toBe("updated");
 	expect(view.result.current.isFetching).toBe(false);
+});
+
+test("a list from an older CLI stays visible while the host reads the new one", async () => {
+	const calls: (boolean | undefined)[] = [];
+	const client = (() => ({
+		agents: {
+			modelCatalog: {
+				query: async (input: { refresh?: boolean }) => {
+					calls.push(input.refresh);
+					return input.refresh
+						? catalog("opus-5-6", Date.now())
+						: { ...catalog("opus-5-5", Date.now()), outdated: true };
+				},
+			},
+		},
+	})) as unknown as typeof getHostServiceClientByUrl;
+	const fixture = queryFixture();
+	const view = renderHook(
+		() =>
+			useForkModelCatalog(
+				{ hostUrl: "http://updated-host", agent: "claude" },
+				client,
+			),
+		{ wrapper: fixture.wrapper },
+	);
+	await flush();
+	await flush();
+	expect(calls).toEqual([false, true]);
+	expect(view.result.current.models[0]?.id).toBe("opus-5-6");
 });

@@ -14,8 +14,17 @@ import {
 } from "../db/fork-schema";
 import { workspaces } from "../db/schema";
 import type { HostServiceContext } from "../types";
+import {
+	forkFirstLook,
+	forkGithubComments,
+	forkGithubConnectionId,
+	forkGithubEvent,
+	forkGithubPullRequests,
+	forkGithubTarget,
+} from "./fork-github-pull-requests";
 import { forkResolveLocalTime } from "./fork-jira-time";
 import { forkServices } from "./fork-services";
+import { forkRefreshSidebarPullRequest } from "./fork-sidebar-pull-requests";
 
 export type ForkAutomationRule = typeof forkJiraAutomations.$inferSelect & {
 	options: typeof forkAutomationRuleOptions.$inferSelect;
@@ -51,11 +60,18 @@ export interface ForkAutomationEvent {
 	occurredAt: number | null;
 	context: string;
 	items: ForkAutomationItem[];
+	/** Item keys to record as handled without a run. */
+	known?: string[];
 	jira?: Pick<ForkTask, "id" | "key" | "title" | "url" | "type">;
 }
 
+/**
+ * One unreadable pull request does not hide the others: `onError` gets its
+ * message. Without `onError`, a source that found nothing throws it.
+ */
 export type ForkAutomationSource = (
 	rule: ForkAutomationRule,
+	onError?: (message: string) => void,
 ) => Promise<ForkAutomationEvent[]>;
 
 export const FORK_EXTERNAL_DATA_NOTE =
@@ -152,11 +168,16 @@ export function forkJiraEvents(
 	});
 }
 
+interface LinkedPullRequest {
+	workspaceId: string;
+	pullRequest: ForkPullRequest;
+}
+
 /** Open pull requests linked to the rule project's workspaces. */
 function linkedPullRequests(
 	ctx: HostServiceContext,
 	projectId: string,
-): { workspaceId: string; pullRequest: ForkPullRequest }[] {
+): LinkedPullRequest[] {
 	return ctx.db
 		.select({
 			workspaceId: forkWorkspacePullRequests.workspaceId,
@@ -182,13 +203,150 @@ function pullRequestTarget(pr: ForkPullRequest): string {
 	return `${forkRepositoryKey(pr.repository)}#${pr.number}`;
 }
 
+/** The sidebar keeps this snapshot at most a minute old; rules share it. */
+async function freshPullRequest(
+	ctx: HostServiceContext,
+	{ workspaceId, pullRequest }: LinkedPullRequest,
+): Promise<ForkPullRequest> {
+	if (Date.now() - (pullRequest.fetchedAt ?? 0) <= 60_000) return pullRequest;
+	const fresh = await forkRefreshSidebarPullRequest(
+		ctx,
+		workspaceId,
+		pullRequest,
+	);
+	if (!fresh)
+		throw new Error(
+			`Pull request #${pullRequest.number} could not be read. The next check tries again.`,
+		);
+	return fresh;
+}
+
+async function linkedCommentsEvent(
+	ctx: HostServiceContext,
+	{ workspaceId, pullRequest }: LinkedPullRequest,
+): Promise<ForkAutomationEvent | null> {
+	const { scm, store } = forkServices(ctx);
+	const identity = store.get(pullRequest.connectionId)?.connection.identity;
+	const mine = new Set(
+		[identity?.login, identity?.name].filter(
+			(value): value is string => !!value,
+		),
+	);
+	const comments = [];
+	let cursor: string | undefined;
+	for (let page = 0; page < 5; page++) {
+		const result = await scm.comments(
+			pullRequest.connectionId,
+			pullRequest.repository,
+			pullRequest.number,
+			cursor,
+		);
+		comments.push(...result.items);
+		cursor = result.nextCursor ?? undefined;
+		if (!cursor) break;
+	}
+	const target = pullRequestTarget(pullRequest);
+	const items = comments
+		.filter(
+			(comment) =>
+				!comment.deleted && !comment.resolved && !mine.has(comment.author),
+		)
+		.map((comment) => ({
+			key: `${target}:comment:${comment.id}`,
+			text: `${comment.author}${comment.path ? ` on ${comment.path}${comment.line ? `:${comment.line}` : ""}` : ""}:\n${comment.body}`,
+		}));
+	if (items.length === 0) return null;
+	return {
+		key: `${target}:comments`,
+		target,
+		title: `#${pullRequest.number} ${pullRequest.title}`,
+		url: pullRequest.url,
+		workspaceId,
+		occurredAt: null,
+		context: commentsContext(pullRequest),
+		items,
+	};
+}
+
+function commentsContext(pr: { number: number; title: string; url: string }) {
+	return `Pull request #${pr.number}: ${pr.title}\n${pr.url}\nNew review comments:`;
+}
+
+function checksContext(
+	pr: { number: number; title: string; url: string; headCommit: string },
+	failed: { name: string; url: string | null }[],
+) {
+	return `Checks failed on pull request #${pr.number} (${pr.title}) at commit ${pr.headCommit}.\n${pr.url}\nFailed checks:\n${failed.map((check) => `- ${check.name}${check.url ? ` ${check.url}` : ""}`).join("\n")}`;
+}
+
+async function linkedChecksEvent(
+	ctx: HostServiceContext,
+	linked: LinkedPullRequest,
+): Promise<ForkAutomationEvent | null> {
+	const { scm } = forkServices(ctx);
+	const { connectionId, repository, number } = linked.pullRequest;
+	const github = repository.provider === "github";
+	const current = github
+		? await scm.get(connectionId, repository, number)
+		: await freshPullRequest(ctx, linked);
+	if (current.state !== "open") return null;
+	const failed = github
+		? (await scm.checks(connectionId, repository, number)).filter((check) =>
+				/^(failure|timed_out|cancelled|action_required)$/i.test(check.state),
+			)
+		: (
+				await scm.commitChecks(connectionId, repository, current.headCommit)
+			).checks.filter((check) => check.status === "failure");
+	if (failed.length === 0) return null;
+	const target = pullRequestTarget(current);
+	const key = `${target}:ci:${current.headCommit}`;
+	return {
+		key,
+		target,
+		title: `#${current.number} ${current.title}`,
+		url: current.url,
+		workspaceId: linked.workspaceId,
+		occurredAt: null,
+		context: checksContext(current, failed),
+		items: [{ key, text: "" }],
+	};
+}
+
+async function collect(
+	reads: (() => Promise<ForkAutomationEvent | null>)[],
+	onError?: (message: string) => void,
+): Promise<ForkAutomationEvent[]> {
+	const events: ForkAutomationEvent[] = [];
+	const errors: unknown[] = [];
+	for (const read of reads) {
+		try {
+			const event = await read();
+			if (event) events.push(event);
+		} catch (error) {
+			errors.push(error);
+			onError?.(error instanceof Error ? error.message : String(error));
+		}
+	}
+	if (errors.length > 0 && !onError && events.length === 0) throw errors[0];
+	return events;
+}
+
 export function forkAutomationSources(
 	ctx: HostServiceContext,
 ): Record<ForkAutomationSourceKind, ForkAutomationSource> {
-	const services = () => forkServices(ctx);
+	const pullRequests = (rule: ForkAutomationRule) => {
+		const synced = forkGithubPullRequests(ctx, rule.projectId);
+		const targets = new Set(synced.map(forkGithubTarget));
+		return {
+			synced,
+			linked: linkedPullRequests(ctx, rule.projectId).filter(
+				({ pullRequest }) => !targets.has(pullRequestTarget(pullRequest)),
+			),
+		};
+	};
 	return {
 		jira: async (rule) => {
-			const { jira } = services();
+			const { jira } = forkServices(ctx);
 			const tasks: ForkTask[] = [];
 			let cursor: string | undefined;
 			do {
@@ -202,96 +360,61 @@ export function forkAutomationSources(
 			} while (cursor);
 			return forkJiraEvents(rule, tasks);
 		},
-		pr_comments: async (rule) => {
-			const { scm, store } = services();
-			const events: ForkAutomationEvent[] = [];
-			for (const { workspaceId, pullRequest } of linkedPullRequests(
-				ctx,
-				rule.projectId,
-			)) {
-				const identity = store.get(pullRequest.connectionId)?.connection
-					.identity;
-				const mine = new Set(
-					[identity?.login, identity?.name].filter(
-						(value): value is string => !!value,
-					),
-				);
-				const comments = [];
-				let cursor: string | undefined;
-				for (let page = 0; page < 5; page++) {
-					const result = await scm.comments(
-						pullRequest.connectionId,
-						pullRequest.repository,
-						pullRequest.number,
-						cursor,
-					);
-					comments.push(...result.items);
-					cursor = result.nextCursor ?? undefined;
-					if (!cursor) break;
-				}
-				const target = pullRequestTarget(pullRequest);
-				const items = comments
-					.filter(
-						(comment) =>
-							!comment.deleted &&
-							!comment.resolved &&
-							!mine.has(comment.author),
-					)
-					.map((comment) => ({
-						key: `${target}:comment:${comment.id}`,
-						text: `${comment.author}${comment.path ? ` on ${comment.path}${comment.line ? `:${comment.line}` : ""}` : ""}:\n${comment.body}`,
-					}));
-				if (items.length === 0) continue;
-				events.push({
-					key: `${target}:comments`,
-					target,
-					title: `#${pullRequest.number} ${pullRequest.title}`,
-					url: pullRequest.url,
-					workspaceId,
-					occurredAt: null,
-					context: `Pull request #${pullRequest.number}: ${pullRequest.title}\n${pullRequest.url}\nNew review comments:`,
-					items,
-				});
-			}
-			return events;
+		pr_comments: (rule, onError) => {
+			const { linked, synced } = pullRequests(rule);
+			const connectionId = synced.length
+				? forkGithubConnectionId(ctx, rule.projectId)
+				: "";
+			return collect(
+				[
+					...linked.map((row) => () => linkedCommentsEvent(ctx, row)),
+					...synced.map((pr) => async () => {
+						const look = forkFirstLook(
+							ctx,
+							rule,
+							forkGithubTarget(pr),
+							pr.foundAt,
+						);
+						const items = await forkGithubComments(ctx, connectionId, pr).catch(
+							(error) => {
+								if (look.old || !onError) throw error;
+								onError(error instanceof Error ? error.message : String(error));
+								return [];
+							},
+						);
+						return forkGithubEvent(
+							pr,
+							"comments",
+							commentsContext(pr),
+							items,
+							look,
+						);
+					}),
+				],
+				onError,
+			);
 		},
-		ci_failure: async (rule) => {
-			const { scm } = services();
-			const events: ForkAutomationEvent[] = [];
-			for (const { workspaceId, pullRequest } of linkedPullRequests(
-				ctx,
-				rule.projectId,
-			)) {
-				const current = await scm.get(
-					pullRequest.connectionId,
-					pullRequest.repository,
-					pullRequest.number,
-				);
-				const checks = await scm.checks(
-					pullRequest.connectionId,
-					pullRequest.repository,
-					pullRequest.number,
-				);
-				const failed = checks.filter((check) =>
-					/^(failure|failed|error|timed_out|cancelled|action_required)$/i.test(
-						String(check.state),
-					),
-				);
-				if (failed.length === 0) continue;
-				const target = pullRequestTarget(current);
-				const key = `${target}:ci:${current.headCommit}`;
-				events.push({
-					key,
-					target,
-					title: `#${current.number} ${current.title}`,
-					url: current.url,
-					workspaceId,
-					occurredAt: null,
-					context: `Checks failed on pull request #${current.number} (${current.title}) at commit ${current.headCommit}.\n${current.url}\nFailed checks:\n${failed.map((check) => `- ${check.name}${check.url ? ` ${check.url}` : ""}`).join("\n")}`,
-					items: [{ key, text: "" }],
-				});
-			}
-			return events;
+		ci_failure: (rule, onError) => {
+			const { linked, synced } = pullRequests(rule);
+			return collect(
+				[
+					...linked.map((row) => () => linkedChecksEvent(ctx, row)),
+					...synced.map((pr) => async () => {
+						const target = forkGithubTarget(pr);
+						const kind = `ci:${pr.headCommit}`;
+						return forkGithubEvent(
+							pr,
+							kind,
+							checksContext(pr, pr.failedChecks),
+							pr.failedChecks.length
+								? [{ key: `${target}:${kind}`, text: "" }]
+								: [],
+							forkFirstLook(ctx, rule, target, pr.foundAt),
+						);
+					}),
+				],
+				onError,
+			);
 		},
 		schedule: async (rule) => forkScheduleEvents(rule, Date.now()),
 	};

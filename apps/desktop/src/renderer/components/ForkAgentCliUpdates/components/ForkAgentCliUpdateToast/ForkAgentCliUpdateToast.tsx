@@ -9,6 +9,7 @@ export interface ForkAgentCliUpdateRow {
 	installed: string | null;
 	latest: string | null;
 	command: string | null;
+	target?: "newest";
 }
 
 export function ForkAgentCliUpdateToast({
@@ -51,9 +52,15 @@ export function ForkAgentCliUpdateToast({
 									key={row.id}
 									className="truncate text-xs text-muted-foreground"
 								>
-									<Trans>
-										{label} {installed} to {latest}
-									</Trans>
+									{row.target === "newest" ? (
+										<Trans>
+											{label} {installed} to {latest} (latest channel)
+										</Trans>
+									) : (
+										<Trans>
+											{label} {installed} to {latest}
+										</Trans>
+									)}
 								</li>
 							);
 						})}

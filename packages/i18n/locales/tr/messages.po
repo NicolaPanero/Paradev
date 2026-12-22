@@ -1219,6 +1219,9 @@ msgstr "{kindLabel} tema"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} → {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} {installed} sürümünden {latest} sürümüne (latest kanalı)"
+
 msgid "{label} access to {pluginName}"
 msgstr "{label} rolünün {pluginName} erişimi"
 
@@ -1696,6 +1699,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} şu anda indirmeleri sınırlıyor. Bir dakika bekleyip yeniden deneyin."
+
+msgid "{version} is available. Update it on the host."
+msgstr "{version} kullanılabilir. Sunucuda güncelleyin."
 
 msgid "{waiting} Waiting"
 msgstr "{waiting} bekliyor"
@@ -7351,6 +7357,9 @@ msgstr "Çalışma alanına ulaşılamadı"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Notları okunamadı. Birazdan tekrar deneyin."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Şunların sohbetleri okunamadı: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Bu Mac'teki sohbetler okunamadı."
 
@@ -11437,6 +11446,9 @@ msgstr "Bu kuruluşta host bulunamadı."
 msgid "Host offline"
 msgstr "Ana makine çevrimdışı"
 
+msgid "Host release"
+msgstr "Sunucu sürümü"
+
 msgid "Host service"
 msgstr "Ana makine hizmeti"
 
@@ -12061,6 +12073,9 @@ msgstr "GitHub CLI'yi yükle"
 msgid "Install it yourself"
 msgstr "Kendiniz kurun"
 
+msgid "Install latest"
+msgstr "Latest sürümünü yükle"
+
 msgid "Install on your phone"
 msgstr "Telefonunuza yükleyin"
 
@@ -12494,6 +12509,24 @@ msgstr "Jira kayıtları"
 
 msgid "Jira project"
 msgstr "Jira projesi"
+
+msgid "Jira status changed to {status}."
+msgstr "Jira durumu {status} olarak değiştirildi."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Jira durumu değişmedi: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Jira durumu değişmedi: kayıt zaten kapalı ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Jira durumu değişmedi: kayıt zaten devam ediyordu ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Jira durumu değişmedi: iş akışı {status} durumundan bu geçişe izin vermiyor."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Jira durumu değişmedi: bu geçiş, Jira'da doldurmanız gereken alanlar istiyor."
 
 msgid "Jira status on start"
 msgstr "Başlangıçta Jira durumu"
@@ -15608,6 +15641,9 @@ msgstr "Kaydedilmedi"
 
 msgid "Not reported yet"
 msgstr "Henüz bildirilmedi"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Bildirilmedi. Sürümleri görmek için sunucuyu güncelleyin."
 
 msgid "Not reviewed by you"
 msgstr "Sizin incelemediğiniz"
@@ -20101,6 +20137,9 @@ msgstr "Yanında ikinci bir terminal başlatmak yerine, kurulum bittikten sonra 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Gece değerlendirmelerini çalıştır ve gerilemeleri düzelt"
 
+msgid "Run them too"
+msgstr "Onları da çalıştır"
+
 msgid "Run this command?"
 msgstr "Bu komut çalıştırılsın mı?"
 
@@ -21965,6 +22004,9 @@ msgstr "Kurulum şimdilik atlansın mı?"
 msgid "Skip the coding agent for now?"
 msgstr "Kodlama ajanı şimdilik atlansın mı?"
 
+msgid "Skip them and start from now"
+msgstr "Onları atla ve şimdiden başla"
+
 msgid "Skipped"
 msgstr "Atlandı"
 
@@ -22657,6 +22699,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Durduruldu"
 
+msgid "Stopped a background chat"
+msgstr "Arka plandaki bir sohbet durduruldu"
+
 msgid "Stopped by the usage limit"
 msgstr "Kullanım sınırı nedeniyle durduruldu"
 
@@ -22666,6 +22711,9 @@ msgstr "{name} taşınması durduruldu"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Sayfa izlemesi durduruldu"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Arka plandaki “{title}” sohbeti durduruldu"
 
 msgid "Stopped."
 msgstr "Durduruldu."
@@ -23702,6 +23750,9 @@ msgstr "Görsel yüklemesinin süresi doldu — yeniden ekleyin"
 msgid "The install stopped responding."
 msgstr "Yükleme yanıt vermiyor."
 
+msgid "The Jira issue was already in {status}."
+msgstr "Jira kaydı zaten {status} durumundaydı."
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "İş tanımı değişir. Mühendisler zevk sahibi daktilocular olmayı bırakıp zevk sahibi dağıtıcılar olur: işi parçalara ayırır, filolara yönlendirir ve aynı modüle dokunan iki ajan arasındaki çakışmalara hakemlik eder."
 
@@ -24025,6 +24076,9 @@ msgstr "Bunlar temel dal üzerinden bağlı, bu yüzden her biri altındakine bi
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Bu otomasyonlar bulutta değil, bu bilgisayarda çalışır. Host her dakika kontrol eder. Bir kuralı etkinleştirmek zaten eşleşenleri kaydeder; yalnızca sonraki eşleşmeler bir ajan başlatır. Kurallar duraklatılmış olarak kaydedilir."
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Bu veritabanları düz dosya olarak kopyalandı ve eksik olabilir:"
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Bu klasörlerde hâlâ dosyalarınız var, ancak yeni Paradev'e kendiliğinden aktarılmadılar."
@@ -24617,6 +24671,9 @@ msgstr "Bu çalışma alanı kaldırılmış olabilir ya da artık erişiminiz o
 msgid "This workspace moved"
 msgstr "Bu çalışma alanı taşındı"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Bu çalışma alanı arka plan sohbeti sınırına ulaştı, bu yüzden en eski boştaki sohbet durduruldu. Geçmişi saklanır."
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Bu çalışma alanı kaydı hâlâ var, ancak worktree klasörü artık bu host'ta değil. Terminaller ve dosya eylemleri kullanılamıyor."
 
@@ -25193,6 +25250,9 @@ msgstr "Commit'lenmemiş · Push edilmemiş"
 
 msgid "Uncommitted changes"
 msgstr "Commit'lenmemiş değişiklikler"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Commit'lenmemiş değişiklikler: {names}. Worktree kaldırılmadan önce her klasörün bir Git ref'ine kaydedilir."
 
 msgid "Underline"
 msgstr "Altı çizili"
@@ -26379,6 +26439,9 @@ msgstr "Hangi sorunu çözmeye çalışıyorsunuz?"
 msgid "What shipped"
 msgstr "Yayınlananlar"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Duraklatma sırasında gelen eşleşmelere ne yapılsın?"
+
 msgid "What should run automatically?"
 msgstr "Ne otomatik çalışmalı?"
 
@@ -27225,6 +27288,9 @@ msgstr "Planınız artık bulut çalışma alanlarını içeriyor. Ajanlar bulut
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "Planınız {startDate} tarihinde {planName} olarak değişir. Bugün ücret alınmaz."
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "Profiliniz stable kanalını izliyor. {newestVersion} sürümü latest kanalında."
 
 msgid "Your prompt"
 msgstr "İsteminiz"

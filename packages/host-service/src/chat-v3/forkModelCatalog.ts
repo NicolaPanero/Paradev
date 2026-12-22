@@ -7,6 +7,7 @@ import type { SessionConfigOption } from "@superset/chat/protocol";
 import {
 	createAcpAdapter,
 	type HarnessAdapter,
+	type HarnessFactoryOptions,
 	type HarnessStartOptions,
 } from "@superset/chat-runtime";
 import { resolveAgentLaunchPresetId } from "@superset/shared/agent-models";
@@ -33,6 +34,10 @@ export interface ForkModelCatalog {
 	modelConfigOptions?: Record<string, SessionConfigOption[]>;
 	supportsCursorContext?: boolean;
 	fetchedAt: number;
+	/** The agent CLI that produced this list. */
+	cliVersion?: string;
+	/** Set when the installed CLI changed since; a refresh is already running. */
+	outdated?: boolean;
 }
 type Entry = {
 	expires: number;
@@ -40,6 +45,8 @@ type Entry = {
 	pending: boolean;
 	/** The last catalog read, answered at once while a newer one loads. */
 	settled?: ForkModelCatalog;
+	/** The CLI version the last probe ran with, whether or not it succeeded. */
+	probedVersion?: string;
 };
 const caches = new WeakMap<HostDb, Map<string, Entry>>();
 const FRESH_MS = 24 * 60 * 60_000;
@@ -191,6 +198,10 @@ export async function getForkModelCatalog(
 	input: ForkModelCatalogInput,
 	createFactory: typeof acpHarnessFactory = acpHarnessFactory,
 	store: ForkModelCatalogStore = defaultStore,
+	readCliVersion?: (
+		options: HarnessFactoryOptions,
+		projectId?: string,
+	) => Promise<string | undefined>,
 ): Promise<ForkModelCatalog> {
 	const config = resolveHostAgentConfig(db, input.agent);
 	if (!config)
@@ -243,6 +254,22 @@ export async function getForkModelCatalog(
 	const key = createHash("sha256")
 		.update(JSON.stringify([config, cursor ? null : input.model]))
 		.digest("hex");
+	const launch: HarnessFactoryOptions = {
+		sessionId: randomUUID(),
+		scopeId: workspace?.id ?? "fork-model-catalog",
+		harness,
+		cwd,
+		agentConfigId: config.id,
+		accountSelection: input.accountSelection,
+	};
+	const cliVersion = await readCliVersion?.(
+		launch,
+		projectId ?? undefined,
+	).catch(() => undefined);
+	const differs = (catalog?: ForkModelCatalog) =>
+		!!cliVersion && !!catalog?.cliVersion && catalog.cliVersion !== cliVersion;
+	const answer = (catalog: ForkModelCatalog) =>
+		selected(differs(catalog) ? { ...catalog, outdated: true } : catalog);
 	let cache = caches.get(db);
 	if (!cache) {
 		cache = new Map();
@@ -261,9 +288,16 @@ export async function getForkModelCatalog(
 			cache.set(key, previous);
 		}
 	}
+	if (
+		previous &&
+		!previous.pending &&
+		differs(previous.settled) &&
+		previous.probedVersion !== cliVersion
+	)
+		previous.expires = 0;
 	if (previous && !input.refresh) {
 		if (previous.pending && previous.settled)
-			return Promise.resolve(previous.settled).then(selected);
+			return Promise.resolve(previous.settled).then(answer);
 		if (previous.pending || previous.expires > Date.now())
 			return previous.value.then(selected);
 	}
@@ -285,14 +319,7 @@ export async function getForkModelCatalog(
 			message: "acp_unavailable",
 		});
 	const value = withProbeSlot(async () => {
-		const adapter = factory({
-			sessionId: randomUUID(),
-			scopeId: workspace?.id ?? "fork-model-catalog",
-			harness,
-			cwd,
-			agentConfigId: config.id,
-			accountSelection: input.accountSelection,
-		});
+		const adapter = factory(launch);
 		const configOptions = await readForkModelCatalog(adapter, {
 			cwd,
 			modelId: cursor ? undefined : input.model,
@@ -300,6 +327,7 @@ export async function getForkModelCatalog(
 		return {
 			configOptions,
 			fetchedAt: Date.now(),
+			...(cliVersion ? { cliVersion } : {}),
 			...(adapter instanceof ForkCursorModelCatalogAdapter
 				? { modelConfigOptions: adapter.modelConfigOptions }
 				: {}),
@@ -310,6 +338,7 @@ export async function getForkModelCatalog(
 		expires: Date.now() + FRESH_MS,
 		value,
 		pending: true,
+		probedVersion: cliVersion,
 		...(stale ? { settled: stale } : {}),
 	};
 	cache.delete(key);
@@ -332,6 +361,6 @@ export async function getForkModelCatalog(
 		},
 	);
 	// An expired catalog answers now; the probe above replaces it for later reads.
-	if (stale && !input.refresh) return Promise.resolve(stale).then(selected);
+	if (stale && !input.refresh) return Promise.resolve(stale).then(answer);
 	return value.then(selected);
 }

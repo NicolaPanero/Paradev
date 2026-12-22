@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+	FORK_KEEP_AWAKE_FAILED_READS,
 	FORK_KEEP_AWAKE_STALE_TURN_MS,
 	isAnyAgentWorking,
+	nextAgentsWorking,
 	parseForkKeepAwakeMode,
 	shouldKeepAwake,
 } from "./fork-keep-awake-state";
@@ -56,6 +58,34 @@ describe("isAnyAgentWorking", () => {
 				now,
 			),
 		).toBe(false);
+	});
+
+	test("a chat turn that still runs does not go stale", () => {
+		expect(
+			isAnyAgentWorking(
+				[{ chatSessionId: "chat", lastEventType: "Start", lastEventAt: 0 }],
+				now,
+			),
+		).toBe(true);
+	});
+});
+
+test("a host that does not answer keeps the last state for a few polls", () => {
+	const now = 1000;
+	const start = [{ lastEventType: "Start", lastEventAt: now }];
+	let state = nextAgentsWorking(
+		{ working: false, failedReads: 0 },
+		[start],
+		now,
+	);
+	for (let poll = 0; poll < FORK_KEEP_AWAKE_FAILED_READS; poll++) {
+		state = nextAgentsWorking(state, [null], now);
+		expect(state.working).toBe(true);
+	}
+	expect(nextAgentsWorking(state, [null], now).working).toBe(false);
+	expect(nextAgentsWorking(state, [[]], now)).toEqual({
+		working: false,
+		failedReads: 0,
 	});
 });
 

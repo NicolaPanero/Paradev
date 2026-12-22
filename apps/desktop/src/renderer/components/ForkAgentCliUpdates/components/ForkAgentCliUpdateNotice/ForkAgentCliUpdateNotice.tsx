@@ -6,6 +6,7 @@ import {
 	type ForkAgentCliAgent,
 	useForkAgentCliUpdates,
 } from "../../hooks/useForkAgentCliUpdates";
+import { forkAgentCliDue } from "../../utils/forkAgentCliDue";
 import { ForkAgentCliUpdateToast } from "../ForkAgentCliUpdateToast";
 
 const TOAST_ID = "fork-agent-cli-updates";
@@ -19,7 +20,7 @@ export function ForkAgentCliUpdateNotice() {
 	actions.current = { snooze, update, t };
 	const agents = status.data?.agents;
 	useEffect(() => {
-		const due = (agents ?? []).filter((agent) => agent.newer && !agent.snoozed);
+		const due = forkAgentCliDue(agents ?? []);
 		const key = due.map((agent) => `${agent.id}@${agent.latest}`).join(",");
 		if (!key) {
 			if (shown.current) toast.dismiss(TOAST_ID);
@@ -37,9 +38,10 @@ export function ForkAgentCliUpdateNotice() {
 						for (const agent of due) {
 							if (!agent.command) continue;
 							try {
-								const result = await actions.current.update.mutateAsync(
-									agent.id as ForkAgentCliAgent,
-								);
+								const result = await actions.current.update.mutateAsync({
+									agent: agent.id as ForkAgentCliAgent,
+									target: agent.target,
+								});
 								const { label, installed } = result;
 								toast.success(
 									actions.current.t({

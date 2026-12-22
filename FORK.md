@@ -60,7 +60,9 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   regole locali per nuove issue Jira (filtri grafici o JQL), commenti alle PR,
   check falliti o un orario. Ogni regola può avviare una chat ACP con agente,
   modello e account oppure un terminale. Le issue già presenti all’attivazione
-  compaiono in anteprima e si possono avviare a mano.
+  compaiono in anteprima e si possono avviare a mano. Quando riattivi una regola
+  scegli se saltare o eseguire ciò che è arrivato durante la pausa. Le regole su
+  commenti e check falliti valgono per le PR Bitbucket e GitHub.
   In **Workspace → Tags for new workspaces** puoi personalizzare i tag delle
   regole Jira e pianificate. Di base le nuove aree di lavoro ricevono
   `automation` e il tag della sorgente. Puoi togliere tutti i tag o ripristinare
@@ -70,12 +72,16 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   `jira`, rimuovi solo il tag `jira` dalla regola e salva.
   **Runs** mostra le esecuzioni per regola e stato, la posizione in coda e il
   motivo dell’attesa. Si può aprire la sessione, annullare un avvio in coda,
-  riprovare un’esecuzione fallita e regolare i limiti di concorrenza.
+  riprovare un’esecuzione fallita e regolare i limiti di concorrenza. Ogni
+  esecuzione indica se lo stato Jira è cambiato e, se no, il motivo. Uno stop
+  manuale, una sessione chiusa o un workspace archiviato liberano il posto in
+  coda; dopo un riavvio restano seguite le sessioni ancora vive.
   **Workflows** sceglie per progetto Jira lo stato da applicare alla creazione
   manuale di un workspace, al collegamento di uno esistente, all’avvio
   automatico, all’apertura di una PR e al merge. Di base collegamento e merge
   lasciano il ticket invariato. Il merge richiede che l’host abbia osservato
-  la PR collegata ancora aperta. All’avvio una regola Jira può ereditare la
+  la PR collegata ancora aperta; se Jira non risponde lo spostamento viene
+  ritentato, anche con il workspace archiviato. All’avvio una regola Jira può ereditare la
   scelta del progetto, lasciare il ticket invariato o indicare uno stato
   specifico. Il template di triage lascia il ticket invariato.
   Il dettaglio di un’issue registra le ore su Jira (**Log time**) senza doppi
@@ -108,15 +114,18 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   con un popup in basso a destra, come per gli aggiornamenti di Paradev++.
   Claude Code segue il canale di `claude update` (`autoUpdatesChannel` nel
   `settings.json` del profilo, predefinito `latest`) e lo confronta con il tag
-  npm dello stesso canale; ogni canale ha la sua cache. Codex usa il tag npm
+  npm dello stesso canale; ogni canale ha la sua cache. Con il canale `stable`
+  segnala anche una versione più nuova su `latest`: **Install latest** esegue
+  `claude install latest` senza cambiare il canale del profilo. Per le
+  installazioni npm o Homebrew di Claude mostra solo la versione. Codex usa il tag npm
   `latest`, Cursor Agent la versione nello script `https://cursor.com/install`,
   Grok `grok update --check --json` (il suo canale). Le versioni a data di
   Cursor si confrontano senza zeri iniziali. **Update**
   esegue un comando fisso e mostrato prima (`claude update`, `cursor-agent update`,
   `grok update`, oppure
   `npm install -g @openai/codex@latest` per un’installazione npm), poi rilegge
-  la versione e dice se non è cambiata; **Later** nasconde il popup fino al
-  controllo del giorno dopo. Non aggiorna mai da solo e l’app non indovina come
+  la versione e dice se non è cambiata; **Later** nasconde per un giorno le
+  versioni mostrate; una versione uscita dopo compare comunque. Non aggiorna mai da solo e l’app non indovina come
   è stato installato un CLI: per le installazioni che non riconosce (per
   esempio Homebrew) mostra solo la versione nuova. Il controllo giornaliero si
   spegne dall’interruttore nella stessa sezione; **Check now** lo forza.
@@ -143,7 +152,9 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   **Never** mai. Usa `powerSaveBlocker` di Electron, come `caffeinate -i`: lo
   schermo si spegne lo stesso e il blocco termina con l’app. Lo stato degli
   agenti si legge ogni 30 secondi da `terminalAgents.list` dell’host-service,
-  anche con la finestra chiusa; un turno senza eventi da 3 ore non conta più.
+  anche con la finestra chiusa; un turno senza eventi da 3 ore non conta più, tranne
+  nelle chat integrate, che inviano eventi solo quando cambia lo stato. Se una lettura
+  fallisce resta valido lo stato precedente, per al massimo 4 letture.
   La scelta è salvata in `$SUPERSET_HOME_DIR/fork/keep-awake.json`. Chiudendo il
   coperchio il Mac va comunque in stop.
 
@@ -190,7 +201,10 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   `$SUPERSET_HOME_DIR/fork/model-catalog.json`, condivisa per agente sullo stesso
   host, per tutti gli account e workspace (64 voci, 30 giorni). Il catalogo resta
   valido per 24 ore anche nel renderer: cambiare account o workspace non svuota
-  la lista e non avvia una nuova lettura. Dopo 24 ore la lista salvata resta
+  la lista e non avvia una nuova lettura. Ogni catalogo ricorda la versione del CLI che lo ha prodotto:
+  se il CLI viene aggiornato, dall’app o da un terminale, la lista vecchia resta
+  visibile mentre l’host legge quella nuova. Il renderer ricontrolla l’host ogni
+  10 minuti e subito dopo **Update**. Dopo 24 ore la lista salvata resta
   visibile mentre si aggiorna; il refresh manuale aggiorna subito, anche con
   un modello già selezionato. Ogni lettura riuscita aggiorna il file. Cambiare
   la configurazione dell’agente crea un catalogo distinto. Cambiando modello resta visibile l’effort
@@ -225,8 +239,12 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   sostituisce il precedente e ripete l’elenco completo dei comandi, che in una
   chat lunga occupava la maggior parte del database. Gli stati già salvati
   vengono rimossi una volta, in background, 30 secondi dopo l’apertura del
-  database (`fork-session-events-pruned-v1` nella cartella dell’host). Lo spazio
-  liberato viene riusato; il file non si riduce senza un `VACUUM`.
+  database (`fork-session-events-pruned-v1` nella cartella dell’host). Anche delle
+  chiamate agli strumenti concluse restano solo il primo e l’ultimo stato: quelli
+  intermedi, che ripetono tutto l’output, vengono rimossi alla conclusione. Quelli
+  già salvati si rimuovono una volta, a piccoli blocchi, 60 secondi dopo
+  l’apertura (`fork-tool-calls-pruned-v1`). Lo spazio liberato viene riusato; il
+  file non si riduce senza un `VACUUM`, che l’app non esegue.
 - Ogni chat parte in **Full access**, anche quando riprende una sessione o
   riceve la conversazione da un altro agente o account, se non è stata scelta
   un’altra modalità. Gli agenti senza una modalità nativa di accesso completo
@@ -249,13 +267,18 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   Claude, Codex, Cursor CLI, Grok e OpenCode, nei profili e nelle cartelle del
   progetto, inclusi i worktree anche già eliminati. Se una chat è già collegata a Superset, la riapre
   e la mette a fuoco. Gli elenchi seguono l’ordine e le icone delle impostazioni.
+  L’host legge ogni agente una sola volta e considera le 500 chat più recenti; se un
+  account non è leggibile, il dialog lo nomina e mostra comunque gli altri.
 - **CLI / CHAT**, disponibile attivando le opzioni CLI avanzate, riprende la
   stessa sessione nell’altra vista, conservando
   l’account effettivo e la configurazione. L’adattatore uscente viene fermato
   prima di avviare quello nuovo: la cronologia ha un solo processo scrittore.
 - Chiudere il pannello mantiene la chat in **Background chats**. Il comando
   **Stop** ferma l’agente; se lo stop fallisce la chat resta recuperabile.
-  Restano al massimo 20 chat in background per area di lavoro.
+  Restano al massimo 20 chat in background per area di lavoro. Oltre il limite si
+  fermano le più vecchie tra quelle inattive, mai una che lavora, si avvia o attende
+  una risposta. Un avviso le segnala con **Reopen**. Una chat esce dall’elenco solo
+  dopo che l’arresto è riuscito.
 - La modifica di un messaggio inviato è quella ufficiale (**Edit message**, da
   Superset 1.40): Claude, Codex e pdev ripartono in modo nativo dal punto scelto,
   gli altri agenti ricevono la conversazione come testo. Le risposte dell’agente
@@ -585,6 +608,15 @@ attribuisce retroattivamente una provenienza. Il backend ricontrolla prima di
 eliminare e il flag `force` non aggira queste protezioni. Non elimina branch remoti.
 Nelle cancellazioni multiple la preferenza si applica solo ai branch idonei.
 
+Nei progetti con più cartelle il controllo comprende anche i worktree delle cartelle
+aggiuntive. La conferma nomina quelle con modifiche non salvate in un commit, e senza
+conferma l’eliminazione si ferma prima dello script di teardown. Se confermi, le
+modifiche di ogni cartella aggiuntiva, file non tracciati inclusi, vengono salvate in un
+commit nel suo repository sotto `refs/paradev/removed-worktrees/<id workspace>/`; un avviso
+mostra il riferimento. Per recuperarle: `git branch recuperate <riferimento>`. I file
+ignorati da Git non vengono salvati. Se il salvataggio fallisce, la cartella resta. Il
+worktree principale segue invece il comportamento ufficiale: le modifiche confermate si perdono.
+
 Eliminare un workspace non cancella le sue chat: la cronologia sta nello store
 dell’agente, legata alla cartella in cui girava. “Find a chat” cerca anche sotto
 la cartella dei worktree del progetto (`<base>/<nome progetto>`, più le forme con
@@ -603,7 +635,8 @@ cartella principale del progetto non spariscono neppure eliminando il workspace.
 conserva). L’host controlla un minuto dopo l’avvio, poi ogni 24 ore, e subito quando
 cambi il valore. Conta la data di modifica: un’immagine riusata in chat riparte da
 zero. Le chat più vecchie mostrano come mancanti le immagini eliminate. Il valore è
-per computer, in `~/.superset/fork/attachment-retention.json`.
+per computer, in `~/.superset/fork/attachment-retention.json`. Se il file esiste ma non
+è leggibile, l’host non elimina nulla.
 
 **Delete session** nella barra laterale rimuove la cartella della sessione e i
 file generati al suo interno, oltre agli allegati delle sue chat salvati
@@ -653,8 +686,11 @@ citate. Solo una richiesta o risposta più grande dell'intero limite viene
 tagliata, con un segno esplicito. La selezione è adattata da T3 Code (MIT).
 
 Il limite resta di **36.000 caratteri**; per un modello di destinazione con
-finestra di contesto nota (`fork-context-handoff.ts`) diventa un quarto della
-finestra, contando un carattere come un token, fino a 160.000 caratteri.
+finestra di contesto nota diventa un quarto della finestra, contando un carattere
+come un token, fino a 160.000 caratteri. Vale la finestra che l’agente ha comunicato
+per quel modello nelle chat recenti (`fork-reported-window.ts`); se manca, la tabella
+in `fork-context-handoff.ts`. Con **Solo riepilogo** la chat di partenza si chiude
+solo quando la nuova è avviata; se l’avvio fallisce resta aperta.
 Il contesto inizia con la copertura (messaggi inclusi e omessi) e con il
 comando per leggere i messaggi omessi a pagine, in sola lettura:
 `superset fork-handoff history --local --workspace <id> --source <id> --before <n>`.
@@ -754,6 +790,25 @@ riprende il download della stessa release. La cache conserva al massimo un
 archivio, associato al checksum previsto; viene sostituito quando cambia la
 release ed eliminato dopo l’installazione. Un checksum errato elimina il file
 senza modificare l’app installata.
+
+L’installazione conserva la versione sostituita accanto all’app, nascosta, come
+`/Applications/.Paradev++.previous`. La nuova versione la elimina dopo 10 minuti di
+funzionamento con la finestra caricata. Se la nuova versione non si avvia o si blocca,
+chiudila e ripristina la precedente:
+
+```sh
+sh "/Applications/Paradev++.app/Contents/Resources/resources/fork/install.sh" --restore
+```
+
+La versione difettosa va nel Cestino. Se manca anche lo script nell’app:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/NicolaPanero/Paradev/fork/main/scripts/fork/install.sh | sh -s -- --restore
+```
+
+Il ripristino riguarda solo l’app: dati e database già migrati dalla nuova versione non
+tornano indietro.
+
 L’aggiornamento ufficiale è disabilitato nel fork.
 
 Quando una release introduce un gruppo importante di funzionalità, al primo
@@ -831,6 +886,16 @@ Se è fallita soltanto l’apertura della PR, il sync recupera il branch già cr
 senza sovrascrivere le correzioni manuali. `FORK_SYNC_TOKEN` deve consentire
 Contents, Workflows e Pull requests in scrittura.
 Per sincronizzare localmente: `bun run fork:sync` su un branch di lavoro.
+
+`fork-watch.yml` controlla ogni release conclusa e, una volta al giorno, sia l’ultima
+release sia il sync. Se il runner Mac non è mai stato assegnato (job annullato senza
+runner né passi), riavvia quel job fino a tre tentativi in tutto, solo se il commit è
+ancora l’ultimo di `fork/main`. Gli altri fallimenti sono segnalati con un commento
+sulla pull request unita; senza una PR fallisce il controllo stesso. Se il sync non
+parte da più di 3 giorni lo avvia, riabilitandolo se GitHub l’ha sospeso per inattività;
+non lo tocca se è stato disabilitato a mano. Il sync disabilita i workflow non presenti
+nel suo elenco: `fork-watch.yml` e `fork-private-host.yml` ne fanno parte. Quest’ultimo era già
+stato disabilitato: va riabilitato una volta da **Actions**.
 
 ## Riduzione dei conflitti
 

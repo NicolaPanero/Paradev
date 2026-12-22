@@ -114,6 +114,7 @@ export function createGateway({
 	organizationId,
 	secret,
 	backend,
+	versions = () => ({}),
 }) {
 	return async (req, res) => {
 		const reply = (
@@ -160,6 +161,7 @@ export function createGateway({
 						JSON.stringify({
 							protocol: 1,
 							organizationId,
+							...versions(),
 							capabilities: [
 								"workspaces",
 								"chat",

@@ -243,6 +243,25 @@ export function forkQueueAutomationEvent(
 	);
 }
 
+/** Cancels a rule's automatic runs that wait in the queue or for a retry. */
+export function forkDropAutomationQueue(ctx: Ctx, ruleId: string): void {
+	const own = and(
+		eq(forkAutomationAttempts.ruleId, ruleId),
+		eq(forkAutomationAttempts.manual, false),
+	);
+	const updatedAt = Date.now();
+	ctx.db
+		.update(forkAutomationAttempts)
+		.set({ state: "cancelled", updatedAt })
+		.where(and(own, eq(forkAutomationAttempts.state, "queued")))
+		.run();
+	ctx.db
+		.update(forkAutomationAttempts)
+		.set({ nextAttemptAt: null, updatedAt })
+		.where(and(own, isNotNull(forkAutomationAttempts.nextAttemptAt)))
+		.run();
+}
+
 function targetCount(ctx: Ctx, ruleId: string, target: string): number {
 	return ctx.db
 		.select({ id: forkAutomationAttempts.id })
@@ -319,8 +338,9 @@ async function scanRule(
 				),
 			)
 			.get();
+	const errors: string[] = [];
 	try {
-		const events = await source(rule);
+		const events = await source(rule, (message) => errors.push(message));
 		if (!stillEnabled() || deps.stopped?.()) return;
 		const now = deps.now();
 		const baseline =
@@ -328,6 +348,7 @@ async function scanRule(
 		let queued = 0;
 		for (const event of events) {
 			if (deps.stopped?.() || !stillEnabled()) break;
+			if (event.known?.length) markSeen(ctx, rule, event.known, now);
 			const fresh = event.items.filter((item) => !isSeen(ctx, rule, item.key));
 			if (fresh.length === 0) continue;
 			if (baseline) {
@@ -372,7 +393,11 @@ async function scanRule(
 		}
 		ctx.db
 			.update(forkJiraAutomations)
-			.set({ initialized: true, checkedAt: now, error: null })
+			.set({
+				...(baseline && errors.length ? {} : { initialized: true }),
+				checkedAt: now,
+				error: errors[0] ?? null,
+			})
 			.where(eq(forkJiraAutomations.id, rule.id))
 			.run();
 	} catch (error) {
@@ -644,8 +669,13 @@ export async function forkDispatchAutomations(
 /**
  * A host that stopped cannot know how a run ended: it missed the agent's
  * events. Such runs become "to check" so they stop holding a concurrency slot.
+ * `live` names the runs whose agent is still working.
  */
-export function forkRecoverAutomations(ctx: Ctx, now: number): void {
+export function forkRecoverAutomations(
+	ctx: Ctx,
+	now: number,
+	live: ReadonlySet<string> = new Set(),
+): void {
 	const rules = new Set(forkAutomationRules(ctx).map((rule) => rule.id));
 	for (const attempt of ctx.db
 		.select()
@@ -658,6 +688,15 @@ export function forkRecoverAutomations(ctx: Ctx, now: number): void {
 		)
 		.all()) {
 		if (!rules.has(attempt.ruleId)) continue;
+		if (live.has(attempt.id)) {
+			if (attempt.state === "launching")
+				ctx.db
+					.update(forkAutomationAttempts)
+					.set({ state: "running" })
+					.where(eq(forkAutomationAttempts.id, attempt.id))
+					.run();
+			continue;
+		}
 		ctx.db
 			.update(forkAutomationAttempts)
 			.set({

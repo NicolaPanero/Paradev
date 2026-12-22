@@ -21,11 +21,11 @@ import {
 	projectFolders,
 	runTxcriptCli,
 	txcriptCliPath,
+	type UnreadableStore,
 } from "../../../session-transfer/externalSessions";
 import {
 	buildContextHandoffPrompt,
 	contextHandoffBudget,
-	modelContextWindow,
 	selectHandoffHistory,
 } from "../../../session-transfer/fork-context-handoff";
 import {
@@ -33,6 +33,7 @@ import {
 	readHandoffSourcePage,
 } from "../../../session-transfer/fork-context-history";
 import { createExternalSessionsCache } from "../../../session-transfer/fork-external-sessions-cache";
+import { targetContextWindow } from "../../../session-transfer/fork-reported-window";
 import {
 	inNativeSourceFolder,
 	requireNativeWorkspaceFolder,
@@ -69,6 +70,7 @@ import { claudeSessionFiles } from "../../../terminal-agents/harness-sessions/cl
 import { codexSessionFiles } from "../../../terminal-agents/harness-sessions/codex";
 import { getTerminalAgentBinding } from "../../../terminal-agents/persistence";
 import { isTrustedTranscriptPath } from "../../../terminal-agents/transcript-path";
+import type { HostServiceContext } from "../../../types";
 import { notTombstoned } from "../../../workspaces/archive-state";
 import { protectedProcedure, router } from "../../index";
 import {
@@ -360,10 +362,83 @@ function earlierHistoryPage(
 	});
 }
 
-const externalSessionsCache =
-	createExternalSessionsCache<
-		Awaited<ReturnType<typeof listExternalSessions>>
-	>();
+const externalSessionsCache = createExternalSessionsCache<{
+	sessions: Awaited<ReturnType<typeof listExternalSessions>>;
+	unreadable: UnreadableStore[];
+}>();
+
+const externalSessionsInput = z
+	.object({
+		workspaceId: z.string().uuid().optional(),
+		projectId: z.string().min(1).optional(),
+		preview: z.boolean().optional(),
+		refresh: z.boolean().optional(),
+	})
+	.refine((value) => value.workspaceId || value.projectId);
+
+async function scanExternalSessions(
+	ctx: Pick<HostServiceContext, "db">,
+	input: z.infer<typeof externalSessionsInput>,
+) {
+	const workspace = input.workspaceId
+		? ctx.db
+				.select()
+				.from(workspaces)
+				.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
+				.get()
+		: undefined;
+	const project =
+		!input.workspaceId && input.projectId
+			? ctx.db
+					.select()
+					.from(projects)
+					.where(eq(projects.id, input.projectId))
+					.get()
+			: undefined;
+	const root = workspace?.worktreePath ?? project?.repoPath;
+	if (!root)
+		throw new TRPCError({
+			code: "NOT_FOUND",
+			message: "workspace_unavailable",
+		});
+	const cwd = await realpath(root);
+	const [liveFolders, codexHomes, claudeProfiles] = await Promise.all([
+		projectFolders(cwd),
+		discoverCodexHomes(),
+		discoverClaudeProfiles(),
+	]);
+	const removedRoots = await removedWorktreeRoots(
+		ctx.db,
+		workspace?.projectId ?? input.projectId,
+	);
+	const folders = [...liveFolders, ...removedRoots];
+	const baseEnv = { ...process.env, CODEX_HOME: codexHomes[0]?.home };
+	const scan = await externalSessionsCache(
+		cwd,
+		input.preview ?? true,
+		input.refresh ?? false,
+		async () => {
+			const unreadable: UnreadableStore[] = [];
+			const sessions = await listExternalSessions({
+				cwd,
+				folders,
+				claudeProfiles: claudeProfiles.map((profile) => profile.configDir),
+				codexHomes: codexHomes.slice(1).map((home) => home.home),
+				baseEnv,
+				run: runTxcriptCli(txcriptCliPath()),
+				preview: input.preview ?? true,
+				onUnreadable: (store) => unreadable.push(store),
+			});
+			return { sessions, unreadable };
+		},
+	).catch((error: Error) => {
+		throw new TRPCError({
+			code: "PRECONDITION_FAILED",
+			message: error.message,
+		});
+	});
+	return { ...scan, cwd, folders, removedRoots, baseEnv };
+}
 
 export const sessionTransferRouter = router({
 	context: protectedProcedure
@@ -750,6 +825,7 @@ export const sessionTransferRouter = router({
 				sourceExternal: z.boolean().optional(),
 				/** Sizes the history budget when its context window is known. */
 				targetModelId: z.string().max(200).nullable().optional(),
+				targetConfigId: z.string().min(1).optional(),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -785,7 +861,7 @@ export const sessionTransferRouter = router({
 				});
 				const selection = selectHandoffHistory({
 					messages: history.messages,
-					budget: contextHandoffBudget(modelContextWindow(input.targetModelId)),
+					budget: contextHandoffBudget(targetContextWindow(ctx, input)),
 					agentLabel: source.sourceConfig.label,
 					omittedUnknown: history.omittedUnknown,
 					recovery: { workspaceId: input.workspaceId, sourceNodeId: node.id },
@@ -839,70 +915,10 @@ export const sessionTransferRouter = router({
 			});
 		}),
 	externalSessions: protectedProcedure
-		.input(
-			z
-				.object({
-					workspaceId: z.string().uuid().optional(),
-					projectId: z.string().min(1).optional(),
-					preview: z.boolean().optional(),
-					refresh: z.boolean().optional(),
-				})
-				.refine((value) => value.workspaceId || value.projectId),
-		)
+		.input(externalSessionsInput)
 		.query(async ({ ctx, input }) => {
-			const workspace = input.workspaceId
-				? ctx.db
-						.select()
-						.from(workspaces)
-						.where(and(eq(workspaces.id, input.workspaceId), notTombstoned))
-						.get()
-				: undefined;
-			const project =
-				!input.workspaceId && input.projectId
-					? ctx.db
-							.select()
-							.from(projects)
-							.where(eq(projects.id, input.projectId))
-							.get()
-					: undefined;
-			const root = workspace?.worktreePath ?? project?.repoPath;
-			if (!root)
-				throw new TRPCError({
-					code: "NOT_FOUND",
-					message: "workspace_unavailable",
-				});
-			const cwd = await realpath(root);
-			const [liveFolders, codexHomes, claudeProfiles] = await Promise.all([
-				projectFolders(cwd),
-				discoverCodexHomes(),
-				discoverClaudeProfiles(),
-			]);
-			const removedRoots = await removedWorktreeRoots(
-				ctx.db,
-				workspace?.projectId ?? input.projectId,
-			);
-			const folders = [...liveFolders, ...removedRoots];
-			const baseEnv = { ...process.env, CODEX_HOME: codexHomes[0]?.home };
-			const sessions = await externalSessionsCache(
-				cwd,
-				input.preview ?? true,
-				input.refresh ?? false,
-				() =>
-					listExternalSessions({
-						cwd,
-						folders,
-						claudeProfiles: claudeProfiles.map((profile) => profile.configDir),
-						codexHomes: codexHomes.slice(1).map((home) => home.home),
-						baseEnv,
-						run: runTxcriptCli(txcriptCliPath()),
-						preview: input.preview ?? true,
-					}),
-			).catch((error: Error) => {
-				throw new TRPCError({
-					code: "PRECONDITION_FAILED",
-					message: error.message,
-				});
-			});
+			const { sessions, cwd, folders, removedRoots, baseEnv } =
+				await scanExternalSessions(ctx, input);
 			const known = new Set<string>();
 			const lineageItems = input.workspaceId
 				? new LocalLineageStore(ctx.db, ctx.organizationId).list(
@@ -969,6 +985,13 @@ export const sessionTransferRouter = router({
 				};
 			});
 		}),
+	/** Stores the last scan could not list; it answers from that scan. */
+	externalSessionProblems: protectedProcedure
+		.input(externalSessionsInput)
+		.query(
+			async ({ ctx, input }) =>
+				(await scanExternalSessions(ctx, input)).unreadable,
+		),
 	bringClaudeChat: protectedProcedure
 		.input(
 			z.object({

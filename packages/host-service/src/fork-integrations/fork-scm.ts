@@ -42,6 +42,7 @@ interface BBPull {
 		repository?: { full_name: string };
 	};
 	destination: {
+		commit?: { hash: string } | null;
 		branch: {
 			name: string;
 			merge_strategies?: string[];
@@ -89,6 +90,8 @@ export interface ForkPage<T> {
 const part = (s: string) => encodeURIComponent(s);
 const BITBUCKET_MAX_PAGE_LENGTH = 50;
 const REVIEW_SCAN_PAGES = 10;
+const DIFFSTAT_TTL_MS = 60_000;
+const DIFFSTAT_COMMITS_TTL_MS = 60 * 60_000;
 const diffstatCache = new Map<
 	string,
 	{ at: number; value: { additions: number; deletions: number } }
@@ -123,6 +126,9 @@ function bbPR(
 		sourceBranch: p.source.branch.name,
 		targetBranch: p.destination.branch.name,
 		headCommit: p.source.commit.hash,
+		...(p.destination.commit
+			? { targetCommit: p.destination.commit.hash }
+			: {}),
 		updatedAt: p.updated_on,
 		sourceRepository: p.source.repository
 			? {
@@ -676,11 +682,18 @@ export class ForkScmProvider implements ForkSourceControlProvider {
 		});
 		return value;
 	}
-	async diffstat(id: string, r: ForkRepositoryRef, number: number) {
+	/** `commits` names the two compared commits, so their counts stay valid. */
+	async diffstat(
+		id: string,
+		r: ForkRepositoryRef,
+		number: number,
+		commits?: string,
+	) {
 		this.assert(id, r);
-		const key = `${id}:${forkRepositoryKey(r)}:${number}`;
+		const key = `${id}:${forkRepositoryKey(r)}:${number}:${commits ?? ""}`;
 		const cached = diffstatCache.get(key);
-		if (cached && Date.now() - cached.at < 60_000) return cached.value;
+		const ttl = commits ? DIFFSTAT_COMMITS_TTL_MS : DIFFSTAT_TTL_MS;
+		if (cached && Date.now() - cached.at < ttl) return cached.value;
 		const prefix = `${repoPath(r)}/pullrequests/${number}/diffstat`;
 		let cursor: string | null = `${prefix}?pagelen=100`;
 		let additions = 0,

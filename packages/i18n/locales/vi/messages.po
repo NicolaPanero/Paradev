@@ -1219,6 +1219,9 @@ msgstr "Chủ đề {kindLabel}"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} → {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} {installed} lên {latest} (kênh latest)"
+
 msgid "{label} access to {pluginName}"
 msgstr "Quyền {label} với {pluginName}"
 
@@ -1696,6 +1699,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} đang giới hạn lượt tải xuống. Hãy chờ một phút rồi thử lại."
+
+msgid "{version} is available. Update it on the host."
+msgstr "Đã có {version}. Hãy cập nhật trên máy chủ."
 
 msgid "{waiting} Waiting"
 msgstr "{waiting} đang chờ"
@@ -7351,6 +7357,9 @@ msgstr "Không kết nối được workspace"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Không đọc được ghi chú. Hãy thử lại sau giây lát."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Không đọc được cuộc trò chuyện của: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Không thể đọc các cuộc trò chuyện trên máy Mac này."
 
@@ -11437,6 +11446,9 @@ msgstr "Không tìm thấy host trong tổ chức này."
 msgid "Host offline"
 msgstr "Máy chủ ngoại tuyến"
 
+msgid "Host release"
+msgstr "Bản phát hành của máy chủ"
+
 msgid "Host service"
 msgstr "Dịch vụ máy chủ"
 
@@ -12061,6 +12073,9 @@ msgstr "Cài đặt GitHub CLI"
 msgid "Install it yourself"
 msgstr "Tự cài đặt"
 
+msgid "Install latest"
+msgstr "Cài đặt latest"
+
 msgid "Install on your phone"
 msgstr "Cài đặt trên điện thoại"
 
@@ -12494,6 +12509,24 @@ msgstr "Issue Jira"
 
 msgid "Jira project"
 msgstr "Dự án Jira"
+
+msgid "Jira status changed to {status}."
+msgstr "Đã đổi trạng thái Jira thành {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Trạng thái Jira không đổi: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Trạng thái Jira không đổi: issue đã đóng ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Trạng thái Jira không đổi: issue đã đang được xử lý ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Trạng thái Jira không đổi: quy trình không cho phép chuyển như vậy từ {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Trạng thái Jira không đổi: bước chuyển này cần các trường bạn phải điền trong Jira."
 
 msgid "Jira status on start"
 msgstr "Trạng thái Jira khi bắt đầu"
@@ -15608,6 +15641,9 @@ msgstr "Không ghi nhận"
 
 msgid "Not reported yet"
 msgstr "Chưa có báo cáo"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Không có thông tin. Hãy cập nhật máy chủ để xem phiên bản."
 
 msgid "Not reviewed by you"
 msgstr "Bạn chưa review"
@@ -20101,6 +20137,9 @@ msgstr "Chạy agent trong terminal Workspace Setup sau khi setup xong thay vì 
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Chạy eval hằng đêm và sửa mọi lỗi hồi quy"
 
+msgid "Run them too"
+msgstr "Chạy cả chúng"
+
 msgid "Run this command?"
 msgstr "Chạy lệnh này?"
 
@@ -21965,6 +22004,9 @@ msgstr "Bỏ qua thiết lập bây giờ?"
 msgid "Skip the coding agent for now?"
 msgstr "Bỏ qua agent lập trình bây giờ?"
 
+msgid "Skip them and start from now"
+msgstr "Bỏ qua và bắt đầu từ bây giờ"
+
 msgid "Skipped"
 msgstr "Đã bỏ qua"
 
@@ -22657,6 +22699,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Đã dừng"
 
+msgid "Stopped a background chat"
+msgstr "Đã dừng một cuộc trò chuyện chạy nền"
+
 msgid "Stopped by the usage limit"
 msgstr "Đã dừng do giới hạn sử dụng"
 
@@ -22666,6 +22711,9 @@ msgstr "Đã dừng chuyển {name}"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Đã dừng theo dõi trang"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Đã dừng cuộc trò chuyện chạy nền “{title}”"
 
 msgid "Stopped."
 msgstr "Đã dừng."
@@ -23702,6 +23750,9 @@ msgstr "Lượt tải lên hình ảnh đã hết hạn — hãy đính kèm l�
 msgid "The install stopped responding."
 msgstr "Quá trình cài đặt đã ngừng phản hồi."
 
+msgid "The Jira issue was already in {status}."
+msgstr "Issue Jira đã ở trạng thái {status}."
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Mô tả công việc thay đổi. Kỹ sư thôi làm thợ gõ phím có gu và trở thành người điều phối có gu: chia nhỏ công việc, phân về các đội agent, phân xử xung đột giữa những agent cùng chạm vào một module."
 
@@ -24025,6 +24076,9 @@ msgstr "Chúng được liên kết qua nhánh gốc, nên mỗi cái được m
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Các tự động hóa này chạy trên máy tính này, không phải trên cloud. Host kiểm tra mỗi phút. Khi bật một quy tắc, những gì đã khớp sẽ được ghi nhận; chỉ các kết quả khớp sau đó mới khởi chạy agent. Quy tắc được lưu ở trạng thái tạm dừng."
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Các cơ sở dữ liệu này được sao chép dưới dạng tệp thường và có thể không đầy đủ:"
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Các thư mục này vẫn còn tệp của bạn, nhưng chưa tự chuyển sang Paradev mới."
@@ -24617,6 +24671,9 @@ msgstr "Workspace này có thể đã bị gỡ, hoặc bạn không còn quyề
 msgid "This workspace moved"
 msgstr "Không gian làm việc này đã được chuyển"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Workspace này đã đạt giới hạn cuộc trò chuyện chạy nền nên cuộc trò chuyện nhàn rỗi cũ nhất đã bị dừng. Lịch sử vẫn được giữ."
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Bản ghi workspace này vẫn còn, nhưng thư mục worktree của nó không còn trên host này. Terminal và các thao tác với tệp không dùng được."
 
@@ -25193,6 +25250,9 @@ msgstr "Chưa commit · Chưa push"
 
 msgid "Uncommitted changes"
 msgstr "Thay đổi chưa commit"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Thay đổi chưa commit trong: {names}. Chúng được lưu vào một Git ref của từng thư mục trước khi worktree bị xóa."
 
 msgid "Underline"
 msgstr "Gạch chân"
@@ -26379,6 +26439,9 @@ msgstr "Bạn đang muốn giải quyết vấn đề gì?"
 msgid "What shipped"
 msgstr "Những gì đã phát hành"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Xử lý thế nào với các kết quả khớp xuất hiện trong lúc tạm dừng?"
+
 msgid "What should run automatically?"
 msgstr "Việc gì nên chạy tự động?"
 
@@ -27225,6 +27288,9 @@ msgstr "Gói của bạn giờ đã bao gồm không gian làm việc đám mây
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "Gói của bạn chuyển sang {planName} vào {startDate}. Hôm nay không bị tính phí."
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "Hồ sơ của bạn theo kênh stable. Phiên bản {newestVersion} có trên kênh latest."
 
 msgid "Your prompt"
 msgstr "Prompt của bạn"

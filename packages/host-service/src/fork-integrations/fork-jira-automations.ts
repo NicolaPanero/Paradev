@@ -4,7 +4,7 @@ import {
 } from "@superset/shared/fork-integrations";
 import { eq } from "drizzle-orm";
 import {
-	type forkAutomationAttempts,
+	forkAutomationAttempts,
 	forkJiraAutomationLaunches,
 } from "../db/fork-schema";
 import { workspacesRouter } from "../trpc/router/workspaces/workspaces";
@@ -16,6 +16,11 @@ import {
 	forkRecoverAutomations,
 	forkRunAutomationTick,
 } from "./fork-automation-engine";
+import {
+	forkAgentWatch,
+	forkLiveRunIds,
+	forkReconcileAutomations,
+} from "./fork-automation-reconcile";
 import {
 	type ForkAutomationRule,
 	forkAutomationSources,
@@ -65,7 +70,7 @@ export async function forkLaunchAutomationAttempt(
 				effort: options.effort ?? undefined,
 			})
 		: {};
-	const workspaceId = attempt.workspaceId;
+	let workspaceId = attempt.workspaceId;
 	if (!workspaceId) throw new Error("The run has no workspace");
 	const existing = getLocalWorkspace(ctx.db, workspaceId);
 	if (existing?.archivedAt)
@@ -90,8 +95,17 @@ export async function forkLaunchAutomationAttempt(
 				forkAutomationWorkspaceTags(rule) ??
 				forkDefaultAutomationTags(rule.options.sourceKind),
 		});
+		// An issue run again gets the workspace that already has its branch.
+		if (created.workspace.id !== workspaceId) {
+			workspaceId = created.workspace.id;
+			ctx.db
+				.update(forkAutomationAttempts)
+				.set({ workspaceId })
+				.where(eq(forkAutomationAttempts.id, attempt.id))
+				.run();
+		}
 		if (jiraTask)
-			forkLinkTask(ctx, created.workspace.id, {
+			forkLinkTask(ctx, workspaceId, {
 				connectionId: rule.connectionId,
 				taskId: jiraTask.id,
 				key: jiraTask.key,
@@ -111,13 +125,19 @@ export async function forkLaunchAutomationAttempt(
 			(task) =>
 				task.connectionId === rule.connectionId && task.taskId === jiraTask.id,
 		);
-		if (link)
-			await forkAdvanceTask(
+		if (link) {
+			const jiraMove = await forkAdvanceTask(
 				ctx,
 				{ ...link, key: jiraTask.key },
 				"automation",
 				forkJiraStart(rule),
 			);
+			ctx.db
+				.update(forkAutomationAttempts)
+				.set({ jiraMove })
+				.where(eq(forkAutomationAttempts.id, attempt.id))
+				.run();
+		}
 	}
 	return { workspaceId, terminalId: result.sessionId };
 }
@@ -146,15 +166,28 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 	let stopped = false;
 	let running: Promise<void> | null = null;
 	let again = false;
-	forkRecoverAutomations(ctx, Date.now());
+	let recovered = false;
+	let changed = false;
 	const deps = forkAutomationDeps(ctx, () => stopped);
+	const watch = forkAgentWatch(ctx);
+	const follow = async () => {
+		if (!recovered) {
+			forkRecoverAutomations(ctx, Date.now(), await forkLiveRunIds(ctx, watch));
+			recovered = true;
+		}
+		return forkReconcileAutomations(ctx, watch, Date.now());
+	};
 	const tick = () => {
 		if (stopped) return;
 		if (running) {
 			again = true;
 			return;
 		}
-		running = forkRunAutomationTick(ctx, deps)
+		running = follow()
+			.catch((error) =>
+				console.warn("[fork-automations] could not follow the runs", error),
+			)
+			.then(() => (stopped ? undefined : forkRunAutomationTick(ctx, deps)))
 			.then(() => (stopped ? undefined : forkCheckJiraMerges(ctx)))
 			.catch((error) => console.warn("[fork-automations] check failed", error))
 			.finally(() => {
@@ -166,12 +199,30 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 			});
 	};
 	kick = tick;
+	const onAgentChange = () => {
+		if (changed || !recovered) return;
+		changed = true;
+		// The store changes before the lifecycle event of the same turn is sent.
+		queueMicrotask(() => {
+			changed = false;
+			if (stopped) return;
+			follow()
+				.then((released) => {
+					if (released > 0) tick();
+				})
+				.catch((error) =>
+					console.warn("[fork-automations] could not follow the runs", error),
+				);
+		});
+	};
+	ctx.terminalAgentStore.on("change", onAgentChange);
 	const timer = setInterval(tick, 60_000);
 	timer.unref();
 	tick();
 	return async () => {
 		stopped = true;
 		kick = null;
+		ctx.terminalAgentStore.off("change", onAgentChange);
 		clearInterval(timer);
 		await running;
 	};

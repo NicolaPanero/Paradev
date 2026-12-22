@@ -114,6 +114,13 @@ function fixture(
 	];
 	const script = resolve(import.meta.dir, "install.sh");
 	const stuck = mode === "quit";
+	const env = {
+		...process.env,
+		HOME: home,
+		PATH: `${bin}:${process.env.PATH ?? ""}`,
+	};
+	const restore = () =>
+		spawnSync("/bin/sh", [script, "--app-path", app, "--restore"], { env });
 	const run = () =>
 		spawnSync(
 			"/bin/sh",
@@ -128,16 +135,19 @@ function fixture(
 						"999999",
 					]
 				: [script, ...args],
-			{
-				env: {
-					...process.env,
-					HOME: home,
-					PATH: `${bin}:${process.env.PATH ?? ""}`,
-				},
-				encoding: "utf8",
-			},
+			{ env, encoding: "utf8" },
 		);
-	return { root, app, status, opened, destination, trash, result: run(), run };
+	return {
+		root,
+		app,
+		status,
+		opened,
+		destination,
+		trash,
+		result: run(),
+		run,
+		restore,
+	};
 }
 test("successful installation replaces only the chosen fork bundle and relaunches its exact path", () => {
 	const f = fixture();
@@ -147,6 +157,20 @@ test("successful installation replaces only the chosen fork bundle and relaunche
 		"new app",
 	);
 	expect(readFileSync(f.opened, "utf8")).toBe(f.app);
+	expect(readdirSync(f.destination).sort()).toEqual([
+		".Superset++.previous",
+		"Superset++.app",
+	]);
+});
+test("a restore puts the kept version back and trashes the new one", () => {
+	const f = fixture();
+	expect(f.restore().status).toBe(0);
+	expect(readFileSync(join(f.app, "Contents/MacOS/Superset++"), "utf8")).toBe(
+		"old app",
+	);
+	expect(readdirSync(f.destination)).toEqual(["Superset++.app"]);
+	expect(readdirSync(f.trash)).toHaveLength(1);
+	expect(f.restore().status).not.toBe(0);
 	expect(readdirSync(f.destination)).toEqual(["Superset++.app"]);
 });
 test("a reset connection resumes the partial archive before checking its checksum", () => {

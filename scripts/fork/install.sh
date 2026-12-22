@@ -1,5 +1,7 @@
 #!/bin/sh
 # Install the latest Paradev++ release on Apple Silicon. Data stays outside the bundle.
+# The replaced bundle stays beside the app as .<name>.previous until the new version has run for
+# a while; "install.sh --restore" puts it back.
 # The archive may hold Superset++.app or Paradev++.app; the old name is replaced.
 set -eu
 umask 077
@@ -13,10 +15,12 @@ app_path=""
 app_url=""
 sha256=""
 system_check=""
+restore=false
 while [ $# -gt 0 ]; do
     case "$1" in
         --wait-pid) wait_pid="$2"; shift 2 ;;
         --relaunch) relaunch=true; shift ;;
+        --restore) restore=true; shift ;;
         --status-file) status_file="$2"; shift 2 ;;
         --app-path) app_path="$2"; shift 2 ;;
         --download-url) app_url="$2"; shift 2 ;;
@@ -56,6 +60,34 @@ fi
 if [ -n "$wait_pid" ] && [ -z "$status_file" ]; then
     mkdir -p "$HOME/Library/Logs/Superset++"
     exec >> "$HOME/Library/Logs/Superset++/fork-update.log" 2>&1
+fi
+app_running() {
+    pgrep -f '(Superset|Paradev)\+\+\.app/Contents/MacOS/(Superset|Paradev)\+\+($| --)' >/dev/null 2>&1
+}
+previous_of() {
+    printf '%s/.%s.previous' "$(dirname "$1")" "$(basename "$1" .app)"
+}
+restore_previous() {
+    for candidate in "$app_path" "/Applications/Paradev++.app" "$HOME/Applications/Paradev++.app" "/Applications/Superset++.app" "$HOME/Applications/Superset++.app"; do
+        [ -n "$candidate" ] || continue
+        previous=$(previous_of "$candidate")
+        [ -d "$previous" ] || continue
+        previous_id=$(plutil -extract CFBundleIdentifier raw -o - "$previous/Contents/Info.plist")
+        [ "$previous_id" = "com.superset.desktop.fork" ] || continue
+        if app_running; then echo "Quit Paradev++ before restoring." >&2; return 1; fi
+        if [ -d "$candidate" ]; then
+            mv "$candidate" "$HOME/.Trash/$(basename "$candidate" .app) (replaced) $(date +%Y%m%d-%H%M%S).app"
+        fi
+        mv "$previous" "$candidate"
+        echo "Restored $candidate"
+        return 0
+    done
+    echo "No previous version is kept." >&2
+    return 1
+}
+if [ "$restore" = true ]; then
+    restore_previous
+    exit
 fi
 phase() {
     if [ -n "$status_file" ]; then
@@ -201,7 +233,7 @@ if [ -n "$wait_pid" ]; then
         sleep 0.5
     done
 else
-    if pgrep -f '(Superset|Paradev)\+\+\.app/Contents/MacOS/(Superset|Paradev)\+\+($| --)' >/dev/null 2>&1; then
+    if app_running; then
         echo "Quit Paradev++ before installing." >&2; exit 1
     fi
 fi
@@ -211,6 +243,10 @@ if [ -d "$app_path" ]; then
 fi
 mv "$staging/$app_name" "$app_path"
 committed=true
+if [ -n "$backup" ]; then
+    previous=$(previous_of "$app_path")
+    rm -rf "$previous" && mv "$backup" "$previous" || echo "The previous version could not be kept." >&2
+fi
 rm -f "$archive_file" || true
 echo "Installed $app_path"
 if [ "$current_path" != "$app_path" ] && [ -d "$current_path" ]; then

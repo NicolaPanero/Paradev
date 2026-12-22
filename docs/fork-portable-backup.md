@@ -32,6 +32,8 @@ are excluded. The helper first takes an instant copy-on-write clone of each
 folder on the same volume, so agents that keep writing (for example the Codex
 app) do not stop the backup; the archive holds the state at that moment. SQLite
 databases in app and agent folders are copied through SQLite to stay consistent.
+If SQLite cannot copy one, the backup keeps the raw file and the final dialog is
+a warning that lists it. Check that database after a restore.
 Folders on another volume are read directly, and a file that changes there
 while it is copied causes the operation to fail.
 

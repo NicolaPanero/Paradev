@@ -9,6 +9,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import type { GitCredentialProvider } from "../runtime/git";
 import { forkAvailability } from "./fork-availability";
+import { forkCooldown } from "./fork-cooldown";
 import { forkFetch } from "./fork-http";
 import { forkAccessSecret } from "./fork-oauth";
 import type { ForkConnectionStore } from "./fork-store";
@@ -109,7 +110,8 @@ export class ForkApi {
 	): Promise<T> {
 		if (!path.startsWith("/") || path.startsWith("//"))
 			throw new Error("Invalid API path");
-		return forkAvailability(this.store).run(this.connection(id), async () => {
+		const connection = this.connection(id);
+		const operation = async () => {
 			const { base, headers, fallbackBase } = await this.auth(id);
 			const send = (root: string) =>
 				this.transport<T>(`${root}${path}`, {
@@ -127,7 +129,10 @@ export class ForkApi {
 				jiraGatewayTokens.add(`${this.store.scope}:${id}`);
 				return result;
 			}
-		});
+		};
+		return forkCooldown(this.store).run(id, method, () =>
+			forkAvailability(this.store).run(connection, operation),
+		);
 	}
 	async verify(id: string): Promise<ForkConnection> {
 		const c = this.connection(id);

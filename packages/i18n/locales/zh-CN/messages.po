@@ -1219,6 +1219,9 @@ msgstr "{kindLabel}主题"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} → {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} {installed} 更新到 {latest}（latest 渠道）"
+
 msgid "{label} access to {pluginName}"
 msgstr "{label} 对 {pluginName} 的访问权限"
 
@@ -1696,6 +1699,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} 当前正在限制下载。请稍等片刻后重试。"
+
+msgid "{version} is available. Update it on the host."
+msgstr "{version} 可用。请在主机上更新。"
 
 msgid "{waiting} Waiting"
 msgstr "{waiting}人等待"
@@ -7351,6 +7357,9 @@ msgstr "无法连接到工作区"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "无法读取它的笔记。请稍后再试。"
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "无法读取以下来源的聊天：{unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "无法读取此 Mac 上的聊天。"
 
@@ -11437,6 +11446,9 @@ msgstr "在此组织中找不到该主机。"
 msgid "Host offline"
 msgstr "主机离线"
 
+msgid "Host release"
+msgstr "主机版本"
+
 msgid "Host service"
 msgstr "主机服务"
 
@@ -12061,6 +12073,9 @@ msgstr "安装 GitHub CLI"
 msgid "Install it yourself"
 msgstr "自行安装"
 
+msgid "Install latest"
+msgstr "安装 latest"
+
 msgid "Install on your phone"
 msgstr "在手机上安装"
 
@@ -12494,6 +12509,24 @@ msgstr "Jira 事务"
 
 msgid "Jira project"
 msgstr "Jira 项目"
+
+msgid "Jira status changed to {status}."
+msgstr "Jira 状态已更改为 {status}。"
+
+msgid "Jira status not changed: {detail}"
+msgstr "Jira 状态未更改：{detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Jira 状态未更改：该事务已关闭（{status}）。"
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Jira 状态未更改：该事务已在进行中（{status}）。"
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Jira 状态未更改：工作流不允许从 {status} 进行此转换。"
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Jira 状态未更改：此转换需要你在 Jira 中填写字段。"
 
 msgid "Jira status on start"
 msgstr "启动时的 Jira 状态"
@@ -15608,6 +15641,9 @@ msgstr "未记录"
 
 msgid "Not reported yet"
 msgstr "尚未报告"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "未报告。请更新主机以查看其版本。"
 
 msgid "Not reviewed by you"
 msgstr "你还没有审查"
@@ -20101,6 +20137,9 @@ msgstr "设置完成后在“工作区设置”终端中运行智能体，而不
 msgid "Run the nightly evals and fix any regressions"
 msgstr "运行夜间评测并修复所有回归"
 
+msgid "Run them too"
+msgstr "也运行它们"
+
 msgid "Run this command?"
 msgstr "运行此命令？"
 
@@ -21965,6 +22004,9 @@ msgstr "暂时跳过设置？"
 msgid "Skip the coding agent for now?"
 msgstr "暂时跳过编程智能体？"
 
+msgid "Skip them and start from now"
+msgstr "跳过它们，从现在开始"
+
 msgid "Skipped"
 msgstr "已跳过"
 
@@ -22657,6 +22699,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "已停止"
 
+msgid "Stopped a background chat"
+msgstr "已停止一个后台聊天"
+
 msgid "Stopped by the usage limit"
 msgstr "因使用上限而停止"
 
@@ -22666,6 +22711,9 @@ msgstr "已停止移动 {name}"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "已停止关注页面"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "已停止后台聊天“{title}”"
 
 msgid "Stopped."
 msgstr "已停止。"
@@ -23702,6 +23750,9 @@ msgstr "图片上传已过期 — 请重新附加"
 msgid "The install stopped responding."
 msgstr "安装已停止响应。"
 
+msgid "The Jira issue was already in {status}."
+msgstr "该 Jira 事务已处于 {status}。"
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "岗位描述变了。工程师不再是有品味的打字员，而成了有品味的调度员：拆解工作、分派给智能体集群、在两个改了同一个模块的智能体之间做裁决。"
 
@@ -24025,6 +24076,9 @@ msgstr "它们通过基础分支相连，因此每一个都会合并到它下面
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "这些自动化在这台计算机上运行，而不是在云端。主机每分钟检查一次。启用规则时会记录已匹配的内容；只有之后的匹配才会启动智能体。规则保存后处于暂停状态。"
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "以下数据库以普通文件方式复制，可能不完整："
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "这些文件夹中仍有你的文件，但没有自动迁移到新版 Paradev。"
@@ -24617,6 +24671,9 @@ msgstr "此工作区可能已被移除，或者你不再拥有它的访问权限
 msgid "This workspace moved"
 msgstr "此工作区已移动"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "此工作区已达到后台聊天上限，因此停止了最早的空闲聊天。其历史记录会保留。"
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "此工作区记录仍然存在，但它的worktree文件夹已不在此主机上。终端和文件操作不可用。"
 
@@ -25193,6 +25250,9 @@ msgstr "未提交 · 未推送"
 
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "有未提交改动的文件夹：{names}。移除工作树之前，改动会保存到各文件夹的 Git ref 中。"
 
 msgid "Underline"
 msgstr "下划线"
@@ -26379,6 +26439,9 @@ msgstr "你想解决什么问题？"
 msgid "What shipped"
 msgstr "已发布内容"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "如何处理暂停期间出现的匹配项？"
+
 msgid "What should run automatically?"
 msgstr "哪些事应该自动运行？"
 
@@ -27225,6 +27288,9 @@ msgstr "你的套餐现已包含云工作区。智能体在云端的机器上运
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "您的方案将于 {startDate} 切换到 {planName}。今天不扣费。"
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "你的配置使用 stable 渠道。版本 {newestVersion} 在 latest 渠道中。"
 
 msgid "Your prompt"
 msgstr "你的提示词"

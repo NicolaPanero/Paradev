@@ -91,3 +91,37 @@ test("agents that keep writing during a backup do not fail it", async () => {
 		await rm(base, { recursive: true, force: true });
 	}
 });
+
+test("names a database that could not be copied safely", async () => {
+	const base = await realpath(
+		await mkdtemp(join(tmpdir(), "paradev-raw-backup-")),
+	);
+	try {
+		const source: BackupEnvironment = {
+			home: join(base, "home"),
+			appHome: join(base, "home", ".paradev"),
+			userData: join(base, "home", "profile"),
+			appVersion: "2.0.12",
+			machineId: "machine",
+			hostId: "host",
+		};
+		const agent = join(source.home, ".codex");
+		await mkdir(agent, { recursive: true });
+		await mkdir(source.appHome, { recursive: true });
+		await mkdir(source.userData, { recursive: true });
+		const broken = join(agent, "broken.sqlite");
+		await writeFile(broken, `SQLite format 3\0${"x".repeat(5000)}`);
+		const raw: string[] = [];
+		await withSourceSnapshot(
+			await inventory(source),
+			undefined,
+			() => {},
+			undefined,
+			async () => {},
+			(path) => raw.push(path),
+		);
+		expect(raw).toEqual([broken]);
+	} finally {
+		await rm(base, { recursive: true, force: true });
+	}
+});

@@ -1219,6 +1219,9 @@ msgstr "{kindLabel} motiv"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} na {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} z {installed} na {latest} (kanál latest)"
+
 msgid "{label} access to {pluginName}"
 msgstr "Přístup role {label} k {pluginName}"
 
@@ -1696,6 +1699,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} teď omezuje stahování. Počkejte minutu a zkuste to znovu."
+
+msgid "{version} is available. Update it on the host."
+msgstr "K dispozici je {version}. Aktualizujte na hostiteli."
 
 msgid "{waiting} Waiting"
 msgstr "Čeká: {waiting}"
@@ -7351,6 +7357,9 @@ msgstr "Nepodařilo se spojit s pracovním prostorem"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Poznámky se nepodařilo načíst. Zkuste to za chvíli znovu."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Nepodařilo se načíst chaty: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Chaty na tomto Macu se nepodařilo načíst."
 
@@ -11437,6 +11446,9 @@ msgstr "Host v této organizaci nenalezen."
 msgid "Host offline"
 msgstr "Hostitel je offline"
 
+msgid "Host release"
+msgstr "Verze hostitele"
+
 msgid "Host service"
 msgstr "Služba hostitele"
 
@@ -12061,6 +12073,9 @@ msgstr "Nainstalovat GitHub CLI"
 msgid "Install it yourself"
 msgstr "Nainstalovat ručně"
 
+msgid "Install latest"
+msgstr "Nainstalovat latest"
+
 msgid "Install on your phone"
 msgstr "Nainstalujte na telefon"
 
@@ -12494,6 +12509,24 @@ msgstr "Úkoly Jira"
 
 msgid "Jira project"
 msgstr "Projekt Jira"
+
+msgid "Jira status changed to {status}."
+msgstr "Stav v Jira změněn na {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Stav v Jira nezměněn: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Stav v Jira nezměněn: úkol je už uzavřený ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Stav v Jira nezměněn: na úkolu se už pracovalo ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Stav v Jira nezměněn: workflow tento přechod ze stavu {status} nepovoluje."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Stav v Jira nezměněn: tento přechod vyžaduje pole, která musíte vyplnit v Jira."
 
 msgid "Jira status on start"
 msgstr "Stav v Jira při spuštění"
@@ -15608,6 +15641,9 @@ msgstr "Nezaznamenáno"
 
 msgid "Not reported yet"
 msgstr "Zatím nenahlášeno"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Neuvedeno. Aktualizujte hostitele, abyste viděli jeho verze."
 
 msgid "Not reviewed by you"
 msgstr "Bez vaší revize"
@@ -20101,6 +20137,9 @@ msgstr "Spustit agenta v terminálu Workspace Setup, jakmile setup doběhne, mí
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Spusťte noční evaluace a opravte případné regrese"
 
+msgid "Run them too"
+msgstr "Spustit i je"
+
 msgid "Run this command?"
 msgstr "Spustit tento příkaz?"
 
@@ -21965,6 +22004,9 @@ msgstr "Zatím přeskočit nastavení?"
 msgid "Skip the coding agent for now?"
 msgstr "Zatím přeskočit programovacího agenta?"
 
+msgid "Skip them and start from now"
+msgstr "Přeskočit je a začít od teď"
+
 msgid "Skipped"
 msgstr "Přeskočeno"
 
@@ -22657,6 +22699,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Zastaveno"
 
+msgid "Stopped a background chat"
+msgstr "Chat na pozadí byl zastaven"
+
 msgid "Stopped by the usage limit"
 msgstr "Zastaveno limitem využití"
 
@@ -22666,6 +22711,9 @@ msgstr "Přesun {name} byl zastaven"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Sledování stránky zastaveno"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Chat na pozadí „{title}“ byl zastaven"
 
 msgid "Stopped."
 msgstr "Zastaveno."
@@ -23702,6 +23750,9 @@ msgstr "Platnost nahrání obrázku vypršela — připojte ho znovu"
 msgid "The install stopped responding."
 msgstr "Instalace přestala odpovídat."
 
+msgid "The Jira issue was already in {status}."
+msgstr "Úkol v Jira už byl ve stavu {status}."
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Popis práce se posouvá. Z inženýrů přestávají být písaři s vkusem a stávají se dispečery s vkusem: rozkládají práci, směrují ji flotilám a rozsuzují konflikty mezi agenty, kteří sáhli na stejný modul."
 
@@ -24025,6 +24076,9 @@ msgstr "Jsou propojeny základní větví, takže se každý sloučí do toho po
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Tyto automatizace běží na tomto počítači, ne v cloudu. Host kontroluje každou minutu. Zapnutí pravidla zaznamená, co už odpovídá; agenta spustí jen pozdější shody. Pravidla se ukládají pozastavená."
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Tyto databáze byly zkopírovány jako prosté soubory a mohou být neúplné:"
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Tyto složky stále obsahují vaše soubory, ale do nového Paradevu se samy nepřenesly."
@@ -24617,6 +24671,9 @@ msgstr "Tento pracovní prostor mohl být odstraněn, nebo k němu už nemáte p
 msgid "This workspace moved"
 msgstr "Tento pracovní prostor byl přesunut"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Tento pracovní prostor dosáhl limitu chatů na pozadí, proto byl zastaven nejstarší nečinný. Jeho historie zůstává."
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Záznam tohoto pracovního prostoru pořád existuje, ale jeho složka worktree už na tomto hostu není. Terminály a operace se soubory nejsou k dispozici."
 
@@ -25193,6 +25250,9 @@ msgstr "Necommitnuto · Neodesláno"
 
 msgid "Uncommitted changes"
 msgstr "Necommitnuté změny"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Necommitnuté změny v: {names}. Před odebráním worktree se uloží do Git ref každé složky."
 
 msgid "Underline"
 msgstr "Podtržené"
@@ -26379,6 +26439,9 @@ msgstr "Jaký problém chcete vyřešit?"
 msgid "What shipped"
 msgstr "Co bylo vydáno"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Co se má stát s výskyty, které přibyly během pozastavení?"
+
 msgid "What should run automatically?"
 msgstr "Co by mělo běžet automaticky?"
 
@@ -27225,6 +27288,9 @@ msgstr "Váš plán teď zahrnuje cloudové pracovní prostory. Agenti běží n
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "Váš plán se změní na {planName} dne {startDate}. Dnes se nic neúčtuje."
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "Váš profil používá kanál stable. Verze {newestVersion} je na kanálu latest."
 
 msgid "Your prompt"
 msgstr "Váš prompt"

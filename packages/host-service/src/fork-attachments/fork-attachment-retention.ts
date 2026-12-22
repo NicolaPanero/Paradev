@@ -1,4 +1,5 @@
 import {
+	existsSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
@@ -35,6 +36,17 @@ export function readAttachmentRetentionDays(
 		return retentionFile.parse(JSON.parse(readFileSync(path, "utf8"))).days;
 	} catch {
 		return DEFAULT_ATTACHMENT_RETENTION_DAYS;
+	}
+}
+
+/** Settings that exist but cannot be read delete nothing: the chosen period is unknown. */
+export function attachmentSweepDays(path = attachmentRetentionPath()): number {
+	if (!existsSync(path)) return DEFAULT_ATTACHMENT_RETENTION_DAYS;
+	try {
+		return retentionFile.parse(JSON.parse(readFileSync(path, "utf8"))).days;
+	} catch (error) {
+		console.warn("[fork-attachments] retention settings unreadable", error);
+		return 0;
 	}
 }
 
@@ -110,7 +122,7 @@ function attachmentRoots(db: HostDb): string[] {
 
 export function sweepWorkspaceAttachments(
 	db: HostDb,
-	days = readAttachmentRetentionDays(),
+	days = attachmentSweepDays(),
 ): AttachmentSweepResult {
 	const result = sweepAttachmentDirectories(attachmentRoots(db), days);
 	if (result.deleted > 0)

@@ -38,6 +38,7 @@ export interface PortableJob {
 		read: string;
 		restore: string;
 		done: string;
+		rawDatabases?: string;
 		failed: string;
 		cancel: string;
 		close: string;
@@ -204,6 +205,7 @@ export async function runHelper(profile: string) {
 			window.setProgressBar(-1);
 		};
 		let previous: string[] = [];
+		const rawDatabases: string[] = [];
 		if (job.action === "backup") {
 			await withBackupSelection(
 				job.env,
@@ -245,6 +247,7 @@ export async function runHelper(profile: string) {
 								files,
 								sources,
 							),
+						(path) => rawDatabases.push(path),
 					);
 				},
 			);
@@ -267,9 +270,15 @@ export async function runHelper(profile: string) {
 		}
 		show(job.labels.done);
 		await dialog.showMessageBox(window, {
-			type: "info",
+			type: rawDatabases.length ? "warning" : "info",
 			message: job.labels.done,
-			detail: [job.archive, ...previous].join("\n"),
+			detail: [
+				job.archive,
+				...previous,
+				...(rawDatabases.length
+					? ["", job.labels.rawDatabases ?? "", ...rawDatabases]
+					: []),
+			].join("\n"),
 			buttons: [job.labels.close],
 		});
 	} catch (error) {

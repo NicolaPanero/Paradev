@@ -5,6 +5,9 @@ import { useMemo, useRef } from "react";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 
 const CATALOG_DAY_MS = 24 * 60 * 60_000;
+/** The host answers from its saved list; asking again only notices a CLI updated elsewhere. */
+const RECHECK_MS = 10 * 60_000;
+export const FORK_MODEL_CATALOG_KEY = "fork-model-catalog";
 
 type Input = {
 	hostUrl: string | null;
@@ -31,7 +34,7 @@ export function useForkModelCatalog(
 	const active =
 		enabled && !!hostUrl && !!selection.agent && selection.agent !== "none";
 	const queryClient = useQueryClient();
-	const key = ["fork-model-catalog", hostUrl, selection.agent];
+	const key = [FORK_MODEL_CATALOG_KEY, hostUrl, selection.agent];
 	const forced = useRef(false);
 	const fetch = async (model?: string) => {
 		const refresh = forced.current;
@@ -51,7 +54,10 @@ export function useForkModelCatalog(
 				refresh,
 			});
 		const catalog = await query(refresh);
-		if (!refresh && catalog.fetchedAt <= Date.now() - CATALOG_DAY_MS) {
+		if (
+			!refresh &&
+			(catalog.outdated || catalog.fetchedAt <= Date.now() - CATALOG_DAY_MS)
+		) {
 			queryClient.setQueryData([...key, model ?? null], catalog, {
 				updatedAt: catalog.fetchedAt,
 			});
@@ -63,7 +69,7 @@ export function useForkModelCatalog(
 		queryKey: [...key, null],
 		enabled: active,
 		queryFn: () => fetch(),
-		staleTime: CATALOG_DAY_MS,
+		staleTime: RECHECK_MS,
 		gcTime: CATALOG_DAY_MS,
 		retry: false,
 	});
@@ -87,7 +93,7 @@ export function useForkModelCatalog(
 		queryKey: [...key, requested ?? null],
 		enabled: active && !!requested && !nativeTraits,
 		queryFn: () => fetch(requested),
-		staleTime: CATALOG_DAY_MS,
+		staleTime: RECHECK_MS,
 		gcTime: CATALOG_DAY_MS,
 		retry: false,
 	});

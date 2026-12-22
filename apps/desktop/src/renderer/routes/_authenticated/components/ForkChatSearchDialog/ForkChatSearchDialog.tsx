@@ -49,6 +49,7 @@ export function ForkChatSearchDialog({
 	isPending,
 	isFetching,
 	loadingPreviews = false,
+	unreadable = [],
 	error,
 	onRefresh,
 	configs,
@@ -64,6 +65,8 @@ export function ForkChatSearchDialog({
 	isFetching: boolean;
 	/** The list is shown; the first prompts are still being read. */
 	loadingPreviews?: boolean;
+	/** Profiles whose chats could not be listed. */
+	unreadable?: { agent: string; accountSelection: string | null }[];
 	error: string | undefined;
 	onRefresh: () => void;
 	configs: ForkChatConfig[];
@@ -105,6 +108,13 @@ export function ForkChatSearchDialog({
 		PORTABLE.has(session.agent);
 
 	const listError = error;
+	const unreadableNames = unreadable
+		.map(({ agent, accountSelection }) =>
+			[labelFor(agent), accountName(accountSelection)]
+				.filter(Boolean)
+				.join(" · "),
+		)
+		.join(", ");
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -182,6 +192,11 @@ export function ForkChatSearchDialog({
 					<p className="-mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
 						<Spinner className="size-3" />
 						<Trans>Loading previews…</Trans>
+					</p>
+				)}
+				{unreadableNames && (
+					<p className="-mt-2 text-[11px] text-amber-600 dark:text-amber-400">
+						<Trans>Couldn't read the chats of: {unreadableNames}</Trans>
 					</p>
 				)}
 				<div className="-mx-2 min-h-40 flex-1 overflow-y-auto px-2">

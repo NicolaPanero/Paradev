@@ -35,6 +35,7 @@ export function DashboardSidebarDeleteDialog({
 		setDeleteBranch,
 		branchDeletion,
 		hasChanges,
+		forkDirtyFolders,
 		hasUnpushedCommits,
 		sharesProjectCheckout,
 		canConfirm,
@@ -81,6 +82,7 @@ export function DashboardSidebarDeleteDialog({
 			branchDeletion={branchDeletion}
 			onDeleteBranchChange={setDeleteBranch}
 			hasChanges={hasChanges}
+			forkDirtyFolders={forkDirtyFolders}
 			hasUnpushedCommits={hasUnpushedCommits}
 			canConfirm={canConfirm}
 			blockingReason={blockingReason}

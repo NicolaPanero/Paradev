@@ -1219,6 +1219,9 @@ msgstr "Motyw {kindLabel}"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} do {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} z {installed} do {latest} (kanał latest)"
+
 msgid "{label} access to {pluginName}"
 msgstr "Dostęp roli {label} do {pluginName}"
 
@@ -1696,6 +1699,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} ogranicza teraz pobieranie. Odczekaj minutę i spróbuj ponownie."
+
+msgid "{version} is available. Update it on the host."
+msgstr "Dostępna jest wersja {version}. Zaktualizuj na hoście."
 
 msgid "{waiting} Waiting"
 msgstr "{waiting} oczekuje"
@@ -7351,6 +7357,9 @@ msgstr "Nie udało się połączyć z obszarem roboczym"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "Nie udało się odczytać notatek. Spróbuj ponownie za chwilę."
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "Nie udało się odczytać czatów: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "Nie udało się odczytać czatów na tym Macu."
 
@@ -11437,6 +11446,9 @@ msgstr "Nie znaleziono hosta w tej organizacji."
 msgid "Host offline"
 msgstr "Host offline"
 
+msgid "Host release"
+msgstr "Wydanie hosta"
+
 msgid "Host service"
 msgstr "Usługa hosta"
 
@@ -12061,6 +12073,9 @@ msgstr "Zainstaluj GitHub CLI"
 msgid "Install it yourself"
 msgstr "Zainstaluj samodzielnie"
 
+msgid "Install latest"
+msgstr "Zainstaluj latest"
+
 msgid "Install on your phone"
 msgstr "Zainstaluj na telefonie"
 
@@ -12494,6 +12509,24 @@ msgstr "Zgłoszenia Jira"
 
 msgid "Jira project"
 msgstr "Projekt Jira"
+
+msgid "Jira status changed to {status}."
+msgstr "Status w Jira zmieniono na {status}."
+
+msgid "Jira status not changed: {detail}"
+msgstr "Status w Jira nie zmieniony: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Status w Jira nie zmieniony: zgłoszenie jest już zamknięte ({status})."
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Status w Jira nie zmieniony: zgłoszenie było już w toku ({status})."
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Status w Jira nie zmieniony: przepływ pracy nie pozwala na to przejście ze statusu {status}."
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Status w Jira nie zmieniony: to przejście wymaga pól, które trzeba wypełnić w Jira."
 
 msgid "Jira status on start"
 msgstr "Status w Jira przy uruchomieniu"
@@ -15608,6 +15641,9 @@ msgstr "Nie zarejestrowano"
 
 msgid "Not reported yet"
 msgstr "Jeszcze nie zgłoszono"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "Brak danych. Zaktualizuj hosta, aby zobaczyć jego wersje."
 
 msgid "Not reviewed by you"
 msgstr "Nieprzejrzane przez Ciebie"
@@ -20101,6 +20137,9 @@ msgstr "Uruchamiaj agenta w terminalu Konfiguracja obszaru roboczego po zakończ
 msgid "Run the nightly evals and fix any regressions"
 msgstr "Uruchom nocne ewaluacje i napraw ewentualne regresje"
 
+msgid "Run them too"
+msgstr "Uruchom je też"
+
 msgid "Run this command?"
 msgstr "Uruchomić to polecenie?"
 
@@ -21965,6 +22004,9 @@ msgstr "Pominąć na razie konfigurację?"
 msgid "Skip the coding agent for now?"
 msgstr "Pominąć na razie agenta kodującego?"
 
+msgid "Skip them and start from now"
+msgstr "Pomiń je i zacznij od teraz"
+
 msgid "Skipped"
 msgstr "Pominięte"
 
@@ -22657,6 +22699,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "Zatrzymany"
 
+msgid "Stopped a background chat"
+msgstr "Zatrzymano czat w tle"
+
 msgid "Stopped by the usage limit"
 msgstr "Zatrzymano przez limit użycia"
 
@@ -22666,6 +22711,9 @@ msgstr "Zatrzymano przenoszenie {name}"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "Zatrzymano obserwację strony"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "Zatrzymano czat w tle „{title}”"
 
 msgid "Stopped."
 msgstr "Zatrzymano."
@@ -23702,6 +23750,9 @@ msgstr "Przesyłanie obrazu wygasło — załącz go ponownie"
 msgid "The install stopped responding."
 msgstr "Instalacja przestała odpowiadać."
 
+msgid "The Jira issue was already in {status}."
+msgstr "Zgłoszenie w Jira miało już status {status}."
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "Zakres obowiązków się przesuwa. Inżynierowie przestają być maszynistkami z gustem, a stają się dyspozytorami z gustem: dzielą pracę, kierują ją do flot, rozstrzygają konflikty między agentami, którzy dotknęli tego samego modułu."
 
@@ -24025,6 +24076,9 @@ msgstr "Są połączone gałęzią bazową, więc każdy jest scalany z tym poni
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "Te automatyzacje działają na tym komputerze, a nie w chmurze. Host sprawdza co minutę. Włączenie reguły zapisuje to, co już pasuje; agenta uruchamiają tylko późniejsze dopasowania. Reguły są zapisywane jako wstrzymane."
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "Te bazy danych skopiowano jako zwykłe pliki i mogą być niekompletne:"
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "Te foldery nadal zawierają Twoje pliki, ale nie zostały same przeniesione do nowego Paradev."
@@ -24617,6 +24671,9 @@ msgstr "Ten obszar roboczy mógł zostać usunięty albo nie masz już do niego 
 msgid "This workspace moved"
 msgstr "Ten obszar roboczy został przeniesiony"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "Ten obszar roboczy osiągnął limit czatów w tle, więc zatrzymano najstarszy bezczynny. Jego historia zostaje zachowana."
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "Wpis tego obszaru roboczego wciąż istnieje, ale jego folderu worktree nie ma już na tym hoście. Terminale i operacje na plikach są niedostępne."
 
@@ -25193,6 +25250,9 @@ msgstr "Niezacommitowane · Niewypchnięte"
 
 msgid "Uncommitted changes"
 msgstr "Niezacommitowane zmiany"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "Niezacommitowane zmiany w: {names}. Zostaną zapisane w refie Git każdego folderu przed usunięciem jego worktree."
 
 msgid "Underline"
 msgstr "Podkreślenie"
@@ -26379,6 +26439,9 @@ msgstr "Jaki problem chcesz rozwiązać?"
 msgid "What shipped"
 msgstr "Co wydaliśmy"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "Co zrobić z dopasowaniami, które pojawiły się podczas wstrzymania?"
+
 msgid "What should run automatically?"
 msgstr "Co ma działać automatycznie?"
 
@@ -27225,6 +27288,9 @@ msgstr "Twój plan obejmuje teraz chmurowe obszary robocze. Agenci działają na
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "Twój plan zmieni się na {planName} dnia {startDate}. Dziś nic nie zostanie pobrane."
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "Twój profil korzysta z kanału stable. Wersja {newestVersion} jest na kanale latest."
 
 msgid "Your prompt"
 msgstr "Twój prompt"

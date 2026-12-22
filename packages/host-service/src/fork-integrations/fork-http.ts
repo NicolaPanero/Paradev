@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { forkRetryAfterMs } from "./fork-cooldown";
 import { forkReadValidationErrors } from "./fork-validation-errors";
 
 export function validateBrokerUrl(value: string): string {
@@ -62,14 +63,17 @@ export async function forkFetch<T>(
 		target = next;
 	}
 	if (!response.ok) {
+		const retryAfterMs = [403, 429].includes(response.status)
+			? forkRetryAfterMs(response.headers)
+			: undefined;
 		const code =
 			response.status === 401
 				? "UNAUTHORIZED"
-				: response.status === 403
+				: response.status === 403 && retryAfterMs === undefined
 					? "FORBIDDEN"
 					: response.status === 404
 						? "NOT_FOUND"
-						: response.status === 429
+						: response.status === 429 || response.status === 403
 							? "TOO_MANY_REQUESTS"
 							: response.status === 409
 								? "CONFLICT"
@@ -83,6 +87,7 @@ export async function forkFetch<T>(
 				validation?.message ?? `The service returned HTTP ${response.status}`,
 			cause: {
 				status: response.status,
+				...(retryAfterMs === undefined ? {} : { retryAfterMs }),
 				...(validation ? { errors: validation.errors } : {}),
 			},
 		});

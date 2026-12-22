@@ -5,9 +5,10 @@ import { i18n } from "@superset/i18n";
 import { type MenuItemConstructorOptions, powerSaveBlocker } from "electron";
 import { SUPERSET_HOME_DIR } from "./app-environment";
 import {
+	type ForkAgentsWorking,
 	type ForkKeepAwakeBinding,
 	type ForkKeepAwakeMode,
-	isAnyAgentWorking,
+	nextAgentsWorking,
 	parseForkKeepAwakeMode,
 	shouldKeepAwake,
 } from "./fork-keep-awake-state";
@@ -18,7 +19,7 @@ const FETCH_TIMEOUT_MS = 5_000;
 const SETTINGS_PATH = join(SUPERSET_HOME_DIR, "fork", "keep-awake.json");
 
 let mode: ForkKeepAwakeMode = "agents";
-let agentsWorking = false;
+let agents: ForkAgentsWorking = { working: false, failedReads: 0 };
 let blockerId: number | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let polling = false;
@@ -44,7 +45,7 @@ function writeMode(next: ForkKeepAwakeMode): void {
 async function fetchBindings(
 	port: number,
 	secret: string,
-): Promise<ForkKeepAwakeBinding[]> {
+): Promise<ForkKeepAwakeBinding[] | null> {
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 	try {
@@ -55,18 +56,18 @@ async function fetchBindings(
 				signal: controller.signal,
 			},
 		);
-		if (!res.ok) return [];
+		if (!res.ok) return null;
 		const data = await res.json();
 		const bindings = data?.result?.data?.json;
-		return Array.isArray(bindings) ? bindings : [];
+		return Array.isArray(bindings) ? bindings : null;
 	} catch {
-		return [];
+		return null;
 	} finally {
 		clearTimeout(timeout);
 	}
 }
 
-async function readAgentsWorking(): Promise<boolean> {
+async function readAgentsWorking(): Promise<ForkAgentsWorking> {
 	const coordinator = getHostServiceCoordinator();
 	const results = await Promise.all(
 		coordinator.getActiveOrganizationIds().map((organizationId) => {
@@ -76,11 +77,11 @@ async function readAgentsWorking(): Promise<boolean> {
 				: [];
 		}),
 	);
-	return isAnyAgentWorking(results.flat(), Date.now());
+	return nextAgentsWorking(agents, results, Date.now());
 }
 
 function apply(): void {
-	const keepAwake = shouldKeepAwake(mode, agentsWorking);
+	const keepAwake = shouldKeepAwake(mode, agents.working);
 	if (keepAwake === (blockerId !== null)) return;
 	if (keepAwake) {
 		blockerId = powerSaveBlocker.start("prevent-app-suspension");
@@ -95,7 +96,7 @@ async function poll(): Promise<void> {
 	if (polling || mode !== "agents") return;
 	polling = true;
 	try {
-		agentsWorking = await readAgentsWorking();
+		agents = await readAgentsWorking();
 		apply();
 	} finally {
 		polling = false;
@@ -109,7 +110,7 @@ function schedulePolling(): void {
 	} else if (mode !== "agents" && pollTimer) {
 		clearInterval(pollTimer);
 		pollTimer = null;
-		agentsWorking = false;
+		agents = { working: false, failedReads: 0 };
 	}
 }
 

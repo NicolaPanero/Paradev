@@ -58,6 +58,7 @@ async function settleDatabases(
 	copy: string,
 	selection: BackupFiles | undefined,
 	scratch: string,
+	onRawDatabase: (path: string) => void,
 ) {
 	const databases: {
 		original: string;
@@ -91,6 +92,7 @@ async function settleDatabases(
 			copyDatabase(database.original, settled);
 		} catch {
 			await rm(settled, { force: true });
+			onRawDatabase(database.original);
 			continue;
 		}
 		await rename(settled, database.copy);
@@ -101,12 +103,14 @@ async function settleDatabases(
 	}
 }
 
+/** `onRawDatabase` names each database that is in the backup only as a plain file copy. */
 export async function withSourceSnapshot<T>(
 	manifest: BackupManifest,
 	selection: BackupFiles | undefined,
 	progress: Progress,
 	signal: AbortSignal | undefined,
 	write: (sources: Map<string, string>) => Promise<T>,
+	onRawDatabase: (path: string) => void = () => {},
 ) {
 	const directory = await mkdtemp(join(tmpdir(), "paradev-backup-snapshot-"));
 	try {
@@ -120,7 +124,7 @@ export async function withSourceSnapshot<T>(
 			const copy = join(directory, root.id);
 			await cloneTree(root.path, copy, signal);
 			if (root.kind !== "repository" && root.kind !== "linked")
-				await settleDatabases(root, copy, selection, directory);
+				await settleDatabases(root, copy, selection, directory, onRawDatabase);
 			root.files = 0;
 			root.bytes = 0;
 			for await (const entry of walk(

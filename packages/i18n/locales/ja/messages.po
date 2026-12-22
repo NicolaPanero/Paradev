@@ -1219,6 +1219,9 @@ msgstr "{kindLabel}テーマ"
 msgid "{label} {installed} to {latest}"
 msgstr "{label} {installed} → {latest}"
 
+msgid "{label} {installed} to {latest} (latest channel)"
+msgstr "{label} {installed} から {latest} へ（latest チャンネル）"
+
 msgid "{label} access to {pluginName}"
 msgstr "{label} の {pluginName} へのアクセス"
 
@@ -1696,6 +1699,9 @@ msgstr "{vcpuCount} vCPU · {memory} GB"
 
 msgid "{vendor} is limiting downloads right now. Wait a minute and try again."
 msgstr "{vendor} が現在ダウンロードを制限しています。少し待ってから、もう一度お試しください。"
+
+msgid "{version} is available. Update it on the host."
+msgstr "{version} が利用可能です。ホストで更新してください。"
 
 msgid "{waiting} Waiting"
 msgstr "{waiting}件待機中"
@@ -7351,6 +7357,9 @@ msgstr "ワークスペースに接続できませんでした"
 msgid "Couldn't read its notes. Try again in a moment."
 msgstr "メモを読み込めませんでした。しばらくしてからもう一度お試しください。"
 
+msgid "Couldn't read the chats of: {unreadableNames}"
+msgstr "次のチャットを読み取れませんでした: {unreadableNames}"
+
 msgid "Couldn't read the chats on this Mac."
 msgstr "この Mac のチャットを読み取れませんでした。"
 
@@ -11437,6 +11446,9 @@ msgstr "この組織にホストが見つかりません。"
 msgid "Host offline"
 msgstr "ホストがオフライン"
 
+msgid "Host release"
+msgstr "ホストのリリース"
+
 msgid "Host service"
 msgstr "ホストサービス"
 
@@ -12061,6 +12073,9 @@ msgstr "GitHub CLI をインストール"
 msgid "Install it yourself"
 msgstr "自分でインストール"
 
+msgid "Install latest"
+msgstr "latest をインストール"
+
 msgid "Install on your phone"
 msgstr "スマートフォンにインストール"
 
@@ -12494,6 +12509,24 @@ msgstr "Jira 課題"
 
 msgid "Jira project"
 msgstr "Jiraプロジェクト"
+
+msgid "Jira status changed to {status}."
+msgstr "Jira ステータスを {status} に変更しました。"
+
+msgid "Jira status not changed: {detail}"
+msgstr "Jira ステータスは変更されていません: {detail}"
+
+msgid "Jira status not changed: the issue is already closed ({status})."
+msgstr "Jira ステータスは変更されていません: 課題はすでに完了しています ({status})。"
+
+msgid "Jira status not changed: the issue was already in progress ({status})."
+msgstr "Jira ステータスは変更されていません: 課題はすでに進行中でした ({status})。"
+
+msgid "Jira status not changed: the workflow does not allow this move from {status}."
+msgstr "Jira ステータスは変更されていません: ワークフローは {status} からのこの移行を許可していません。"
+
+msgid "Jira status not changed: this move needs fields that you must fill in Jira."
+msgstr "Jira ステータスは変更されていません: この移行には Jira で入力が必要なフィールドがあります。"
 
 msgid "Jira status on start"
 msgstr "開始時の Jira ステータス"
@@ -15608,6 +15641,9 @@ msgstr "記録なし"
 
 msgid "Not reported yet"
 msgstr "まだ報告されていません"
+
+msgid "Not reported. Update the host to see its versions."
+msgstr "報告されていません。バージョンを表示するにはホストを更新してください。"
 
 msgid "Not reviewed by you"
 msgstr "自分がレビューしていない"
@@ -20101,6 +20137,9 @@ msgstr "2つ目のターミナルを並行して起動する代わりに、セ�
 msgid "Run the nightly evals and fix any regressions"
 msgstr "夜間評価を実行してリグレッションを修正して"
 
+msgid "Run them too"
+msgstr "それらも実行する"
+
 msgid "Run this command?"
 msgstr "このコマンドを実行しますか？"
 
@@ -21965,6 +22004,9 @@ msgstr "今は設定をスキップしますか？"
 msgid "Skip the coding agent for now?"
 msgstr "今はコーディングエージェントをスキップしますか？"
 
+msgid "Skip them and start from now"
+msgstr "スキップして今から開始"
+
 msgid "Skipped"
 msgstr "スキップ"
 
@@ -22657,6 +22699,9 @@ msgctxt "cloud workspace boot"
 msgid "Stopped"
 msgstr "停止"
 
+msgid "Stopped a background chat"
+msgstr "バックグラウンドのチャットを停止しました"
+
 msgid "Stopped by the usage limit"
 msgstr "使用量の上限により停止"
 
@@ -22666,6 +22711,9 @@ msgstr "{name} の移動を停止しました"
 msgctxt "Paradev tool"
 msgid "Stopped page watch"
 msgstr "ページの監視を停止しました"
+
+msgid "Stopped the background chat “{title}”"
+msgstr "バックグラウンドのチャット「{title}」を停止しました"
 
 msgid "Stopped."
 msgstr "停止しました。"
@@ -23702,6 +23750,9 @@ msgstr "画像のアップロードの有効期限が切れました — もう�
 msgid "The install stopped responding."
 msgstr "インストールが応答しなくなりました。"
 
+msgid "The Jira issue was already in {status}."
+msgstr "Jira 課題はすでに {status} でした。"
+
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "職務の中身が変わります。エンジニアは審美眼のあるタイピストであることをやめ、審美眼のあるディスパッチャーになります。作業を分解し、フリートに割り振り、同じモジュールに触れたエージェント同士の衝突を裁く役です。"
 
@@ -24025,6 +24076,9 @@ msgstr "これらはベースブランチでつながっているため、それ
 
 msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
 msgstr "これらのオートメーションはクラウドではなくこのコンピューターで実行されます。ホストは毎分チェックします。ルールを有効にすると、すでに一致しているものが記録され、それ以降に一致したものだけがエージェントを開始します。ルールは一時停止の状態で保存されます。"
+
+msgid "These databases were copied as plain files and can be incomplete:"
+msgstr "次のデータベースは通常のファイルとしてコピーされたため、不完全な可能性があります:"
 
 msgid "These folders still have your files, but they did not come over to the new Paradev on their own."
 msgstr "これらのフォルダにはファイルが残っていますが、新しい Paradev に自動では移行されませんでした。"
@@ -24617,6 +24671,9 @@ msgstr "このワークスペースは削除されたか、アクセス権がな
 msgid "This workspace moved"
 msgstr "このワークスペースは移動しました"
 
+msgid "This workspace reached its limit of background chats, so the oldest idle one was stopped. Its history is kept."
+msgstr "このワークスペースはバックグラウンドのチャットの上限に達したため、最も古い待機中のチャットを停止しました。履歴は残ります。"
+
 msgid "This workspace record still exists, but its worktree folder is no longer on this host. Terminals and file actions are unavailable."
 msgstr "このワークスペースの記録は残っていますが、ワークツリーフォルダはこのホスト上にありません。ターミナルとファイル操作は利用できません。"
 
@@ -25193,6 +25250,9 @@ msgstr "未コミット · 未プッシュ"
 
 msgid "Uncommitted changes"
 msgstr "未コミットの変更"
+
+msgid "Uncommitted changes in: {names}. They are saved in a Git ref of each folder before its worktree is removed."
+msgstr "未コミットの変更があるフォルダー: {names}。ワークツリーを削除する前に、各フォルダーの Git ref に保存されます。"
 
 msgid "Underline"
 msgstr "下線"
@@ -26379,6 +26439,9 @@ msgstr "解決したい課題は何ですか?"
 msgid "What shipped"
 msgstr "リリースした内容"
 
+msgid "What should happen to the matches that arrived during the pause?"
+msgstr "一時停止中に見つかった一致をどうしますか？"
+
 msgid "What should run automatically?"
 msgstr "何を自動で実行しますか？"
 
@@ -27225,6 +27288,9 @@ msgstr "ご利用のプランにクラウドワークスペースが含まれる
 
 msgid "Your plan switches to {planName} on {startDate}. Nothing is charged today."
 msgstr "{startDate} にプランが {planName} に変わります。本日の請求はありません。"
+
+msgid "Your profile follows the stable channel. Version {newestVersion} is on the latest channel."
+msgstr "プロファイルは stable チャンネルを使用しています。バージョン {newestVersion} は latest チャンネルにあります。"
 
 msgid "Your prompt"
 msgstr "入力したプロンプト"

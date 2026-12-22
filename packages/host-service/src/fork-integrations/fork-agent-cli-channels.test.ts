@@ -6,6 +6,8 @@ import { ensureForkTables } from "../db/fork-tables";
 import {
 	type ForkAgentCliDeps,
 	forkAgentCliStatuses,
+	forkSnoozeAgentCliUpdates,
+	forkUpdateAgentCli,
 } from "./fork-agent-cli-updates";
 
 function setup(channel: { value: "latest" | "stable" }) {
@@ -25,10 +27,13 @@ function setup(channel: { value: "latest" | "stable" }) {
 		[paths.grok as string]: "grok 1.0.70 (f50904eaee6c) [stable]",
 	};
 	const tags: string[] = [];
+	const tagged = { stable: "2.1.311", latest: "2.1.318" };
 	const deps: ForkAgentCliDeps = {
 		now: () => 1_000_000,
 		find: (binary) => paths[binary] ?? null,
 		run: async (command, args) => {
+			if (args.join(" ") === "install latest")
+				versions[command] = tagged.latest;
 			if (args[0] === "--version")
 				return { stdout: versions[command] ?? "", stderr: "" };
 			if (args.join(" ") === "update --check --json")
@@ -45,7 +50,7 @@ function setup(channel: { value: "latest" | "stable" }) {
 		latest: async (npmPackage, tag = "latest") => {
 			tags.push(`${npmPackage}@${tag}`);
 			if (npmPackage !== "@anthropic-ai/claude-code") return null;
-			return tag === "stable" ? "2.1.311" : "2.1.318";
+			return tag === "stable" ? tagged.stable : tagged.latest;
 		},
 		fetchText: async (url) =>
 			url === "https://cursor.com/install"
@@ -57,6 +62,8 @@ function setup(channel: { value: "latest" | "stable" }) {
 		ctx: { db: drizzle(sqlite) as unknown as HostDb },
 		deps,
 		tags,
+		tagged,
+		paths,
 		sqlite,
 	};
 }
@@ -73,11 +80,16 @@ test("Claude follows its update channel: stable is not offered latest", async ()
 			installed: "2.1.311",
 			latest: "2.1.311",
 			newer: false,
+			newest: {
+				version: "2.1.318",
+				command: "/home/me/.local/bin/claude install latest",
+			},
 		});
 		channel.value = "latest";
 		expect((await byId()).claude).toMatchObject({
 			latest: "2.1.318",
 			newer: true,
+			newest: null,
 		});
 		expect(f.tags).toEqual([
 			"@anthropic-ai/claude-code@stable",
@@ -106,6 +118,42 @@ test("Cursor Agent and Grok report newer versions and update with their own comm
 			latest: "1.0.77",
 			newer: true,
 			command: "/home/me/.grok/bin/grok update",
+		});
+	} finally {
+		f.sqlite.close();
+	}
+});
+
+test("Install latest leaves the stable channel only for native installs", async () => {
+	const f = setup({ value: "stable" });
+	try {
+		const after = await forkUpdateAgentCli(f.ctx, f.deps, "claude", "newest");
+		expect(after).toMatchObject({ installed: "2.1.318", newest: null });
+		f.tagged.latest = "2.1.320";
+		f.paths.claude = "/usr/lib/node_modules/@anthropic-ai/claude-code/cli.js";
+		f.deps.run = async () => ({ stdout: "2.1.311", stderr: "" });
+		const [npm] = await forkAgentCliStatuses(f.ctx, f.deps, { force: true });
+		expect(npm?.newest).toMatchObject({ version: "2.1.320", command: null });
+		await expect(
+			forkUpdateAgentCli(f.ctx, f.deps, "claude", "newest"),
+		).rejects.toThrow("cannot tell how");
+	} finally {
+		f.sqlite.close();
+	}
+});
+
+test("Later hides one version, not the one published after it", async () => {
+	const f = setup({ value: "stable" });
+	const claude = async (force = false) =>
+		(await forkAgentCliStatuses(f.ctx, f.deps, { force }))[0];
+	try {
+		await claude();
+		forkSnoozeAgentCliUpdates(f.ctx, f.deps.now());
+		expect((await claude())?.newest?.snoozed).toBe(true);
+		f.tagged.latest = "2.1.320";
+		expect((await claude(true))?.newest).toMatchObject({
+			version: "2.1.320",
+			snoozed: false,
 		});
 	} finally {
 		f.sqlite.close();

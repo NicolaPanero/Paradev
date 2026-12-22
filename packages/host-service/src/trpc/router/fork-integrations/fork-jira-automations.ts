@@ -17,6 +17,7 @@ import {
 	forkAutomationLimits,
 	forkAutomationPrompt,
 	forkAutomationRule,
+	forkDropAutomationQueue,
 	forkPreviewAutomationEvents,
 	forkQueueAutomationEvent,
 	forkQueueReasons,
@@ -180,8 +181,9 @@ async function manualEvent(
 			context: "Run started by hand.",
 			items: [{ key, text: "" }],
 		};
-	const [event] =
-		await forkAutomationSources(ctx)[rule.options.sourceKind](rule);
+	const event = (
+		await forkAutomationSources(ctx)[rule.options.sourceKind](rule)
+	).find((candidate) => candidate.items.length > 0);
 	if (!event)
 		throw new TRPCError({
 			code: "NOT_FOUND",
@@ -351,13 +353,31 @@ export const forkJiraAutomationProcedures = {
 			forkSaveAutomationOptions(ctx, rule.id, optionsRow(input.options, rule));
 			return { ok: true, baseline: sourceChanged };
 		}),
+	/**
+	 * `backlog` says what to do with matches found while the rule was paused.
+	 * By default a pause made by the user skips them and an automatic one runs them.
+	 */
 	automationEnable: local
-		.input(id.extend({ enabled: z.boolean() }))
+		.input(
+			id.extend({
+				enabled: z.boolean(),
+				backlog: z.enum(["skip", "run"]).optional(),
+			}),
+		)
 		.mutation(({ ctx, input }) => {
-			ownedRule(ctx, input.id);
+			const rule = ownedRule(ctx, input.id);
+			const skip =
+				input.enabled &&
+				(input.backlog
+					? input.backlog === "skip"
+					: !rule.enabled && !rule.options.pausedReason);
+			if (skip && input.backlog) forkDropAutomationQueue(ctx, rule.id);
 			ctx.db
 				.update(forkJiraAutomations)
-				.set({ enabled: input.enabled })
+				.set({
+					enabled: input.enabled,
+					...(skip ? { initialized: false } : {}),
+				})
 				.where(
 					and(
 						eq(forkJiraAutomations.scope, ctx.organizationId),
@@ -534,7 +554,9 @@ export const forkJiraAutomationProcedures = {
 		const rule = ownedRule(ctx, input.id);
 		const events =
 			await forkAutomationSources(ctx)[rule.options.sourceKind](rule);
-		const sample = events.slice(0, 50);
+		const sample = events
+			.filter((event) => event.items.length > 0)
+			.slice(0, 50);
 		return forkPreviewAutomationEvents(ctx, rule, sample, Date.now()).map(
 			(item, i) => {
 				const key = sample[i]?.jira?.key;

@@ -7,7 +7,11 @@ export const FORK_KEEP_AWAKE_DEFAULT_MODE: ForkKeepAwakeMode = "agents";
 // A turn that stops without a Stop hook (crash, killed CLI) must not hold the Mac awake forever.
 export const FORK_KEEP_AWAKE_STALE_TURN_MS = 3 * 60 * 60_000;
 
+export const FORK_KEEP_AWAKE_FAILED_READS = 4;
+
 export interface ForkKeepAwakeBinding {
+	/** Set for a chat, whose host drops the binding when its agent dies. */
+	chatSessionId?: string;
 	lastEventType: string;
 	lastEventAt: number;
 }
@@ -32,8 +36,29 @@ export function isAnyAgentWorking(
 	return bindings.some(
 		(binding) =>
 			agentStatusFromEvent(binding.lastEventType) === "working" &&
-			now - binding.lastEventAt < FORK_KEEP_AWAKE_STALE_TURN_MS,
+			(binding.chatSessionId !== undefined ||
+				now - binding.lastEventAt < FORK_KEEP_AWAKE_STALE_TURN_MS),
 	);
+}
+
+export interface ForkAgentsWorking {
+	working: boolean;
+	failedReads: number;
+}
+
+/** Null marks a host that did not answer; it keeps the last answer for a few polls. */
+export function nextAgentsWorking(
+	previous: ForkAgentsWorking,
+	reads: readonly (readonly ForkKeepAwakeBinding[] | null)[],
+	now: number,
+): ForkAgentsWorking {
+	const failedReads = reads.includes(null) ? previous.failedReads + 1 : 0;
+	const answered = reads.flatMap((bindings) => bindings ?? []);
+	const keep =
+		failedReads > 0 &&
+		failedReads <= FORK_KEEP_AWAKE_FAILED_READS &&
+		previous.working;
+	return { working: isAnyAgentWorking(answered, now) || keep, failedReads };
 }
 
 export function shouldKeepAwake(
