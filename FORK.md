@@ -60,7 +60,9 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   regole locali per nuove issue Jira (filtri grafici o JQL), commenti alle PR,
   check falliti o un orario. Ogni regola può avviare una chat ACP con agente,
   modello e account oppure un terminale. Le issue già presenti all’attivazione
-  compaiono in anteprima e si possono avviare a mano.
+  compaiono in anteprima e si possono avviare a mano. Quando riattivi una regola
+  scegli se saltare o eseguire ciò che è arrivato durante la pausa. Le regole su
+  commenti e check falliti valgono per le PR Bitbucket e GitHub.
   In **Workspace → Tags for new workspaces** puoi personalizzare i tag delle
   regole Jira e pianificate. Di base le nuove aree di lavoro ricevono
   `automation` e il tag della sorgente. Puoi togliere tutti i tag o ripristinare
@@ -70,12 +72,16 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   `jira`, rimuovi solo il tag `jira` dalla regola e salva.
   **Runs** mostra le esecuzioni per regola e stato, la posizione in coda e il
   motivo dell’attesa. Si può aprire la sessione, annullare un avvio in coda,
-  riprovare un’esecuzione fallita e regolare i limiti di concorrenza.
+  riprovare un’esecuzione fallita e regolare i limiti di concorrenza. Ogni
+  esecuzione indica se lo stato Jira è cambiato e, se no, il motivo. Uno stop
+  manuale, una sessione chiusa o un workspace archiviato liberano il posto in
+  coda; dopo un riavvio restano seguite le sessioni ancora vive.
   **Workflows** sceglie per progetto Jira lo stato da applicare alla creazione
   manuale di un workspace, al collegamento di uno esistente, all’avvio
   automatico, all’apertura di una PR e al merge. Di base collegamento e merge
   lasciano il ticket invariato. Il merge richiede che l’host abbia osservato
-  la PR collegata ancora aperta. All’avvio una regola Jira può ereditare la
+  la PR collegata ancora aperta; se Jira non risponde lo spostamento viene
+  ritentato, anche con il workspace archiviato. All’avvio una regola Jira può ereditare la
   scelta del progetto, lasciare il ticket invariato o indicare uno stato
   specifico. Il template di triage lascia il ticket invariato.
   Il dettaglio di un’issue registra le ore su Jira (**Log time**) senza doppi
