@@ -1,9 +1,11 @@
 import {
 	FORK_JIRA_KEEP,
+	type ForkJiraMove,
 	type ForkJiraStart,
 	type ForkJiraWorkflow,
 	type ForkTaskLink,
 } from "@superset/shared/fork-integrations";
+import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
 import { forkExternalTaskLinks } from "../db/fork-schema";
 import type { HostServiceContext } from "../types";
@@ -67,12 +69,14 @@ export function forkPullRequestTitle(
 	return `${first}: ${title}`;
 }
 
+const FINAL_ERRORS = new Set(["BAD_REQUEST", "FORBIDDEN", "NOT_FOUND"]);
+
 export async function forkAdvanceTask(
 	ctx: HostServiceContext,
 	task: ForkTaskLink,
 	event: keyof ForkJiraWorkflow,
 	start: ForkJiraStart = "inherit",
-) {
+): Promise<ForkJiraMove> {
 	const { jira, store } = forkServices(ctx);
 	try {
 		const destination =
@@ -87,14 +91,22 @@ export async function forkAdvanceTask(
 			destination === FORK_JIRA_KEEP ||
 			!store.get(task.connectionId)?.connection.enabled
 		)
-			return;
+			return { outcome: "kept" };
 		const target = event === "review" || event === "merge" ? event : "progress";
-		await jira.advance(task.connectionId, task.key, target, {
-			progressStatusId: destination,
-			reviewStatusId: destination,
-		});
+		return await jira.move(
+			task.connectionId,
+			task.key,
+			target,
+			{ progressStatusId: destination, reviewStatusId: destination },
+			event === "automation",
+		);
 	} catch (error) {
 		console.warn("[fork-jira] could not move", task.key, error);
+		return {
+			outcome: "failed",
+			detail: error instanceof Error ? error.message : String(error),
+			retry: !(error instanceof TRPCError && FINAL_ERRORS.has(error.code)),
+		};
 	}
 }
 export async function forkAdvanceLinkedTasks(
