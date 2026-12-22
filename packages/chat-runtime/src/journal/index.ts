@@ -10,6 +10,7 @@ export {
 	ChatJournal,
 	keepLatestSessionEvent,
 	pruneStoredSessionEvents,
+	pruneStoredToolCalls,
 } from "./journal";
 export type { StoppedTurn } from "./strandedEvents";
 export { HOST_STOPPED } from "./strandedEvents";
