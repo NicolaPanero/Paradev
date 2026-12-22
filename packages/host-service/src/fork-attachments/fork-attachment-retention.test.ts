@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WORKSPACE_ATTACHMENTS_DIR } from "@superset/shared/workspace-attachments";
 import {
+	attachmentSweepDays,
 	DEFAULT_ATTACHMENT_RETENTION_DAYS,
 	readAttachmentRetentionDays,
 	sweepAttachmentDirectories,
@@ -75,6 +76,15 @@ describe("attachment retention", () => {
 		touchAttachment(reused, new Date(NOW));
 		sweepAttachmentDirectories([join(root, "a")], 30, NOW);
 		expect(statSync(reused).mtimeMs).toBe(NOW);
+	});
+
+	test("unreadable settings delete nothing", () => {
+		const path = join(root, "attachment-retention.json");
+		expect(attachmentSweepDays(path)).toBe(DEFAULT_ATTACHMENT_RETENTION_DAYS);
+		writeAttachmentRetentionDays(7, path);
+		expect(attachmentSweepDays(path)).toBe(7);
+		writeFileSync(path, "{broken");
+		expect(attachmentSweepDays(path)).toBe(0);
 	});
 
 	test("stores the period and falls back to 30 days", () => {
