@@ -23,7 +23,7 @@ export function ForkFlowFindings({
 						)}
 						<ForkInlineCode text={finding.text} />
 						{finding.file && (
-							<span className="ml-1.5 break-all font-mono text-[11px] text-muted-foreground">
+							<span className="ml-1.5 inline-block max-w-full break-all font-mono text-[11px] text-muted-foreground">
 								{finding.file}
 								{finding.line ? `:${finding.line}` : ""}
 							</span>

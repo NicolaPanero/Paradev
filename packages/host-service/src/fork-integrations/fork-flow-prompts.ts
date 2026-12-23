@@ -22,6 +22,7 @@ const RULES: Record<ForkFlowReportKind, string[]> = {
 	],
 	implement: [
 		"Stay on the current branch, commit your work, and leave no uncommitted files.",
+		"Add no co-author or AI attribution line to a commit, unless the rules of the repository ask for it.",
 		"Do not push and do not open a pull request. The app does both after its own checks.",
 		NO_OUTSIDE_WRITES,
 		NOBODY_ANSWERS,
@@ -193,7 +194,7 @@ export function forkFlowNoteRequest(
 ): string {
 	return kind === "analyze"
 		? `The user read your analysis and answers:\n\n${quote(note)}\n\nUpdate the analysis.`
-		: `The user read your change and asks:\n\n${quote(note)}\n\nChange the code and commit it.`;
+		: `The user read your change and asks:\n\n${quote(note)}\n\nChange the code and commit it. In the result, describe the whole change of this branch, not only this request.`;
 }
 
 export const FORK_FLOW_GO_ON_REQUEST =

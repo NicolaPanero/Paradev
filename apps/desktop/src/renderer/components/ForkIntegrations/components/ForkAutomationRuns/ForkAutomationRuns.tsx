@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { FORK_FLOWS_VERSION } from "../../hooks/useForkFlowRuns";
 import { required } from "../../utils/required";
+import { forkFlowErrorText } from "../ForkFlows/utils/forkFlowErrorText";
 import { ForkRelativeTime } from "../ForkRelativeTime";
 import { ForkContinueRun } from "./components/ForkContinueRun";
 import { ForkJiraMoveNote } from "./components/ForkJiraMoveNote";
@@ -168,7 +169,9 @@ export function ForkAutomationRuns({
 						</p>
 					)}
 					{attempt.error && (
-						<p className="text-xs text-destructive">{attempt.error}</p>
+						<p className="text-xs text-destructive">
+							{forkFlowErrorText(attempt.error)}
+						</p>
 					)}
 					{attempt.jiraMove && <ForkJiraMoveNote move={attempt.jiraMove} />}
 					{attempt.verifyOutput && (

@@ -65,7 +65,7 @@ export function ForkFlows({ search }: { search: ForkFlowsSearch }) {
 		</TabsContent>
 	);
 	return (
-		<div className="@container/flows h-full w-full min-w-0 flex-1 overflow-y-auto">
+		<div className="@container/flows relative h-full w-full min-w-0 flex-1 overflow-y-auto">
 			<div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-5 @min-[720px]/flows:px-7 @min-[720px]/flows:py-7">
 				<header className="flex flex-wrap items-center gap-3">
 					<span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/5 text-primary">

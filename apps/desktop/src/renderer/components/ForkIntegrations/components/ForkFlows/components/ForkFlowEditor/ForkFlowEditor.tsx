@@ -35,6 +35,7 @@ import {
 	forkReviewerFor,
 	forkWithSteps,
 } from "../../utils/forkFlowDraft";
+import { forkFlowErrorText } from "../../utils/forkFlowErrorText";
 import { forkQueryProject } from "../../utils/forkQueryProject";
 import { ForkAutomationWorkflow } from "../ForkAutomationWorkflow";
 import { ForkField } from "./components/ForkField";
@@ -321,7 +322,7 @@ export function ForkFlowEditor({
 					)}
 					{(save.error ?? projects.error) && (
 						<p role="alert" className="text-sm text-destructive">
-							{(save.error ?? projects.error)?.message}
+							{forkFlowErrorText((save.error ?? projects.error)?.message ?? "")}
 						</p>
 					)}
 					<div className="flex flex-wrap items-center justify-end gap-2">

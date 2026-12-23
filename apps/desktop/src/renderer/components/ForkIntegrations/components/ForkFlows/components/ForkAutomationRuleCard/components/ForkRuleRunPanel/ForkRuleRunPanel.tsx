@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForkConnections } from "../../../../../../hooks/useForkConnections";
 import { required } from "../../../../../../utils/required";
 import type { ForkListedRule } from "../../../../types";
+import { forkFlowErrorText } from "../../../../utils/forkFlowErrorText";
 import { ForkAutomationStatus } from "../../../ForkAutomationStatus";
 
 const EXAMPLE_ISSUE = "APP-123";
@@ -126,7 +127,7 @@ export function ForkRuleRunPanel({
 			</div>
 			{run.error && (
 				<p role="alert" className="text-xs text-destructive">
-					{run.error.message}
+					{forkFlowErrorText(run.error.message)}
 				</p>
 			)}
 			{prompt && kind === "jira" && (

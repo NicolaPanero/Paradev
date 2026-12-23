@@ -7,6 +7,7 @@ import { useForkConnections } from "../../../../hooks/useForkConnections";
 import { required } from "../../../../utils/required";
 import type { ForkListedRule } from "../../types";
 import { FORK_AUTOMATION_SOURCES } from "../../utils/forkAutomationTemplates";
+import { forkFlowErrorText } from "../../utils/forkFlowErrorText";
 import { forkQueryProject } from "../../utils/forkQueryProject";
 import { ForkAutomationStatus } from "../ForkAutomationStatus";
 import { ForkConfirmButton } from "../ForkConfirmButton";
@@ -175,12 +176,12 @@ export function ForkAutomationRuleCard({
 			)}
 			{rule.error && (
 				<p role="alert" className="text-xs text-destructive">
-					{rule.error}
+					{forkFlowErrorText(rule.error)}
 				</p>
 			)}
 			{change.error && (
 				<p role="alert" className="text-xs text-destructive">
-					{change.error.message}
+					{forkFlowErrorText(change.error.message)}
 				</p>
 			)}
 			<div className="flex flex-wrap gap-1">
