@@ -47,6 +47,10 @@ export function ForkWhatsNewNotice() {
 			message:
 				"Continue an automation run that already ended as a flow, from its analysis.",
 		}),
+		t({
+			message:
+				"Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone.",
+		}),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

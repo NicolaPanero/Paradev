@@ -288,6 +288,22 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   e la mette a fuoco. Gli elenchi seguono l’ordine e le icone delle impostazioni.
   L’host legge ogni agente una sola volta e considera le 500 chat più recenti; se un
   account non è leggibile, il dialog lo nomina e mostra comunque gli altri.
+- Gli **allegati** sono al massimo 10 per messaggio. Il limite per file dipende
+  da dove li aggiungi:
+
+  | Dove | Limite per file |
+  |---|---|
+  | Nuovo workspace e chat su questo computer | nessuno |
+  | Campo di testo del terminale | 200 MB |
+  | Nuovo workspace, chat e terminale su un altro host | 200 MB |
+  | Client web per il telefono | 200 MB |
+  | File trascinati in **Files** su un altro host | 25 MB |
+
+  Su questo computer l’host copia il file dal disco. Negli altri casi un file
+  grande parte a pezzi da 4 MB: se la rete cade viene ripetuto solo il pezzo
+  perso. L’agente riceve il percorso del file, anche per un’immagine oltre i
+  25 MB. Un altro host deve avere questa versione: uno più vecchio accetta file
+  fino a 25 MB e l’app lo segnala.
 - **CLI / CHAT**, disponibile attivando le opzioni CLI avanzate, riprende la
   stessa sessione nell’altra vista, conservando
   l’account effettivo e la configurazione. L’adattatore uscente viene fermato
@@ -654,7 +670,7 @@ cartella del progetto) o un **Worktree** (cartella propria); l’icona nell’el
 
 ### Allegati vecchi
 
-Immagini e file incollati restano in `.superset/attachments` del workspace; sulla
+Immagini e file incollati restano in `.paradev/attachments` del workspace; sulla
 cartella principale del progetto non spariscono neppure eliminando il workspace.
 **Settings → Fork → Storage** li elimina dopo N giorni (predefinito 30, `0` li
 conserva). L’host controlla un minuto dopo l’avvio, poi ogni 24 ore, e subito quando
@@ -972,6 +988,11 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
 - Router: `agent-setup/src/fork-pinned-router.ts` esclude gli account scelti nei
   wrapper; `agent-router/fork-default-route.ts` e
   `terminal-agents/fork-configured-account.ts` decidono quando un avvio è instradato.
+- Allegati grandi: l’invio a pezzi è in `lib/fork-large-attachments.ts` e, sull’host,
+  in `fork-attachments/fork-attachment-upload.ts`. I file ufficiali cambiano solo per
+  usarlo: `forkLarge` in `sendAttachmentsToWorkspace.ts` e `createAttachmentDeps.ts`,
+  `forkUploadLargeFile` nello `store.ts` del nuovo workspace e
+  `forkMediaTypeForAgent` in `resolveAttachment.ts`.
 - `ForkLocalAccounts` (in `renderer/components`) contiene i dialoghi di accesso;
   `UsageView/index.ts` esporta la pagina del fork e lascia intatto il file ufficiale.
 - `fork-notices.ts` e `ForkProFeature` nascondono annuncio e onboarding cloud quando
