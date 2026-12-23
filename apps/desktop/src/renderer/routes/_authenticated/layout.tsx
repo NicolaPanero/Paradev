@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { DndProvider } from "react-dnd";
 import { HiOutlineWifi } from "react-icons/hi2";
 import { ForkAgentCliUpdateNotice } from "renderer/components/ForkAgentCliUpdates";
+import { ForkFlowAlerts } from "renderer/components/ForkIntegrations/components/ForkFlowAlerts";
 import { ForkProjectComposer } from "renderer/components/ForkProjectComposer";
 import { ForkWorktreeCleanupStartup } from "renderer/components/ForkWorktreeCleanup";
 import { Paywall } from "renderer/components/Paywall";
@@ -331,6 +332,7 @@ function AuthenticatedLayout() {
 									<RealtimeNudges />
 									<DaemonAutoUpdateFailureDialog />
 									<ForkAgentCliUpdateNotice />
+									<ForkFlowAlerts />
 									<ForkWorktreeCleanupStartup />
 									<ForkProjectComposer />
 									<InterruptedChatsDialog />

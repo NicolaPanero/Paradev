@@ -8,6 +8,7 @@ import type {
 	useForkTaskTransition,
 } from "../../../../hooks/useForkTaskTransition";
 import { ForkTransitionFields } from "../../../ForkTransitionFields/ForkTransitionFields";
+import { forkMissingFields } from "../../../ForkTransitionFields/utils/forkMissingFields";
 
 export function ForkTaskTransitionForm({
 	change,
@@ -19,16 +20,7 @@ export function ForkTaskTransitionForm({
 	onCancel: () => void;
 }) {
 	const [values, setValues] = useState<Record<string, unknown>>({});
-	const missing = transition.fields.some((field) => {
-		if (!field.required) return false;
-		const value = values[field.id];
-		return (
-			value === undefined ||
-			value === null ||
-			(typeof value === "string" && !value.trim()) ||
-			(Array.isArray(value) && value.length === 0)
-		);
-	});
+	const missing = forkMissingFields(transition.fields, values).length > 0;
 	return (
 		<form
 			className="space-y-5"

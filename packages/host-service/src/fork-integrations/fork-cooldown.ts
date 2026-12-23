@@ -18,10 +18,12 @@ export function forkRetryAfterMs(
 			: Date.parse(after) - now;
 		if (Number.isFinite(wait)) return Math.max(0, wait);
 	}
-	const reset = Number(headers.get("x-ratelimit-reset") ?? Number.NaN);
-	return headers.get("x-ratelimit-remaining") === "0" && Number.isFinite(reset)
-		? Math.max(0, reset * 1000 - now)
-		: undefined;
+	for (const prefix of ["x-ratelimit", "x-sentry-rate-limit"]) {
+		const reset = Number(headers.get(`${prefix}-reset`) ?? Number.NaN);
+		if (headers.get(`${prefix}-remaining`) === "0" && Number.isFinite(reset))
+			return Math.max(0, reset * 1000 - now);
+	}
+	return undefined;
 }
 
 /** Holds back reads on an account while its service refuses more requests. */

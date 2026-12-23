@@ -354,7 +354,7 @@ export class ForkScmProvider implements ForkSourceControlProvider {
 	assert(id: string, repository?: ForkRepositoryRef) {
 		const c = this.api.connection(id);
 		if (
-			c.provider === "jira" ||
+			FORK_PROVIDER_DEFINITIONS[c.provider].kind !== "scm" ||
 			(repository &&
 				(repository.provider !== c.provider ||
 					repository.host !== FORK_PROVIDER_DEFINITIONS[c.provider].host))

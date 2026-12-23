@@ -156,6 +156,10 @@ msgstr "{0, plural, one {#件のコメント} other {#件のコメント}}"
 msgid "{0, plural, one {# Commit} other {# Commits}}"
 msgstr "{0, plural, one {#件のコミット} other {#件のコミット}}"
 
+#. placeholder {0}: issue.count
+msgid "{0, plural, one {# event} other {# events}}"
+msgstr "{0, plural, other {# 件のイベント}}"
+
 #. placeholder {0}: summary.updated
 msgid "{0, plural, one {# existing theme updated} other {# existing themes updated}}"
 msgstr "{0, plural, one {既存のテーマを#件更新しました} other {既存のテーマを#件更新しました}}"
@@ -299,6 +303,10 @@ msgstr "{0, plural, one {#個のツール} other {#個のツール}}"
 msgid "{0, plural, one {# unmodified line} other {# unmodified lines}}"
 msgstr "{0, plural, one {変更なし #行} other {変更なし #行}}"
 
+#. placeholder {0}: issue.userCount
+msgid "{0, plural, one {# user} other {# users}}"
+msgstr "{0, plural, other {# 人のユーザー}}"
+
 #. placeholder {0}: archived.length
 msgid "{0, plural, one {# workspace archived} other {# workspaces archived}}"
 msgstr "{0, plural, one {#件のワークスペースをアーカイブしました} other {#件のワークスペースをアーカイブしました}}"
@@ -311,6 +319,10 @@ msgstr "{0, plural, one {#件のワークスペース} other {#件のワーク�
 #. placeholder {0}: pending.length
 msgid "{0, plural, one {A browser is asking to open your private host.} other {# browsers are asking to open your private host.}}"
 msgstr "{0, plural, one {#件のブラウザがプライベートホストへのアクセスを求めています。} other {#件のブラウザがプライベートホストへのアクセスを求めています。}}"
+
+#. placeholder {0}: checks.repairs
+msgid "{0, plural, one {after # repair} other {after # repairs}}"
+msgstr "{0, plural, other {# 回の修復後}}"
 
 #. placeholder {0}: targets.length
 msgid "{0, plural, one {Archived # automation} other {Archived # automations}}"
@@ -725,9 +737,6 @@ msgstr "総コストの{0}% · {1}トークン · * API定価換算"
 
 msgid "{account} no longer accepts the saved sign-in. Reconnect it so the agent can keep going."
 msgstr "{account} は保存済みのサインインを受け付けなくなりました。エージェントが続行できるよう再接続してください。"
-
-msgid "{active} in progress"
-msgstr "{active}件が進行中"
 
 msgid "{actor} added the label {label}"
 msgstr "{actor}がラベル {label} を追加しました"
@@ -1645,6 +1654,12 @@ msgstr "{toolName}が中断されました"
 msgid "{tools} aren't set up yet. You can set them up later in Settings."
 msgstr "{tools} はまだ設定されていません。あとで設定から設定できます。"
 
+msgid "{total, plural, one {# changed file} other {# changed files}}"
+msgstr "{total, plural, other {# 件の変更されたファイル}}"
+
+msgid "{total, plural, one {# error matches now} other {# errors match now}}"
+msgstr "{total, plural, other {現在 # 件のエラーが一致しています}}"
+
 msgid "{total, plural, one {The check passed} other {All # checks passed}}"
 msgstr "{total, plural, one {#件のチェックにすべて成功しました} other {#件のチェックにすべて成功しました}}"
 
@@ -1707,6 +1722,9 @@ msgstr "{version} が利用可能です。ホストで更新してください�
 
 msgid "{waiting} Waiting"
 msgstr "{waiting}件待機中"
+
+msgid "{week, plural, one {# is new in the last 7 days} other {# are new in the last 7 days}}"
+msgstr "{week, plural, other {過去7日間の新規は # 件です}}"
 
 msgid "{windowLabel} limit {percent} used"
 msgstr "{windowLabel} の上限: {percent} 使用済み"
@@ -2023,6 +2041,12 @@ msgstr "エージェントの変更をレビューするための、より速く
 msgid "A file named '{firstName}' already exists in {where}. Do you want to replace it?"
 msgstr "{where}には「{firstName}」という名前のファイルがすでに存在します。置き換えますか?"
 
+msgid "A flow shows the cause, the change, the checks and the risks before you merge."
+msgstr "フローは、マージする前に原因、変更、チェック、リスクを示します。"
+
+msgid "A flow that waits for you uses no agent. The flows run on this computer and check for news every minute."
+msgstr "あなたを待っているフローはエージェントを使いません。フローはこのコンピューターで実行され、1分ごとに新着を確認します。"
+
 msgid "A focused burn-down of crashes, hangs, and reconnect failures across the app."
 msgstr "アプリ全体のクラッシュ、ハング、再接続の失敗を集中的につぶします。"
 
@@ -2040,6 +2064,9 @@ msgstr "夜中にアイデアが浮かんで目が覚めると、ついアプリ
 
 msgid "A host must have at least one owner."
 msgstr "ホストには少なくとも1人のオーナーが必要です。"
+
+msgid "A launch that fails is tried again after 1, 5 and 15 minutes. Three failures in a row pause the automation."
+msgstr "起動に失敗すると、1分後、5分後、15分後に再試行します。3回続けて失敗するとオートメーションは一時停止します。"
 
 msgid "A living reference of every component exported from"
 msgstr "エクスポートされる全コンポーネントの最新リファレンス。対象は"
@@ -2117,14 +2144,17 @@ msgstr "トークン単位で課金される別プロファイルです。キー
 msgid "A separate profile that shares your skills, plugins, MCP servers, and settings."
 msgstr "スキル、プラグイン、MCPサーバー、設定を共有する別プロファイルです。"
 
-msgid "A summary file of tasks and pull requests that need attention."
-msgstr "対応が必要なタスクとプルリクエストをまとめたファイルです。"
+msgid "A single run"
+msgstr "単発の実行"
 
 msgid "A task key is 1 to 5 letters or numbers and starts with a letter."
 msgstr "タスクキーは英字で始まる 1〜5 文字の英数字です。"
 
 msgid "a teammate"
 msgstr "チームメンバー"
+
+msgid "A token that can only read is enough: set \"Organization\" and \"Issue & Event\" to Read."
+msgstr "読み取り専用のトークンで十分です。\"Organization\" と \"Issue & Event\" を Read に設定してください。"
 
 msgid "A unique identifier for your organization (auto-generated from name)"
 msgstr "組織の一意の識別子(名前から自動生成)"
@@ -2507,6 +2537,9 @@ msgstr "スクリプトを追加"
 msgid "Add server"
 msgstr "サーバーを追加"
 
+msgid "Add something for the agent (optional)"
+msgstr "エージェントへの追加情報（任意）"
+
 msgid "Add stack to merge queue"
 msgstr "スタックをマージキューに追加"
 
@@ -2628,8 +2661,14 @@ msgstr "キューに追加中…"
 msgid "Adding..."
 msgstr "追加中..."
 
+msgid "Address (optional)"
+msgstr "アドレス（任意）"
+
 msgid "Address Comments with Agent"
 msgstr "エージェントでコメントに対応"
+
+msgid "Address or ID of the Sentry error"
+msgstr "SentryエラーのアドレスまたはID"
 
 msgid "Address Unreachable"
 msgstr "アドレスに到達できません"
@@ -2699,6 +2738,15 @@ msgstr "エージェント数の上限に達しました"
 
 msgid "Agent not found"
 msgstr "エージェントが見つかりません"
+
+msgid "Agent of the analysis"
+msgstr "分析のエージェント"
+
+msgid "Agent of the change"
+msgstr "変更のエージェント"
+
+msgid "Agent of the review"
+msgstr "レビューのエージェント"
 
 msgid "Agent picker (Claude, Codex, Cursor…) used by every session-creation flow"
 msgstr "すべてのセッション作成フローで使うエージェントピッカー(Claude、Codex、Cursor…)"
@@ -2815,6 +2863,9 @@ msgstr "エージェントは、Linearのツールを呼び出すときにこの
 msgid "Agents waiting for you"
 msgstr "あなたを待っているエージェント"
 
+msgid "Agents, instructions, checks, folder"
+msgstr "エージェント、指示、チェック、フォルダ"
+
 msgid "Aggregate agent usage across every developer on the Paradev leaderboard: tokens, cost, cache use, and the models people choose most often."
 msgstr "Paradevリーダーボード上の全開発者のエージェント利用を集計。トークン、コスト、キャッシュの使用状況、そしてよく選ばれているモデル。"
 
@@ -2886,6 +2937,9 @@ msgstr "すべての担当者"
 msgid "All authors"
 msgstr "すべての作成者"
 
+msgid "All automations"
+msgstr "すべてのオートメーション"
+
 msgid "All boards"
 msgstr "すべてのボード"
 
@@ -2911,11 +2965,17 @@ msgstr "{0}人のメンバー全員のデータが完全に削除されます。
 msgid "All downloads"
 msgstr "すべてのダウンロード"
 
+msgid "All environments"
+msgstr "すべての環境"
+
 msgid "All features, side by side"
 msgstr "全機能を並べて比較"
 
 msgid "All files exceed the maximum size."
 msgstr "すべてのファイルが最大サイズを超えています。"
+
+msgid "All flows"
+msgstr "すべてのフロー"
 
 msgid "All hosts"
 msgstr "すべてのホスト"
@@ -2985,9 +3045,6 @@ msgstr "すべてのリポジトリ"
 
 msgid "All reviews"
 msgstr "すべてのレビュー"
-
-msgid "All rules"
-msgstr "すべてのルール"
 
 msgid "All runs"
 msgstr "すべての実行"
@@ -3131,6 +3188,9 @@ msgstr "常に"
 msgid "Always know which agent needs you, with notifications that deep-link straight to the blocked agent."
 msgstr "どのエージェントがあなたを必要としているかが常に分かります。通知からブロック中のエージェントへ直接ジャンプできます。"
 
+msgid "Always you"
+msgstr "常に自分で"
+
 msgid "Amount"
 msgstr "金額"
 
@@ -3142,6 +3202,9 @@ msgstr "ここではエージェントがまだ作業中です。もう一度試
 
 msgid "An agent is watching"
 msgstr "エージェントが監視中"
+
+msgid "An agent reviews the change."
+msgstr "エージェントが変更をレビューします。"
 
 msgid "An agent writes whole functions and files while a human watches every step and approves every command. One agent, one human. Faster, but still serial."
 msgstr "エージェントが関数やファイルをまるごと書き、人間は各ステップを見守りコマンドを1つずつ承認します。エージェント1体に人間1人。速くはなりますが、依然として直列です。"
@@ -3170,8 +3233,11 @@ msgstr "OpenAIのAPIキー。"
 msgid "An update is ready to install."
 msgstr "アップデートをインストールする準備ができました。"
 
-msgid "Analysis, open questions and a plan. No ticket changes."
-msgstr "分析、未解決の質問、計画。チケットは変更しません。"
+msgid "Analysis"
+msgstr "分析"
+
+msgid "and {others} more"
+msgstr "ほか {others} 件"
 
 msgid "Android app"
 msgstr "Androidアプリ"
@@ -3420,6 +3486,9 @@ msgstr "Apple のインストーラを開けませんでした: {0}"
 msgid "Apple's time estimate is usually much longer than the real install."
 msgstr "Apple が表示する所要時間は、実際のインストールよりかなり長いことがよくあります。"
 
+msgid "Application errors"
+msgstr "アプリケーションエラー"
+
 msgid "Application menu"
 msgstr "アプリケーションメニュー"
 
@@ -3465,6 +3534,9 @@ msgstr "承認"
 
 msgid "Approve edits"
 msgstr "編集を承認"
+
+msgid "Approve everything up to the pull request"
+msgstr "プルリクエストまですべて承認"
 
 msgid "Approve for me"
 msgstr "自動で承認"
@@ -3562,9 +3634,6 @@ msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "ワークスペースをアーカイブしました"
 
-msgid "Archived workspaces are kept until you delete them, unless you choose a time limit."
-msgstr "アーカイブしたワークスペースは、期限を選ばない限り、削除するまで保持されます。"
-
 msgctxt "Paradev tool"
 msgid "Archiving automation"
 msgstr "オートメーションをアーカイブ中"
@@ -3642,6 +3711,9 @@ msgstr "プロセスが実行中のターミナル、タブ、ポートを閉じ
 msgid "Ask for approval"
 msgstr "承認を求める"
 
+msgid "Ask for changes"
+msgstr "変更をリクエスト"
+
 msgid "Ask for this to be removed"
 msgstr "削除を依頼"
 
@@ -3691,6 +3763,9 @@ msgstr "編集とコマンドの前に確認"
 msgid "Asks only for risky actions"
 msgstr "リスクのある操作のみ確認"
 
+msgid "Asks you"
+msgstr "確認を求める"
+
 msgctxt "cloud workspace status"
 msgid "Asleep"
 msgstr "スリープ中"
@@ -3736,6 +3811,9 @@ msgstr "同時"
 
 msgid "Attach files"
 msgstr "ファイルを添付"
+
+msgid "Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone."
+msgstr "ワークスペース、チャット、ターミナルに最大 200 MB のファイルを添付できます。スマートフォンからも添付できます。"
 
 msgid "Attach image"
 msgstr "画像を添付"
@@ -3920,9 +3998,6 @@ msgstr "オートメーションが見つかりません"
 msgid "Automation not found."
 msgstr "オートメーションが見つかりません。"
 
-msgid "Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace."
-msgstr "再起動、手動停止、ワークスペースのアーカイブの後に、自動化の実行が止まったままになることがなくなりました。"
-
 msgid "Automation saved"
 msgstr "オートメーションを保存しました"
 
@@ -3940,9 +4015,6 @@ msgstr "オートメーション({myFailedCount}件失敗中)"
 
 msgid "Automations & event triggers"
 msgstr "オートメーションとイベントトリガー"
-
-msgid "Automations & workflows"
-msgstr "自動化とワークフロー"
 
 msgid "Automations require the Pro plan."
 msgstr "オートメーションにはProプランが必要です。"
@@ -4010,6 +4082,9 @@ msgstr "戻る"
 msgctxt "Android back button"
 msgid "Back"
 msgstr "戻る"
+
+msgid "Back after a fix"
+msgstr "修正後に再発"
 
 msgid "Back to {label}"
 msgstr "{label} に戻る"
@@ -4499,6 +4574,12 @@ msgstr "続行をクリックすると、<0>利用規約</0>と<1>プライバ�
 msgid "By day"
 msgstr "日別"
 
+msgid "By hand"
+msgstr "手動"
+
+msgid "By itself"
+msgstr "自動"
+
 msgid "By person"
 msgstr "人別"
 
@@ -4721,6 +4802,9 @@ msgstr "Carousel"
 
 msgid "Category"
 msgstr "カテゴリ"
+
+msgid "Cause"
+msgstr "原因"
 
 msgid "Caution"
 msgstr "警告"
@@ -5085,6 +5169,9 @@ msgstr "{name} にチェックポイントを保存しました"
 msgid "Checks"
 msgstr "チェック"
 
+msgid "Checks and review"
+msgstr "チェックとレビュー"
+
 msgid "Checks completed"
 msgstr "チェック完了"
 
@@ -5163,6 +5250,9 @@ msgstr "セクションを選んでください。"
 msgid "Choose a status in {column}"
 msgstr "{column}の状態を選択"
 
+msgid "Choose a view"
+msgstr "ビューを選択"
+
 msgid "Choose agent"
 msgstr "エージェントを選択"
 
@@ -5196,6 +5286,21 @@ msgstr "選択してください"
 msgid "Choose only one checkout of each Git repository in a project."
 msgstr "プロジェクト内では各Gitリポジトリにつき1つのチェックアウトのみを選択してください。"
 
+msgid "Choose step by step what it asks you"
+msgstr "確認する内容をステップごとに選ぶ"
+
+msgid "Choose the account to read from."
+msgstr "読み取り元のアカウントを選択してください。"
+
+msgid "Choose the agent."
+msgstr "エージェントを選択してください。"
+
+msgid "Choose the days and the time."
+msgstr "曜日と時刻を選択してください。"
+
+msgid "Choose the Jira status to use on start."
+msgstr "開始時に使うJiraステータスを選択してください。"
+
 msgid "Choose the model"
 msgstr "モデルを選択"
 
@@ -5204,6 +5309,12 @@ msgstr "AWS Marketplace が請求する組織を選択してください。1 つ
 
 msgid "Choose the parent folder"
 msgstr "親フォルダーを選択"
+
+msgid "Choose the project."
+msgstr "プロジェクトを選択してください。"
+
+msgid "Choose what starts it."
+msgstr "何で開始するかを選択してください。"
 
 msgid "Choose what to clear from the in-app browser."
 msgstr "アプリ内ブラウザから消去する項目を選択してください。"
@@ -5217,6 +5328,9 @@ msgstr "Paradevから通知するタイミングを選びます。"
 msgid "Choose where agents started from comments, design mode, and Pages open."
 msgstr "コメント、デザインモード、Pages から起動したエージェントを開く場所を選択します。"
 
+msgid "Choose where it creates the tickets."
+msgstr "チケットの作成先を選択してください。"
+
 msgid "Choose…"
 msgstr "選択…"
 
@@ -5225,9 +5339,6 @@ msgstr "CIが失敗しました"
 
 msgid "Clarify this"
 msgstr "これを明確にして"
-
-msgid "Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort."
-msgstr "Claude 5.6 と GPT-6.3 Astra が利用でき、起動のたびにモデルと推論の強度が表示されます。"
 
 msgid "Claude Code sessions, with claude --resume"
 msgstr "Claude Code のセッション（claude --resume で再開）"
@@ -5451,6 +5562,9 @@ msgstr "終了してバックアップを作成"
 
 msgid "Close and restore"
 msgstr "終了して復元"
+
+msgid "Close as done"
+msgstr "完了としてクローズ"
 
 msgid "Close Browser"
 msgstr "ブラウザを閉じる"
@@ -5741,6 +5855,9 @@ msgstr "コードブロック"
 
 msgid "Code Block"
 msgstr "Code Block"
+
+msgid "Code change"
+msgstr "コードの変更"
 
 msgid "Code to compare"
 msgstr "照合するコード"
@@ -6087,6 +6204,9 @@ msgstr "{displayName} を接続"
 msgid "Connect {name}"
 msgstr "{name} を接続"
 
+msgid "Connect {name} first. You need to do it only once."
+msgstr "まず {name} を接続してください。必要なのは一度だけです。"
+
 msgid "Connect {pluginLabel}"
 msgstr "{pluginLabel} を接続"
 
@@ -6095,6 +6215,9 @@ msgstr "デバイスを接続"
 
 msgid "Connect a Google account. Its mailbox is read-only, and triggers run for the person who connected it."
 msgstr "Google アカウントを接続します。メールボックスは読み取り専用で、トリガーは接続した本人に対して実行されます。"
+
+msgid "Connect a Jira account in <0>Fork Settings</0> to create tickets."
+msgstr "チケットを作成するには、<0>フォーク設定</0>でJiraアカウントを接続してください。"
 
 msgid "Connect a microphone to use dictation"
 msgstr "音声入力を使うにはマイクを接続してください"
@@ -6173,6 +6296,9 @@ msgstr "リポジトリを接続し、プルリクエストを同期します。
 
 msgid "Connect Sentry"
 msgstr "Sentryを接続"
+
+msgid "Connect Sentry and pick the projects, environments and searches that start a flow."
+msgstr "Sentryを接続し、フローを開始するプロジェクト、環境、検索を選びます。"
 
 msgid "Connect Slack"
 msgstr "Slackを接続"
@@ -6392,6 +6518,12 @@ msgstr "続行"
 msgctxt "automation session mode"
 msgid "Continue"
 msgstr "続ける"
+
+msgid "Continue an automation run that already ended as a flow, from its analysis."
+msgstr "すでに終了したオートメーションの実行を、その分析からフローとして続行します。"
+
+msgid "Continue as a flow"
+msgstr "フローとして続行"
 
 msgid "Continue in browser"
 msgstr "ブラウザで続ける"
@@ -7599,6 +7731,9 @@ msgstr "タスクを作成して最初のエージェントセッションを始
 msgid "Create a team"
 msgstr "チームを作成"
 
+msgid "Create a token"
+msgstr "トークンを作成"
+
 msgid "Create a workspace for the auth feature on my MacBook"
 msgstr "MacBookに認証機能用のワークスペースを作って"
 
@@ -7696,8 +7831,14 @@ msgstr "チームを作成"
 msgid "create the project"
 msgstr "プロジェクトを作成する"
 
+msgid "Create the ticket"
+msgstr "チケットを作成"
+
 msgid "create the workspace"
 msgstr "ワークスペースを作成する"
+
+msgid "Create this ticket?"
+msgstr "このチケットを作成しますか？"
 
 msgid "Create with AI"
 msgstr "AIで作成"
@@ -8004,9 +8145,6 @@ msgstr "毎日9:00"
 msgid "Daily at {time}"
 msgstr "毎日{time}"
 
-msgid "Daily digest"
-msgstr "デイリーダイジェスト"
-
 msgid "Daily practice for our team and our heaviest users."
 msgstr "当社チームとヘビーユーザーにとっては日常です。"
 
@@ -8264,6 +8402,9 @@ msgstr "これを削除"
 msgctxt "quick reply button"
 msgid "Delete this"
 msgstr "これを削除"
+
+msgid "Delete this automation and the history of its runs? Workspaces, tickets and pull requests stay."
+msgstr "このオートメーションと実行履歴を削除しますか？ワークスペース、チケット、プルリクエストは残ります。"
 
 msgid "Delete this comment?"
 msgstr "このコメントを削除しますか？"
@@ -8574,9 +8715,6 @@ msgstr "DevTools"
 msgid "DevTools beside the page"
 msgstr "ページの横にDevTools"
 
-msgid "Diagnoses the failure and tries a fix, at most twice per pull request."
-msgstr "失敗の原因を診断して修正を試みます。プルリクエストごとに最大2回。"
-
 msgid "Diagram"
 msgstr "図"
 
@@ -8698,6 +8836,9 @@ msgstr "自分の変更を破棄"
 msgid "Discard recording"
 msgstr "録音を破棄"
 
+msgid "Discard this flow? What it already did stays: the workspace, the ticket and the pull request."
+msgstr "このフローを破棄しますか？これまでに行ったこと（ワークスペース、チケット、プルリクエスト）は残ります。"
+
 msgid "Discard unsaved changes?"
 msgstr "保存していない変更を破棄しますか？"
 
@@ -8811,6 +8952,9 @@ msgstr "何でもどうぞ"
 
 msgid "Do anything in Paradev"
 msgstr "Paradev で何でもどうぞ"
+
+msgid "Do everything"
+msgstr "すべて実行"
 
 msgid "Do I need my own coding agent subscriptions?"
 msgstr "コーディングエージェントの契約は自分で用意する必要がありますか?"
@@ -9101,14 +9245,20 @@ msgstr "グループ化したworktreeを作成する前に、各Gitリポジト�
 msgid "Each in its own new tab"
 msgstr "それぞれ新しいタブで"
 
-msgid "Each issue that starts to match the query gets a new workspace."
-msgstr "クエリに一致し始めた課題ごとに新しいワークスペースを作成します。"
+msgid "Each issue that starts to match your filters."
+msgstr "フィルターに一致するようになった課題ごと。"
 
 msgid "Each issue uses its Jira project’s workflow."
 msgstr "各課題には、その課題が属する Jira プロジェクトのワークフローが適用されます。"
 
 msgid "Each morning at 8am, look at yesterday's failed CI runs, diagnose the most common failure, and open a fix PR."
 msgstr "毎朝午前8時に、前日の失敗したCI実行を確認し、最も多い失敗原因を診断して修正PRを作成する。"
+
+msgid "Each new error that matches your filters."
+msgstr "フィルターに一致する新しいエラーごと。"
+
+msgid "Each problem gets its own workspace here."
+msgstr "問題ごとに、ここに専用のワークスペースが作られます。"
 
 msgid "Each run makes its own"
 msgstr "実行ごとに新しく作成します"
@@ -9183,9 +9333,6 @@ msgstr "{selectedName} を編集"
 
 msgid "Edit and restart from here"
 msgstr "編集してここから再開"
-
-msgid "Edit automation"
-msgstr "オートメーションを編集"
 
 msgid "Edit comment"
 msgstr "コメントを編集"
@@ -9348,6 +9495,9 @@ msgstr "音声セッションを終了"
 msgid "Ended"
 msgstr "終了しました"
 
+msgid "Ended flows"
+msgstr "終了したフロー"
+
 msgid "Ending the call"
 msgstr "通話を終了中"
 
@@ -9501,6 +9651,9 @@ msgstr "このターンの後にすべてのファイルが再び変更された
 msgid "Every Friday at 4pm, draft release notes from this week's merged PRs."
 msgstr "毎週金曜午後4時に、今週マージされたPRからリリースノートの下書きを作成する。"
 
+msgid "Every level."
+msgstr "すべてのレベル。"
+
 msgid "Every minute"
 msgstr "毎分"
 
@@ -9521,6 +9674,9 @@ msgstr "<0>{repoSlug}</0>のすべてのスターを、公開時からプロッ�
 
 msgid "Every surface"
 msgstr "あらゆるサーフェス"
+
+msgid "Every unresolved error, also old ones."
+msgstr "古いものも含め、未解決のすべてのエラー。"
 
 msgid "Every Wednesday at 9am, review this week's merged PRs and update any docs they made stale."
 msgstr "毎週水曜午前9時に、今週マージされたPRを確認し、古くなったドキュメントを更新する。"
@@ -10483,6 +10639,12 @@ msgstr "移動を完了しています…"
 msgid "First page"
 msgstr "最初のページ"
 
+msgid "First seen"
+msgstr "初回検出"
+
+msgid "first seen {firstSeen}"
+msgstr "初回検出: {firstSeen}"
+
 msgid "First time? Turn on device code sign-in in <0>ChatGPT settings</0>."
 msgstr "初めてですか？<0>ChatGPTの設定</0>でデバイスコードによるサインインを有効にしてください。"
 
@@ -10516,14 +10678,14 @@ msgstr "webの新しいエラーを修正してください。それぞれをテ
 msgid "Fix production bugs"
 msgstr "本番環境のバグを修正"
 
-msgid "Fix review comments"
-msgstr "レビューコメントを修正"
-
 msgid "Fix the failing tests"
 msgstr "失敗しているテストを修正"
 
 msgid "Fix the typo in the page title"
 msgstr "ページタイトルのタイプミスを修正"
+
+msgid "Fix what the review found"
+msgstr "レビューの指摘を修正"
 
 msgid "fix-auth-redirect"
 msgstr "fix-auth-redirect"
@@ -10542,6 +10704,21 @@ msgstr "炎"
 
 msgid "Fleets of agents plan, implement, review, and test each other's work. Humans set direction, arbitrate exceptions, and own taste. The unit of human attention is no longer the pull request. It is the decision."
 msgstr "エージェントのフリートが計画し、実装し、互いの仕事をレビューしテストします。人間は方向を定め、例外を裁定し、審美眼を担います。人間の注意の単位はもうプルリクエストではありません。意思決定です。"
+
+msgid "Flows"
+msgstr "フロー"
+
+msgid "Flows and Jira statuses"
+msgstr "フローとJiraステータス"
+
+msgid "Flows take a problem from its analysis to the pull request. You choose how much they do by themselves."
+msgstr "フローは問題を分析からプルリクエストまで進めます。どこまで自動で行うかはあなたが選びます。"
+
+msgid "Flows that need you: {count}"
+msgstr "対応が必要なフロー: {count}"
+
+msgid "Flows waiting for you"
+msgstr "あなたを待っているフロー"
 
 msgid "Focus Chat Input"
 msgstr "チャット入力にフォーカス"
@@ -10816,6 +10993,9 @@ msgstr "ハッカソンのプロジェクトから、並列コーディングエ
 
 msgid "From a template"
 msgstr "テンプレートから"
+
+msgid "From an error or a request to its pull request, with you in control."
+msgstr "エラーや要望からプルリクエストまで、主導権はあなたに。"
 
 msgid "From GitHub"
 msgstr "GitHub から"
@@ -11123,6 +11303,12 @@ msgstr "履歴の次のページに進む"
 msgid "Go home"
 msgstr "ホームへ"
 
+msgid "Go on anyway"
+msgstr "このまま続行"
+
+msgid "Go on without a ticket"
+msgstr "チケットなしで続行"
+
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "初回セットアップの手順をもう一度行います。プロジェクトと設定はそのまま残ります。"
 
@@ -11204,6 +11390,9 @@ msgstr "グループ化"
 
 msgid "Groups"
 msgstr "グループ"
+
+msgid "Growing fast"
+msgstr "急増中"
 
 msgid "GTM & AI Automation Architect, Mistral AI"
 msgstr "GTM・AI自動化アーキテクト、Mistral AI"
@@ -11560,6 +11749,9 @@ msgstr "Paradevリーダーボードで見る、エンジニアが動かして�
 msgid "How much does it cost?"
 msgstr "料金はいくらですか？"
 
+msgid "How much does it do by itself?"
+msgstr "どこまで自動で行いますか？"
+
 msgid "How should the agent's actions be approved?"
 msgstr "エージェントの操作をどう承認しますか？"
 
@@ -11580,6 +11772,9 @@ msgstr "Paradevに{name}をインストールする方法"
 
 msgid "How to install Paradev"
 msgstr "Paradev のインストール方法"
+
+msgid "How to write a search"
+msgstr "検索の書き方"
 
 msgid "How we build it, in long form."
 msgstr "どう作っているかを詳しく。"
@@ -11628,6 +11823,9 @@ msgstr "すでにCursorのようなIDEを使っています。それでも役に
 
 msgid "I also love being able to spin up a local worktree environment on my Mac directly from my phone."
 msgstr "スマートフォンから直接、自分のMacにローカルのワークツリー環境を立ち上げられるのも気に入っています。"
+
+msgid "I approve the fix"
+msgstr "修正を承認"
 
 msgid "I can be in a café with my coffee while the work keeps moving forward."
 msgstr "カフェでコーヒーを飲んでいる間も、作業は進み続けます。"
@@ -12176,6 +12374,15 @@ msgstr "ssh で接続できるマシンに Paradev をインストールし、Pa
 msgid "Instructions"
 msgstr "指示"
 
+msgid "Instructions for the analysis"
+msgstr "分析への指示"
+
+msgid "Instructions for the change"
+msgstr "変更への指示"
+
+msgid "Instructions for the review"
+msgstr "レビューへの指示"
+
 msgid "Integrations"
 msgstr "連携"
 
@@ -12338,6 +12545,9 @@ msgstr "がサインインしました。"
 msgid "Is there a free plan?"
 msgstr "無料プランはありますか?"
 
+msgid "Is this the right fix?"
+msgstr "この修正で正しいですか？"
+
 msgid "Issue"
 msgstr "Issue"
 
@@ -12380,6 +12590,12 @@ msgstr "Issue…"
 msgid "Issues in other projects stay unchanged."
 msgstr "他のプロジェクトの課題は変更されません。"
 
+msgid "It analyses by itself and asks you before it changes the code. Then it goes on up to the pull request."
+msgstr "分析は自動で行い、コードを変更する前に確認します。その後はプルリクエストまで進みます。"
+
+msgid "It asks you before every step."
+msgstr "各ステップの前に確認します。"
+
 msgid "It can start workspaces and coding agents with your access, also when someone else asks it in a group."
 msgstr "グループで他の人に頼まれた場合も含め、あなたのアクセス権でワークスペースやコーディングエージェントを開始できます。"
 
@@ -12394,6 +12610,9 @@ msgstr "ホストのデータが含まれています"
 
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "\"{profileName}\" プロファイルの Cookie をアプリ内ブラウザにコピーします。エージェントはその後、あなたがログインしているサイトで操作できます。"
+
+msgid "It goes from the problem to the pull request. You look at the result."
+msgstr "問題からプルリクエストまで進みます。あなたは結果を確認します。"
 
 msgid "it is a system or home folder"
 msgstr "システムまたはホームフォルダーです"
@@ -12425,6 +12644,12 @@ msgstr "削除されたか、別の組織に属している可能性がありま
 msgid "It must join again and pass its checks to merge."
 msgstr "マージするには、もう一度キューに入れてチェックに合格する必要があります。"
 
+msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
+msgstr "変更後にワークスペースで実行されます。失敗した場合、エージェントがコードを最大 {tries} 回修復します。指定しないと、結果はレビューだけで確認されます。"
+
+msgid "It runs in the workspace when the agent ends. Exit code 0 marks the run as verified. Without it, you mark it yourself."
+msgstr "エージェントが終了するとワークスペースで実行されます。終了コード0で実行は検証済みになります。指定しない場合は自分で検証済みにします。"
+
 msgid "It takes a few minutes, and you can keep Orca installed while you try it."
 msgstr "数分で完了します。試している間、Orca はインストールしたままで構いません。"
 
@@ -12433,6 +12658,12 @@ msgstr "数分で完了します。試している間、T3 Code はインスト�
 
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "数分で完了します。Conductor Cloud をお使いの場合は、まず<0>クラウドガイド</0>をご覧ください。"
+
+msgid "It waits for a free agent: this computer is at its limit."
+msgstr "空いているエージェントを待っています。このコンピューターは上限に達しています。"
+
+msgid "It waits for a free agent: this project is at its limit."
+msgstr "空いているエージェントを待っています。このプロジェクトは上限に達しています。"
 
 msgid "It will open once the connection is back."
 msgstr "接続が戻ると開きます。"
@@ -12494,6 +12725,9 @@ msgstr "再起動するまで、そのワークスペースとターミナルは
 msgid "Its workspaces and their worktrees are removed from disk now instead of after 30 days. The repository folder and worktrees with uncommitted changes are kept."
 msgstr "ワークスペースとそのワークツリーは、30 日後ではなく今すぐディスクから削除されます。リポジトリのフォルダーと未コミットの変更があるワークツリーは残ります。"
 
+msgid "Its workspaces go in this folder of the sidebar. Leave it empty to keep them out of folders."
+msgstr "ワークスペースはサイドバーのこのフォルダに入ります。フォルダに入れない場合は空のままにしてください。"
+
 msgid "Jane Doe"
 msgstr "山田太郎"
 
@@ -12502,6 +12736,9 @@ msgstr "日本は米国に次ぐ第 2 の市場で、1 万 3,000 人以上の開
 
 msgid "JetBrains"
 msgstr "JetBrains"
+
+msgid "Jira account"
+msgstr "Jiraアカウント"
 
 msgid "Jira board"
 msgstr "Jiraボード"
@@ -12533,8 +12770,11 @@ msgstr "Jira ステータスは変更されていません: この移行には J
 msgid "Jira status on start"
 msgstr "開始時の Jira ステータス"
 
-msgid "Jira triage"
-msgstr "Jira トリアージ"
+msgid "Jira statuses"
+msgstr "Jiraステータス"
+
+msgid "Jira ticket"
+msgstr "Jiraチケット"
 
 msgid "Join"
 msgstr "参加"
@@ -12893,6 +13133,9 @@ msgstr "空のままにすると既定の名前に戻ります。"
 msgid "Leave it empty to go back to the name the terminal reports."
 msgstr "空欄にすると、ターミナルが報告する名前に戻ります。"
 
+msgid "Leave it empty to use the branch that the workspace starts from."
+msgstr "空のままにすると、ワークスペースの開始元ブランチを使用します。"
+
 msgid "Leave Organization"
 msgstr "組織から退出"
 
@@ -12949,6 +13192,9 @@ msgstr "クラウドワークスペースからこのホストへのアクセス
 
 msgid "Letter spacing (px)"
 msgstr "字間 (px)"
+
+msgid "Levels"
+msgstr "レベル"
 
 msgid "License"
 msgstr "ライセンス"
@@ -13628,6 +13874,9 @@ msgstr "公開する"
 msgid "Make sure the device is awake, online, and running Paradev."
 msgstr "デバイスがスリープ状態ではなく、オンラインで Paradev が起動していることを確認してください。"
 
+msgid "Make the change"
+msgstr "変更を実行"
+
 msgid "Make the chip style the TooltipContent default"
 msgstr "チップスタイルをTooltipContentのデフォルトにする"
 
@@ -13636,9 +13885,6 @@ msgstr "このページを公開しますか？"
 
 msgid "make this the main action on the page"
 msgstr "これをページのメインアクションにして"
-
-msgid "Makes the requested changes as commits. Posts no comments."
-msgstr "要求された変更をコミットとして行います。コメントは投稿しません。"
 
 msgid "Makes the Run button launch this terminal script for matching projects."
 msgstr "対象プロジェクトで実行ボタンがこのターミナルスクリプトを起動するようにします。"
@@ -13778,6 +14024,9 @@ msgstr "既存のパターンに合わせて"
 msgid "Match shortcuts to the labels on your keyboard (e.g. ⌘Z always fires on the key labeled \"Z\" — physical KeyY on QWERTZ). When off, shortcuts are anchored to physical key positions and ignore the current input source."
 msgstr "ショートカットをキーボードの刻印に合わせます(例: ⌘Zは常に「Z」と刻印されたキーで発火 — QWERTZでは物理KeyY)。オフの場合、ショートカットは物理キー位置に固定され、現在の入力ソースを無視します。"
 
+msgid "Matching errors"
+msgstr "一致するエラー"
+
 msgid "Max"
 msgstr "最大"
 
@@ -13889,6 +14138,10 @@ msgstr "メニュー"
 msgid "Merge"
 msgstr "マージ"
 
+msgctxt "flow step"
+msgid "Merge"
+msgstr "マージ"
+
 #. placeholder {0}: data.number
 msgid "Merge #{0}?"
 msgstr "#{0}をマージしますか?"
@@ -13926,6 +14179,9 @@ msgstr "マージ状態を確認中"
 
 msgid "Merge status unknown"
 msgstr "マージ状態は不明です"
+
+msgid "Merge this pull request?"
+msgstr "このプルリクエストをマージしますか？"
 
 msgid "Mergeable with failing checks"
 msgstr "失敗したチェックがありますがマージ可能"
@@ -14037,6 +14293,9 @@ msgstr "最低 {minimum}"
 
 msgid "Minimum contrast"
 msgstr "最小コントラスト"
+
+msgid "Minimum events"
+msgstr "最小イベント数"
 
 msgid "missed"
 msgstr "未実行"
@@ -14190,6 +14449,12 @@ msgstr "{name} のその他のオプション"
 
 msgid "More pages"
 msgstr "その他のページ"
+
+msgid "More than {total} errors match now"
+msgstr "現在 {total} 件を超えるエラーが一致しています"
+
+msgid "More than {week} are new in the last 7 days"
+msgstr "過去7日間の新規は {week} 件を超えています"
 
 msgid "More than 25 named agents"
 msgstr "名前が挙げられたエージェントは 25 以上"
@@ -14491,6 +14756,10 @@ msgctxt "badge on a page published since the menu was last opened"
 msgid "New"
 msgstr "新着"
 
+msgctxt "errors seen for the first time"
+msgid "New"
+msgstr "新規"
+
 msgid "New {providerLabel} agents will use {accountLabel}."
 msgstr "新規の{providerLabel}エージェントは{accountLabel}を使用します。"
 
@@ -14554,6 +14823,9 @@ msgstr "新規ファイル"
 msgid "New File..."
 msgstr "新規ファイル..."
 
+msgid "New flow"
+msgstr "新規フロー"
+
 msgid "New Folder"
 msgstr "新規フォルダ"
 
@@ -14608,6 +14880,9 @@ msgstr "新しいセクション"
 
 msgid "New section…"
 msgstr "新しいセクション…"
+
+msgid "New Sentry error"
+msgstr "新しいSentryエラー"
 
 msgid "New session"
 msgstr "新規セッション"
@@ -14842,9 +15117,6 @@ msgstr "作成者が見つかりません。"
 msgid "No automations match"
 msgstr "一致するオートメーションがありません"
 
-msgid "No automations yet."
-msgstr "自動化はまだありません。"
-
 msgid "No available status changes"
 msgstr "変更できる状態はありません"
 
@@ -14988,6 +15260,9 @@ msgstr "このプロジェクトにリンクされた環境はありません。
 msgid "No environments yet."
 msgstr "環境はまだありません。作成すると、そこからクラウドワークスペースを起動できます。"
 
+msgid "No error matches now"
+msgstr "現在一致するエラーはありません"
+
 msgid "No events yet"
 msgstr "イベントはまだありません"
 
@@ -15014,6 +15289,12 @@ msgstr "対応している形式のファイルがありません。"
 
 msgid "No files match your search"
 msgstr "検索に一致するファイルがありません"
+
+msgid "No flow ended yet."
+msgstr "終了したフローはまだありません。"
+
+msgid "No flows yet."
+msgstr "フローはまだありません。"
 
 msgid "No fonts found."
 msgstr "フォントが見つかりません。"
@@ -15674,6 +15955,9 @@ msgstr "未サインイン · プライベートリポジトリとプルリク�
 msgid "not sorted"
 msgstr "並べ替えなし"
 
+msgid "Not started"
+msgstr "未開始"
+
 msgid "Not synced yet"
 msgstr "未同期"
 
@@ -15713,6 +15997,9 @@ msgstr "現在一致するものはありません。"
 
 msgid "Nothing needs a retry"
 msgstr "再実行が必要なものはありません"
+
+msgid "Nothing needs you now. Each new problem that starts a flow shows up here."
+msgstr "現在、対応が必要なものはありません。フローを開始する新しい問題はここに表示されます。"
 
 msgid "Nothing on this host yet. Use + to add a project or a session."
 msgstr "このホストにはまだ何もありません。+ でプロジェクトかセッションを追加します。"
@@ -15992,6 +16279,12 @@ msgstr "この場所を変更できるのはホストのオーナーのみです
 msgid "Only host owners or organization owners can delete this host"
 msgstr "このホストを削除できるのはホストのオーナーまたは組織のオーナーのみです"
 
+msgid "Only if the token can read more than one."
+msgstr "トークンが複数を読み取れる場合のみ。"
+
+msgid "Only if you use your own Sentry server."
+msgstr "独自のSentryサーバーを使う場合のみ。"
+
 msgid "Only images can be attached to a comment"
 msgstr "コメントに添付できるのは画像のみです"
 
@@ -16227,6 +16520,9 @@ msgstr "変更を開く"
 msgid "Open Changes"
 msgstr "変更を開く"
 
+msgid "Open chat"
+msgstr "チャットを開く"
+
 msgid "Open Chat"
 msgstr "チャットを開く"
 
@@ -16286,6 +16582,9 @@ msgstr "フォルダーを開く"
 
 msgid "Open folder in editor"
 msgstr "フォルダをエディタで開く"
+
+msgid "Open Fork Settings"
+msgstr "フォーク設定を開く"
 
 msgid "Open from folder"
 msgstr "フォルダから開く"
@@ -16500,6 +16799,9 @@ msgstr "プルリクエスト#{0}を開く"
 msgid "Open pull request options"
 msgstr "プルリクエストのオプションを開く"
 
+msgid "Open questions"
+msgstr "未解決の質問"
+
 msgid "Open recent"
 msgstr "最近使った項目を開く"
 
@@ -16604,6 +16906,15 @@ msgstr "新しいワークスペースを開くと、各チャットを確認で
 
 msgid "Open the original workspace"
 msgstr "元のワークスペースを開く"
+
+msgid "Open the pull request"
+msgstr "プルリクエストを開く"
+
+msgid "Open the pull request as a draft"
+msgstr "プルリクエストをドラフトとして開く"
+
+msgid "Open the pull request?"
+msgstr "プルリクエストを開きますか？"
 
 msgid "Open the resource usage view in the command palette"
 msgstr "コマンドパレットでリソース使用状況ビューを開く"
@@ -16721,6 +17032,9 @@ msgstr "{groupName} のオプション"
 msgid "or paste .env contents in Key input"
 msgstr "または .env の内容をキー欄に貼り付け"
 
+msgid "Or run an agent once each time something happens:"
+msgstr "または、何かが起きるたびにエージェントを1回実行します:"
+
 msgid "Orange"
 msgstr "オレンジ"
 
@@ -16752,6 +17066,9 @@ msgstr "並び順"
 
 msgid "Organization"
 msgstr "組織"
+
+msgid "Organization (optional)"
+msgstr "組織（任意）"
 
 msgid "organization {id}"
 msgstr "組織 {id}"
@@ -17045,6 +17362,12 @@ msgstr "Paradev {version}"
 msgid "Paradev acts on GitHub as you. Connect your GitHub account to merge, comment on and update pull requests."
 msgstr "Paradev はあなたとして GitHub を操作します。プルリクエストのマージ、コメント、更新を行うには GitHub アカウントを接続してください。"
 
+msgid "Paradev adds the event that started the run."
+msgstr "Paradevが実行を開始したイベントを追加します。"
+
+msgid "Paradev adds the problem and what the step must return. An agent never pushes, opens pull requests or writes to Jira: Paradev does it."
+msgstr "Paradevが問題と、ステップが返すべき内容を追加します。エージェントがプッシュしたり、プルリクエストを開いたり、Jiraに書き込んだりすることはありません。それらはParadevが行います。"
+
 msgid "Paradev Agent"
 msgstr "Paradevエージェント"
 
@@ -17087,6 +17410,9 @@ msgstr "Paradev CPU"
 msgid "Paradev CPU · last 5 min"
 msgstr "Paradev CPU · 直近5分"
 
+msgid "Paradev creates the ticket."
+msgstr "Paradevがチケットを作成します。"
+
 msgid "Paradev deletes its saved sign-in. Agents on every machine and in cloud workspaces stop using it. The account itself is unaffected."
 msgstr "Paradev は保存したサインイン情報を削除します。すべてのマシンとクラウドワークスペースのエージェントはこのアカウントの使用を停止します。アカウント自体には影響しません。"
 
@@ -17095,6 +17421,9 @@ msgstr "Paradevデザインシステム"
 
 msgid "Paradev desktop app"
 msgstr "Paradev デスクトップアプリ"
+
+msgid "Paradev does not know how the agent ended. Look at its chat."
+msgstr "Paradevはエージェントがどう終了したかを把握できません。チャットを確認してください。"
 
 msgid "Paradev doesn't have permission to read \"{name}\"."
 msgstr "Paradev には「{name}」を読み取る権限がありません。"
@@ -17192,6 +17521,9 @@ msgstr "iPad 上の Paradev。プルリクエストとワークスペース一�
 msgid "Paradev only receives the permissions this connector asks for. Disconnect at any time to revoke them."
 msgstr "Paradev はこのコネクタが要求する権限のみを受け取ります。接続を解除すればいつでも取り消せます。"
 
+msgid "Paradev opens the pull request."
+msgstr "Paradevがプルリクエストを開きます。"
+
 msgid "Paradev originals"
 msgstr "Paradev独自コンポーネント"
 
@@ -17215,6 +17547,9 @@ msgstr "この名前は Paradev が予約しているため、ワークスペー
 
 msgid "Paradev runs locally on your developers' machines. We don't store your code or AI conversations, and Paradev has completed a SOC 2 Type II audit with an independent auditor. Request the report and review our security documentation at {trustHost}."
 msgstr "Paradevは開発者のマシン上でローカルに動作します。コードやAIとの会話を当社が保存することはありません。また、Paradevは独立監査人によるSOC 2 Type II監査を完了しています。レポートのご請求やセキュリティ関連ドキュメントの確認は{trustHost}から行えます。"
+
+msgid "Paradev runs the checks."
+msgstr "Paradevがチェックを実行します。"
 
 msgid "Paradev Skills"
 msgstr "Paradev スキル"
@@ -17989,6 +18324,9 @@ msgstr "ProとEnterpriseです。Microsoft TeamsトリガーにはEnterpriseが�
 msgid "Pro Features"
 msgstr "Pro機能"
 
+msgid "Problem"
+msgstr "問題"
+
 msgid "Process"
 msgstr "プロセス"
 
@@ -18155,6 +18493,9 @@ msgstr "送信したプロンプトがここに表示されます。"
 
 msgid "Properties"
 msgstr "プロパティ"
+
+msgid "Proposed change"
+msgstr "変更案"
 
 msgid "Provide either id or slug"
 msgstr "idまたはslugのいずれかを指定してください"
@@ -18602,6 +18943,15 @@ msgstr "セットアップガイドを読む"
 msgid "Read the source and every pull request."
 msgstr "ソースコードとすべてのプルリクエストを読む。"
 
+msgid "Read the whole analysis"
+msgstr "分析の全文を読む"
+
+msgid "Read the whole report of the change"
+msgstr "変更レポートの全文を読む"
+
+msgid "Read the whole review"
+msgstr "レビューの全文を読む"
+
 msgctxt "Paradev tool"
 msgid "Read workspace"
 msgstr "ワークスペースを読み取りました"
@@ -18676,6 +19026,10 @@ msgstr "ワークスペースのアクティビティを読み取り中"
 msgid "Reading your local usage…"
 msgstr "ローカルの使用量を読み取り中…"
 
+msgctxt "flow"
+msgid "Ready"
+msgstr "準備完了"
+
 msgid "Ready for review"
 msgstr "レビュー可能"
 
@@ -18685,6 +19039,9 @@ msgstr "レビュー待ち"
 #. placeholder {0}: error.message
 msgid "Ready for review failed: {0}"
 msgstr "レビュー準備完了にできませんでした: {0}"
+
+msgid "Ready for the last look"
+msgstr "最終確認の準備完了"
 
 msgid "Ready in"
 msgstr "対応済み"
@@ -18737,6 +19094,9 @@ msgstr "環境を再ビルドしました"
 msgid "Recall what was said in meetings"
 msgstr "会議での発言を振り返る"
 
+msgid "Recap"
+msgstr "まとめ"
+
 msgid "Recent"
 msgstr "最近"
 
@@ -18769,6 +19129,9 @@ msgstr "最近"
 
 msgid "Recharts container + tooltip themed via --chart-1…5 tokens"
 msgstr "--chart-1…5 トークンでテーマ設定された Recharts コンテナーとツールチップ"
+
+msgid "Recommended"
+msgstr "おすすめ"
 
 msgid "Recommended settings replace launch commands and arguments. Names, hooks and other environment settings are kept. Applies to new launches."
 msgstr "推奨設定は起動コマンドと引数を置き換えます。名前、フック、その他の環境設定は保持されます。新しい起動に適用されます。"
@@ -19273,9 +19636,6 @@ msgstr "再オープン中…"
 
 msgid "reorder agents"
 msgstr "エージェントを並べ替える"
-
-msgid "Repair failed checks"
-msgstr "失敗したチェックを修復"
 
 msgid "Replace"
 msgstr "置き換える"
@@ -19959,6 +20319,9 @@ msgstr "右ペイン"
 msgid "Right-click here"
 msgstr "ここを右クリック"
 
+msgid "Risks"
+msgstr "リスク"
+
 msgid "Roadmap"
 msgstr "ロードマップ"
 
@@ -20010,9 +20373,6 @@ msgstr "1 ページの行数"
 
 msgid "Rule paused"
 msgstr "ルールは一時停止中です"
-
-msgid "Rules"
-msgstr "ルール"
 
 msgid "Run"
 msgstr "実行"
@@ -20226,6 +20586,9 @@ msgstr "環境のビルド時にbashスクリプトとして実行されます�
 msgid "Runs beyond these limits wait in the queue and start when an agent finishes."
 msgstr "上限を超えた実行はキューで待機し、エージェントが終了すると開始されます。"
 
+msgid "Runs in progress"
+msgstr "進行中の実行"
+
 msgid "Runs inside the Paradev app on that device, so updating it means updating the app there."
 msgstr "そのデバイスのParadevアプリ内で動作しているため、更新するにはそのデバイスのアプリを更新する必要があります。"
 
@@ -20300,6 +20663,9 @@ msgstr "保存して続行"
 
 msgid "Save and send"
 msgstr "保存して送信"
+
+msgid "Save and turn on"
+msgstr "保存して有効にする"
 
 msgid "Save anyway"
 msgstr "このまま保存"
@@ -20830,9 +21196,6 @@ msgstr "クラウドワークスペースやオートメーションからモバ
 msgid "See what your teammates' agents are working on, shipping, and blocked on."
 msgstr "チームメンバーのエージェントが取り組んでいること、出荷したもの、ブロックされていることを確認できます。"
 
-msgid "See when a newer Claude Code is on the latest channel, and install it from Fork Settings."
-msgstr "latest チャンネルに新しい Claude Code があるときに確認し、Fork 設定からインストールできます。"
-
 msgid "See where your last 30 days land on the public leaderboard. Token counts and model names only, no repo names, file paths or prompts."
 msgstr "直近30日の実績が公開リーダーボードでどの位置になるか確認できます。公開されるのはトークン数とモデル名のみで、リポジトリ名・ファイルパス・プロンプトは含まれません。"
 
@@ -20870,6 +21233,9 @@ msgstr "プルリクエストを選択するとここでプレビューできま
 msgid "Select a team"
 msgstr "チームを選択"
 
+msgid "Select a type"
+msgstr "タイプを選択"
+
 msgid "Select agent"
 msgstr "エージェントを選択"
 
@@ -20881,6 +21247,9 @@ msgstr "すべて選択"
 
 msgid "Select all that apply"
 msgstr "当てはまるものをすべて選択"
+
+msgid "Select an account"
+msgstr "アカウントを選択"
 
 msgid "Select an agent"
 msgstr "エージェントを選択"
@@ -21020,6 +21389,9 @@ msgstr "回答を送信"
 msgid "Send answers"
 msgstr "回答を送信"
 
+msgid "Send back to the analysis"
+msgstr "分析に差し戻す"
+
 msgid "Send comment"
 msgstr "コメントを送信"
 
@@ -21050,6 +21422,9 @@ msgstr "報告を送信"
 msgid "Send review"
 msgstr "レビューを送信"
 
+msgid "Send the answer"
+msgstr "回答を送信"
+
 msgid "Send the link. Your team opens it in a browser or in Paradev."
 msgstr "リンクを送ります。チームはブラウザか Paradev で開けます。"
 
@@ -21064,6 +21439,9 @@ msgstr "チャットに送る"
 
 msgid "Send to chat ({draftCount})"
 msgstr "チャットに送る({draftCount})"
+
+msgid "Send to the agent"
+msgstr "エージェントに送信"
 
 msgid "Sending"
 msgstr "送信中"
@@ -21139,8 +21517,14 @@ msgstr "プルリクエストのワークスペースに送信しました"
 msgid "Sentry issue created in <0>web</0>"
 msgstr "Sentry issueが <0>web</0> で作成"
 
+msgid "Sentry projects"
+msgstr "Sentryプロジェクト"
+
 msgid "Sentry rejected the token"
 msgstr "Sentryがトークンを拒否しました"
+
+msgid "Sentry search"
+msgstr "Sentry検索"
 
 msgid "Sentry triggers stop firing until you connect again. The integration stays installed in Sentry — uninstall it there to revoke access entirely."
 msgstr "再接続するまでSentryのトリガーは動作しなくなります。連携はSentry側にインストールされたまま残ります — アクセスを完全に取り消すにはSentry側でアンインストールしてください。"
@@ -21686,6 +22070,9 @@ msgstr "サイドバーとタスク一覧に表示されます。"
 msgid "Shown publicly alongside your name."
 msgstr "名前と一緒に公開されます。"
 
+msgid "Shows you the result and asks before it changes the code. Then it goes on up to the pull request."
+msgstr "結果を表示し、コードを変更する前に確認します。その後はプルリクエストまで進みます。"
+
 #. placeholder {0}: selected.name
 msgid "Shut down {0}"
 msgstr "{0} をシャットダウン"
@@ -21943,6 +22330,9 @@ msgstr "ワークスペースが起動するとシミュレータを開始しま
 msgid "Since 2025"
 msgstr "2025年から"
 
+msgid "Single runs"
+msgstr "単発の実行"
+
 msgid "Single sign-on for organizations, self-serve configurable."
 msgstr "組織向けのシングルサインオン。セルフサービスで設定できます。"
 
@@ -22015,6 +22405,10 @@ msgstr "今はコーディングエージェントをスキップしますか？
 msgid "Skip them and start from now"
 msgstr "スキップして今から開始"
 
+msgid "Skipped"
+msgstr "スキップ"
+
+msgctxt "flow step"
 msgid "Skipped"
 msgstr "スキップ"
 
@@ -22433,6 +22827,9 @@ msgstr "{0} を今すぐ開始"
 msgid "Start a conversation to see messages here"
 msgstr "会話を始めるとここにメッセージが表示されます"
 
+msgid "Start a flow from this search"
+msgstr "この検索からフローを開始"
+
 msgid "Start a fresh agent session seeded with this terminal's recent context. Workspace files remain the source of truth."
 msgstr "このターミナルの直近のコンテキストを引き継いで、新しいエージェントセッションを開始します。ワークスペースのファイルが引き続き信頼できる情報源です。"
 
@@ -22441,9 +22838,6 @@ msgstr "新しいチャットを開始"
 
 msgid "Start a new workspace from {branch}"
 msgstr "{branch} から新しいワークスペースを開始"
-
-msgid "Start a run"
-msgstr "実行を開始"
 
 msgid "Start a session"
 msgstr "セッションを開始"
@@ -22490,6 +22884,9 @@ msgstr "無料で始められます。チームの規模に合わなくなった
 msgid "Start fresh"
 msgstr "新しく始める"
 
+msgid "Start from a saved Sentry view"
+msgstr "保存したSentryビューから始める"
+
 msgid "Start from a template"
 msgstr "テンプレートから開始"
 
@@ -22504,6 +22901,18 @@ msgstr "ワークスペースの実行コマンドを開始または停止する
 
 msgid "Start script"
 msgstr "起動スクリプト"
+
+msgid "Start the analysis"
+msgstr "分析を開始"
+
+msgid "Start the analysis?"
+msgstr "分析を開始しますか？"
+
+msgid "Start the checks"
+msgstr "チェックを開始"
+
+msgid "Start the checks?"
+msgstr "チェックを開始しますか？"
 
 msgid "Start time"
 msgstr "開始時刻"
@@ -22629,6 +23038,12 @@ msgstr "「軌道修正」は追加メッセージを進行中のターンに送
 msgid "Steer the running turn; ⌘↩ to queue"
 msgstr "実行中のターンを軌道修正。⌘↩でキューに追加"
 
+msgid "Step by step"
+msgstr "ステップごと"
+
+msgid "Steps"
+msgstr "ステップ"
+
 msgid "Steps 3 and 4 repeat until the page is right."
 msgstr "ページが仕上がるまでステップ3と4を繰り返します。"
 
@@ -22676,6 +23091,9 @@ msgstr "別のデバイスから削除するには、ここでParadevを停止�
 msgid "Stop response"
 msgstr "応答を停止"
 
+msgid "Stop the agent and discard this flow? What it already did stays: the workspace, the ticket and the pull request."
+msgstr "エージェントを停止してこのフローを破棄しますか？これまでに行ったこと（ワークスペース、チケット、プルリクエスト）は残ります。"
+
 msgid "Stop the agent and send this now"
 msgstr "エージェントを停止して今すぐ送信"
 
@@ -22704,6 +23122,10 @@ msgid "Stopped"
 msgstr "停止しました"
 
 msgctxt "cloud workspace boot"
+msgid "Stopped"
+msgstr "停止"
+
+msgctxt "flow"
 msgid "Stopped"
 msgstr "停止"
 
@@ -23110,9 +23532,6 @@ msgstr "次の列の表:"
 msgid "Tabs"
 msgstr "Tabs"
 
-msgid "Tags for new workspaces"
-msgstr "新しいワークスペースのタグ"
-
 msgid "Tailwind v4 theme reference"
 msgstr "Tailwind v4のテーマリファレンス"
 
@@ -23411,6 +23830,9 @@ msgstr "このホストIDはクラウドワークスペース用に予約され�
 msgid "That invitation is no longer pending"
 msgstr "その招待はすでに保留中ではありません"
 
+msgid "That is a lot of work for agents. Choose projects or use stricter filters."
+msgstr "エージェントにとってかなりの作業量になります。プロジェクトを選ぶか、より厳しいフィルターを使ってください。"
+
 msgid "That Linear issue doesn't exist or you can't see it."
 msgstr "その Linear の課題は存在しないか、表示する権限がありません。"
 
@@ -23457,6 +23879,12 @@ msgstr "エージェントは {displayName} でこれを行えます。続ける
 msgid "The agent can use {displayName} now."
 msgstr "エージェントが {displayName} を使えるようになりました。"
 
+msgid "The agent changed files in a step that must only read."
+msgstr "読み取りのみのステップで、エージェントがファイルを変更しました。"
+
+msgid "The agent changes the code."
+msgstr "エージェントがコードを変更します。"
+
 msgid "The agent clicks and types in the same pane to test the change. You watch it happen."
 msgstr "エージェントが同じペインでクリックや入力をして変更をテストします。その様子を見守れます。"
 
@@ -23465,6 +23893,9 @@ msgstr "エージェントが会話を複製し、分岐はここで開きます
 
 msgid "The agent copies the conversation; the branch opens in a new tab"
 msgstr "エージェントが会話を複製し、分岐は新しいタブで開きます"
+
+msgid "The agent could not finish the change."
+msgstr "エージェントは変更を完了できませんでした。"
 
 msgid "The agent could not load this conversation. Check the account used for this chat, then retry."
 msgstr "エージェントはこの会話を読み込めませんでした。このチャットで使用するアカウントを確認してから、再試行してください。"
@@ -23481,14 +23912,32 @@ msgstr "どちらのアカウントでもエージェントが起動しません
 msgid "The agent did not start on that account. The chat is back on the previous one."
 msgstr "そのアカウントでエージェントが起動しませんでした。チャットは元のアカウントに戻りました。"
 
+msgid "The agent did not start."
+msgstr "エージェントは開始されませんでした。"
+
 msgid "The agent did not stop, so the chat did not move."
 msgstr "エージェントが停止しなかったため、チャットは移動していません。"
+
+msgid "The agent ended without a result."
+msgstr "エージェントは結果を出さずに終了しました。"
+
+msgid "The agent follows your instructions once and stops. You can go on from its result later."
+msgstr "エージェントは指示を1回実行して停止します。後でその結果から続行できます。"
+
+msgid "The agent is not sure of the cause, so it did not change the code."
+msgstr "エージェントは原因を確信できないため、コードを変更しませんでした。"
 
 msgid "The agent is signed out"
 msgstr "エージェントがサインアウトしています"
 
+msgid "The agent looks for the cause."
+msgstr "エージェントが原因を調べます。"
+
 msgid "The agent lost this conversation"
 msgstr "エージェントがこの会話を失いました"
+
+msgid "The agent needs an answer before it can go on."
+msgstr "エージェントが続行するには回答が必要です。"
 
 msgid "The agent needs your {account} account for this request."
 msgstr "このリクエストには、エージェントにあなたの {account} アカウントが必要です。"
@@ -23505,11 +23954,20 @@ msgstr "エージェントは中断したところから再開しました。"
 msgid "The agent picks up where the last run left off"
 msgstr "エージェントは前回の実行の続きから再開します"
 
+msgid "The agent repairs what the check found."
+msgstr "エージェントがチェックで見つかった問題を修復します。"
+
+msgid "The agent starts in a moment."
+msgstr "エージェントはまもなく開始します。"
+
 msgid "The agent stopped responding"
 msgstr "エージェントが応答しなくなりました"
 
 msgid "The agent stopped while resuming the conversation."
 msgstr "会話の再開中にエージェントが停止しました。"
+
+msgid "The agent stopped with an error."
+msgstr "エージェントはエラーで停止しました。"
 
 msgid "The agent this automation was set to run no longer exists on its host. The host's agents may have been reset or removed. Re-select an agent in the automation's settings."
 msgstr "このオートメーションに設定されていたエージェントは、ホスト上に存在しなくなりました。ホストのエージェントがリセットまたは削除された可能性があります。オートメーションの設定でエージェントを選び直してください。"
@@ -23517,8 +23975,17 @@ msgstr "このオートメーションに設定されていたエージェント
 msgid "The agent uses its skills and tools. The issue lands in Linear."
 msgstr "エージェントがスキルとツールを使い、IssueがLinearに作成されます。"
 
+msgid "The agent waits for your answer in its chat."
+msgstr "エージェントがチャットであなたの回答を待っています。"
+
 msgid "The agent watching the page reads each comment. It updates the page and replies in the thread."
 msgstr "ページを見ているエージェントが各コメントを読み、ページを更新してスレッドで返信します。"
+
+msgid "The agent wrote"
+msgstr "エージェントの回答"
+
+msgid "The analysis says that the code needs no change."
+msgstr "分析によると、コードの変更は不要です。"
 
 msgid "The app is on {appVersion} but attached to a host service started by something else, likely an older CLI or another Paradev build. Restarting replaces it with this app's copy."
 msgstr "アプリは{appVersion}ですが、別のもの（古いCLIや別のParadevビルドの可能性）が起動したホストサービスに接続しています。再起動するとこのアプリのコピーに置き換わります。"
@@ -23559,6 +24026,12 @@ msgstr "ビルドが予期せず停止しました"
 msgid "The button now stands out. I checked it in your pane."
 msgstr "ボタンが目立つようになりました。ペインで確認済みです。"
 
+msgid "The change is not committed."
+msgstr "変更はコミットされていません。"
+
+msgid "The change is ready in its workspace."
+msgstr "変更はワークスペースで準備できています。"
+
 msgid "The change starts now. You pay only the difference for the rest of this period."
 msgstr "変更はすぐに適用されます。期間の残りについて差額のみをお支払いいただきます。"
 
@@ -23591,6 +24064,9 @@ msgstr "現在のエージェントが停止すると、選択したアカウン
 
 msgid "The chat's account changed while it waited, so it stopped."
 msgstr "待機中にチャットのアカウントが変わったため、停止しました。"
+
+msgid "The check still fails after the agent's repairs."
+msgstr "エージェントが修復した後もチェックが失敗しています。"
 
 msgid "The CLI already has custom model settings. Edit them in advanced configuration."
 msgstr "CLIにはモデルのカスタム設定がすでにあります。詳細設定で編集してください。"
@@ -23730,6 +24206,9 @@ msgstr "最初の実行で作成し、以降の実行で再利用します"
 msgid "The first teams, small ones, ship majority-agent code without reading every line, and their defect rates hold. Nothing mystical behind it: review layers, canaries, fast rollback, and a habit of writing specifications instead of code."
 msgstr "最初のチーム、それも小規模なチームが、全行を読まずにエージェント中心のコードを出荷し、それでも不具合率を維持します。特別なことは何もありません。レビューの多層化、カナリア、素早いロールバック、そしてコードではなく仕様を書く習慣です。"
 
+msgid "The flow is paused. Turn it on to go on."
+msgstr "フローは一時停止中です。続行するには有効にしてください。"
+
 msgid "The folder that holds the marketplace file, if it is not at the root."
 msgstr "マーケットプレイスファイルがルートにない場合、それを含むフォルダー。"
 
@@ -23796,6 +24275,9 @@ msgstr "インストールが応答しなくなりました。"
 
 msgid "The Jira issue was already in {status}."
 msgstr "Jira 課題はすでに {status} でした。"
+
+msgid "The Jira ticket was not created."
+msgstr "Jiraチケットは作成されませんでした。"
 
 msgid "The job description shifts. Engineers stop being typists with taste and become dispatchers with taste: decomposing work, routing it to fleets, arbitrating conflicts between agents that both touched the same module."
 msgstr "職務の中身が変わります。エンジニアは審美眼のあるタイピストであることをやめ、審美眼のあるディスパッチャーになります。作業を分解し、フリートに割り振り、同じモジュールに触れたエージェント同士の衝突を裁く役です。"
@@ -23971,6 +24453,18 @@ msgstr "プロバイダーが{0}を返しました。"
 msgid "The provider returned no new usage. The last known values are shown."
 msgstr "{'cs': 'Poskytovatel nevrátil nové údaje o využití. Zobrazují se poslední známé hodnoty.', 'de': 'Der Anbieter hat keine neue Nutzung geliefert. Die zuletzt bekannten Werte werden angezeigt.', 'es': 'El proveedor no devolvió un uso nuevo. Se muestran los últimos valores conocidos.', 'fr': 'Le fournisseur n’a renvoyé aucune nouvelle utilisation. Les dernières valeurs connues sont affichées.', 'id': 'Penyedia tidak mengembalikan penggunaan baru. Nilai terakhir yang diketahui ditampilkan.', 'it': 'Il provider non ha restituito un nuovo utilizzo. Sono mostrati gli ultimi valori noti.', 'ja': 'プロバイダーから新しい使用量が返されませんでした。最後に取得した値を表示しています。', 'ko': '공급자가 새 사용량을 반환하지 않았습니다. 마지막으로 알려진 값을 표시합니다.', 'nl': 'De provider gaf geen nieuw gebruik terug. De laatst bekende waarden worden getoond.', 'pl': 'Dostawca nie zwrócił nowego użycia. Wyświetlane są ostatnie znane wartości.', 'pt-BR': 'O provedor não retornou um novo uso. Os últimos valores conhecidos são exibidos.', 'ru': 'Поставщик не вернул новых данных об использовании. Показаны последние известные значения.', 'tr': 'Sağlayıcı yeni kullanım döndürmedi. Bilinen son değerler gösteriliyor.', 'vi': 'Nhà cung cấp không trả về mức sử dụng mới. Đang hiển thị các giá trị đã biết gần nhất.', 'zh-CN': '提供商未返回新的用量。显示的是最近一次已知的数值。', 'zh-TW': '供應商未傳回新的用量。顯示的是最近一次已知的數值。'}"
 
+msgid "The pull request is a draft. Mark it as ready before you merge it."
+msgstr "プルリクエストはドラフトです。マージする前にレビュー可能にしてください。"
+
+msgid "The pull request is open. Read the recap, then merge it."
+msgstr "プルリクエストが開いています。まとめを読んでからマージしてください。"
+
+msgid "The pull request was closed without a merge."
+msgstr "プルリクエストはマージされずに閉じられました。"
+
+msgid "The pull request was not opened."
+msgstr "プルリクエストは開かれませんでした。"
+
 msgid "The recovery period has ended. Contact support@paradev.com."
 msgstr "復元期間は終了しました。support@paradev.comまでご連絡ください。"
 
@@ -23989,6 +24483,9 @@ msgstr "その答えは、エージェントがエージェントをレビュー
 msgid "The rest was left out: this turn did more than is kept."
 msgstr "残りは省略されました。このターンは保存できる量を超えています。"
 
+msgid "The review found problems to solve first."
+msgstr "レビューで、先に解決すべき問題が見つかりました。"
+
 msgid "The rubric"
 msgstr "ルーブリック"
 
@@ -24001,6 +24498,12 @@ msgstr "このデバイスがParadevリレーに接続されていないため�
 
 msgid "The same app runs natively on iPad, in portrait and landscape."
 msgstr "同じアプリが iPad でネイティブに動作し、縦向きにも横向きにも対応します。"
+
+msgid "The same as the analysis, in a new chat"
+msgstr "分析と同じ（新しいチャット）"
+
+msgid "The same as the analysis, in the same chat"
+msgstr "分析と同じ（同じチャット）"
 
 msgid "The scorecard"
 msgstr "スコアカード"
@@ -24037,6 +24540,9 @@ msgstr "その上に積まれたプルリクエストもキューから外れま
 
 msgid "The starting point a cloud workspace boots from. Variables set here reach every sandbox started from it."
 msgstr "クラウドワークスペースの起動元となる出発点 — ベースイメージ、または設定済みでフォークしたいサンドボックス。"
+
+msgid "The steps set to “By itself” run without asking you, also when they create a ticket, change its status, push a branch or open a pull request. The merge is always yours."
+msgstr "「自動」に設定したステップは、チケットの作成やステータス変更、ブランチのプッシュ、プルリクエストの作成を行う場合も、確認せずに実行されます。マージは常にあなたが行います。"
 
 msgid "the target host"
 msgstr "対象ホスト"
@@ -24115,14 +24621,14 @@ msgstr "テーマ"
 msgid "There are changes that are not committed or pushed. They will be lost."
 msgstr "コミットまたはプッシュされていない変更があります。失われます。"
 
+msgid "There is no text."
+msgstr "テキストはありません。"
+
 msgid "There isn't enough free disk space to install {name}. Free up some space and try again."
 msgstr "{name} をインストールするための空きディスク容量が足りません。空き容量を確保して、もう一度お試しください。"
 
 msgid "These are linked by base branch, so each merges into the one below it. A GitHub stack merges them in one step."
 msgstr "これらはベースブランチでつながっているため、それぞれが 1 つ下のものにマージされます。GitHub スタックなら 1 回でまとめてマージできます。"
-
-msgid "These automations run on this computer, not in the cloud. The host checks every minute. Enabling a rule records what already matches; only later matches start an agent. Rules are saved paused."
-msgstr "これらのオートメーションはクラウドではなくこのコンピューターで実行されます。ホストは毎分チェックします。ルールを有効にすると、すでに一致しているものが記録され、それ以降に一致したものだけがエージェントを開始します。ルールは一時停止の状態で保存されます。"
 
 msgid "These databases were copied as plain files and can be incomplete:"
 msgstr "次のデータベースは通常のファイルとしてコピーされたため、不完全な可能性があります:"
@@ -24630,6 +25136,9 @@ msgstr "このターン"
 msgid "This turn's files"
 msgstr "このターンのファイル"
 
+msgid "This type needs <0>{names}</0>, which only Jira can fill in. Choose another type."
+msgstr "このタイプには <0>{names}</0> が必要ですが、これはJiraでしか入力できません。別のタイプを選択してください。"
+
 msgid "This update restarted your terminals once. New ones open in the same folders."
 msgstr "このアップデートでターミナルが一度だけ再起動しました。新しいターミナルは同じフォルダで開きます。"
 
@@ -24697,6 +25206,9 @@ msgstr "このウィンドウは、重要な新機能が追加されたときに
 msgid "This window updates when you approve."
 msgstr "承認すると、このウィンドウが更新されます。"
 
+msgid "This works only with {FORK_SENTRY_MAX_ERRORS} errors or fewer. Choose projects or use stricter filters."
+msgstr "これはエラーが {FORK_SENTRY_MAX_ERRORS} 件以下の場合にのみ機能します。プロジェクトを選ぶか、より厳しいフィルターを使ってください。"
+
 msgid "This workspace"
 msgstr "このワークスペース"
 
@@ -24763,8 +25275,14 @@ msgstr "しきい値（トークン）"
 msgid "Thu"
 msgstr "木"
 
+msgid "Ticket title"
+msgstr "チケットのタイトル"
+
 msgid "Ticket to production under one day, median"
 msgstr "チケットから本番まで中央値1日未満"
+
+msgid "Ticket type"
+msgstr "チケットのタイプ"
 
 msgid "Tier"
 msgstr "ティア"
@@ -24805,6 +25323,9 @@ msgstr "未着手"
 msgctxt "task status"
 msgid "To do"
 msgstr "未着手"
+
+msgid "To fix first"
+msgstr "最初に修正すること"
 
 msgid "To pick up an account, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, and Escape to cancel."
 msgstr "アカウントを選択するには、スペースキーまたは Enter キーを押します。矢印キーで移動し、スペースキーまたは Enter キーで配置し、Escape キーでキャンセルします。"
@@ -25213,6 +25734,9 @@ msgstr "確認のため組織名を入力してください。"
 msgid "Type to search files..."
 msgstr "入力してファイルを検索..."
 
+msgid "Type to see more options."
+msgstr "入力すると他の候補が表示されます。"
+
 msgid "Type your answer"
 msgstr "回答を入力"
 
@@ -25589,6 +26113,9 @@ msgstr "アップデートが必要です"
 
 msgid "update the branch prefix"
 msgstr "ブランチのプレフィックスを更新する"
+
+msgid "Update the host on this computer to use flows."
+msgstr "フローを使うには、このコンピューターのホストを更新してください。"
 
 msgid "Update the host service on both computers and try again."
 msgstr "両方のコンピューターでホストサービスを更新してから、もう一度お試しください。"
@@ -26121,6 +26648,9 @@ msgstr "表示中"
 msgid "Viewing subagent {name}"
 msgstr "サブエージェント {name} を表示中"
 
+msgid "Views of your team"
+msgstr "チームのビュー"
+
 msgid "Violence or harassment"
 msgstr "暴力または嫌がらせ"
 
@@ -26223,6 +26753,9 @@ msgstr "ターミナル出力を待っています"
 
 msgid "Waiting for the subagent's first message…"
 msgstr "サブエージェントの最初のメッセージを待っています…"
+
+msgid "Waiting for you"
+msgstr "あなたを待っています"
 
 msgid "Waiting for you to approve in the browser."
 msgstr "ブラウザでの承認を待っています。"
@@ -26423,6 +26956,9 @@ msgstr "福利厚生は?"
 msgid "What builders say about Paradev"
 msgstr "ビルダーが語るParadev"
 
+msgid "What changed"
+msgstr "変更内容"
+
 msgid "What comes with you"
 msgstr "引き継げるもの"
 
@@ -26441,6 +26977,9 @@ msgstr "一般的なアクセスで許可される操作"
 msgid "What happens to my Conductor Cloud data?"
 msgstr "Conductor Cloud のデータはどうなりますか？"
 
+msgid "What happens, where, and what you expected. Paste messages and links here."
+msgstr "何が、どこで起き、何を期待していたか。メッセージやリンクをここに貼り付けてください。"
+
 msgid "What has to become true"
 msgstr "成立していなければならない条件"
 
@@ -26455,6 +26994,9 @@ msgstr "Paradev Enterpriseとは何ですか?"
 
 msgid "What is Paradev?"
 msgstr "Paradevとは?"
+
+msgid "What is the problem?"
+msgstr "何が問題ですか？"
 
 msgid "What is wrong?"
 msgstr "何が問題ですか？"
@@ -26476,6 +27018,9 @@ msgstr "覚えておくために書き留めた内容。"
 
 msgid "What it is for and how to work. It follows these in every chat."
 msgstr "役割と作業の進め方。すべてのチャットでこれに従います。"
+
+msgid "What must change?"
+msgstr "何を変更する必要がありますか？"
 
 msgid "What needs doing"
 msgstr "やること"
@@ -26543,12 +27088,6 @@ msgstr "Paradev++ の新機能"
 msgid "What's next"
 msgstr "今後の予定"
 
-msgid "When"
-msgstr "タイミング"
-
-msgid "When a chat reaches its limit, move it to another account and it continues. This now works for Codex too."
-msgstr "チャットが上限に達したら、別のアカウントに移すと続行します。Codex でも使えるようになりました。"
-
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "トリガーが発火すると、選んだMacが新しいワークスペースを開き、エージェントがプロンプトに取りかかります。イベントによる実行にはそのイベントが含まれるので、エージェントは何を見ればよいか分かります。続けるには実行に返信します。"
 
@@ -26560,9 +27099,6 @@ msgstr "オフにすると、このデバイスのファイルやツールに外
 
 msgid "When quota runs out"
 msgstr "クォータを使い切ったとき"
-
-msgid "When the agent finishes, the check command runs in the workspace. Exit code 0 marks the run as verified. Without a command, you mark it yourself. A launch that fails is retried after 1, 5 and 15 minutes; three failures in a row pause the rule."
-msgstr "エージェントが終了すると、ワークスペースでチェックコマンドが実行されます。終了コード0で実行が検証済みになります。コマンドがない場合は自分でマークします。起動に失敗すると1分、5分、15分後に再試行し、3回連続で失敗するとルールが一時停止します。"
 
 msgid "When the whole balance (allowance and credits) falls below {threshold}, add {amount}."
 msgstr "残高全体（利用枠とクレジット）が {threshold} を下回ると、{amount} を追加します。"
@@ -26578,6 +27114,12 @@ msgstr "Paradev をどこで知りましたか？（詳細）"
 
 msgid "Where do you rank?"
 msgstr "あなたの順位は?"
+
+msgid "Where does it create the tickets?"
+msgstr "チケットはどこに作成しますか？"
+
+msgid "Where does it start?"
+msgstr "どこから開始しますか？"
 
 msgid "Where does my code run?"
 msgstr "コードはどこで実行されますか?"
@@ -26611,6 +27153,15 @@ msgstr "どのエージェントでオートメーションを実行できます
 
 msgid "Which AI coding agents are supported?"
 msgstr "どのAIコーディングエージェントに対応していますか?"
+
+msgid "Which errors"
+msgstr "対象のエラー"
+
+msgid "Which errors?"
+msgstr "どのエラーですか？"
+
+msgid "Which issues?"
+msgstr "どの課題ですか？"
 
 msgid "Which plans include automations?"
 msgstr "オートメーションはどのプランに含まれますか？"
@@ -26704,9 +27255,6 @@ msgstr "ワークフローのステータス"
 
 msgid "Workflow Tutorials"
 msgstr "ワークフローのチュートリアル"
-
-msgid "Workflows"
-msgstr "ワークフロー"
 
 msgid "Working"
 msgstr "作業中"
@@ -26924,6 +27472,9 @@ msgstr "一度書けば、すべてのエージェントで動きます。"
 
 msgid "Write the duration as 45m, 1h 30m or 2h."
 msgstr "所要時間は 45m、1h 30m、2h のように入力してください。"
+
+msgid "Write the instructions."
+msgstr "指示を入力してください。"
 
 msgctxt "shell intent"
 msgid "Writing"
@@ -27159,6 +27710,9 @@ msgstr "この応答を停止しました"
 msgid "You stopped this response at a tool call"
 msgstr "ツール呼び出しの時点でこの応答を停止しました"
 
+msgid "You write the problem and start it when you want."
+msgstr "問題を書いて、好きなときに開始します。"
+
 #. placeholder {0}: preview.rank
 #. placeholder {1}: preview.total
 msgid "You'd be <0>#{0}</0> of {1}."
@@ -27267,6 +27821,9 @@ msgstr "メールアドレス（任意）"
 msgid "Your first agent"
 msgstr "最初のエージェント"
 
+msgid "Your flows"
+msgstr "あなたのフロー"
+
 msgid "Your GitHub account"
 msgstr "あなたの GitHub アカウント"
 
@@ -27317,6 +27874,9 @@ msgstr "あなた自身のアカウントです。組織の連携は Paradev が
 
 msgid "your own install"
 msgstr "自分でインストールしたもの"
+
+msgid "Your own steps"
+msgstr "独自のステップ"
 
 msgid "Your Paradev access"
 msgstr "あなたの Paradev アクセス"
@@ -27403,6 +27963,9 @@ msgstr "v1 のプロジェクトとワークスペースを新しい Paradev に
 
 msgid "Your version: {currentVersion}"
 msgstr "現在のバージョン: {currentVersion}"
+
+msgid "Your views"
+msgstr "あなたのビュー"
 
 msgid "Your work, including uncommitted changes, is pushed to a new branch on the remote. A cloud workspace starts from that branch in the environment you pick, and each Claude chat continues there. Agents that are working stop first. Terminals and other chats stay here."
 msgstr "コミットされていない変更を含む作業は、リモートの新しいブランチにプッシュされます。選択した環境でそのブランチからクラウドワークスペースが起動し、Claude の各チャットはそこで続きます。作業中のエージェントは先に停止します。ターミナルとその他のチャットはここに残ります。"

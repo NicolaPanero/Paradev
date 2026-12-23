@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { workspaceTagsInputSchema } from "@superset/shared/workspace-tags";
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
 	FORK_AUTOMATION_ATTEMPT_STATES,
@@ -32,26 +32,42 @@ import {
 	forkJiraEvents,
 	forkJiraStart,
 } from "../../../fork-integrations/fork-automation-sources";
-import { forkKickAutomations } from "../../../fork-integrations/fork-jira-automations";
+import {
+	forkCreateFlowRun,
+	forkFlowTaken,
+} from "../../../fork-integrations/fork-flow-runs";
+import {
+	forkFlowsOfHost,
+	forkKickAutomations,
+} from "../../../fork-integrations/fork-jira-automations";
 import {
 	forkJiraLaunchSchema,
 	prepareForkJiraLaunch,
 } from "../../../fork-integrations/fork-jira-launch";
 import { forkAutomationStatus } from "../../../fork-integrations/fork-jira-status-mapping";
+import {
+	forkSentryEvents,
+	forkSentrySearchSchema,
+} from "../../../fork-integrations/fork-sentry-source";
 import { forkServices } from "../../../fork-integrations/fork-services";
 import type { HostServiceContext } from "../../../types";
-import { machineOnlyProcedure } from "../../index";
+import {
+	forkCheckFlowAgents,
+	forkFlowConfigSchema,
+	forkFlowCounts,
+	forkFlowProcedures,
+	forkLocalAutomationProcedure as local,
+} from "./fork-flow-procedures";
 
-const local = machineOnlyProcedure.use(({ ctx, next }) => {
-	if (ctx.isLocalCaller === false)
-		throw new TRPCError({
-			code: "FORBIDDEN",
-			message: "Manage Jira automations on the host computer",
-		});
-	return next({ ctx });
-});
 const id = z.object({ id: z.string().uuid() });
-const sourceKind = z.enum(["jira", "pr_comments", "ci_failure", "schedule"]);
+const sourceKind = z.enum([
+	"jira",
+	"sentry",
+	"manual",
+	"pr_comments",
+	"ci_failure",
+	"schedule",
+]);
 const timeZone = z
 	.string()
 	.min(1)
@@ -72,6 +88,9 @@ const scheduleConfig = z.object({
 const ruleOptions = z.object({
 	sourceKind: sourceKind.default("jira"),
 	schedule: scheduleConfig.optional(),
+	sentry: forkSentrySearchSchema.optional(),
+	/** Left out by clients that do not know flows, null for a single run. */
+	flow: forkFlowConfigSchema.nullish(),
 	workspaceTags: workspaceTagsInputSchema.nullish(),
 	jiraStart: z
 		.union([
@@ -102,11 +121,19 @@ function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
 		options.workspaceTags === undefined && previous
 			? forkAutomationWorkspaceTags(previous)
 			: options.workspaceTags;
+	const flow =
+		options.flow === undefined
+			? (previous?.options.flow ?? null)
+			: options.flow;
+	const sentry =
+		options.sentry ?? forkSentrySearch(previous?.options.sourceConfig);
 	return {
+		flow,
 		sourceKind: options.sourceKind,
 		sourceConfig: {
 			...(options.sourceKind === "schedule" ? options.schedule : {}),
-			...(options.sourceKind === "jira"
+			...(options.sourceKind === "sentry" ? { sentry } : {}),
+			...(options.sourceKind === "jira" || flow?.ticket
 				? {
 						jiraStart:
 							options.jiraStart ??
@@ -123,15 +150,76 @@ function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
 	};
 }
 
-function checkOptions(input: { jql: string; options?: RuleOptions }) {
+function forkSentrySearch(config: Record<string, unknown> | undefined) {
+	const parsed = forkSentrySearchSchema.safeParse(config?.sentry);
+	return parsed.success ? parsed.data : undefined;
+}
+
+function sameSentrySearch(
+	a: Record<string, unknown>,
+	b: Record<string, unknown>,
+): boolean {
+	const key = (config: Record<string, unknown>) => {
+		const search = forkSentrySearch(config);
+		return (
+			search &&
+			JSON.stringify([
+				[...search.projects].sort(),
+				[...search.environments].sort(),
+				search.query,
+			])
+		);
+	};
+	return key(a) === key(b);
+}
+
+const FLOW_KINDS = ["jira", "sentry", "manual"];
+
+function checkOptions(
+	input: { jql: string; options?: RuleOptions },
+	previous?: ForkAutomationRule,
+) {
 	const kind = input.options?.sourceKind ?? "jira";
 	if (kind === "jira" && !input.jql.trim())
 		throw new TRPCError({ code: "BAD_REQUEST", message: "Write a JQL query" });
+	if (
+		kind === "sentry" &&
+		!input.options?.sentry &&
+		!forkSentrySearch(previous?.options.sourceConfig)
+	)
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "Choose which Sentry errors start this automation",
+		});
+	if (input.options?.flow && !FLOW_KINDS.includes(kind))
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "This event starts a single run, not a flow",
+		});
 	if (kind === "schedule" && !input.options?.schedule)
 		throw new TRPCError({
 			code: "BAD_REQUEST",
 			message: "Choose the days and the time",
 		});
+}
+
+/** Asks the service for the rule's events once, so a wrong filter fails now. */
+async function checkSource(
+	ctx: HostServiceContext,
+	kind: RuleOptions["sourceKind"],
+	connectionId: string,
+	jql: string,
+	sentry: RuleOptions["sentry"],
+) {
+	const services = forkServices(ctx);
+	if (kind === "jira") {
+		services.jira.assert(connectionId);
+		await services.jira.list(connectionId, jql);
+	}
+	if (kind === "sentry") {
+		services.sentry.assert(connectionId);
+		if (sentry) await services.sentry.search(connectionId, sentry, 1);
+	}
 }
 
 function ownedRule(ctx: HostServiceContext, ruleId: string) {
@@ -152,12 +240,49 @@ function ownedAttempt(ctx: HostServiceContext, attemptId: string) {
 	return attempt;
 }
 
+interface ManualInput {
+	taskKey?: string;
+	reference?: string;
+	title?: string;
+	details?: string;
+}
+
 async function manualEvent(
 	ctx: HostServiceContext,
 	rule: ForkAutomationRule,
-	taskKey: string | undefined,
+	{ taskKey, reference, title, details }: ManualInput,
 ): Promise<ForkAutomationEvent> {
 	const key = `manual:${randomUUID()}`;
+	if (rule.options.sourceKind === "manual") {
+		if (!title)
+			throw new TRPCError({
+				code: "BAD_REQUEST",
+				message: "Write what this run is about",
+			});
+		return {
+			key,
+			target: null,
+			title,
+			url: null,
+			workspaceId: null,
+			occurredAt: null,
+			context: [title, details].filter(Boolean).join("\n\n"),
+			items: [{ key, text: "" }],
+		};
+	}
+	if (rule.options.sourceKind === "sentry") {
+		if (!reference)
+			throw new TRPCError({
+				code: "BAD_REQUEST",
+				message: "Choose the Sentry error to run on",
+			});
+		const [event] = forkSentryEvents([
+			await forkServices(ctx).sentry.issue(rule.connectionId, reference),
+		]);
+		if (!event)
+			throw new TRPCError({ code: "NOT_FOUND", message: "Error not found" });
+		return { ...event, key, items: [{ key, text: "" }] };
+	}
 	if (rule.options.sourceKind === "jira") {
 		if (!taskKey)
 			throw new TRPCError({
@@ -193,8 +318,9 @@ async function manualEvent(
 }
 
 export const forkJiraAutomationProcedures = {
+	...forkFlowProcedures,
 	automationList: local
-		.input(z.object({ connectionId: z.string() }))
+		.input(z.object({ connectionId: z.string().optional() }))
 		.query(({ ctx, input }) => {
 			const rules = ctx.db
 				.select()
@@ -202,10 +328,16 @@ export const forkJiraAutomationProcedures = {
 				.where(
 					and(
 						eq(forkJiraAutomations.scope, ctx.organizationId),
-						eq(forkJiraAutomations.connectionId, input.connectionId),
+						input.connectionId === undefined
+							? undefined
+							: eq(forkJiraAutomations.connectionId, input.connectionId),
 					),
 				)
 				.all();
+			const flows = forkFlowCounts(
+				ctx,
+				rules.map((rule) => rule.id),
+			);
 			const counts = ctx.db
 				.select({
 					ruleId: forkAutomationAttempts.ruleId,
@@ -213,9 +345,12 @@ export const forkJiraAutomationProcedures = {
 				})
 				.from(forkAutomationAttempts)
 				.where(
-					inArray(
-						forkAutomationAttempts.ruleId,
-						rules.map((rule) => rule.id),
+					and(
+						inArray(
+							forkAutomationAttempts.ruleId,
+							rules.map((rule) => rule.id),
+						),
+						isNull(forkAutomationAttempts.flowRunId),
 					),
 				)
 				.all();
@@ -241,13 +376,14 @@ export const forkJiraAutomationProcedures = {
 							.get() ?? null,
 					attention: count("failed", "unknown", "waiting_input"),
 					active: count("queued", "launching", "running", "verifying"),
+					flows: flows.get(rule.id) ?? null,
 				};
 			});
 		}),
 	automationCreate: local
 		.input(
 			z.object({
-				connectionId: z.string(),
+				connectionId: z.string().default(""),
 				projectId: z.string().uuid(),
 				name: z.string().trim().min(1).max(200),
 				jql: z.string().trim().max(4000),
@@ -259,7 +395,7 @@ export const forkJiraAutomationProcedures = {
 		)
 		.mutation(async ({ ctx, input }) => {
 			checkOptions(input);
-			forkServices(ctx).jira.assert(input.connectionId);
+			const kind = input.options?.sourceKind ?? "jira";
 			if (
 				!ctx.db
 					.select({ id: projects.id })
@@ -281,16 +417,22 @@ export const forkJiraAutomationProcedures = {
 					code: "BAD_REQUEST",
 					message: "At most 100 automations per host",
 				});
-			if ((input.options?.sourceKind ?? "jira") === "jira")
-				await forkServices(ctx).jira.list(input.connectionId, input.jql);
+			await checkSource(
+				ctx,
+				kind,
+				input.connectionId,
+				input.jql,
+				input.options?.sentry,
+			);
 			if (input.launch)
 				await prepareForkJiraLaunch(ctx, input.agent, input.launch);
+			await forkCheckFlowAgents(ctx, input.options?.flow);
 			const { launch, options, ...fields } = input;
 			const rule = {
 				...fields,
 				id: randomUUID(),
 				scope: ctx.organizationId,
-				enabled: false,
+				enabled: kind === "manual",
 				initialized: false,
 			};
 			ctx.db.transaction((tx) => {
@@ -306,6 +448,7 @@ export const forkJiraAutomationProcedures = {
 	automationUpdate: local
 		.input(
 			id.extend({
+				connectionId: z.string().optional(),
 				name: z.string().trim().min(1).max(200),
 				jql: z.string().trim().max(4000),
 				agent: z.string().min(1).max(200),
@@ -317,21 +460,30 @@ export const forkJiraAutomationProcedures = {
 		)
 		.mutation(async ({ ctx, input }) => {
 			const rule = ownedRule(ctx, input.id);
-			checkOptions(input);
-			if (
-				input.options.sourceKind === "jira" &&
-				(input.jql !== rule.jql || rule.options.sourceKind !== "jira")
-			)
-				await forkServices(ctx).jira.list(rule.connectionId, input.jql);
-			if (input.launch)
-				await prepareForkJiraLaunch(ctx, input.agent, input.launch);
+			checkOptions(input, rule);
+			const connectionId = input.connectionId ?? rule.connectionId;
+			const row = optionsRow(input.options, rule);
 			const sourceChanged =
+				connectionId !== rule.connectionId ||
 				input.jql !== rule.jql ||
 				input.options.sourceKind !== rule.options.sourceKind ||
-				input.options.refire !== rule.options.refire;
+				input.options.refire !== rule.options.refire ||
+				!sameSentrySearch(row.sourceConfig, rule.options.sourceConfig);
+			if (sourceChanged)
+				await checkSource(
+					ctx,
+					input.options.sourceKind,
+					connectionId,
+					input.jql,
+					forkSentrySearch(row.sourceConfig),
+				);
+			if (input.launch)
+				await prepareForkJiraLaunch(ctx, input.agent, input.launch);
+			await forkCheckFlowAgents(ctx, input.options.flow);
 			ctx.db.transaction((tx) => {
 				tx.update(forkJiraAutomations)
 					.set({
+						connectionId,
 						name: input.name,
 						jql: input.jql,
 						agent: input.agent,
@@ -350,7 +502,8 @@ export const forkJiraAutomationProcedures = {
 						})
 						.run();
 			});
-			forkSaveAutomationOptions(ctx, rule.id, optionsRow(input.options, rule));
+			forkSaveAutomationOptions(ctx, rule.id, row);
+			forkFlowsOfHost()?.advance();
 			return { ok: true, baseline: sourceChanged };
 		}),
 	/**
@@ -465,6 +618,7 @@ export const forkJiraAutomationProcedures = {
 				.from(forkAutomationAttempts)
 				.where(
 					and(
+						isNull(forkAutomationAttempts.flowRunId),
 						input.state
 							? eq(forkAutomationAttempts.state, input.state)
 							: undefined,
@@ -496,6 +650,11 @@ export const forkJiraAutomationProcedures = {
 		)
 		.mutation(({ ctx, input }) => {
 			const attempt = ownedAttempt(ctx, input.attemptId);
+			if (attempt.flowRunId)
+				throw new TRPCError({
+					code: "BAD_REQUEST",
+					message: "This run belongs to a flow. Decide on the flow instead.",
+				});
 			const now = Date.now();
 			const refuse = (message: string): never => {
 				throw new TRPCError({ code: "BAD_REQUEST", message });
@@ -582,12 +741,16 @@ export const forkJiraAutomationProcedures = {
 					.string()
 					.regex(/^[A-Za-z][A-Za-z0-9_]*-\d+$/)
 					.optional(),
+				/** A Sentry error: its ID or its address. */
+				reference: z.string().trim().min(1).max(2000).optional(),
+				title: z.string().trim().min(1).max(300).optional(),
+				details: z.string().trim().max(20_000).optional(),
 				dryRun: z.boolean().default(false),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const rule = ownedRule(ctx, input.id);
-			const event = await manualEvent(ctx, rule, input.taskKey);
+			const event = await manualEvent(ctx, rule, input);
 			if (input.dryRun) {
 				return {
 					dryRun: true as const,
@@ -603,6 +766,19 @@ export const forkJiraAutomationProcedures = {
 					prompt: forkAutomationPrompt(rule, event),
 					workspaceId: event.workspaceId,
 				};
+			}
+			if (rule.options.flow) {
+				if (forkFlowTaken(ctx, rule, event))
+					throw new TRPCError({
+						code: "CONFLICT",
+						message: "A flow already works on this",
+					});
+				const run = forkCreateFlowRun(ctx, rule, event, {
+					now: Date.now(),
+					manual: true,
+				});
+				forkFlowsOfHost()?.advance(run.id);
+				return { dryRun: false as const, attemptId: run.id, flowRunId: run.id };
 			}
 			const attemptId = forkQueueAutomationEvent(ctx, rule, event, {
 				now: Date.now(),

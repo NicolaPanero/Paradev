@@ -1,7 +1,22 @@
-import type { ForkProviderId } from "@superset/shared/fork-integrations";
+import {
+	FORK_PROVIDER_DEFINITIONS,
+	type ForkProviderId,
+} from "@superset/shared/fork-integrations";
 import { cn } from "@superset/ui/utils";
-import { SiBitbucket, SiJira } from "react-icons/si";
+import { SiBitbucket, SiJira, SiSentry } from "react-icons/si";
 import { VscGithub } from "react-icons/vsc";
+
+const ICONS = {
+	github: VscGithub,
+	bitbucket: SiBitbucket,
+	jira: SiJira,
+	sentry: SiSentry,
+} satisfies Record<ForkProviderId, unknown>;
+const COLORS: Partial<Record<ForkProviderId, string>> = {
+	bitbucket: "text-blue-500",
+	jira: "text-blue-500",
+	sentry: "text-violet-500",
+};
 
 export function ForkProviderIcon({
 	provider,
@@ -10,18 +25,8 @@ export function ForkProviderIcon({
 	provider: ForkProviderId;
 	className?: string;
 }) {
-	const Icon =
-		provider === "bitbucket"
-			? SiBitbucket
-			: provider === "jira"
-				? SiJira
-				: VscGithub;
-	const label =
-		provider === "bitbucket"
-			? "Bitbucket"
-			: provider === "jira"
-				? "Jira"
-				: "GitHub";
+	const Icon = ICONS[provider];
+	const label = FORK_PROVIDER_DEFINITIONS[provider].name;
 	return (
 		<span
 			title={label}
@@ -31,11 +36,7 @@ export function ForkProviderIcon({
 		>
 			<Icon
 				aria-hidden="true"
-				className={cn(
-					"size-3.5",
-					provider !== "github" && "text-blue-500",
-					className,
-				)}
+				className={cn("size-3.5", COLORS[provider], className)}
 			/>
 		</span>
 	);

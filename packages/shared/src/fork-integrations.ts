@@ -1,4 +1,8 @@
-export type ForkProviderId = "github" | "bitbucket" | "jira";
+export * from "./fork-flows";
+export * from "./fork-sentry";
+export type ForkProviderId = "github" | "bitbucket" | "jira" | "sentry";
+/** The services that can also connect with OAuth. */
+export type ForkOAuthProviderId = Exclude<ForkProviderId, "sentry">;
 export type ForkConnectionMode = "token" | "oauth" | "system";
 export interface ForkServiceAvailability {
 	connectionId: string;
@@ -140,9 +144,15 @@ export interface ForkTaskLink {
 	title: string;
 	url: string;
 }
-export const FORK_PROVIDERS = ["github", "bitbucket", "jira"] as const;
+export const FORK_PROVIDERS = [
+	"github",
+	"bitbucket",
+	"jira",
+	"sentry",
+] as const;
 export const FORK_PROVIDER_DEFINITIONS = {
 	github: {
+		name: "GitHub",
 		kind: "scm",
 		host: "github.com",
 		apiBase: "https://api.github.com",
@@ -156,6 +166,7 @@ export const FORK_PROVIDER_DEFINITIONS = {
 		],
 	},
 	bitbucket: {
+		name: "Bitbucket",
 		kind: "scm",
 		host: "bitbucket.org",
 		apiBase: "https://api.bitbucket.org/2.0",
@@ -169,6 +180,7 @@ export const FORK_PROVIDER_DEFINITIONS = {
 		],
 	},
 	jira: {
+		name: "Jira",
 		kind: "tasks",
 		host: null,
 		apiBase: null,
@@ -180,10 +192,18 @@ export const FORK_PROVIDER_DEFINITIONS = {
 			"workspaceLinks",
 		],
 	},
+	sentry: {
+		name: "Sentry",
+		kind: "errors",
+		host: null,
+		apiBase: null,
+		capabilities: ["projects", "views", "issues", "events"],
+	},
 } as const satisfies Record<
 	ForkProviderId,
 	{
-		kind: "scm" | "tasks";
+		name: string;
+		kind: "scm" | "tasks" | "errors";
 		host: string | null;
 		apiBase: string | null;
 		capabilities: readonly string[];
@@ -191,11 +211,7 @@ export const FORK_PROVIDER_DEFINITIONS = {
 >;
 export type { ForkJiraBoardContext, ForkJiraColumn } from "./fork-jira-board";
 
-export const FORK_INTEGRATIONS_VERSION = 11;
-
-export function forkDefaultAutomationTags(sourceKind: string): string[] {
-	return ["automation", sourceKind];
-}
+export const FORK_INTEGRATIONS_VERSION = 12;
 
 export const FORK_JIRA_KEEP = "__keep__";
 

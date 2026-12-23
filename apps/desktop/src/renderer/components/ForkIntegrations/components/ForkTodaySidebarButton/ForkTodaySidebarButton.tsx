@@ -4,7 +4,9 @@ import { cn } from "@superset/ui/utils";
 import { useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { LuSun } from "react-icons/lu";
 import { useForkCliOptionsStore } from "renderer/stores/fork-cli-options";
+import { ForkFlowsSidebarButton } from "../ForkFlowsSidebarButton";
 
+/** The two pages of the fork: Today, which the user can hide, and the flows. */
 export function ForkTodaySidebarButton({
 	variant,
 }: {
@@ -16,9 +18,8 @@ export function ForkTodaySidebarButton({
 	const open = !!matchRoute({ to: "/today", fuzzy: true });
 	const onClick = () => void navigate({ to: "/today" });
 	const show = useForkCliOptionsStore((s) => s.showToday);
-	if (!show) return null;
-	if (variant === "icon")
-		return (
+	const today =
+		variant === "icon" ? (
 			<Tooltip delayDuration={300}>
 				<TooltipTrigger asChild>
 					<button
@@ -40,26 +41,31 @@ export function ForkTodaySidebarButton({
 					<Trans>Today</Trans>
 				</TooltipContent>
 			</Tooltip>
+		) : (
+			<button
+				type="button"
+				onClick={onClick}
+				aria-current={open ? "page" : undefined}
+				className={cn(
+					"flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
+					open
+						? "bg-fill-selected text-foreground"
+						: "text-muted-foreground hover:bg-fill-hover hover:text-foreground",
+				)}
+			>
+				<LuSun
+					className="size-4 shrink-0 text-muted-foreground"
+					strokeWidth={1.5}
+				/>
+				<span className="flex-1 text-left">
+					<Trans>Today</Trans>
+				</span>
+			</button>
 		);
 	return (
-		<button
-			type="button"
-			onClick={onClick}
-			aria-current={open ? "page" : undefined}
-			className={cn(
-				"flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
-				open
-					? "bg-fill-selected text-foreground"
-					: "text-muted-foreground hover:bg-fill-hover hover:text-foreground",
-			)}
-		>
-			<LuSun
-				className="size-4 shrink-0 text-muted-foreground"
-				strokeWidth={1.5}
-			/>
-			<span className="flex-1 text-left">
-				<Trans>Today</Trans>
-			</span>
-		</button>
+		<>
+			{show && today}
+			<ForkFlowsSidebarButton variant={variant} />
+		</>
 	);
 }

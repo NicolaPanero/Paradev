@@ -14,15 +14,16 @@ import { z } from "zod";
 import { forkFetch, validateBrokerUrl } from "./fork-http";
 import type { ForkConnectionStore, ForkSecret } from "./fork-store";
 
+export const forkOAuthProvider = z.enum(["github", "bitbucket", "jira"]);
 const metadataSchema = z.object({
 	version: z.literal(1),
-	providers: z.array(z.enum(["github", "bitbucket", "jira"])),
+	providers: z.array(forkOAuthProvider),
 	authorization_endpoint: z.string().url(),
 	token_endpoint: z.string().url(),
 	revocation_endpoint: z.string().url().optional(),
 });
 const tokenSchema = z.object({
-	provider: z.enum(["github", "bitbucket", "jira"]),
+	provider: forkOAuthProvider,
 	access_token: z.string().min(1),
 	refresh_token: z.string().min(1).optional(),
 	expires_in: z.number().positive().optional(),
@@ -92,7 +93,7 @@ function persistGrant(
 export async function startForkOAuth(
 	store: ForkConnectionStore,
 	value: string,
-	providers: ForkProviderId[],
+	providers: z.infer<typeof forkOAuthProvider>[],
 	reconnectId?: string,
 ) {
 	const reconnect = reconnectId

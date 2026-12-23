@@ -11,6 +11,7 @@ import {
 	SelectValue,
 } from "@superset/ui/select";
 import { Textarea } from "@superset/ui/textarea";
+import { ForkOptionPicker } from "../ForkOptionPicker";
 import { ForkTransitionUserPicker } from "./components/ForkTransitionUserPicker/ForkTransitionUserPicker";
 
 export interface TransitionField {
@@ -20,6 +21,8 @@ export interface TransitionField {
 	schema?: { type: string; items?: string; custom?: string };
 	allowedValues?: { id?: string; name?: string; value?: string }[];
 }
+
+const LONG_LIST = 20;
 
 export function ForkTransitionFields({
 	fields,
@@ -53,6 +56,9 @@ export function ForkTransitionFields({
 				const selected = Array.isArray(value)
 					? value.map((v) => String((v as { id?: string })?.id ?? v))
 					: [];
+				const single = String(
+					(value as { id?: string } | undefined)?.id ?? value ?? "",
+				);
 				const complex =
 					field.schema?.custom?.endsWith(":cascadingselect") ||
 					["datetime", "issuelink", "timetracking", "attachment"].includes(
@@ -76,7 +82,23 @@ export function ForkTransitionFields({
 								onChange={update}
 							/>
 						) : field.allowedValues?.length ? (
-							multiple ? (
+							field.allowedValues.length > LONG_LIST ? (
+								<ForkOptionPicker
+									id={id}
+									multiple={multiple}
+									options={field.allowedValues.map((option) => ({
+										value: choice(option),
+										label: option.name ?? option.value ?? choice(option),
+									}))}
+									value={multiple ? selected : single ? [single] : []}
+									onChange={(next) =>
+										update(
+											multiple ? next.map(serialize) : serialize(next[0] ?? ""),
+										)
+									}
+									placeholder={<Trans>Select an option</Trans>}
+								/>
+							) : multiple ? (
 								<fieldset
 									id={id}
 									aria-label={field.name}
@@ -109,9 +131,7 @@ export function ForkTransitionFields({
 								</fieldset>
 							) : (
 								<Select
-									value={String(
-										(value as { id?: string } | undefined)?.id ?? value ?? "",
-									)}
+									value={single}
 									onValueChange={(v) => update(serialize(v))}
 								>
 									<SelectTrigger id={id} className="w-full bg-background">

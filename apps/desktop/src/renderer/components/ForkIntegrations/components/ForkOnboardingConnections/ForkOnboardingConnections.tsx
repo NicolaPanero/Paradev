@@ -1,7 +1,13 @@
 import { Trans } from "@lingui/react/macro";
+import { FORK_PROVIDERS } from "@superset/shared/fork-integrations";
 import type { ReactNode } from "react";
 import { ForkIntegrations } from "../../ForkIntegrations";
 import { useForkConnections } from "../../hooks/useForkConnections";
+
+const FIRST_PROVIDERS = FORK_PROVIDERS.filter(
+	(provider) => provider !== "sentry",
+);
+
 export function ForkOnboardingConnections({
 	fallback,
 }: {
@@ -28,7 +34,7 @@ export function ForkOnboardingConnections({
 					</Trans>
 				</p>
 			</div>
-			{isError ? fallback : <ForkIntegrations />}
+			{isError ? fallback : <ForkIntegrations providers={FIRST_PROVIDERS} />}
 			<p className="text-xs text-muted-foreground">
 				<Trans>
 					You can configure these connections later in Fork Settings.

@@ -35,6 +35,8 @@ export interface ForkAgentWatch {
 
 const MISSING_GRACE_MS = 60_000;
 const QUIET_AFTER_RESTART_MS = 15 * 60_000;
+/** Time a chat has to report the turn it was just asked for. */
+const NEW_TURN_MS = 60_000;
 
 export function forkAgentWatch(ctx: HostServiceContext): ForkAgentWatch {
 	const store = ctx.terminalAgentStore;
@@ -144,6 +146,12 @@ export async function forkReconcileAutomations(
 		const agent = watch.agent(terminalId);
 		if (agent) {
 			watch.missing.delete(terminalId);
+			if (
+				run.continueTerminalId &&
+				agent.occurredAt < run.updatedAt &&
+				now - run.updatedAt < NEW_TURN_MS
+			)
+				continue;
 			if (agent.eventType === "Stop" || agent.eventType === "Failed") {
 				void forkAutomationLifecycle(
 					ctx,

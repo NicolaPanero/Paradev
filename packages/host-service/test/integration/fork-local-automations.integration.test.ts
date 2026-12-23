@@ -103,9 +103,9 @@ async function setup() {
 
 test("the host advertises the integration version the new desktop screens check", async () => {
 	const { host } = await setup();
-	expect(FORK_INTEGRATIONS_VERSION).toBe(11);
+	expect(FORK_INTEGRATIONS_VERSION).toBe(12);
 	const list = await host.trpc.forkConnections.list.query();
-	expect(list.version).toBe(11);
+	expect(list.version).toBe(12);
 });
 
 test("worklogs: capability, one post per operation id, history and today's time", async () => {
@@ -250,7 +250,7 @@ test("automation rules: preview, baseline scan, manual run through the live engi
 	expect(settled[0]?.ruleName).toBe("Triage");
 	expect(
 		getWorkspaceTags(host.db, settled[0]?.workspaceId ?? "", null),
-	).toEqual(["automation", "jira"]);
+	).toEqual(["automation"]);
 	expect(settled[0]).not.toHaveProperty("prompt");
 
 	const retry = await host.trpc.forkTasks.automationAttemptAction.mutate({

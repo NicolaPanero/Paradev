@@ -136,9 +136,53 @@ status and additions/deletions; workspace sidebar links refresh in background.
 The endpoints follow [Bitbucket's pull request API](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pullrequests/)
 and [Jira's transition API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/).
 
-## Local Jira automations
+## Sentry connection (integration version 12)
 
-Open **Automations** in the Jira Tasks view. Filters start from the current
+Add it in **Settings → Fork** with a personal token: `sentry.io` or the HTTPS
+address of your own server, and the short name of the organization when the token
+sees more than one. The token needs read access to Organization and to
+Issue & Event. An organization token (`org:ci`) cannot read errors. The host
+only reads from Sentry; Jira is not required.
+
+Filters list only the projects the account can read. Choose projects,
+environments, kinds, levels and a minimum number of events, take a search saved
+in Sentry, or write the search in Sentry's own syntax. The editor shows how many
+errors match. A rule accepts at most 300 matching errors; the preview reads 100.
+An error that comes back after a fix starts one more run.
+
+The agent receives the error, the latest stack trace and these tags:
+environment, release, level, transaction, runtime and server name. Other tags,
+user data and request data stay in Sentry.
+
+## Flows (integration version 12)
+
+A flow is a local rule with steps: ticket, analysis, code change, checks and
+review, pull request, merge. Each step runs by itself, asks first or is skipped;
+the merge is always yours. Three presets fill the steps: **Step by step**,
+**I approve the fix** and **Do everything**. It starts from a Sentry error, a
+Jira issue or a problem you write. A manual start approves the analysis.
+
+- The agent only edits and commits in its workspace. The host creates the
+  ticket, pushes the branch and opens the pull request.
+- The optional check command runs after the change. A failure goes back to the
+  agent at most three times. Then the review agent reads the change in a new chat.
+- A flow stops when the analysis is not sure, the checks keep failing, the
+  review finds a blocking problem, or a step fails. **Try again**, **Ask for
+  changes**, **Close as done** and **Discard** go on from there. Discard keeps
+  the workspace, the ticket and the pull request.
+- A waiting flow holds no slot. An issue with an open flow starts no other one.
+- Ticket types with required fields that only Jira's own form can fill are
+  refused when you save the flow.
+- **Continue as a flow** takes a finished single run and uses its result as the
+  analysis.
+
+Flows use ACP chats. Older desktops can still pause or edit the rule and keep
+its steps.
+
+## Local automations
+
+Open **Flows** in the sidebar and choose **A single run**, or a trigger that
+runs an agent once. For Jira, filters start from the current
 board or list: Jira project, assignee, status, issue type, text, parent, board
 and sprint. Switch to JQL for a custom query. Choose the target repository
 project, agent configuration and instructions.
@@ -363,6 +407,9 @@ No provider endpoint is built into the fork.
 New host APIs are additive: `forkConnections`, `forkScm`, `forkTasks`.
 The renderer probes `forkConnections.list` and leaves legacy GitHub flows
 available on older hosts. No released upstream procedure changes its shape.
+
+Version 12 adds the Sentry connection and flows. An older host shows only the
+automations it supports.
 
 Version 6 adds optional automation launch settings for ACP chat, model and
 account selection. The desktop sends these only when advertised by the host;

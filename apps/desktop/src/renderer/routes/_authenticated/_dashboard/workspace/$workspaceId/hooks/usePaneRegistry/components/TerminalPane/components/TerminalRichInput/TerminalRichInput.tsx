@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { MAX_ATTACHMENT_BYTES } from "@superset/shared/attachment-limits";
 import {
 	PromptInput,
 	PromptInputAttachment,
@@ -246,7 +247,7 @@ function TerminalRichInputInner({
 					<PromptInput
 						multiple
 						maxFiles={10}
-						maxFileSize={50 * 1024 * 1024}
+						maxFileSize={MAX_ATTACHMENT_BYTES}
 						onError={(error) => toast.error(error.message)}
 						className="rounded-[13px] bg-background [&>[data-slot=input-group]]:rounded-[13px] [&>[data-slot=input-group]]:border-[0.5px] [&>[data-slot=input-group]]:shadow-none [&>[data-slot=input-group]]:bg-foreground/[0.02]"
 						onSubmit={handleSubmit}

@@ -1,7 +1,7 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { TRPCError } from "@trpc/server";
 import { forkAutomationFixture } from "../../test/helpers/fork-automation-fixture";
-import { ForkCooldown } from "./fork-cooldown";
+import { ForkCooldown, forkRetryAfterMs } from "./fork-cooldown";
 import { forkFetch } from "./fork-http";
 import { forkServices } from "./fork-services";
 import { forkRefreshSidebarPullRequest } from "./fork-sidebar-pull-requests";
@@ -96,4 +96,16 @@ test("diff counts are read again only when a compared commit changes", async () 
 	} finally {
 		sqlite.close();
 	}
+});
+
+test("a used-up Sentry rate limit waits until it resets", () => {
+	expect(
+		forkRetryAfterMs(
+			new Headers({
+				"x-sentry-rate-limit-remaining": "0",
+				"x-sentry-rate-limit-reset": "130",
+			}),
+			100_000,
+		),
+	).toBe(30_000);
 });

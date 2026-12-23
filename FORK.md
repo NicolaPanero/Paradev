@@ -55,35 +55,50 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   board e dettaglio; un trascinamento con più stati possibili chiede quale usare.
   Il dettaglio mostra i workspace collegati con azioni compatte; **Link existing
   workspace** cerca per nome, progetto o branch e riconosce quelli già collegati.
-  **Automations** in Tasks e **Automations & workflows** nella connessione
-  Jira di Fork Settings aprono lo stesso pannello. In **Rules** si configurano
-  regole locali per nuove issue Jira (filtri grafici o JQL), commenti alle PR,
-  check falliti o un orario. Ogni regola può avviare una chat ACP con agente,
-  modello e account oppure un terminale. Le issue già presenti all’attivazione
-  compaiono in anteprima e si possono avviare a mano. Quando riattivi una regola
-  scegli se saltare o eseguire ciò che è arrivato durante la pausa. Le regole su
-  commenti e check falliti valgono per le PR Bitbucket e GitHub.
-  In **Workspace → Tags for new workspaces** puoi personalizzare i tag delle
-  regole Jira e pianificate. Di base le nuove aree di lavoro ricevono
-  `automation` e il tag della sorgente. Puoi togliere tutti i tag o ripristinare
-  i valori predefiniti. I workspace esistenti conservano i propri tag.
-  Se rinomini il gruppo `automation` in `triage`, l’editor mostra
-  **triage (automation)**. Per continuare a usarlo senza ricreare il gruppo
-  `jira`, rimuovi solo il tag `jira` dalla regola e salva.
-  **Runs** mostra le esecuzioni per regola e stato, la posizione in coda e il
-  motivo dell’attesa. Si può aprire la sessione, annullare un avvio in coda,
-  riprovare un’esecuzione fallita e regolare i limiti di concorrenza. Ogni
-  esecuzione indica se lo stato Jira è cambiato e, se no, il motivo. Uno stop
-  manuale, una sessione chiusa o un workspace archiviato liberano il posto in
-  coda; dopo un riavvio restano seguite le sessioni ancora vive.
-  **Workflows** sceglie per progetto Jira lo stato da applicare alla creazione
-  manuale di un workspace, al collegamento di uno esistente, all’avvio
-  automatico, all’apertura di una PR e al merge. Di base collegamento e merge
-  lasciano il ticket invariato. Il merge richiede che l’host abbia osservato
-  la PR collegata ancora aperta; se Jira non risponde lo spostamento viene
-  ritentato, anche con il workspace archiviato. All’avvio una regola Jira può ereditare la
-  scelta del progetto, lasciare il ticket invariato o indicare uno stato
-  specifico. Il template di triage lascia il ticket invariato.
+  **Flows** nella barra laterale (anche dal pulsante in Tasks) porta un problema
+  dall’analisi alla PR. Un flusso si crea con tre scelte: da dove parte (nuovo
+  errore Sentry, nuova issue Jira o a mano), il progetto e quanto fa da solo.
+
+  | Passo | Step by step | I approve the fix | Do everything |
+  |---|---|---|---|
+  | Ticket Jira, se manca | chiede | chiede | da solo |
+  | Analisi | chiede | da solo | da solo |
+  | Modifica al codice | chiede | chiede | da solo |
+  | Controlli e review | da solo | da solo | da solo |
+  | Pull request | chiede | da solo | da solo |
+  | Merge | sempre tu | sempre tu | sempre tu |
+
+  Ogni passo si può cambiare. **Customize** contiene agenti, istruzioni, comando
+  di controllo, branch di destinazione e cartella. Ticket, push e PR li fa
+  l’app, non l’agente. Avviare un flusso a mano vale come ok all’analisi.
+  Se il comando di controllo fallisce, l’agente ripara il codice al massimo 3
+  volte; poi un altro agente fa la review. Il flusso si ferma se l’analisi non è
+  sicura, se i controlli non passano o se la review trova un problema grave.
+  **Activity** mostra causa, modifica, controlli, review e rischi di ogni
+  flusso: puoi approvare, chiedere modifiche, chiudere o scartare. Un flusso in
+  attesa non occupa posti in coda e un ticket appartiene a un solo flusso.
+  **A single run** resta l’automazione di prima: un solo avvio dell’agente su
+  issue Jira, commenti alle PR, check falliti o un orario. Le regole esistenti
+  non cambiano; **Continue as a flow** su un’esecuzione finita usa la sua analisi
+  per continuare fino alla PR.
+  **Folder** è la cartella della barra laterale in cui finiscono i workspace:
+  una sola, di base `automation`; vuota, i workspace restano fuori dalle
+  cartelle. I workspace esistenti conservano i propri tag.
+  La connessione **Sentry** in Fork Settings usa un token personale in sola
+  lettura e funziona anche con server propri e senza Jira. I filtri mostrano solo
+  i progetti che l’account può leggere: progetto, ambiente, tipo di errore,
+  livello, numero minimo di eventi, ricerche salvate o la sintassi di Sentry,
+  con il conteggio degli errori trovati.
+  Gli elementi già presenti all’attivazione compaiono in anteprima e si possono
+  avviare a mano. Quando riattivi una regola scegli se saltare o eseguire ciò
+  che è arrivato durante la pausa.
+  **History** mostra le esecuzioni per regola e stato, la posizione in coda e il
+  motivo dell’attesa; in **Settings** ci sono i limiti di concorrenza e gli
+  stati Jira da applicare per progetto alla creazione di un workspace, al
+  collegamento, all’avvio automatico, all’apertura di una PR e al merge. Di base
+  collegamento e merge lasciano il ticket invariato. Il merge richiede che
+  l’host abbia osservato la PR collegata ancora aperta; se Jira non risponde lo
+  spostamento viene ritentato, anche con il workspace archiviato.
   Il dettaglio di un’issue registra le ore su Jira (**Log time**) senza doppi
   invii e mostra le ore di oggi.
   **Today** raccoglie agenti in attesa,
@@ -273,6 +288,22 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   e la mette a fuoco. Gli elenchi seguono l’ordine e le icone delle impostazioni.
   L’host legge ogni agente una sola volta e considera le 500 chat più recenti; se un
   account non è leggibile, il dialog lo nomina e mostra comunque gli altri.
+- Gli **allegati** sono al massimo 10 per messaggio. Il limite per file dipende
+  da dove li aggiungi:
+
+  | Dove | Limite per file |
+  |---|---|
+  | Nuovo workspace e chat su questo computer | nessuno |
+  | Campo di testo del terminale | 200 MB |
+  | Nuovo workspace, chat e terminale su un altro host | 200 MB |
+  | Client web per il telefono | 200 MB |
+  | File trascinati in **Files** su un altro host | 25 MB |
+
+  Su questo computer l’host copia il file dal disco. Negli altri casi un file
+  grande parte a pezzi da 4 MB: se la rete cade viene ripetuto solo il pezzo
+  perso. L’agente riceve il percorso del file, anche per un’immagine oltre i
+  25 MB. Un altro host deve avere questa versione: uno più vecchio accetta file
+  fino a 25 MB e l’app lo segnala.
 - **CLI / CHAT**, disponibile attivando le opzioni CLI avanzate, riprende la
   stessa sessione nell’altra vista, conservando
   l’account effettivo e la configurazione. L’adattatore uscente viene fermato
@@ -639,10 +670,11 @@ cartella del progetto) o un **Worktree** (cartella propria); l’icona nell’el
 
 ### Allegati vecchi
 
-Immagini e file incollati restano in `.superset/attachments` del workspace; sulla
+Immagini e file incollati restano in `.paradev/attachments` del workspace; sulla
 cartella principale del progetto non spariscono neppure eliminando il workspace.
 **Settings → Fork → Storage** li elimina dopo N giorni (predefinito 30, `0` li
-conserva). L’host controlla un minuto dopo l’avvio, poi ogni 24 ore, e subito quando
+conserva), anche da `.superset/attachments`, la cartella usata prima del cambio di
+nome. L’host controlla un minuto dopo l’avvio, poi ogni 24 ore, e subito quando
 cambi il valore. Conta la data di modifica: un’immagine riusata in chat riparte da
 zero. Le chat più vecchie mostrano come mancanti le immagini eliminate. Il valore è
 per computer, in `~/.superset/fork/attachment-retention.json`. Se il file esiste ma non
@@ -957,6 +989,11 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
 - Router: `agent-setup/src/fork-pinned-router.ts` esclude gli account scelti nei
   wrapper; `agent-router/fork-default-route.ts` e
   `terminal-agents/fork-configured-account.ts` decidono quando un avvio è instradato.
+- Allegati grandi: l’invio a pezzi è in `lib/fork-large-attachments.ts` e, sull’host,
+  in `fork-attachments/fork-attachment-upload.ts`. I file ufficiali cambiano solo per
+  usarlo: `forkLarge` in `sendAttachmentsToWorkspace.ts` e `createAttachmentDeps.ts`,
+  `forkUploadLargeFile` nello `store.ts` del nuovo workspace e
+  `forkMediaTypeForAgent` in `resolveAttachment.ts`.
 - `ForkLocalAccounts` (in `renderer/components`) contiene i dialoghi di accesso;
   `UsageView/index.ts` esporta la pagina del fork e lascia intatto il file ufficiale.
 - `fork-notices.ts` e `ForkProFeature` nascondono annuncio e onboarding cloud quando

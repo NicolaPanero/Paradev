@@ -1,5 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ForkProviderId } from "@superset/shared/fork-integrations";
+import {
+	FORK_PROVIDER_DEFINITIONS,
+	type ForkOAuthProviderId,
+	type ForkProviderId,
+} from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import {
 	DropdownMenu,
@@ -13,7 +17,6 @@ import { Label } from "@superset/ui/label";
 import { cn } from "@superset/ui/utils";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { FaBitbucket, FaGithub, FaJira } from "react-icons/fa";
 import { HiEllipsisHorizontal } from "react-icons/hi2";
 import { ForkSegmentedControl } from "renderer/components/ForkSegmentedControl";
 import { electronTrpc } from "renderer/lib/electron-trpc";
@@ -23,6 +26,8 @@ import { useForkGithubDiscovery } from "../../hooks/useForkGithubDiscovery";
 import { ForkJiraAutomations } from "../ForkJiraAutomations";
 import { ForkGithubCliSetup } from "./components/ForkGithubCliSetup";
 import { ForkJiraStatusMapping } from "./components/ForkJiraStatusMapping";
+import { ForkSentryTokenFields } from "./components/ForkSentryTokenFields";
+import { FORK_PROVIDER_CARDS } from "./constants";
 
 export function ForkConnectionCard({
 	provider,
@@ -32,7 +37,7 @@ export function ForkConnectionCard({
 }: {
 	provider: ForkProviderId;
 	brokerUrl: string;
-	onOAuth: (providers: ForkProviderId[], connectionId?: string) => void;
+	onOAuth: (providers: ForkOAuthProviderId[], connectionId?: string) => void;
 	onSetupOAuth: () => void;
 }) {
 	const { t } = useLingui();
@@ -61,7 +66,8 @@ export function ForkConnectionCard({
 	const [mode, setMode] = useState<"token" | "oauth">("token");
 	const [email, setEmail] = useState(""),
 		[token, setToken] = useState(""),
-		[site, setSite] = useState("");
+		[site, setSite] = useState(""),
+		[organization, setOrganization] = useState("");
 	const [logoutCli, setLogoutCli] = useState(false);
 	const [confirmation, setConfirmation] = useState(false);
 	const action = useMutation({
@@ -77,14 +83,15 @@ export function ForkConnectionCard({
 					id: add || current?.mode !== "token" ? undefined : current.id,
 					token,
 					email: email || undefined,
-					site: site || current?.site || undefined,
+					site:
+						site ||
+						(provider === "sentry" ? undefined : current?.site) ||
+						undefined,
+					organization: organization || undefined,
 				});
-				setToken("");
 				setEmail("");
-				setSite("");
 				setSelected(result.id);
-				setEditing(false);
-				setAdd(false);
+				closeForm();
 				return result;
 			}
 			if (kind === "enable")
@@ -118,18 +125,8 @@ export function ForkConnectionCard({
 		discovered.current = true;
 		action.mutate("verify");
 	}, [provider, client, current, action.mutate]);
-	const Icon =
-		provider === "github"
-			? FaGithub
-			: provider === "bitbucket"
-				? FaBitbucket
-				: FaJira;
-	const title =
-		provider === "github"
-			? "GitHub"
-			: provider === "bitbucket"
-				? "Bitbucket"
-				: "Jira";
+	const { icon: Icon, tokenHelp } = FORK_PROVIDER_CARDS[provider];
+	const title = FORK_PROVIDER_DEFINITIONS[provider].name;
 	const connected = current?.enabled && current.state === "connected";
 	const expired = current?.state === "expired";
 	const showForm = editing || add;
@@ -144,6 +141,8 @@ export function ForkConnectionCard({
 		setEditing(false);
 		setAdd(false);
 		setToken("");
+		setSite("");
+		setOrganization("");
 	};
 	const connectGithub = () => {
 		if (gh.data?.authenticated) action.mutate("enable");
@@ -171,16 +170,22 @@ export function ForkConnectionCard({
 				: current
 					? t({ message: "API token" })
 					: null;
+	const account =
+		provider === "sentry"
+			? current?.identity?.name
+			: current?.identity?.login && `@${current.identity.login}`;
 	const details = connected
 		? [
-				current?.identity?.login ? `@${current.identity.login}` : null,
-				provider === "jira" ? (current?.site ?? null) : null,
+				account,
+				["jira", "sentry"].includes(provider) ? current?.site : null,
 				method,
 			]
 		: [
 				provider === "jira"
 					? t({ message: "Tasks and projects" })
-					: t({ message: "Repositories and pull requests" }),
+					: provider === "sentry"
+						? t({ message: "Application errors" })
+						: t({ message: "Repositories and pull requests" }),
 			];
 	return (
 		<section className="px-5 py-4" aria-label={title}>
@@ -332,7 +337,7 @@ export function ForkConnectionCard({
 					className="mt-4 space-y-3 rounded-lg border bg-muted/20 p-4 sm:ml-13"
 					onSubmit={(e) => {
 						e.preventDefault();
-						if (mode === "oauth")
+						if (mode === "oauth" && provider !== "sentry")
 							onOAuth(
 								[provider],
 								!add && current?.mode === "oauth" ? current.id : undefined,
@@ -340,16 +345,28 @@ export function ForkConnectionCard({
 						else action.mutate("save");
 					}}
 				>
-					<ForkSegmentedControl
-						className="w-56"
-						value={mode}
-						onChange={setMode}
-						segments={[
-							{ value: "token", label: <Trans>API token</Trans> },
-							{ value: "oauth", label: "OAuth" },
-						]}
-					/>
-					{mode === "token" ? (
+					{provider !== "sentry" && (
+						<ForkSegmentedControl
+							className="w-56"
+							value={mode}
+							onChange={setMode}
+							segments={[
+								{ value: "token", label: <Trans>API token</Trans> },
+								{ value: "oauth", label: "OAuth" },
+							]}
+						/>
+					)}
+					{provider === "sentry" ? (
+						<ForkSentryTokenFields
+							value={{ token, site, organization }}
+							onChange={(next) => {
+								setToken(next.token);
+								setSite(next.site);
+								setOrganization(next.organization);
+							}}
+							saved={add ? undefined : current}
+						/>
+					) : mode === "token" ? (
 						<div className="grid gap-3 sm:grid-cols-2">
 							{provider === "jira" && (
 								<div className="space-y-1 sm:col-span-2">
@@ -425,13 +442,7 @@ export function ForkConnectionCard({
 						</Button>
 						<a
 							className="ml-auto text-xs text-muted-foreground hover:text-foreground"
-							href={
-								provider === "github"
-									? "https://github.com/settings/tokens"
-									: provider === "jira"
-										? "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
-										: "https://support.atlassian.com/bitbucket-cloud/docs/api-tokens/"
-							}
+							href={tokenHelp}
 							target="_blank"
 							rel="noreferrer"
 						>

@@ -13,6 +13,7 @@ import {
 	WORKSPACE_ATTACHMENTS_GITIGNORE,
 } from "@superset/shared/workspace-attachments";
 import { fileToBase64 } from "renderer/lib/file-to-base64";
+import type { ForkLargeAttachments } from "renderer/lib/fork-large-attachments";
 import {
 	FORK_RANDOM_NAME_ATTEMPTS,
 	forkAttachmentName,
@@ -67,6 +68,7 @@ interface FsWriteOutcome {
 }
 
 export interface SendAttachmentsDeps {
+	forkLarge?: ForkLargeAttachments;
 	createUpload(
 		input: {
 			name: string;
@@ -147,8 +149,13 @@ export function fitsInline(file: File): boolean {
 	return file.size <= MAX_INLINE_ATTACHMENT_BYTES;
 }
 
-export function partCap(route: AttachmentRoute): number {
-	return route === "cloud" ? MAX_ATTACHMENT_BYTES : MAX_INLINE_ATTACHMENT_BYTES;
+export function partCap(
+	route: AttachmentRoute,
+	deps?: Pick<SendAttachmentsDeps, "forkLarge">,
+): number {
+	return route === "cloud" || deps?.forkLarge
+		? MAX_ATTACHMENT_BYTES
+		: MAX_INLINE_ATTACHMENT_BYTES;
 }
 
 /**
@@ -320,6 +327,10 @@ async function writeIntoRemoteWorktree(
 		const base =
 			sanitizeAttachmentFileName(nameOf(file, index)) ??
 			attachmentFallbackName(index);
+		if (deps.forkLarge && !fitsInline(file)) {
+			paths.push(await deps.forkLarge.toWorkspace(workspaceId, file, base));
+			continue;
+		}
 		const fileName = await writeUnique(
 			deps,
 			workspaceId,
@@ -354,6 +365,8 @@ export async function uploadAttachmentPart(options: {
 			sizeBytes: file.size,
 		};
 	}
+	if (deps.forkLarge && !fitsInline(file))
+		return deps.forkLarge.toStore(file, name, signal);
 	const record = await deps.hostUpload(
 		{
 			data: { kind: "base64", data: await fileToBase64(file) },
@@ -388,7 +401,7 @@ export async function sendAttachments(options: {
 }): Promise<AttachmentPart[]> {
 	const { deps, route, workspaceId, files } = options;
 	if (files.length === 0) return [];
-	assertWithinLimits(files, partCap(route));
+	assertWithinLimits(files, partCap(route, deps));
 
 	const parts = await Promise.all(
 		files.map((file, index) => {
@@ -429,7 +442,7 @@ export async function sendAttachmentsToWorkspace(options: {
 		return writeOnSameMachine(deps.sameMachine, files);
 	}
 	if (route === "remote") {
-		assertWithinLimits(files, MAX_INLINE_ATTACHMENT_BYTES);
+		assertWithinLimits(files, partCap(route, deps));
 		return writeIntoRemoteWorktree(deps, workspaceId, files);
 	}
 	assertWithinLimits(files, MAX_ATTACHMENT_BYTES);

@@ -12,9 +12,20 @@ import { forkAvailability } from "./fork-availability";
 import { forkCooldown } from "./fork-cooldown";
 import { forkFetch } from "./fork-http";
 import { forkAccessSecret } from "./fork-oauth";
+import {
+	forkSentryIdentity,
+	forkSentryOrganizationPath,
+} from "./fork-sentry-account";
 import type { ForkConnectionStore } from "./fork-store";
 
 export const SYSTEM_GITHUB = "system:github";
+/** A light request that says if the service of an account answers again. */
+export function forkProbePath(connection: ForkConnection): string {
+	if (connection.provider === "jira") return "/rest/api/3/myself";
+	if (connection.provider === "sentry")
+		return `${forkSentryOrganizationPath(connection)}/?detailed=0`;
+	return "/user";
+}
 /** Jira token connections that answered only through the cloud gateway. */
 const jiraGatewayTokens = new Set<string>();
 export class ForkApi {
@@ -72,7 +83,7 @@ export class ForkApi {
 				message: "Connect an account in Fork Settings",
 			});
 		const authorization =
-			c.mode === "token" && c.provider !== "github"
+			c.mode === "token" && ["bitbucket", "jira"].includes(c.provider)
 				? `Basic ${Buffer.from(`${secret.email ?? ""}:${secret.token}`).toString("base64")}`
 				: `Bearer ${secret.token}`;
 		const headers = {
@@ -82,6 +93,7 @@ export class ForkApi {
 		};
 		const definition = FORK_PROVIDER_DEFINITIONS[c.provider];
 		if (definition.apiBase) return { base: definition.apiBase, headers };
+		if (c.provider === "sentry") return { base: `${c.site}/api/0`, headers };
 		const cloudId = "cloudId" in secret ? secret.cloudId : undefined;
 		const gateway = cloudId
 			? `https://api.atlassian.com/ex/jira/${encodeURIComponent(cloudId)}`
@@ -107,6 +119,7 @@ export class ForkApi {
 		path: string,
 		method = "GET",
 		body?: unknown,
+		onHeaders?: (headers: Headers) => void,
 	): Promise<T> {
 		if (!path.startsWith("/") || path.startsWith("//"))
 			throw new Error("Invalid API path");
@@ -118,6 +131,7 @@ export class ForkApi {
 					method,
 					headers,
 					...(body === undefined ? {} : { body: JSON.stringify(body) }),
+					...(onHeaders ? { onHeaders } : {}),
 				});
 			if (!fallbackBase) return send(base);
 			try {
@@ -171,6 +185,10 @@ export class ForkApi {
 					name: u.display_name,
 					avatarUrl: u.links.avatar?.href ?? null,
 				};
+			} else if (c.provider === "sentry") {
+				identity = await forkSentryIdentity(c, (path) =>
+					this.request(id, path),
+				);
 			} else {
 				const u = await this.request<{
 					accountId: string;

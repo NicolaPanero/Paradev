@@ -5,7 +5,14 @@ import {
 	toolDetails,
 } from "./interaction.js";
 import { formattedReply, updateReply } from "./message.js";
-import { Timeline, uploadFiles, uploadType, validateFiles } from "./mobile.js";
+import {
+	singleRequestLimit,
+	Timeline,
+	uploadFiles,
+	uploadInPieces,
+	uploadType,
+	validateFiles,
+} from "./mobile.js";
 import { navigation } from "./navigation.js";
 
 const el = (id) => document.getElementById(id);
@@ -1712,21 +1719,27 @@ function fileTray(input, message, tray, getFiles, changed, status) {
 async function messageContent(text, files, progress) {
 	const content = text ? [{ type: "text", text }] : [];
 	content.push(
-		...(await uploadFiles(files, upload, (index) =>
-			progress(`Uploading ${index + 1} of ${files.length}…`),
+		...(await uploadFiles(files, upload, (index, sent) =>
+			progress(
+				`Uploading ${index + 1} of ${files.length}…${sent === undefined ? "" : ` ${Math.floor(sent * 100)}%`}`,
+			),
 		)),
 	);
 	return content;
 }
-async function upload(file) {
-	const encoded = await new Promise((resolve, reject) => {
+function encode(blob) {
+	return new Promise((resolve, reject) => {
 		const reader = new FileReader();
 		reader.onerror = () => reject(reader.error);
 		reader.onload = () => resolve(reader.result.split(",")[1]);
-		reader.readAsDataURL(file);
+		reader.readAsDataURL(blob);
 	});
+}
+async function upload(file, partial, progress) {
+	if (file.size > singleRequestLimit)
+		return uploadInPieces(file, partial, { api, encode, progress });
 	return api("upload", {
-		data: { kind: "base64", data: encoded },
+		data: { kind: "base64", data: await encode(file) },
 		mediaType: uploadType(file),
 		originalFilename: file.name,
 	});

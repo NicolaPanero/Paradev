@@ -9,9 +9,12 @@ import {
 	utimesSync,
 	writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { resolveAppHomeDir } from "@superset/agent-setup";
-import { WORKSPACE_ATTACHMENTS_DIR } from "@superset/shared/workspace-attachments";
+import {
+	LEGACY_WORKSPACE_ATTACHMENTS_DIR,
+	WORKSPACE_ATTACHMENTS_DIR,
+} from "@superset/shared/workspace-attachments";
 import { z } from "zod";
 import type { HostDb } from "../db";
 import { projects, workspaces } from "../db/schema";
@@ -20,6 +23,11 @@ export const DEFAULT_ATTACHMENT_RETENTION_DAYS = 30;
 export const MAX_ATTACHMENT_RETENTION_DAYS = 3650;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIRST_SWEEP_DELAY_MS = 60_000;
+const ATTACHMENT_DIRS = [
+	WORKSPACE_ATTACHMENTS_DIR,
+	LEGACY_WORKSPACE_ATTACHMENTS_DIR,
+];
+const IMAGE_REFERENCES_DIR = ".image-references";
 
 const retentionFile = z.object({
 	days: z.number().int().min(0).max(MAX_ATTACHMENT_RETENTION_DAYS),
@@ -73,6 +81,27 @@ export interface AttachmentSweepResult {
 	freedBytes: number;
 }
 
+function namesIn(directory: string): string[] {
+	try {
+		return readdirSync(directory);
+	} catch {
+		return [];
+	}
+}
+
+/** Each reference names one image of the folder and has no use without it. */
+function sweepImageReferences(directory: string): void {
+	const references = join(directory, IMAGE_REFERENCES_DIR);
+	for (const name of namesIn(references)) {
+		const path = join(references, name);
+		try {
+			const image: unknown = JSON.parse(readFileSync(path, "utf8"));
+			if (typeof image !== "string") continue;
+			if (!existsSync(join(directory, basename(image)))) unlinkSync(path);
+		} catch {}
+	}
+}
+
 /** `.gitignore` keeps the folder out of git status, so it is never swept. */
 export function sweepAttachmentDirectories(
 	roots: Iterable<string>,
@@ -82,15 +111,11 @@ export function sweepAttachmentDirectories(
 	const result: AttachmentSweepResult = { deleted: 0, freedBytes: 0 };
 	if (days <= 0) return result;
 	const cutoff = now - days * DAY_MS;
-	for (const root of new Set(roots)) {
-		const directory = join(root, WORKSPACE_ATTACHMENTS_DIR);
-		let names: string[];
-		try {
-			names = readdirSync(directory);
-		} catch {
-			continue;
-		}
-		for (const name of names) {
+	const directories = [...new Set(roots)].flatMap((root) =>
+		ATTACHMENT_DIRS.map((folder) => join(root, folder)),
+	);
+	for (const directory of directories) {
+		for (const name of namesIn(directory)) {
 			if (name === ".gitignore") continue;
 			const path = join(directory, name);
 			try {
@@ -101,6 +126,7 @@ export function sweepAttachmentDirectories(
 				result.freedBytes += stat.size;
 			} catch {}
 		}
+		sweepImageReferences(directory);
 	}
 	return result;
 }

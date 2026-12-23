@@ -1,0 +1,94 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { QueryClientProvider } from "@tanstack/react-query";
+import type { ContextType } from "react";
+import { freezeTime } from "renderer/lib/storybook/freezeTime";
+import { StoryRouter } from "renderer/lib/storybook/StoryRouter";
+import { HostWorkspacesContext } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider/HostWorkspacesProvider";
+import { LocalHostServiceContext } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider/LocalHostServiceProvider";
+import { expect, userEvent, within } from "storybook/test";
+import {
+	analyzingRun,
+	askFixRun,
+	doneRun,
+	readyRun,
+} from "./components/ForkFlowCard/fixtures";
+import { ForkFlows } from "./ForkFlows";
+import { flowRule, forkAutomationStoryClient, rule } from "./fixtures";
+
+const runs = [askFixRun, readyRun, analyzingRun, doneRun].map((run, index) => ({
+	...run,
+	id: `run-${index}`,
+	ruleId: flowRule.id,
+}));
+const busy = () => forkAutomationStoryClient({ rules: [flowRule, rule], runs });
+
+const localHost: ContextType<typeof LocalHostServiceContext> = {
+	machineId: "machine",
+	activeHostUrl: null,
+	activeOrganizationId: "org",
+	activeOrganizationName: "Acme",
+	hostServiceStatus: "running",
+	waitForHostReady: async () => null,
+};
+const hostWorkspaces = {
+	workspaces: [],
+} as unknown as ContextType<typeof HostWorkspacesContext>;
+const shows =
+	(text: RegExp) =>
+	async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+		await expect(
+			(await within(canvasElement).findAllByText(text))[0],
+		).toBeVisible();
+	};
+
+const meta = {
+	component: ForkFlows,
+	beforeEach: () => freezeTime(new Date(askFixRun.updatedAt + 300_000)),
+	parameters: { client: busy },
+	decorators: [
+		(Story, { parameters }) => (
+			<StoryRouter>
+				<QueryClientProvider client={parameters.client()}>
+					<LocalHostServiceContext.Provider value={localHost}>
+						<HostWorkspacesContext.Provider value={hostWorkspaces}>
+							<div className="flex h-screen">
+								<Story />
+							</div>
+						</HostWorkspacesContext.Provider>
+					</LocalHostServiceContext.Provider>
+				</QueryClientProvider>
+			</StoryRouter>
+		),
+	],
+	args: { search: {} },
+} satisfies Meta<typeof ForkFlows>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Activity: Story = { play: shows(/Is this the right fix/) };
+export const YourFlows: Story = {
+	args: { search: { tab: "flows" } },
+	play: shows(/Support triage/),
+};
+export const History: Story = {
+	args: { search: { tab: "history" } },
+	play: shows(/Done/),
+};
+export const FirstFlow: Story = {
+	parameters: { client: () => forkAutomationStoryClient({ rules: [] }) },
+	play: shows(/Where does it start|Sentry/),
+};
+export const EditAFlow: Story = {
+	args: { search: { edit: flowRule.id } },
+	play: shows(/Which errors/),
+};
+export const NewManualFlow: Story = {
+	args: { search: { edit: "new", start: "manual" } },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await userEvent.click(page.getByText("Do everything"));
+		await expect(
+			page.getByRole("radio", { name: /Do everything/ }),
+		).toBeChecked();
+	},
+};
