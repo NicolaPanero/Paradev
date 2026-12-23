@@ -76,14 +76,15 @@ export class Timeline {
 	}
 }
 
-export const fileLimit = 8 * 1024 * 1024;
+export const fileLimit = 200 * 1024 * 1024;
+export const singleRequestLimit = 8 * 1024 * 1024;
 export const maxFiles = 10;
 export function validateFiles(selected, added) {
 	if (selected.length + added.length > maxFiles)
 		throw Error("Choose up to 10 files per message.");
 	for (const file of added) {
 		if (!file.size) throw Error(`${file.name} is empty.`);
-		if (file.size > fileLimit) throw Error(`${file.name} exceeds 8 MiB.`);
+		if (file.size > fileLimit) throw Error(`${file.name} exceeds 200 MiB.`);
 	}
 }
 
@@ -92,7 +93,11 @@ export async function uploadFiles(files, upload, progress) {
 	for (const [index, entry] of files.entries()) {
 		if (!entry.uploaded) {
 			progress(index);
-			entry.uploaded = await upload(await prepareFile(entry.file));
+			entry.prepared ??= await prepareFile(entry.file);
+			entry.partial ??= {};
+			entry.uploaded = await upload(entry.prepared, entry.partial, (sent) =>
+				progress(index, sent),
+			);
 		}
 		content.push({
 			type: "attachment",
@@ -103,6 +108,53 @@ export async function uploadFiles(files, upload, progress) {
 		});
 	}
 	return content;
+}
+
+const pieceAttempts = 3;
+async function sendPiece(send, pause) {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await send();
+		} catch (error) {
+			if (!(error instanceof TypeError) || attempt === pieceAttempts)
+				throw error;
+			await new Promise((resolve) => setTimeout(resolve, pause * attempt));
+		}
+	}
+}
+/** `partial` keeps what the host already has, so a new send continues from there. */
+export async function uploadInPieces(
+	file,
+	partial,
+	{ api, encode, progress, pause = 1000 },
+) {
+	if (!partial.uploadId)
+		Object.assign(
+			partial,
+			await api("beginUpload", {
+				mediaType: uploadType(file),
+				originalFilename: file.name,
+				sizeBytes: file.size,
+			}),
+			{ offset: 0 },
+		);
+	const { uploadId, chunkBytes } = partial;
+	try {
+		while (partial.offset < file.size) {
+			const { offset } = partial;
+			progress(offset / file.size);
+			const data = await encode(file.slice(offset, offset + chunkBytes));
+			await sendPiece(
+				() => api("appendUpload", { uploadId, offset, data }),
+				pause,
+			);
+			partial.offset = offset + chunkBytes;
+		}
+		return await api("finishUpload", { uploadId });
+	} catch (error) {
+		if (error.message === "Upload not found") partial.uploadId = null;
+		throw error;
+	}
 }
 
 const inlineImage = /^image\/(png|jpeg|webp|gif)$/i;

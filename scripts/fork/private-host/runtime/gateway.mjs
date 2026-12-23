@@ -45,6 +45,9 @@ const routes = new Map(
 		transfer: ["sessionTransfer.prepareFromChat", true],
 		lineage: ["sessionTransfer.lineage"],
 		upload: ["attachments.upload", true],
+		beginUpload: ["forkAttachments.beginUpload", true],
+		appendUpload: ["forkAttachments.appendUpload", true],
+		finishUpload: ["forkAttachments.finishUpload", true],
 		diff: ["git.getDiffPatch"],
 		gitStatus: ["git.getStatus"],
 		discover: ["discoverSessions", false, true],
@@ -241,7 +244,7 @@ export function createGateway({
 				res.setHeader("Set-Cookie", sessionCookie(token));
 			}
 			const limit =
-				req.url === "/upload"
+				req.url === "/upload" || req.url === "/appendUpload"
 					? 12 * 1024 * 1024
 					: open
 						? SMALL_BODY

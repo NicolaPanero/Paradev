@@ -36,6 +36,8 @@ try {
 		fail = true;
 	const errors = [];
 	let draftGroup;
+	const pieces = [];
+	const pieceBytes = 4 * 1024 * 1024;
 	const bytes = new Map();
 	page.on("pageerror", (err) => {
 		errors.push(err.message);
@@ -320,6 +322,25 @@ try {
 				sizeBytes: bytes.get(data.originalFilename).length,
 			};
 		}
+		if (path === "/beginUpload") {
+			assert.equal(data.sizeBytes, 2.25 * pieceBytes);
+			response = { uploadId: "large", chunkBytes: pieceBytes };
+		}
+		if (path === "/appendUpload") {
+			pieces.push(data);
+			if (pieces.length === 2)
+				return r.fulfill({
+					status: 503,
+					json: { error: { message: "Retry piece" } },
+				});
+		}
+		if (path === "/finishUpload")
+			response = {
+				attachmentId: "00000000-0000-4000-8000-00000000abcd",
+				mediaType: "text/csv",
+				originalFilename: "export.csv",
+				sizeBytes: 2.25 * pieceBytes,
+			};
 		if (path === "/send") {
 			send = data;
 			response = { itemId: "u", queued: false };
@@ -972,6 +993,42 @@ try {
 	assert.equal(send.content.length, 1);
 	assert.equal(send.content[0].name, "LICENSE");
 	assert.equal(send.content[0].mimeType, "application/octet-stream");
+	const large = Buffer.alloc(2.25 * pieceBytes, "0123456789abcdefg");
+	await page.locator("[name=attachment]").setInputFiles({
+		name: "export.csv",
+		mimeType: "text/csv",
+		buffer: large,
+	});
+	await page.evaluate(() => {
+		const label = document.querySelector("#turn-label");
+		window.labels = new Set();
+		new MutationObserver(() => labels.add(label.textContent)).observe(label, {
+			childList: true,
+			characterData: true,
+			subtree: true,
+		});
+	});
+	await page.click(".send");
+	await page.waitForFunction(() =>
+		document.querySelector("#status").textContent.includes("Retry piece"),
+	);
+	assert.equal(await page.locator(".preview").count(), 1);
+	await Promise.all([
+		page.waitForResponse((response) => response.url().endsWith("/send")),
+		page.click(".send"),
+	]);
+	assert.deepEqual(
+		pieces.map((piece) => piece.offset / pieceBytes),
+		[0, 1, 1, 2],
+	);
+	assert(
+		Buffer.concat(
+			[0, 2, 3].map((i) => Buffer.from(pieces[i].data, "base64")),
+		).equals(large),
+	);
+	assert.equal(send.content[0].name, "export.csv");
+	const labels = await page.evaluate(() => [...window.labels]);
+	assert(labels.includes("Uploading 1 of 1… 44%"), labels.join(" | "));
 	await page.click("#open-navigation");
 	await page.click("#add-workspace");
 	await page.locator(".project-option").first().click();
