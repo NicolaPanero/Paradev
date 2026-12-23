@@ -8,8 +8,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useForkConnections } from "../../hooks/useForkConnections";
+import { FORK_FLOWS_VERSION } from "../../hooks/useForkFlowRuns";
 import { required } from "../../utils/required";
 import { ForkRelativeTime } from "../ForkRelativeTime";
+import { ForkContinueRun } from "./components/ForkContinueRun";
 import { ForkJiraMoveNote } from "./components/ForkJiraMoveNote";
 
 export const FORK_AUTOMATION_STATE_LABELS: Record<string, MessageDescriptor> = {
@@ -38,21 +40,18 @@ const STATE_TONE: Record<string, string> = {
 };
 
 const RETRYABLE = ["failed", "unknown", "cancelled", "skipped", "agent_done"];
+const CONTINUABLE = ["agent_done", "verified", "unknown"];
 
 export function ForkAutomationRuns({
 	ruleId,
-	connectionId,
 	filterState,
-	onNavigate,
 	states,
 	limit,
 	emptyText,
 	wrapTitles = false,
 }: {
 	ruleId?: string;
-	connectionId?: string;
 	filterState?: string;
-	onNavigate?: () => void;
 	states?: string[];
 	limit?: number;
 	emptyText?: ReactNode;
@@ -63,12 +62,12 @@ export function ForkAutomationRuns({
 	const navigate = useNavigate();
 	const cache = useQueryClient();
 	const supported = (data?.version ?? 0) >= 9;
+	const canContinue = (data?.version ?? 0) >= FORK_FLOWS_VERSION;
 	const key = [
 		"fork-integrations",
 		hostUrl,
 		"automation-attempts",
 		ruleId,
-		connectionId,
 		filterState,
 	];
 	const attempts = useQuery({
@@ -76,7 +75,6 @@ export function ForkAutomationRuns({
 		queryFn: () =>
 			required(client).forkTasks.automationAttempts.query({
 				id: ruleId,
-				connectionId,
 				state: filterState,
 			}),
 		enabled: !!client && supported,
@@ -184,13 +182,20 @@ export function ForkAutomationRuns({
 						</details>
 					)}
 					<div className="flex flex-wrap gap-1">
+						{canContinue &&
+							attempt.workspaceId &&
+							CONTINUABLE.includes(attempt.state) && (
+								<ForkContinueRun
+									attemptId={attempt.id}
+									ruleId={attempt.ruleId}
+								/>
+							)}
 						{attempt.workspaceId &&
 							!["queued", "skipped", "cancelled"].includes(attempt.state) && (
 								<Button
 									size="xs"
 									variant="ghost"
 									onClick={() => {
-										onNavigate?.();
 										void navigate({
 											to: "/workspace/$workspaceId",
 											params: { workspaceId: required(attempt.workspaceId) },

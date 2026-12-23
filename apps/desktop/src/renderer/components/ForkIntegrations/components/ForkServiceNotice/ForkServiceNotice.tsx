@@ -1,5 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ForkProviderId } from "@superset/shared/fork-integrations";
+import {
+	FORK_PROVIDER_DEFINITIONS,
+	type ForkProviderId,
+} from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { LuTriangleAlert } from "react-icons/lu";
@@ -14,9 +17,7 @@ export function ForkServiceNotice({
 	sidebar?: boolean;
 }) {
 	const { t } = useLingui();
-	const name = { github: "GitHub", bitbucket: "Bitbucket", jira: "Jira" }[
-		provider
-	];
+	const { name } = FORK_PROVIDER_DEFINITIONS[provider];
 	const title = t({ message: `${name} unreachable` });
 	const detail = t({
 		message:

@@ -52,7 +52,9 @@ export function ForkRepositoryPicker({
 	const supported = !!data?.version;
 	const accounts = supported
 		? connections
-				.filter((c) => c.enabled && c.provider !== "jira")
+				.filter(
+					(c) => c.enabled && ["github", "bitbucket"].includes(c.provider),
+				)
 				.sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault))
 		: [
 				{

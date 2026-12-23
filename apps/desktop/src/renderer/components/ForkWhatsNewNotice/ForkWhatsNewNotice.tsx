@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-upstream-2.0.22-1";
+export const FORK_WHATS_NEW_ID = "paradev-flows-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,23 +33,19 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"See when a newer Claude Code is on the latest channel, and install it from Fork Settings.",
+				"Flows take a problem from its analysis to the pull request. You choose how much they do by themselves.",
 		}),
 		t({
 			message:
-				"Claude 5.6 and GPT-6.3 Astra are available, and every launch shows its model and effort.",
+				"Connect Sentry and pick the projects, environments and searches that start a flow.",
 		}),
 		t({
 			message:
-				"When a chat reaches its limit, move it to another account and it continues. This now works for Codex too.",
+				"A flow shows the cause, the change, the checks and the risks before you merge.",
 		}),
 		t({
 			message:
-				"Automation runs no longer stay stuck after a restart, a manual stop or an archived workspace.",
-		}),
-		t({
-			message:
-				"Archived workspaces are kept until you delete them, unless you choose a time limit.",
+				"Continue an automation run that already ended as a flow, from its analysis.",
 		}),
 	];
 	const notice: DesktopNotice = {

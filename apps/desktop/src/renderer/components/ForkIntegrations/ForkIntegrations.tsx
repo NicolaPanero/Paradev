@@ -1,6 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
+	FORK_PROVIDER_DEFINITIONS,
 	FORK_PROVIDERS,
+	type ForkOAuthProviderId,
 	type ForkProviderId,
 } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
@@ -19,7 +21,13 @@ import { ForkServiceNotices } from "./components/ForkServiceNotices";
 import { useForkConnections } from "./hooks/useForkConnections";
 import { required } from "./utils/required";
 
-export function ForkIntegrations() {
+const SENTRY_VERSION = 12;
+
+export function ForkIntegrations({
+	providers = FORK_PROVIDERS,
+}: {
+	providers?: readonly ForkProviderId[];
+}) {
 	const { t } = useLingui();
 	const { client, connections, data, isError, isPending, refresh } =
 		useForkConnections();
@@ -56,7 +64,7 @@ export function ForkIntegrations() {
 			providers,
 			connectionId,
 		}: {
-			providers: ForkProviderId[];
+			providers: ForkOAuthProviderId[];
 			connectionId?: string;
 		}) =>
 			required(client).forkConnections.startOAuth.mutate({
@@ -120,17 +128,22 @@ export function ForkIntegrations() {
 				</p>
 			</div>
 			<div className="divide-y rounded-lg border">
-				{FORK_PROVIDERS.map((provider) => (
-					<ForkConnectionCard
-						key={provider}
-						provider={provider}
-						brokerUrl={brokerUrl}
-						onOAuth={(providers, connectionId) =>
-							start.mutate({ providers, connectionId })
-						}
-						onSetupOAuth={setupOAuth}
-					/>
-				))}
+				{providers
+					.filter(
+						(provider) =>
+							provider !== "sentry" || (data?.version ?? 0) >= SENTRY_VERSION,
+					)
+					.map((provider) => (
+						<ForkConnectionCard
+							key={provider}
+							provider={provider}
+							brokerUrl={brokerUrl}
+							onOAuth={(providers, connectionId) =>
+								start.mutate({ providers, connectionId })
+							}
+							onSetupOAuth={setupOAuth}
+						/>
+					))}
 			</div>
 			<Collapsible
 				open={oauthOpen || !!attemptId || !!oauthFailed}
@@ -182,13 +195,7 @@ export function ForkIntegrations() {
 						<div className="flex flex-wrap items-center gap-3 text-sm">
 							<span>
 								{discovery.data.providers
-									.map((p) =>
-										p === "jira"
-											? "Jira"
-											: p === "bitbucket"
-												? "Bitbucket"
-												: "GitHub",
-									)
+									.map((provider) => FORK_PROVIDER_DEFINITIONS[provider].name)
 									.join(" · ")}
 							</span>
 							{discovery.data.providers.includes("jira") &&

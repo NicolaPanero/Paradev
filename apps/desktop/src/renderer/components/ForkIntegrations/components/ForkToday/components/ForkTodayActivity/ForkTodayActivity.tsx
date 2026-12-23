@@ -1,80 +1,84 @@
-import { Trans } from "@lingui/react/macro";
-import { formatNumber } from "@superset/i18n/format";
-import { useQuery } from "@tanstack/react-query";
-import { Bot, Check, Loader2 } from "lucide-react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Button } from "@superset/ui/button";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Bot, Check } from "lucide-react";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
-import { required } from "../../../../utils/required";
-import { ForkAutomationRuns } from "../../../ForkAutomationRuns";
+import { useForkFlowRuns } from "../../../../hooks/useForkFlowRuns";
+import { ForkRunGroups } from "../../../ForkAutomationRuns/components/ForkRunGroups";
+import { FORK_FLOW_STATE_LABELS } from "../../../ForkFlows/constants";
+import { forkFlowNeedsUser } from "../../../ForkFlows/utils/forkFlowAlert";
+import { ForkRunSection } from "../../../ForkRunSection";
 import { ForkTodayPanel } from "../ForkTodayPanel";
+
+/** The flows that need the user, and the open runs of the other automations. */
 export function ForkTodayActivity() {
-	const { client, hostUrl, data } = useForkConnections();
-	const supported = (data?.version ?? 0) >= 9;
-	const attempts = useQuery({
-		queryKey: ["fork-integrations", hostUrl, "automation-attempts", undefined],
-		queryFn: () => required(client).forkTasks.automationAttempts.query({}),
-		enabled: !!client && supported,
-		refetchInterval: 10_000,
-		retry: false,
-		networkMode: "always",
-	});
-	if (!supported) return null;
-	const groups = [
-		{
-			title: <Trans>Agents waiting for you</Trans>,
-			states: ["waiting_input"],
-			tone: "bg-warning",
-		},
-		{
-			title: <Trans>Runs to check</Trans>,
-			states: ["failed", "unknown", "agent_done"],
-			tone: "bg-primary",
-		},
-		{
-			title: <Trans>In progress</Trans>,
-			states: ["queued", "launching", "running", "verifying"],
-			tone: "bg-success",
-		},
-	]
-		.map((g) => ({
-			...g,
-			count: (attempts.data ?? []).filter((a) => g.states.includes(a.state))
-				.length,
-		}))
-		.filter((g) => g.count > 0);
+	const { i18n } = useLingui();
+	const { data } = useForkConnections();
+	const flows = useForkFlowRuns();
+	if ((data?.version ?? 0) < 9) return null;
+	const waiting = (flows.data ?? []).filter(forkFlowNeedsUser);
 	return (
-		<ForkTodayPanel icon={Bot} title={<Trans>Automations</Trans>}>
+		<ForkTodayPanel
+			icon={Bot}
+			title={<Trans>Automations</Trans>}
+			actions={
+				flows.supported && (
+					<Button asChild size="sm" variant="ghost">
+						<Link to="/flows">
+							<Trans>All flows</Trans>
+							<ArrowRight className="size-3.5" aria-hidden />
+						</Link>
+					</Button>
+				)
+			}
+		>
 			<div className="space-y-5 p-4 @min-[640px]/today:p-5">
-				{attempts.error ? (
-					<p role="alert" className="break-words text-xs text-destructive">
-						{attempts.error.message}
-					</p>
-				) : attempts.isPending ? (
-					<p className="flex items-center gap-2 text-sm text-muted-foreground">
-						<Loader2 className="size-4 animate-spin" aria-hidden />
-						<Trans>Loading...</Trans>
-					</p>
-				) : groups.length === 0 ? (
-					<p className="flex items-center gap-2 text-sm text-muted-foreground">
-						<Check className="size-4 shrink-0 text-success" aria-hidden />
-						<Trans>Nothing to check.</Trans>
-					</p>
-				) : (
-					groups.map((group) => (
-						<div key={group.states[0]} className="min-w-0 space-y-3">
-							<h3 className="flex items-center gap-2 text-xs font-medium">
-								<span
-									className={`size-1.5 shrink-0 rounded-full ${group.tone}`}
-									aria-hidden
-								/>
-								<span className="min-w-0 flex-1">{group.title}</span>
-								<span className="tabular-nums text-muted-foreground">
-									{formatNumber(group.count)}
-								</span>
-							</h3>
-							<ForkAutomationRuns states={group.states} limit={20} wrapTitles />
-						</div>
-					))
+				{waiting.length > 0 && (
+					<ForkRunSection
+						title={<Trans>Flows waiting for you</Trans>}
+						tone="bg-warning"
+						count={waiting.length}
+					>
+						<ul className="space-y-2">
+							{waiting.map((run) => (
+								<li key={run.id}>
+									<Link
+										to="/flows"
+										search={{ run: run.id }}
+										className="block rounded-lg border border-border/60 px-3 py-2 text-sm hover:bg-fill-hover"
+									>
+										<span className="font-medium [overflow-wrap:anywhere]">
+											{run.title}
+										</span>
+										<span className="block text-xs text-muted-foreground">
+											{i18n._(
+												FORK_FLOW_STATE_LABELS[
+													run.state === "working" ? "waiting" : run.state
+												],
+											)}{" "}
+											· {run.ruleName}
+										</span>
+									</Link>
+								</li>
+							))}
+						</ul>
+					</ForkRunSection>
 				)}
+				{flows.error && (
+					<p role="alert" className="break-words text-xs text-destructive">
+						{flows.error.message}
+					</p>
+				)}
+				<ForkRunGroups
+					empty={
+						waiting.length === 0 && (
+							<p className="flex items-center gap-2 text-sm text-muted-foreground">
+								<Check className="size-4 shrink-0 text-success" aria-hidden />
+								<Trans>Nothing to check.</Trans>
+							</p>
+						)
+					}
+				/>
 			</div>
 		</ForkTodayPanel>
 	);
