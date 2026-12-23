@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import {
 	FORK_INTEGRATIONS_VERSION,
+	FORK_PROVIDERS,
+	type ForkIdentity,
 	forkRepositoryKey,
 	forkTaskBranch,
 	parseForkRemote,
@@ -17,7 +19,10 @@ import {
 	forkWorkspacePullRequests,
 } from "../../../db/fork-schema";
 import { projects, workspaces } from "../../../db/schema";
-import { SYSTEM_GITHUB } from "../../../fork-integrations/fork-api";
+import {
+	forkProbePath,
+	SYSTEM_GITHUB,
+} from "../../../fork-integrations/fork-api";
 import { forkAvailability } from "../../../fork-integrations/fork-availability";
 import { ForkGitCredentialProvider } from "../../../fork-integrations/fork-credentials";
 import { forkFetch } from "../../../fork-integrations/fork-http";
@@ -41,6 +46,7 @@ import {
 } from "../../../fork-integrations/fork-jira-worklog";
 import {
 	discoverForkBroker,
+	forkOAuthProvider,
 	forkOAuthStatus,
 	revokeForkGrant,
 	startForkOAuth,
@@ -55,6 +61,7 @@ import {
 	forkPullRequestSearchInput,
 	forkSearchPullRequests,
 } from "../../../fork-integrations/fork-search-pull-requests";
+import { forkSentryAccount } from "../../../fork-integrations/fork-sentry-account";
 import { forkServices as services } from "../../../fork-integrations/fork-services";
 import {
 	forkSaveTimesheetSettings,
@@ -72,9 +79,10 @@ import { createFromClone } from "../project/handlers";
 import { workspacesRouter } from "../workspaces/workspaces";
 import { forkJiraAutomationProcedures } from "./fork-jira-automations";
 import { forkJiraBoardProcedures } from "./fork-jira-board-procedures";
+import { forkSentryProcedures } from "./fork-sentry-procedures";
 
 const exec = promisify(execFile);
-const provider = z.enum(["github", "bitbucket", "jira"]);
+const provider = z.enum(FORK_PROVIDERS);
 const connectionId = z.string().min(1).max(200);
 const workflowTarget = z.object({
 	connectionId,
@@ -151,10 +159,7 @@ export const forkConnectionsRouter = router({
 	availability: read.query(async ({ ctx }) => {
 		const { store, api } = services(ctx);
 		return forkAvailability(store).check(store.list(), (connection) =>
-			api.request(
-				connection.id,
-				connection.provider === "jira" ? "/rest/api/3/myself" : "/user",
-			),
+			api.request(connection.id, forkProbePath(connection)),
 		);
 	}),
 	setBrokerUrl: local
@@ -212,17 +217,19 @@ export const forkConnectionsRouter = router({
 				token: z.string().min(1).max(8192),
 				site: z.string().url().optional(),
 				cloudId: z.string().max(200).optional(),
+				organization: z.string().trim().min(1).max(100).optional(),
 				label: z.string().max(100).optional(),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const { store, api } = services(ctx);
-			if (input.provider !== "github" && !input.email)
+			if (["bitbucket", "jira"].includes(input.provider) && !input.email)
 				throw new TRPCError({
 					code: "BAD_REQUEST",
 					message: "Enter your Atlassian email",
 				});
 			let site: string | null = null,
+				identity: ForkIdentity | null = null,
 				cloudId = input.cloudId;
 			if (input.provider === "jira") {
 				if (!input.site)
@@ -265,13 +272,25 @@ export const forkConnectionsRouter = router({
 					code: "BAD_REQUEST",
 					message: "Add another account for a different Jira site",
 				});
+			if (input.provider === "sentry") {
+				({ site, identity } = await forkSentryAccount(api.transport, {
+					token: input.token,
+					site: input.site ?? previous?.site ?? undefined,
+					organization: input.organization ?? previous?.identity?.login,
+				}));
+				if (previous?.identity && previous.identity.id !== identity.id)
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message: "Add another account for a different Sentry organization",
+					});
+			}
 			if (!previous) store.keepDefaultBefore(input.provider);
 			const c = previous ?? store.create(input.provider, "token", site);
 			store.save(
 				{
 					...c,
 					mode: "token",
-					identity: null,
+					identity,
 					verifiedAt: null,
 					label: input.label || c.label,
 					site,
@@ -321,7 +340,7 @@ export const forkConnectionsRouter = router({
 		.input(
 			z.object({
 				url: z.string().url(),
-				providers: z.array(provider).min(1).max(3),
+				providers: z.array(forkOAuthProvider).min(1).max(3),
 				connectionId: connectionId.optional(),
 			}),
 		)
@@ -865,6 +884,7 @@ export const forkScmRouter = router({
 export const forkTasksRouter = router({
 	...forkJiraAutomationProcedures,
 	...forkJiraBoardProcedures,
+	...forkSentryProcedures,
 	createWorkspace: local
 		.input(
 			taskTarget.extend({

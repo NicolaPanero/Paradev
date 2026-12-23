@@ -100,3 +100,31 @@ test("a connection lost while reading JSON or a diff remains a recoverable servi
 		});
 	}
 });
+
+test("a refused request shows the reason that Sentry gives", async () => {
+	const fetcher = (async () =>
+		Response.json(
+			{ detail: "Invalid status value of 'broken'" },
+			{ status: 400 },
+		)) as unknown as typeof fetch;
+	await expect(
+		forkFetch("https://us.sentry.io/api/0/issues/", {}, fetcher),
+	).rejects.toMatchObject({
+		code: "BAD_REQUEST",
+		message: "Invalid status value of 'broken'",
+	});
+});
+
+test("a caller can read the headers of a good answer", async () => {
+	const links: (string | null)[] = [];
+	const fetcher = (async () =>
+		Response.json([], {
+			headers: { link: "next" },
+		})) as unknown as typeof fetch;
+	await forkFetch(
+		"https://us.sentry.io/api/0/issues/",
+		{ onHeaders: (headers) => links.push(headers.get("link")) },
+		fetcher,
+	);
+	expect(links).toEqual(["next"]);
+});

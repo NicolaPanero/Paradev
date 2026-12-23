@@ -91,6 +91,8 @@ export const forkJiraWorklogOps = sqliteTable("fork_jira_worklog_ops", {
 
 export type ForkAutomationSourceKind =
 	| "jira"
+	| "sentry"
+	| "manual"
 	| "pr_comments"
 	| "ci_failure"
 	| "schedule";
@@ -134,6 +136,9 @@ export const forkAutomationRuleOptions = sqliteTable(
 		targetLimit: integer("target_limit"),
 		pausedReason: text("paused_reason"),
 		failures: integer().notNull().default(0),
+		flow: text({ mode: "json" }).$type<
+			import("@superset/shared/fork-integrations").ForkFlowConfig
+		>(),
 	},
 );
 export const forkAutomationSettings = sqliteTable("fork_automation_settings", {
@@ -185,6 +190,41 @@ export const forkAutomationAttempts = sqliteTable("fork_automation_attempts", {
 	jiraMove: text("jira_move", { mode: "json" }).$type<
 		import("@superset/shared/fork-integrations").ForkJiraMove
 	>(),
+	flowRunId: text("flow_run_id"),
+	flowTask:
+		text("flow_task").$type<
+			import("@superset/shared/fork-integrations").ForkFlowReportKind
+		>(),
+	/** The session this run continues instead of starting a new one. */
+	continueTerminalId: text("continue_terminal_id"),
+	createdAt: integer("created_at").notNull(),
+	updatedAt: integer("updated_at").notNull(),
+});
+export const forkFlowRuns = sqliteTable("fork_flow_runs", {
+	id: text().primaryKey(),
+	ruleId: text("rule_id")
+		.notNull()
+		.references(() => forkJiraAutomations.id, { onDelete: "cascade" }),
+	eventKey: text("event_key").notNull(),
+	target: text(),
+	title: text().notNull(),
+	url: text(),
+	state: text()
+		.notNull()
+		.$type<import("@superset/shared/fork-integrations").ForkFlowRunState>(),
+	step: text()
+		.notNull()
+		.$type<import("@superset/shared/fork-integrations").ForkFlowStep>(),
+	/** What is known and done so far. Only the flow engine writes it. */
+	data: text({ mode: "json" })
+		.notNull()
+		.$type<import("../fork-integrations/fork-flow-runs").ForkFlowData>(),
+	workspaceId: text("workspace_id"),
+	attemptId: text("attempt_id"),
+	ticketId: text("ticket_id"),
+	reason:
+		text().$type<import("@superset/shared/fork-integrations").ForkFlowReason>(),
+	detail: text(),
 	createdAt: integer("created_at").notNull(),
 	updatedAt: integer("updated_at").notNull(),
 });

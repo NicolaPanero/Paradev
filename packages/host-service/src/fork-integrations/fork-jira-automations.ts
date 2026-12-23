@@ -1,15 +1,10 @@
-import {
-	forkDefaultAutomationTags,
-	forkTaskBranch,
-} from "@superset/shared/fork-integrations";
+import { forkTaskBranch } from "@superset/shared/fork-integrations";
 import { eq } from "drizzle-orm";
 import {
 	forkAutomationAttempts,
 	forkJiraAutomationLaunches,
 } from "../db/fork-schema";
-import { workspacesRouter } from "../trpc/router/workspaces/workspaces";
 import type { HostServiceContext } from "../types";
-import { getLocalWorkspace } from "../workspaces/local-workspace-store";
 import {
 	type ForkAutomationDeps,
 	type ForkAutomationLaunchResult,
@@ -24,31 +19,21 @@ import {
 import {
 	type ForkAutomationRule,
 	forkAutomationSources,
-	forkAutomationWorkspaceTags,
 	forkJiraStart,
 } from "./fork-automation-sources";
+import {
+	forkAutomationSlug,
+	forkAutomationWorkspace,
+} from "./fork-automation-workspace";
+import type { ForkFlows } from "./fork-flow-driver";
+import { forkHostFlows } from "./fork-flow-host";
+import { forkLaunchFlowAttempt } from "./fork-flow-launch";
 import { launchForkJiraAgent, prepareForkJiraLaunch } from "./fork-jira-launch";
 import { forkCheckJiraMerges } from "./fork-jira-merge";
-import {
-	forkAdvanceTask,
-	forkLinkedTasks,
-	forkLinkTask,
-} from "./fork-jira-workflow";
+import { forkAdvanceTask, forkLinkedTasks } from "./fork-jira-workflow";
 import { forkServices } from "./fork-services";
 
 type Attempt = typeof forkAutomationAttempts.$inferSelect;
-
-function slug(value: string): string {
-	return (
-		value
-			.normalize("NFKD")
-			.replace(/[̀-ͯ]/g, "")
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-|-$/g, "")
-			.slice(0, 40) || "run"
-	);
-}
 
 /** Creates or reuses the run's workspace, then starts the rule's agent in it. */
 export async function forkLaunchAutomationAttempt(
@@ -70,49 +55,37 @@ export async function forkLaunchAutomationAttempt(
 				effort: options.effort ?? undefined,
 			})
 		: {};
-	let workspaceId = attempt.workspaceId;
-	if (!workspaceId) throw new Error("The run has no workspace");
-	const existing = getLocalWorkspace(ctx.db, workspaceId);
-	if (existing?.archivedAt)
-		throw new Error("The workspace for this run is archived");
-	let prompt = attempt.prompt;
+	const id = attempt.workspaceId;
+	if (!id) throw new Error("The run has no workspace");
 	const jiraTask =
 		rule.options.sourceKind === "jira" && attempt.target
 			? await forkServices(ctx).jira.get(rule.connectionId, attempt.target)
 			: null;
-	if (jiraTask?.description) prompt = `${prompt}\n\n${jiraTask.description}`;
+	const prompt = [attempt.prompt, jiraTask?.description]
+		.filter(Boolean)
+		.join("\n\n");
 	if (stopped()) throw new Error("Host is stopping");
-	if (!existing) {
-		const day = new Date().toISOString().slice(0, 10);
-		const created = await workspacesRouter.createCaller(ctx).create({
-			id: workspaceId,
-			projectId: rule.projectId,
-			name: jiraTask ? `${jiraTask.key} ${jiraTask.title}` : attempt.title,
-			branch: jiraTask
-				? forkTaskBranch(jiraTask.key, jiraTask.title, jiraTask.type?.name)
-				: `automation/${slug(rule.name)}-${day}-${attempt.id.slice(0, 6)}`,
-			tags:
-				forkAutomationWorkspaceTags(rule) ??
-				forkDefaultAutomationTags(rule.options.sourceKind),
-		});
-		// An issue run again gets the workspace that already has its branch.
-		if (created.workspace.id !== workspaceId) {
-			workspaceId = created.workspace.id;
-			ctx.db
-				.update(forkAutomationAttempts)
-				.set({ workspaceId })
-				.where(eq(forkAutomationAttempts.id, attempt.id))
-				.run();
-		}
-		if (jiraTask)
-			forkLinkTask(ctx, workspaceId, {
-				connectionId: rule.connectionId,
-				taskId: jiraTask.id,
-				key: jiraTask.key,
-				title: jiraTask.title,
-				url: jiraTask.url,
-			});
-	}
+	const day = new Date().toISOString().slice(0, 10);
+	const workspaceId = await forkAutomationWorkspace(ctx, rule, {
+		id,
+		name: jiraTask ? `${jiraTask.key} ${jiraTask.title}` : attempt.title,
+		branch: jiraTask
+			? forkTaskBranch(jiraTask.key, jiraTask.title, jiraTask.type?.name)
+			: `automation/${forkAutomationSlug(rule.name)}-${day}-${attempt.id.slice(0, 6)}`,
+		task: jiraTask && {
+			connectionId: rule.connectionId,
+			taskId: jiraTask.id,
+			key: jiraTask.key,
+			title: jiraTask.title,
+			url: jiraTask.url,
+		},
+	});
+	if (workspaceId !== id)
+		ctx.db
+			.update(forkAutomationAttempts)
+			.set({ workspaceId })
+			.where(eq(forkAutomationAttempts.id, attempt.id))
+			.run();
 	if (stopped()) throw new Error("Host is stopping");
 	const result = await launchForkJiraAgent(ctx, {
 		...launch,
@@ -143,32 +116,47 @@ export async function forkLaunchAutomationAttempt(
 }
 
 let kick: (() => void) | null = null;
+let flows: ForkFlows | null = null;
 
 /** Runs a check now instead of waiting for the next minute. */
 export function forkKickAutomations(): void {
 	kick?.();
 }
 
+/** The flows of this host, or null before it is ready. */
+export function forkFlowsOfHost(): ForkFlows | null {
+	return flows;
+}
+
 export function forkAutomationDeps(
 	ctx: HostServiceContext,
 	stopped: () => boolean,
+	advanceFlows?: ForkFlows["advance"],
 ): ForkAutomationDeps {
 	return {
 		now: Date.now,
 		stopped,
+		advanceFlows,
 		sources: forkAutomationSources(ctx),
 		launch: (rule, attempt) =>
-			forkLaunchAutomationAttempt(ctx, rule, attempt, stopped),
+			attempt.flowRunId
+				? forkLaunchFlowAttempt(ctx, rule, attempt, stopped)
+				: forkLaunchAutomationAttempt(ctx, rule, attempt, stopped),
 	};
 }
 
 export function startForkJiraAutomations(ctx: HostServiceContext) {
 	let stopped = false;
 	let running: Promise<void> | null = null;
-	let again = false;
+	let again: "scan" | "start" | null = null;
 	let recovered = false;
 	let changed = false;
-	const deps = forkAutomationDeps(ctx, () => stopped);
+	const own = forkHostFlows(ctx, {
+		stopped: () => stopped,
+		kick: () => tick(false),
+	});
+	flows = own;
+	const deps = forkAutomationDeps(ctx, () => stopped, own.advance);
 	const watch = forkAgentWatch(ctx);
 	const follow = async () => {
 		if (!recovered) {
@@ -177,28 +165,29 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 		}
 		return forkReconcileAutomations(ctx, watch, Date.now());
 	};
-	const tick = () => {
+	const tick = (scan = true) => {
 		if (stopped) return;
 		if (running) {
-			again = true;
+			again = scan || again === "scan" ? "scan" : "start";
 			return;
 		}
 		running = follow()
 			.catch((error) =>
 				console.warn("[fork-automations] could not follow the runs", error),
 			)
-			.then(() => (stopped ? undefined : forkRunAutomationTick(ctx, deps)))
-			.then(() => (stopped ? undefined : forkCheckJiraMerges(ctx)))
+			.then(() =>
+				stopped ? undefined : forkRunAutomationTick(ctx, deps, scan),
+			)
+			.then(() => (stopped || !scan ? undefined : forkCheckJiraMerges(ctx)))
 			.catch((error) => console.warn("[fork-automations] check failed", error))
 			.finally(() => {
 				running = null;
-				if (again && !stopped) {
-					again = false;
-					tick();
-				}
+				const next = again;
+				again = null;
+				if (next && !stopped) tick(next === "scan");
 			});
 	};
-	kick = tick;
+	kick = () => tick();
 	const onAgentChange = () => {
 		if (changed || !recovered) return;
 		changed = true;
@@ -208,7 +197,8 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 			if (stopped) return;
 			follow()
 				.then((released) => {
-					if (released > 0) tick();
+					own.advance();
+					if (released > 0) tick(false);
 				})
 				.catch((error) =>
 					console.warn("[fork-automations] could not follow the runs", error),
@@ -216,12 +206,14 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 		});
 	};
 	ctx.terminalAgentStore.on("change", onAgentChange);
-	const timer = setInterval(tick, 60_000);
+	const timer = setInterval(() => tick(), 60_000);
 	timer.unref();
 	tick();
 	return async () => {
 		stopped = true;
 		kick = null;
+		if (flows === own) flows = null;
+		own.stop();
 		ctx.terminalAgentStore.off("change", onAgentChange);
 		clearInterval(timer);
 		await running;

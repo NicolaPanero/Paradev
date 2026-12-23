@@ -70,6 +70,16 @@ CREATE TABLE IF NOT EXISTS fork_automation_attempts (
 CREATE INDEX IF NOT EXISTS fork_automation_attempts_rule ON fork_automation_attempts(rule_id, created_at);
 CREATE INDEX IF NOT EXISTS fork_automation_attempts_state ON fork_automation_attempts(state);
 CREATE INDEX IF NOT EXISTS fork_automation_attempts_terminal ON fork_automation_attempts(terminal_id);
+CREATE TABLE IF NOT EXISTS fork_flow_runs (
+ id text PRIMARY KEY NOT NULL,
+ rule_id text NOT NULL REFERENCES fork_jira_automations(id) ON DELETE CASCADE,
+ event_key text NOT NULL, target text, title text NOT NULL, url text,
+ state text NOT NULL, step text NOT NULL, data text NOT NULL,
+ workspace_id text, attempt_id text, ticket_id text,
+ reason text, detail text, created_at integer NOT NULL, updated_at integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fork_flow_runs_rule ON fork_flow_runs(rule_id, created_at);
+CREATE INDEX IF NOT EXISTS fork_flow_runs_state ON fork_flow_runs(state);
 CREATE TABLE IF NOT EXISTS fork_agent_cli_updates (
  agent text PRIMARY KEY NOT NULL, checked_at integer NOT NULL,
  latest text, snoozed_until integer
@@ -169,6 +179,10 @@ const FORK_ADDED_COLUMNS = [
 	"ALTER TABLE fork_jira_automation_launches ADD COLUMN effort text",
 	"ALTER TABLE fork_agent_cli_updates ADD COLUMN snoozed_version text",
 	"ALTER TABLE fork_automation_attempts ADD COLUMN jira_move text",
+	"ALTER TABLE fork_automation_attempts ADD COLUMN flow_run_id text",
+	"ALTER TABLE fork_automation_attempts ADD COLUMN flow_task text",
+	"ALTER TABLE fork_automation_attempts ADD COLUMN continue_terminal_id text",
+	"ALTER TABLE fork_automation_rule_options ADD COLUMN flow text",
 ];
 
 export function ensureForkTables(sqlite: { exec(sql: string): unknown }): void {

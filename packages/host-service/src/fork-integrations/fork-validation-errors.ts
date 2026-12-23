@@ -30,12 +30,12 @@ export async function forkReadValidationErrors(response: Response) {
 			for (const [key, value] of Object.entries(data.errors).slice(0, 20))
 				if (typeof value === "string" && value.trim())
 					errors[key.slice(0, 100)] = value.slice(0, 500);
-		const general = Array.isArray(data.errorMessages)
-			? data.errorMessages
-					.filter((v: unknown): v is string => typeof v === "string")
-					.slice(0, 10)
-					.map((v: string) => v.slice(0, 500))
-			: [];
+		const general = (
+			Array.isArray(data.errorMessages) ? data.errorMessages : [data.detail]
+		)
+			.filter((v: unknown): v is string => typeof v === "string")
+			.slice(0, 10)
+			.map((v: string) => v.slice(0, 500));
 		const message = [
 			...general,
 			...Object.entries(errors).map(([field, value]) => `${field}: ${value}`),

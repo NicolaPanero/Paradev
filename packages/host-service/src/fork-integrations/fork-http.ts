@@ -19,9 +19,13 @@ export function validateBrokerUrl(value: string): string {
 	}
 	return url.href.replace(/\/$/, "");
 }
+export interface ForkFetchInit extends RequestInit {
+	/** Gets the headers of a good answer, where some services name the next page. */
+	onHeaders?: (headers: Headers) => void;
+}
 export async function forkFetch<T>(
 	url: string | URL,
-	init: RequestInit = {},
+	{ onHeaders, ...init }: ForkFetchInit = {},
 	fetcher: typeof fetch = fetch,
 ): Promise<T> {
 	let response: Response;
@@ -92,6 +96,7 @@ export async function forkFetch<T>(
 			},
 		});
 	}
+	onHeaders?.(response.headers);
 	if (response.status === 204) return undefined as T;
 	let content: string;
 	try {

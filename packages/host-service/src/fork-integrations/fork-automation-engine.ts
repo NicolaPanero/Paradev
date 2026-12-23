@@ -1,5 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, lte, notInArray } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	inArray,
+	isNotNull,
+	isNull,
+	lte,
+	notInArray,
+} from "drizzle-orm";
 import {
 	type ForkAutomationAttemptState,
 	type ForkAutomationSourceKind,
@@ -17,6 +26,11 @@ import {
 	type ForkAutomationRule,
 	type ForkAutomationSource,
 } from "./fork-automation-sources";
+import {
+	forkCreateFlowRun,
+	forkFlowTaken,
+	forkFlowTargetCount,
+} from "./fork-flow-runs";
 
 type Ctx = Pick<HostServiceContext, "db" | "organizationId">;
 type Attempt = typeof forkAutomationAttempts.$inferSelect;
@@ -43,6 +57,8 @@ export interface ForkAutomationDeps {
 		rule: ForkAutomationRule,
 		attempt: Attempt,
 	) => Promise<ForkAutomationLaunchResult>;
+	/** Moves the open flows on. Their new agents go to the queue. */
+	advanceFlows?: (runId?: string) => void;
 	stopped?: () => boolean;
 }
 
@@ -69,6 +85,7 @@ export function forkAutomationRules(ctx: Ctx): ForkAutomationRule[] {
 				targetLimit: null,
 				pausedReason: null,
 				failures: 0,
+				flow: null,
 			},
 		}));
 }
@@ -248,6 +265,7 @@ export function forkDropAutomationQueue(ctx: Ctx, ruleId: string): void {
 	const own = and(
 		eq(forkAutomationAttempts.ruleId, ruleId),
 		eq(forkAutomationAttempts.manual, false),
+		isNull(forkAutomationAttempts.flowRunId),
 	);
 	const updatedAt = Date.now();
 	ctx.db
@@ -262,13 +280,18 @@ export function forkDropAutomationQueue(ctx: Ctx, ruleId: string): void {
 		.run();
 }
 
-function targetCount(ctx: Ctx, ruleId: string, target: string): number {
+function targetCount(
+	ctx: Ctx,
+	rule: ForkAutomationRule,
+	target: string,
+): number {
+	if (rule.options.flow) return forkFlowTargetCount(ctx, rule.id, target);
 	return ctx.db
 		.select({ id: forkAutomationAttempts.id })
 		.from(forkAutomationAttempts)
 		.where(
 			and(
-				eq(forkAutomationAttempts.ruleId, ruleId),
+				eq(forkAutomationAttempts.ruleId, rule.id),
 				eq(forkAutomationAttempts.target, target),
 				notInArray(forkAutomationAttempts.state, [
 					"skipped",
@@ -303,14 +326,13 @@ export function forkPreviewAutomationEvents(
 	return events.map((event) => {
 		const fresh = event.items.filter((item) => !isSeen(ctx, rule, item.key));
 		const status: ForkAutomationPreviewStatus =
-			fresh.length === 0
+			fresh.length === 0 || forkFlowTaken(ctx, rule, event)
 				? "handled"
 				: !rule.initialized && rule.options.sourceKind !== "schedule"
 					? "baseline"
 					: event.target &&
 							rule.options.targetLimit &&
-							targetCount(ctx, rule.id, event.target) >=
-								rule.options.targetLimit
+							targetCount(ctx, rule, event.target) >= rule.options.targetLimit
 						? "limit"
 						: event.occurredAt !== null &&
 								now - event.occurredAt > rule.options.catchupMinutes * 60_000
@@ -373,15 +395,23 @@ async function scanRule(
 			const items = fresh.filter((item) => recorded.has(item.key));
 			if (items.length === 0) continue;
 			legacyClaim(ctx, rule, event, now);
+			if (forkFlowTaken(ctx, rule, event)) continue;
 			const skip =
 				event.target &&
 				rule.options.targetLimit &&
-				targetCount(ctx, rule.id, event.target) >= rule.options.targetLimit
+				targetCount(ctx, rule, event.target) >= rule.options.targetLimit
 					? "This target reached the rule's run limit."
 					: event.occurredAt !== null &&
 							now - event.occurredAt > rule.options.catchupMinutes * 60_000
 						? "Skipped: the computer was off or asleep when this run was due."
 						: null;
+			if (rule.options.flow) {
+				if (skip) continue;
+				const run = forkCreateFlowRun(ctx, rule, event, { now });
+				deps.advanceFlows?.(run.id);
+				queued++;
+				continue;
+			}
 			const id = forkQueueAutomationEvent(ctx, rule, event, { now, items });
 			if (skip)
 				ctx.db
@@ -481,6 +511,9 @@ export function forkRetryAutomationAttempt(
 			previousAttemptId: attempt.id,
 			retryCount,
 			manual: attempt.manual,
+			flowRunId: attempt.flowRunId,
+			flowTask: attempt.flowTask,
+			continueTerminalId: attempt.continueTerminalId,
 		},
 		now,
 	);
@@ -710,12 +743,15 @@ export function forkRecoverAutomations(
 	}
 }
 
+/** `scan: false` only starts what already waits. */
 export async function forkRunAutomationTick(
 	ctx: Ctx,
 	deps: ForkAutomationDeps,
+	scan = true,
 ): Promise<void> {
-	await forkScanAutomations(ctx, deps);
+	if (scan) await forkScanAutomations(ctx, deps);
 	if (deps.stopped?.()) return;
+	deps.advanceFlows?.();
 	forkRetryDueAutomations(ctx, deps.now());
 	await forkDispatchAutomations(ctx, deps);
 }

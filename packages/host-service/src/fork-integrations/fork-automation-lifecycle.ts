@@ -93,7 +93,8 @@ export function forkAutomationLifecycle(
 		})
 		.where(eq(forkAutomationAttempts.id, attempt.id))
 		.run();
-	if (state !== "agent_done") return;
+	// A flow runs its own checks when all of its step is done.
+	if (state !== "agent_done" || attempt.flowRunId) return;
 	const command = ctx.db
 		.select({ verifyCommand: forkAutomationRuleOptions.verifyCommand })
 		.from(forkAutomationRuleOptions)

@@ -1,6 +1,7 @@
 import {
 	type ForkJiraStart,
 	type ForkPullRequest,
+	type ForkSentryIssue,
 	type ForkTask,
 	forkRepositoryKey,
 } from "@superset/shared/fork-integrations";
@@ -23,6 +24,7 @@ import {
 	forkGithubTarget,
 } from "./fork-github-pull-requests";
 import { forkResolveLocalTime } from "./fork-jira-time";
+import { forkReadSentryEvents } from "./fork-sentry-source";
 import { forkServices } from "./fork-services";
 import { forkRefreshSidebarPullRequest } from "./fork-sidebar-pull-requests";
 
@@ -63,6 +65,7 @@ export interface ForkAutomationEvent {
 	/** Item keys to record as handled without a run. */
 	known?: string[];
 	jira?: Pick<ForkTask, "id" | "key" | "title" | "url" | "type">;
+	sentry?: ForkSentryIssue;
 }
 
 /**
@@ -417,5 +420,7 @@ export function forkAutomationSources(
 			);
 		},
 		schedule: async (rule) => forkScheduleEvents(rule, Date.now()),
+		sentry: (rule) => forkReadSentryEvents(forkServices(ctx).sentry, rule),
+		manual: async () => [],
 	};
 }
