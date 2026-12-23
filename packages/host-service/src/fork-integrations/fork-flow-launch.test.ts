@@ -48,7 +48,7 @@ let home = "";
 beforeEach(() => {
 	home = mkdtempSync(join(tmpdir(), "fork-flow-launch-"));
 	process.env.SUPERSET_HOME_DIR = home;
-	initTerminalBaseEnv({ PATH: "/usr/bin" });
+	initTerminalBaseEnv({ PATH: "/usr/bin", ANTHROPIC_API_KEY: "test" });
 });
 afterEach(async () => {
 	resetTerminalBaseEnvForTests();
