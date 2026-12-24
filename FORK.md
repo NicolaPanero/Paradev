@@ -793,7 +793,7 @@ per quella chat: vedi [Continuazione automatica](#continuazione-automatica-delle
 
 ### Verifiche delle conversioni
 
-Il motore validato è txcript `v0.14.4-fork.15`. Il contesto generato da Grok,
+Il motore validato è quello fissato in `scripts/fork/txcript-version.json`. Il contesto generato da Grok,
 i riepiloghi di sessione e i messaggi di ripresa automatica vengono distinti
 dai prompt dell’utente. Il contesto utile resta disponibile senza attribuirlo alla persona.
 I riepiloghi Claude marcati `isCompactSummary` e il contesto di compattazione
@@ -928,6 +928,15 @@ parallele di un turno in un solo messaggio (anche con un risultato scritto in me
 comandi slash come testo dell'utente e non come risultato senza chiamata, le immagini come
 `{image, mimeType}`. Senza, Cursor rifiutava la cronologia ("Provider Error") o si fermava con
 `Cannot read properties of undefined (reading 'toString')`.
+Da `v0.14.4-fork.27` una chat Claude spostata su un altro agente mostra come messaggi tuoi solo quelli
+che hai scritto. Prima ci finivano anche i testi che Claude Code scrive per il suo modello (righe
+`isMeta`): istruzioni delle skill, promemoria, messaggi di altre sessioni e, con Ultracode attivo, circa
+18.000 caratteri di riferimento. Ora le istruzioni di una skill restano nel risultato della sua chiamata,
+i messaggi di altre sessioni e degli hook sono contesto etichettato e il resto non passa al nuovo agente.
+Passano invece i messaggi scritti mentre Claude lavora: Claude Code li salva solo come allegato e prima
+andavano persi. Da `v0.14.4-fork.28` una chat spostata su Claude conserva i risultati di tutti gli strumenti
+chiamati insieme: prima Claude Code teneva solo l'ultimo e sostituiva gli altri con
+`[Tool result missing due to internal error]`.
 Zed è stato dismesso. La pubblicazione di txcript non cambia il motore usato
 da Paradev++: serve aggiornare esplicitamente il pin. Il repository remoto di Zed conserva lo storico con Actions disabilitate.
 
