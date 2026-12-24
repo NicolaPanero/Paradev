@@ -22,6 +22,7 @@ const options: Options = {
 	pausedReason: null,
 	catchupMinutes: 120,
 	failures: 0,
+	botId: null,
 	flow: null,
 };
 

@@ -1,3 +1,4 @@
+export * from "./fork-bots";
 export * from "./fork-flows";
 export * from "./fork-sentry";
 export type ForkProviderId = "github" | "bitbucket" | "jira" | "sentry";
@@ -211,7 +212,7 @@ export const FORK_PROVIDER_DEFINITIONS = {
 >;
 export type { ForkJiraBoardContext, ForkJiraColumn } from "./fork-jira-board";
 
-export const FORK_INTEGRATIONS_VERSION = 12;
+export const FORK_INTEGRATIONS_VERSION = 13;
 
 export const FORK_JIRA_KEEP = "__keep__";
 

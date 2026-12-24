@@ -1,0 +1,268 @@
+import { randomUUID } from "node:crypto";
+import { presetForAcpHarness, sessionSelections } from "@superset/chat/core";
+import type { TurnError } from "@superset/chat/protocol";
+import type { ChatRuntime } from "@superset/chat-runtime";
+import {
+	recoveryControllers,
+	recoveryKey,
+} from "../chat-v3/forkQuotaRecoveryStore";
+import {
+	forkFlowSession,
+	forkOpenChat,
+} from "../fork-integrations/fork-flow-chat";
+import type { HostServiceContext } from "../types";
+import { HANDOVER_CHARS } from "./fork-bot-limits";
+
+export type ForkBotChatCtx = Pick<
+	HostServiceContext,
+	"db" | "runtime" | "terminalAgentStore"
+>;
+type Row = ReturnType<ChatRuntime["sessions"]["listByScope"]>[number];
+
+/** `stopped`: its agent does not run. The next message starts it again. */
+export type ForkBotChatStatus =
+	| "starting"
+	| "working"
+	| "needs_input"
+	| "limited"
+	| "idle"
+	| "stopped";
+
+export interface ForkBotChatState {
+	sessionId: string;
+	terminalId: string | null;
+	status: ForkBotChatStatus;
+	limitResetsAt: number | null;
+	context: { used: number; size: number } | null;
+	/** When its newest turn ended, for a chat that is open. */
+	turnEndedAt: number | null;
+}
+
+function isRunning(runtime: ChatRuntime, sessionId: string): boolean {
+	const live = runtime.live.get(sessionId);
+	return !!live && live.state.status !== "dead";
+}
+
+function describe(runtime: ChatRuntime, row: Row): ForkBotChatState {
+	const live = runtime.live.get(row.sessionId);
+	const terminalId = live?.terminalId ?? row.launchTerminalId;
+	const known = {
+		sessionId: row.sessionId,
+		terminalId,
+		turnEndedAt: live?.turn?.completedAtMs ?? null,
+	};
+	if (!live || live.state.status === "dead")
+		return { ...known, status: "stopped", limitResetsAt: null, context: null };
+	const { status, usageLimit, contextUsage } = live.state;
+	const recovery = terminalId
+		? recoveryControllers.get(recoveryKey(row.scopeId, terminalId))?.status
+		: undefined;
+	const waits = recovery?.phase === "waiting";
+	return {
+		...known,
+		status:
+			usageLimit || waits
+				? "limited"
+				: status === "awaiting_input"
+					? "needs_input"
+					: status === "starting"
+						? "starting"
+						: status === "running" || live.busy
+							? "working"
+							: "idle",
+		limitResetsAt:
+			usageLimit?.resetsAtMs ?? (waits ? recovery.nextCheckAt : null) ?? null,
+		context: contextUsage
+			? { used: contextUsage.used, size: contextUsage.size }
+			: null,
+	};
+}
+
+/**
+ * The chat of a bot: the one that its folder used last. So the bot follows the
+ * user who starts another chat there, or who gives the chat to another agent.
+ */
+function homeRow(
+	runtime: ChatRuntime,
+	bot: { workspaceId: string; sessionId: string | null },
+): Row | null {
+	const rows = runtime.sessions
+		.listByScope(bot.workspaceId)
+		.filter((row) => presetForAcpHarness(row.harness));
+	const [newest] = rows
+		.filter((row) => !row.closedAt || isRunning(runtime, row.sessionId))
+		.sort((a, b) => b.updatedAt - a.updatedAt);
+	return newest ?? rows.find((row) => row.sessionId === bot.sessionId) ?? null;
+}
+
+export function forkReadBotChat(
+	ctx: ForkBotChatCtx,
+	bot: { workspaceId: string | null; sessionId: string | null },
+): ForkBotChatState | null {
+	const { workspaceId, sessionId } = bot;
+	const runtime = workspaceId ? ctx.runtime.chat?.() : undefined;
+	const row =
+		runtime && workspaceId && homeRow(runtime, { workspaceId, sessionId });
+	return runtime && row ? describe(runtime, row) : null;
+}
+
+/** The chat of an agent that works for a bot. */
+export function forkReadWorkChat(
+	ctx: ForkBotChatCtx,
+	work: {
+		workspaceId: string | null;
+		terminalId: string | null;
+		sessionId: string | null;
+	},
+): ForkBotChatState | null {
+	const { workspaceId, terminalId, sessionId } = work;
+	if (!workspaceId || !terminalId) return null;
+	const runtime = ctx.runtime.chat?.();
+	const row =
+		runtime && forkFlowSession(runtime, { workspaceId, terminalId, sessionId });
+	return runtime && row ? describe(runtime, row) : null;
+}
+
+export interface ForkBotTurn {
+	status: "running" | "completed" | "failed" | "interrupted";
+	error: TurnError | null;
+	startedAt: number;
+	endedAt: number | null;
+}
+
+function readChat(ctx: ForkBotChatCtx, sessionId: string) {
+	const result = ctx.runtime.chat?.().commands.getOutline({ sessionId });
+	if (!result?.ok) return null;
+	const { session, turns, items } = result.outline;
+	const messages = items.flatMap(({ item }) =>
+		item.parentItemId
+			? []
+			: item.kind === "agent_message"
+				? [{ by: "You", text: String(item.text ?? "") }]
+				: item.kind === "user_message"
+					? [
+							{
+								by: "Received",
+								text: (item.content as { type: string; text?: string }[])
+									.map((part) =>
+										part.type === "text" ? (part.text ?? "") : "",
+									)
+									.join("\n"),
+							},
+						]
+					: [],
+	);
+	const problems = items.flatMap(({ item }) =>
+		item.kind === "notice" && item.noticeKind === "error"
+			? [{ text: String(item.text ?? ""), at: item.startedAtMs }]
+			: [],
+	);
+	return { session, turns, messages, problems };
+}
+
+export interface ForkBotChatEnd {
+	/** The newest turn of the chat. */
+	turn: ForkBotTurn | null;
+	/** The last thing the agent wrote. */
+	reply: string | null;
+	/** The last error of the chat itself, such as an agent that cannot start. */
+	problem: { text: string; at: number } | null;
+}
+
+export function forkReadChatEnd(
+	ctx: ForkBotChatCtx,
+	sessionId: string,
+): ForkBotChatEnd {
+	const chat = readChat(ctx, sessionId);
+	const turn = chat?.turns.reduce<(typeof chat.turns)[number] | null>(
+		(last, next) => (last && last.startedAtMs > next.startedAtMs ? last : next),
+		null,
+	);
+	const reply = chat?.messages
+		.filter((message) => message.by === "You" && message.text.trim())
+		.at(-1);
+	return {
+		turn: turn
+			? {
+					status: turn.status,
+					error: turn.error ?? null,
+					startedAt: turn.startedAtMs,
+					endedAt: turn.completedAtMs ?? null,
+				}
+			: null,
+		reply: reply?.text.trim() || null,
+		problem: chat?.problems.at(-1) ?? null,
+	};
+}
+
+/** The end of a conversation, or "" when the agent never wrote anything. */
+export function forkChatTail(ctx: ForkBotChatCtx, sessionId: string): string {
+	const messages = readChat(ctx, sessionId)?.messages ?? [];
+	if (!messages.some(({ by, text }) => by === "You" && text.trim())) return "";
+	const kept: string[] = [];
+	let left = HANDOVER_CHARS;
+	for (const { by, text } of [...messages].reverse()) {
+		if (!text.trim()) continue;
+		const line = `${by}: ${text.trim()}`;
+		if (line.length > left) {
+			if (kept.length === 0) kept.push(line.slice(0, left));
+			break;
+		}
+		kept.unshift(line);
+		left -= line.length;
+	}
+	return kept.join("\n\n");
+}
+
+/** The permission mode the user chose in a chat, for the chat after it. */
+export function forkChatMode(
+	ctx: ForkBotChatCtx,
+	sessionId: string,
+): ForkBotChatMode | null {
+	const session = readChat(ctx, sessionId)?.session;
+	const mode = session && sessionSelections(session).modeId;
+	return mode ? { harness: session.harness, mode } : null;
+}
+
+export interface ForkBotChatMode {
+	harness: string;
+	mode: string;
+}
+
+/** Opens a chat of a bot, or null when nothing was saved to start it from. */
+export async function forkOpenBotChat(
+	ctx: ForkBotChatCtx,
+	chat: Pick<ForkBotChatState, "sessionId" | "terminalId">,
+) {
+	const session = ctx.runtime
+		.chat?.()
+		.commands.getSession({ sessionId: chat.sessionId }).session;
+	return session
+		? forkOpenChat(ctx, session, chat.terminalId ?? undefined)
+		: null;
+}
+
+/** Lets a chat go on by itself when its usage limit ends, unless the user said no. */
+export function forkResumeAtReset(
+	ctx: ForkBotChatCtx,
+	sessionId: string,
+): void {
+	const runtime = ctx.runtime.chat?.();
+	const limit = runtime?.live.get(sessionId)?.state.usageLimit;
+	if (!limit?.resetsAtMs || limit.resumeAtReset !== undefined) return;
+	runtime?.commands.respondToUsageLimit({
+		commandId: randomUUID(),
+		sessionId,
+		action: "resume_at_reset",
+	});
+}
+
+/** Closes a chat that a new one replaces. Its text stays in the history. */
+export async function forkCloseChat(
+	ctx: ForkBotChatCtx,
+	sessionId: string,
+): Promise<void> {
+	await ctx.runtime
+		.chat?.()
+		.commands.closeSession({ sessionId, userClosed: true });
+}

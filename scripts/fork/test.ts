@@ -29,6 +29,7 @@ const extra = [
 	"packages/chat/src/core/harness/harness.test.ts",
 	"packages/chat/src/core/reducer/fork-stable-session.test.ts",
 	"packages/chat/src/core/config/forkUltracode.test.ts",
+	"packages/cli/src/commands/fork-bots/fork-bots.test.ts",
 	"packages/chat-runtime/src/harness/acp/acpAdapter.test.ts",
 	"packages/agent-setup/src/shell-wrappers.test.ts",
 	"apps/desktop/fork-identity.test.ts",

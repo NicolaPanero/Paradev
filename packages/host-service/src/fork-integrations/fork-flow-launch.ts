@@ -60,17 +60,20 @@ function agentOf(
 	};
 }
 
-/** All the text about the problem that the app can read for the agent. */
-export async function forkFlowProblem(
+/** All the text about a problem that the app can read for an agent. */
+export async function forkProblemText(
 	ctx: HostServiceContext,
-	rule: ForkAutomationRule,
-	run: ForkFlowRun,
-): Promise<string> {
+	{
+		sentry: error,
+		ticket,
+	}: {
+		sentry?: { connectionId: string; id: string } | null;
+		ticket?: { connectionId: string; key: string } | null;
+	},
+): Promise<string[]> {
 	const { jira, sentry } = forkServices(ctx);
-	const { ticket } = run.data;
-	const parts = [run.data.context];
-	if (run.data.sentry)
-		parts.push(await sentry.report(rule.connectionId, run.data.sentry.id));
+	const parts: string[] = [];
+	if (error) parts.push(await sentry.report(error.connectionId, error.id));
 	if (ticket) {
 		const task = await jira.get(ticket.connectionId, ticket.key);
 		parts.push(
@@ -94,7 +97,20 @@ export async function forkFlowProblem(
 				].join("\n\n"),
 			);
 	}
-	return parts.filter(Boolean).join("\n\n");
+	return parts;
+}
+
+export async function forkFlowProblem(
+	ctx: HostServiceContext,
+	{ connectionId }: ForkAutomationRule,
+	{ data }: ForkFlowRun,
+): Promise<string> {
+	const { context, sentry, ticket } = data;
+	const parts = await forkProblemText(ctx, {
+		sentry: sentry && { connectionId, id: sentry.id },
+		ticket,
+	});
+	return [context, ...parts].filter(Boolean).join("\n\n");
 }
 
 function names(run: ForkFlowRun, rule: ForkAutomationRule) {

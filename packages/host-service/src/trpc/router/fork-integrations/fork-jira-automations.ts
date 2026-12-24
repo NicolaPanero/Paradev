@@ -12,6 +12,8 @@ import {
 	forkJiraAutomations,
 } from "../../../db/fork-schema";
 import { projects } from "../../../db/schema";
+import { forkBotsOfHost } from "../../../fork-bots/fork-bot-host";
+import { forkBotRow } from "../../../fork-bots/fork-bot-store";
 import {
 	FORK_AUTOMATION_ACTIVE_STATES,
 	forkAutomationLimits,
@@ -20,6 +22,7 @@ import {
 	forkDropAutomationQueue,
 	forkPreviewAutomationEvents,
 	forkQueueAutomationEvent,
+	forkQueueBotAutomationEvent,
 	forkQueueReasons,
 	forkRetryAutomationAttempt,
 	forkSaveAutomationOptions,
@@ -51,6 +54,7 @@ import {
 } from "../../../fork-integrations/fork-sentry-source";
 import { forkServices } from "../../../fork-integrations/fork-services";
 import type { HostServiceContext } from "../../../types";
+import { forkBotProcedures } from "./fork-bot-procedures";
 import {
 	forkCheckFlowAgents,
 	forkFlowConfigSchema,
@@ -91,6 +95,8 @@ const ruleOptions = z.object({
 	sentry: forkSentrySearchSchema.optional(),
 	/** Left out by clients that do not know flows, null for a single run. */
 	flow: forkFlowConfigSchema.nullish(),
+	/** The bot to wake instead. Left out by clients that do not know bots. */
+	botId: z.string().uuid().nullish(),
 	workspaceTags: workspaceTagsInputSchema.nullish(),
 	jiraStart: z
 		.union([
@@ -129,6 +135,10 @@ function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
 		options.sentry ?? forkSentrySearch(previous?.options.sourceConfig);
 	return {
 		flow,
+		botId:
+			options.botId !== undefined || flow
+				? (options.botId ?? null)
+				: (previous?.options.botId ?? null),
 		sourceKind: options.sourceKind,
 		sourceConfig: {
 			...(options.sourceKind === "schedule" ? options.schedule : {}),
@@ -175,11 +185,26 @@ function sameSentrySearch(
 
 const FLOW_KINDS = ["jira", "sentry", "manual"];
 
+function checkBot(ctx: HostServiceContext, botId: string | null | undefined) {
+	if (botId && !forkBotRow(ctx, botId))
+		throw new TRPCError({
+			code: "NOT_FOUND",
+			message: "The bot of this automation is gone. Choose another one.",
+		});
+}
+
 function checkOptions(
+	ctx: HostServiceContext,
 	input: { jql: string; options?: RuleOptions },
 	previous?: ForkAutomationRule,
 ) {
 	const kind = input.options?.sourceKind ?? "jira";
+	checkBot(ctx, input.options?.botId);
+	if (input.options?.botId && input.options.flow)
+		throw new TRPCError({
+			code: "BAD_REQUEST",
+			message: "Choose a flow or a bot, not both",
+		});
 	if (kind === "jira" && !input.jql.trim())
 		throw new TRPCError({ code: "BAD_REQUEST", message: "Write a JQL query" });
 	if (
@@ -319,6 +344,7 @@ async function manualEvent(
 
 export const forkJiraAutomationProcedures = {
 	...forkFlowProcedures,
+	...forkBotProcedures,
 	automationList: local
 		.input(z.object({ connectionId: z.string().optional() }))
 		.query(({ ctx, input }) => {
@@ -394,7 +420,7 @@ export const forkJiraAutomationProcedures = {
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
-			checkOptions(input);
+			checkOptions(ctx, input);
 			const kind = input.options?.sourceKind ?? "jira";
 			if (
 				!ctx.db
@@ -460,7 +486,7 @@ export const forkJiraAutomationProcedures = {
 		)
 		.mutation(async ({ ctx, input }) => {
 			const rule = ownedRule(ctx, input.id);
-			checkOptions(input, rule);
+			checkOptions(ctx, input, rule);
 			const connectionId = input.connectionId ?? rule.connectionId;
 			const row = optionsRow(input.options, rule);
 			const sourceChanged =
@@ -525,6 +551,7 @@ export const forkJiraAutomationProcedures = {
 		)
 		.mutation(({ ctx, input }) => {
 			const rule = ownedRule(ctx, input.id);
+			if (input.enabled) checkBot(ctx, rule.options.botId);
 			const skip =
 				input.enabled &&
 				(input.backlog
@@ -724,7 +751,7 @@ export const forkJiraAutomationProcedures = {
 			.slice(0, 50);
 		return forkPreviewAutomationEvents(ctx, rule, sample, Date.now()).map(
 			(item, i) => {
-				const key = sample[i]?.jira?.key;
+				const key = rule.options.botId ? undefined : sample[i]?.jira?.key;
 				return {
 					...item,
 					jiraKey: key,
@@ -760,18 +787,29 @@ export const forkJiraAutomationProcedures = {
 			if (input.dryRun) {
 				return {
 					dryRun: true as const,
-					jiraStatus: event.jira
-						? forkAutomationStatus(
-								ctx,
-								rule.connectionId,
-								event.jira.key,
-								forkJiraStart(rule),
-							)
-						: undefined,
+					jiraStatus:
+						event.jira && !rule.options.botId
+							? forkAutomationStatus(
+									ctx,
+									rule.connectionId,
+									event.jira.key,
+									forkJiraStart(rule),
+								)
+							: undefined,
 					title: event.title,
 					prompt: forkAutomationPrompt(rule, event),
 					workspaceId: event.workspaceId,
 				};
+			}
+			const { botId } = rule.options;
+			if (botId) {
+				checkBot(ctx, botId);
+				const eventId = forkQueueBotAutomationEvent(ctx, rule, event, {
+					now: Date.now(),
+					manual: true,
+				});
+				forkBotsOfHost()?.advance(botId);
+				return { dryRun: false as const, attemptId: eventId, botId };
 			}
 			if (rule.options.flow) {
 				if (forkFlowTaken(ctx, rule, event))
