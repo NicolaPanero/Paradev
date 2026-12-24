@@ -132,12 +132,12 @@ export function ForkBotEditor({
 					/>
 					<Trans>Customize</Trans>
 					<span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
-						<Trans>Agent of the work it gives away, limits</Trans>
+						<Trans>Agent for delegated work, limits</Trans>
 					</span>
 				</summary>
 				<div className="space-y-5 border-t border-border/60 p-4">
 					<ForkFlowAgentRow
-						title={<Trans>Agent of the work it gives away</Trans>}
+						title={<Trans>Agent for delegated work</Trans>}
 						same={<Trans>The same as the bot</Trans>}
 						value={draft.worker}
 						proposal={{ agent: preferred }}
@@ -145,7 +145,7 @@ export function ForkBotEditor({
 					/>
 					<ForkField
 						id={`${id}-work`}
-						label={<Trans>Agents that work for it at the same time</Trans>}
+						label={<Trans>Maximum agents at the same time</Trans>}
 					>
 						<Input
 							id={`${id}-work`}
@@ -161,7 +161,7 @@ export function ForkBotEditor({
 					</ForkField>
 					<ForkField
 						id={`${id}-wakes`}
-						label={<Trans>Wake-ups per day at most</Trans>}
+						label={<Trans>Maximum wake-ups per day</Trans>}
 						hint={
 							<Trans>
 								Events beyond this limit wait until the next day. Your messages

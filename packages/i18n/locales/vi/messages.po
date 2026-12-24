@@ -1986,6 +1986,12 @@ msgstr "Đã dùng 87.4K trên 200K token trong phiên này."
 msgid "A better in-app browser: preview your changes and click any element to send it to the agent as context."
 msgstr "Trình duyệt trong ứng dụng tốt hơn: xem trước thay đổi và nhấp vào bất kỳ phần tử nào để gửi cho agent làm ngữ cảnh."
 
+msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
+msgstr "Bot là một agent mà bạn giữ lại: có tên, vai trò và bộ nhớ, và luôn làm việc ở cùng một nơi."
+
+msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
+msgstr "Bot thức dậy khi có issue Jira, lỗi Sentry, pull request và check thất bại, hoặc vào giờ cố định. Bot hỏi bạn khi cần một quyết định."
+
 msgid "A breakdown by category is available for Claude."
 msgstr "Phân tích theo danh mục có sẵn cho Claude."
 
@@ -2041,9 +2047,6 @@ msgstr "Trải nghiệm xem diff nhanh và rõ hơn để review những gì age
 msgid "A file named '{firstName}' already exists in {where}. Do you want to replace it?"
 msgstr "Đã có tệp tên '{firstName}' trong {where}. Bạn có muốn thay thế không?"
 
-msgid "A flow shows the cause, the change, the checks and the risks before you merge."
-msgstr "Luồng hiển thị nguyên nhân, thay đổi, check và rủi ro trước khi bạn merge."
-
 msgid "A flow that waits for you uses no agent. The flows run on this computer and check for news every minute."
 msgstr "Luồng đang chờ bạn không dùng agent nào. Các luồng chạy trên máy tính này và kiểm tra tin mới mỗi phút."
 
@@ -2079,6 +2082,9 @@ msgstr "Phần lớn thay đổi lên production được merge mà không ai đ
 
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "Một manifest và vài file skill. Paradev đặt nó ở nơi mỗi agent tìm đến."
+
+msgid "A new agent each time"
+msgstr "Một agent mới mỗi lần"
 
 msgid "A new build of Paradev++ is available."
 msgstr "Đã có bản dựng mới của Paradev++."
@@ -2406,6 +2412,9 @@ msgstr "Thêm tài khoản để bắt đầu trò chuyện."
 msgid "add an agent"
 msgstr "thêm một agent"
 
+msgid "Add an automation"
+msgstr "Thêm tự động hóa"
+
 msgid "Add an environment in Settings before creating a cloud workspace"
 msgstr "Thêm một environment trong Settings trước khi tạo workspace cloud"
 
@@ -2730,6 +2739,12 @@ msgstr "Cấu hình agent"
 msgid "Agent finished"
 msgstr "Agent đã xong"
 
+msgid "Agent for delegated work"
+msgstr "Agent cho việc được giao lại"
+
+msgid "Agent for delegated work, limits"
+msgstr "Agent cho việc được giao lại, giới hạn"
+
 msgid "Agent is working"
 msgstr "Agent đang làm việc"
 
@@ -2811,6 +2826,9 @@ msgstr "Agent và workspace"
 msgid "Agents at the same time"
 msgstr "Agent chạy cùng lúc"
 
+msgid "Agents at work: {agents}"
+msgstr "Agent đang làm việc: {agents}"
+
 #. placeholder {0}: displayName(name)
 msgid "Agents cannot reach {0}'s tools"
 msgstr "Agent không thể truy cập các công cụ của {0}"
@@ -2862,6 +2880,9 @@ msgstr "Agent dùng tài khoản này khi gọi các công cụ Linear."
 
 msgid "Agents waiting for you"
 msgstr "Agent đang chờ bạn"
+
+msgid "Agents with a name and a job, that remember and wake up by themselves."
+msgstr "Các agent có tên và công việc riêng, biết ghi nhớ và tự thức dậy."
 
 msgid "Agents, instructions, checks, folder"
 msgstr "Agent, hướng dẫn, check, thư mục"
@@ -3809,11 +3830,11 @@ msgstr "Tối đa {MAX_PREVIEW_PORTS} cổng có thể có bản xem trước."
 msgid "at once"
 msgstr "cùng lúc"
 
+msgid "At work"
+msgstr "Đang làm việc"
+
 msgid "Attach files"
 msgstr "Đính kèm tệp"
-
-msgid "Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone."
-msgstr "Đính kèm tệp tối đa 200 MB vào workspace, cuộc trò chuyện và terminal, kể cả từ điện thoại."
 
 msgid "Attach image"
 msgstr "Đính kèm hình ảnh"
@@ -4319,6 +4340,15 @@ msgstr "Chip có viền là mặc định (kiểu của preset/HotkeyTooltip); m
 
 msgid "Borrowed from how self-driving cars are graded, applied to how software gets built. The interesting jump is F3 to F4: from agents you delegate to, to a factory you direct."
 msgstr "Mượn từ cách chấm mức tự lái của ô tô, áp vào cách phần mềm được xây. Bước nhảy đáng chú ý là F3 sang F4: từ những agent bạn giao việc, sang một nhà máy bạn chỉ đạo."
+
+msgid "Bot"
+msgstr "Bot"
+
+msgid "Bots"
+msgstr "Bot"
+
+msgid "Bots work while Paradev is open on this computer and the computer is awake."
+msgstr "Bot làm việc khi Paradev đang mở trên máy tính này và máy không ở chế độ ngủ."
 
 msgid "Bottom drawer, swipe-friendly on touch devices."
 msgstr "Ngăn kéo dưới đáy, vuốt tiện trên thiết bị cảm ứng."
@@ -5199,6 +5229,9 @@ msgstr "Chọn một tài khoản {pluginLabel}"
 msgid "Choose a base branch to compare committed changes. Only local changes are shown until you choose."
 msgstr "Chọn nhánh cơ sở để so sánh các thay đổi trong commit. Trước khi chọn, chỉ các thay đổi cục bộ được hiển thị."
 
+msgid "Choose a bot"
+msgstr "Chọn một bot"
+
 msgid "Choose a branch"
 msgstr "Chọn nhánh"
 
@@ -5213,6 +5246,9 @@ msgstr "Chọn thiết bị"
 
 msgid "Choose a different profile name."
 msgstr "Chọn tên hồ sơ khác."
+
+msgid "Choose a face"
+msgstr "Chọn một khuôn mặt"
 
 msgid "Choose a fighter"
 msgstr "Chọn một đấu sĩ"
@@ -5294,6 +5330,9 @@ msgstr "Chọn tài khoản để đọc dữ liệu."
 
 msgid "Choose the agent."
 msgstr "Chọn agent."
+
+msgid "Choose the bot."
+msgstr "Hãy chọn bot."
 
 msgid "Choose the days and the time."
 msgstr "Chọn ngày và giờ."
@@ -5659,6 +5698,9 @@ msgstr "Đóng tab hiện tại"
 
 msgid "Close Window"
 msgstr "Đóng cửa sổ"
+
+msgid "Close without an answer"
+msgstr "Đóng mà không trả lời"
 
 msgid "Close Workspace"
 msgstr "Đóng workspace"
@@ -6297,9 +6339,6 @@ msgstr "Kết nối repo và đồng bộ pull request."
 msgid "Connect Sentry"
 msgstr "Kết nối Sentry"
 
-msgid "Connect Sentry and pick the projects, environments and searches that start a flow."
-msgstr "Kết nối Sentry và chọn các dự án, môi trường và tìm kiếm sẽ khởi động luồng."
-
 msgid "Connect Slack"
 msgstr "Kết nối Slack"
 
@@ -6518,9 +6557,6 @@ msgstr "Tiếp tục"
 msgctxt "automation session mode"
 msgid "Continue"
 msgstr "Tiếp tục"
-
-msgid "Continue an automation run that already ended as a flow, from its analysis."
-msgstr "Tiếp tục một lần chạy tự động hóa đã kết thúc dưới dạng luồng, từ bước phân tích."
 
 msgid "Continue as a flow"
 msgstr "Tiếp tục dưới dạng luồng"
@@ -7752,6 +7788,9 @@ msgstr "Tạo tự động hóa từ prompt này"
 msgid "Create backup"
 msgstr "Tạo bản sao lưu"
 
+msgid "Create bots: agents with a name, a role and a memory that work on this computer."
+msgstr "Tạo bot: các agent có tên, vai trò và bộ nhớ, làm việc trên máy tính này."
+
 msgid "Create environment"
 msgstr "Tạo môi trường"
 
@@ -7828,6 +7867,9 @@ msgstr "Tạo tác vụ"
 msgid "Create team"
 msgstr "Tạo nhóm"
 
+msgid "Create the bot"
+msgstr "Tạo bot"
+
 msgid "create the project"
 msgstr "tạo dự án"
 
@@ -7851,6 +7893,9 @@ msgstr "Tạo workspace, khởi chạy agent và đọc kết quả của chúng
 
 msgid "Create your account"
 msgstr "Tạo tài khoản của bạn"
+
+msgid "Create your first bot"
+msgstr "Tạo bot đầu tiên của bạn"
 
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "Tạo, liệt kê, gửi input, đọc màn hình và đóng các phiên terminal."
@@ -8148,6 +8193,9 @@ msgstr "Hằng ngày lúc {time}"
 msgid "Daily practice for our team and our heaviest users."
 msgstr "Thực tế hằng ngày với đội chúng tôi và những người dùng nặng nhất."
 
+msgid "Daily wake-up limit reached"
+msgstr "Đã đạt giới hạn số lần đánh thức trong ngày"
+
 msgid "Danger zone"
 msgstr "Vùng nguy hiểm"
 
@@ -8256,6 +8304,9 @@ msgstr "Terminal mặc định: {terminalName}"
 msgid "Delegated"
 msgstr "Ủy quyền"
 
+msgid "Delegated work"
+msgstr "Việc đã giao"
+
 msgid "Delete"
 msgstr "Xóa"
 
@@ -8297,6 +8348,9 @@ msgstr "Xóa {0}?"
 
 msgid "Delete {name}?"
 msgstr "Xóa {name}?"
+
+msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
+msgstr "Xóa {name}? Thư mục của bot sẽ được chuyển vào kho lưu trữ cùng với bộ nhớ. Các agent làm việc cho bot vẫn tiếp tục, còn các tự động hóa của bot sẽ dừng."
 
 msgid "Delete {projectName} from the host"
 msgstr "Xóa {projectName} khỏi máy chủ"
@@ -9239,6 +9293,9 @@ msgstr "Mỗi agent khởi động lại trên tài khoản đầu tiên trong t
 msgid "Each attachment is at most {0} MB."
 msgstr "Mỗi tệp đính kèm tối đa {0} MB."
 
+msgid "Each event gets an agent that knows only that event."
+msgstr "Mỗi sự kiện có một agent riêng chỉ biết về sự kiện đó."
+
 msgid "Each Git repository must have a commit before creating grouped worktrees."
 msgstr "Mỗi kho Git phải có commit trước khi tạo các worktree được nhóm."
 
@@ -9295,6 +9352,9 @@ msgstr "Một phần ngữ cảnh trước đó đã bị lược bỏ: đã bao
 
 msgid "Earlier context was omitted."
 msgstr "Một phần ngữ cảnh trước đó đã bị lược bỏ."
+
+msgid "Earlier work"
+msgstr "Việc trước đây"
 
 msgid "Early 2024"
 msgstr "Đầu 2024"
@@ -9630,6 +9690,15 @@ msgstr "Nhật ký sự kiện"
 msgid "Event triggered"
 msgstr "Sự kiện kích hoạt"
 
+msgid "Events already woke it up {limit} times today. The next ones wait until tomorrow. You can still write to it, or raise the limit."
+msgstr "Hôm nay các sự kiện đã đánh thức bot {limit} lần. Những sự kiện tiếp theo sẽ chờ đến ngày mai. Bạn vẫn có thể nhắn cho bot, hoặc tăng giới hạn."
+
+msgid "Events beyond this limit wait until the next day. Your messages do not count."
+msgstr "Các sự kiện vượt quá giới hạn này sẽ chờ đến ngày hôm sau. Tin nhắn của bạn không được tính."
+
+msgid "Events wait until you resume it. You can still write to it."
+msgstr "Các sự kiện sẽ chờ đến khi bạn cho bot tiếp tục. Bạn vẫn có thể nhắn cho bot."
+
 msgid "Every {day}"
 msgstr "{day} hằng tuần"
 
@@ -9906,6 +9975,9 @@ msgstr "Cổng F4 · {F4_GATE_SHARE}%"
 msgid "F4 gate crossed"
 msgstr "Cổng F4 đã vượt"
 
+msgid "Face {number}"
+msgstr "Khuôn mặt {number}"
+
 msgid "Factory 2026"
 msgstr "Factory 2026"
 
@@ -9938,6 +10010,9 @@ msgstr "Check thất bại"
 
 msgid "Failed checks on a linked pull request run the agent in its workspace, once per commit."
 msgstr "Check thất bại trên pull request được liên kết sẽ chạy agent trong workspace của nó, một lần cho mỗi commit."
+
+msgid "Failed events: {failed}"
+msgstr "Sự kiện thất bại: {failed}"
 
 msgid "Failed runs <0>· 7d</0>"
 msgstr "Lần chạy thất bại <0>· 7 ngày</0>"
@@ -10711,9 +10786,6 @@ msgstr "Luồng"
 msgid "Flows and Jira statuses"
 msgstr "Luồng và trạng thái Jira"
 
-msgid "Flows take a problem from its analysis to the pull request. You choose how much they do by themselves."
-msgstr "Luồng đưa một vấn đề từ bước phân tích đến pull request. Bạn chọn mức độ luồng tự thực hiện."
-
 msgid "Flows that need you: {count}"
 msgstr "Luồng cần bạn: {count}"
 
@@ -10945,6 +11017,10 @@ msgstr "Kỹ sư sáng lập"
 
 msgid "Free"
 msgstr "Free"
+
+msgctxt "bot"
+msgid "Free"
+msgstr "Rảnh"
 
 msgid "Free credits"
 msgstr "Tín dụng miễn phí"
@@ -11264,8 +11340,14 @@ msgstr "Cho Claude Code, Codex hoặc bất kỳ agent CLI nào một workspace 
 msgid "Give it a name and say what it is for."
 msgstr "Đặt tên và cho biết nó dùng để làm gì."
 
+msgid "Give it a name."
+msgstr "Hãy đặt tên cho bot."
+
 msgid "Give me an example"
 msgstr "Cho tôi một ví dụ"
+
+msgid "Give them to {name}"
+msgstr "Giao cho {name}"
 
 msgid "Give your key a descriptive name to remember where it's used."
 msgstr "Đặt tên gợi nhớ để biết khóa này dùng ở đâu."
@@ -11332,6 +11414,9 @@ msgstr "Tới cài đặt tích hợp Slack"
 
 msgid "Go to workspace"
 msgstr "Đi tới workspace"
+
+msgid "goes on at {until}"
+msgstr "tiếp tục lúc {until}"
 
 msgid "Google closed Gemini CLI for personal accounts, including Google AI Pro and student plans. Open an Antigravity chat and sign in with the same Google account. A paid Gemini API key still works."
 msgstr "Google đã đóng Gemini CLI cho tài khoản cá nhân, bao gồm cả gói Google AI Pro và gói sinh viên. Hãy mở một cuộc trò chuyện Antigravity và đăng nhập bằng cùng tài khoản Google. Khóa API Gemini trả phí vẫn hoạt động."
@@ -12611,8 +12696,17 @@ msgstr "nó chứa dữ liệu của máy chủ"
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "Sao chép cookie từ hồ sơ \"{profileName}\" của bạn vào trình duyệt trong ứng dụng. Sau đó các agent có thể thao tác trên các trang bạn đã đăng nhập."
 
+msgid "It could not handle an event."
+msgstr "Bot không xử lý được một sự kiện."
+
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "Luồng đi từ vấn đề đến pull request. Bạn xem kết quả."
+
+msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
+msgstr "Bot sẽ tự tiếp tục khi hết giới hạn. Để tiếp tục ngay, hãy chọn tài khoản khác hoặc agent khác cho bot."
+
+msgid "It has no memory yet. It starts one when it first works."
+msgstr "Bot chưa có bộ nhớ. Bộ nhớ sẽ được tạo khi bot làm việc lần đầu."
 
 msgid "it is a system or home folder"
 msgstr "đây là thư mục hệ thống hoặc thư mục chính"
@@ -12644,6 +12738,15 @@ msgstr "Có thể nó đã bị xóa, hoặc thuộc về một tổ chức khá
 msgid "It must join again and pass its checks to merge."
 msgstr "Để merge, nó phải vào lại hàng đợi và vượt qua các kiểm tra."
 
+msgid "It paused itself because it cannot work now. Solve the problem, then resume it."
+msgstr "Bot đã tự tạm dừng vì hiện không thể làm việc. Hãy khắc phục vấn đề rồi cho bot tiếp tục."
+
+msgid "It paused itself: {reason}"
+msgstr "Bot đã tự tạm dừng: {reason}"
+
+msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
+msgstr "Bot đọc các dự án này và giao việc cho các agent ở đó. Mỗi việc có workspace riêng."
+
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "Chạy trong workspace sau khi thay đổi. Nếu thất bại, agent sẽ sửa mã, tối đa {tries} lần. Nếu không có, chỉ bước review kiểm tra kết quả."
 
@@ -12671,6 +12774,9 @@ msgstr "Trang sẽ mở khi có kết nối trở lại."
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "Nó sẽ tự kết nối lại khi máy hoạt động trở lại. Kéo để kiểm tra lại."
 
+msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
+msgstr "Bot làm việc trên máy tính này, với các công cụ và tài khoản của agent này, và không hỏi xin quyền."
+
 msgid "Italic"
 msgstr "Nghiêng"
 
@@ -12679,6 +12785,15 @@ msgstr "Item"
 
 msgid "Iterate."
 msgstr "Cải tiến."
+
+msgid "Its account reached a usage limit"
+msgstr "Tài khoản của bot đã đạt giới hạn sử dụng"
+
+msgid "Its chat holds {used} of {size} tokens. When it gets long, the bot goes on in a new chat with a note."
+msgstr "Chat của bot đang chứa {used} / {size} token. Khi chat dài, bot tiếp tục trong một chat mới kèm một ghi chú."
+
+msgid "Its chat waits for your answer. Open the chat to go on."
+msgstr "Chat của bot đang chờ bạn trả lời. Mở chat để tiếp tục."
 
 msgid "Its chats didn't move and are still in the original workspace. Open the new workspace to see why and try again."
 msgstr "Các cuộc trò chuyện của nó chưa được chuyển và vẫn ở không gian làm việc gốc. Hãy mở không gian làm việc mới để xem lý do và thử lại."
@@ -12992,6 +13107,9 @@ msgstr "Ngày cuối mỗi tháng lúc {time}"
 
 msgid "Last known"
 msgstr "Lần đọc gần nhất"
+
+msgid "Last message"
+msgstr "Tin nhắn gần nhất"
 
 msgid "Last run"
 msgstr "Chạy lần cuối"
@@ -13792,6 +13910,12 @@ msgstr "Tooltip chỉ hiện phím tắt khi di chuột lâu; kiểu chip của 
 msgid "Long-running commands, such as a dev server. Each workspace opens the default one when it starts."
 msgstr "Các lệnh chạy lâu dài, như dev server. Mỗi workspace mở terminal mặc định khi khởi động."
 
+msgid "Look after the errors"
+msgstr "Theo dõi và xử lý lỗi"
+
+msgid "Look after the pull requests"
+msgstr "Theo dõi và xử lý pull request"
+
 msgid "Looking at {what}"
 msgstr "Đang xem {what}"
 
@@ -14033,11 +14157,17 @@ msgstr "Tối đa"
 msgid "Maximum"
 msgstr "Tối đa"
 
+msgid "Maximum agents at the same time"
+msgstr "Số agent tối đa chạy cùng lúc"
+
 msgid "Maximum reasoning effort"
 msgstr "Mức suy luận tối đa"
 
 msgid "Maximum size is 256 KB."
 msgstr "Kích thước tối đa là 256 KB."
+
+msgid "Maximum wake-ups per day"
+msgstr "Số lần đánh thức tối đa mỗi ngày"
 
 msgid "MCP"
 msgstr "MCP"
@@ -14622,6 +14752,9 @@ msgstr "Tên (không bắt buộc)"
 msgid "Name and a URL-friendly slug. Both can be changed later."
 msgstr "Tên và một slug thân thiện với URL. Cả hai đều đổi được sau."
 
+msgid "Name and limits"
+msgstr "Tên và giới hạn"
+
 msgid "Name contains..."
 msgstr "Tên chứa..."
 
@@ -14783,6 +14916,9 @@ msgstr "Tự động hóa mới"
 
 msgid "New automation in {group}"
 msgstr "Tự động hóa mới trong {group}"
+
+msgid "New bot"
+msgstr "Bot mới"
 
 msgid "New Browser"
 msgstr "Trình duyệt mới"
@@ -16055,6 +16191,9 @@ msgstr "Hiện tại"
 msgid "Now I open the workspace on my phone, type the one line it's waiting for, and it carries on."
 msgstr "Giờ tôi mở không gian làm việc trên điện thoại, gõ đúng dòng mà nó đang chờ, rồi nó tiếp tục làm việc."
 
+msgid "Now it works only when you write to it. An automation can wake it up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times."
+msgstr "Hiện bot chỉ làm việc khi bạn nhắn cho bot. Một tự động hóa có thể đánh thức bot khi có issue Jira, lỗi Sentry, pull request và check thất bại, hoặc vào giờ cố định."
+
 #. placeholder {0}: versions.expected
 #. placeholder {1}: versions.running
 msgid "Now running {0} (was {1}). All sessions preserved."
@@ -16221,6 +16360,9 @@ msgstr "Một trong một trăm người đầu tiên trên bảng"
 
 msgid "one of the selected repositories"
 msgstr "một trong các repository đã chọn"
+
+msgid "One of your bots"
+msgstr "Một trong các bot của bạn"
 
 msgid "One paragraph"
 msgstr "Một đoạn"
@@ -16879,6 +17021,9 @@ msgstr "Mở script terminal 9"
 
 msgid "Open terminals and prompt agents"
 msgstr "Mở terminal và giao việc cho tác nhân"
+
+msgid "Open the bot"
+msgstr "Mở bot"
 
 msgid "Open the Changes pane in a new tab, or focus the existing one"
 msgstr "Mở bảng thay đổi trong tab mới, hoặc chuyển tiêu điểm đến bảng hiện có"
@@ -18657,6 +18802,9 @@ msgstr "Câu hỏi"
 msgid "Questions"
 msgstr "Câu hỏi"
 
+msgid "Questions for you: {questions}"
+msgstr "Câu hỏi cho bạn: {questions}"
+
 msgid "Questions, feedback, support, or anything else. Send a note and we'll route it to the right person."
 msgstr "Câu hỏi, góp ý, hỗ trợ hay bất cứ điều gì. Gửi một tin nhắn và chúng tôi sẽ chuyển đến đúng người."
 
@@ -18877,6 +19025,9 @@ msgstr "Đọc dữ liệu bạn sao chép và dán"
 
 msgid "Read deployment and build logs"
 msgstr "Đọc log deployment và build"
+
+msgid "Read each new issue of the project, sort it, and ask me about those that are not clear."
+msgstr "Đọc từng issue mới của dự án, phân loại và hỏi tôi về những issue chưa rõ."
 
 msgctxt "Paradev tool"
 msgid "Read environment config"
@@ -20774,6 +20925,9 @@ msgstr "Đang lưu..."
 msgid "Saving…"
 msgstr "Đang lưu…"
 
+msgid "Say what it looks after, what it can do by itself and when it must ask you. Paradev adds how to ask you, how to give work to other agents and how to remember."
+msgstr "Hãy nêu bot phụ trách việc gì, có thể tự làm gì và khi nào phải hỏi bạn. Paradev bổ sung cách hỏi bạn, cách giao việc cho các agent khác và cách ghi nhớ."
+
 msgid "Scale to 100s of agents, maintain quality bar"
 msgstr "Mở rộng lên hàng trăm agent mà vẫn giữ chuẩn chất lượng"
 
@@ -21738,6 +21892,9 @@ msgstr "Script thiết lập, sau khi bạn chuyển đổi t3.json"
 
 msgid "Setup stopped. The reason is in the output below."
 msgstr "Quá trình thiết lập đã dừng. Lý do có trong output bên dưới."
+
+msgid "Several agents work on each task and check the result. Uses many more tokens."
+msgstr "Nhiều agent cùng làm mỗi tác vụ và kiểm tra kết quả. Tốn nhiều token hơn hẳn."
 
 msgid "Several GitHub accounts are connected. Choose the one to disconnect in the web app, or update the CLI."
 msgstr "Có nhiều tài khoản GitHub đang được kết nối. Hãy chọn tài khoản cần ngắt kết nối trong ứng dụng web hoặc cập nhật CLI."
@@ -22890,6 +23047,9 @@ msgstr "Bắt đầu từ một chế độ xem Sentry đã lưu"
 msgid "Start from a template"
 msgstr "Bắt đầu từ mẫu"
 
+msgid "Start from an example:"
+msgstr "Bắt đầu từ một ví dụ:"
+
 msgid "Start in workspace"
 msgstr "Bắt đầu trong workspace"
 
@@ -23319,6 +23479,9 @@ msgstr "Chuyển tài khoản"
 msgid "Switch account?"
 msgstr "Chuyển tài khoản?"
 
+msgid "Switch agent in the same chat with one click and keep the whole conversation."
+msgstr "Đổi agent ngay trong cùng chat chỉ với một cú nhấp và giữ nguyên toàn bộ cuộc trò chuyện."
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Chuyển từ Orca sang {companyName}"
 
@@ -23427,15 +23590,15 @@ msgstr "Chuyển workspace"
 msgid "Switch, or wait"
 msgstr "Đổi hoặc chờ"
 
-msgid "Switch…"
-msgstr "Chuyển…"
-
 #. placeholder {0}: unbrokenDate(switchAt)
 msgid "Switches to {nextPlanName} on {0}"
 msgstr "Chuyển sang {nextPlanName} vào {0}"
 
 msgid "Switching account…"
 msgstr "Đang đổi tài khoản…"
+
+msgid "Switching to {summary}"
+msgstr "Đang chuyển sang {summary}"
 
 msgid "Switching…"
 msgstr "Đang chuyển đổi…"
@@ -24005,6 +24168,12 @@ msgstr "Chủ sở hữu của tự động hóa không còn dùng được work
 msgid "The best agent will change.<0/>Your workflow shouldn't."
 msgstr "Agent tốt nhất sẽ thay đổi.<0/>Quy trình của bạn thì không."
 
+msgid "The bot reads them with each event, after its role."
+msgstr "Bot đọc hướng dẫn này với mỗi sự kiện, sau phần vai trò."
+
+msgid "The bot wakes up and handles it in its chat, with what it already knows."
+msgstr "Bot thức dậy và xử lý sự kiện trong chat của mình, với những gì đã biết."
+
 msgid "The box came back at {actual} vCPU instead of {wanted}. Restart it to try again."
 msgstr "Máy khởi động lại với {actual} vCPU thay vì {wanted}. Hãy khởi động lại để thử lần nữa."
 
@@ -24363,6 +24532,9 @@ msgstr "Tác nhân mới có thể đọc các tin nhắn bị lược bỏ khi 
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "Tác tử mới tiếp tục toàn bộ cuộc trò chuyện, kể cả công cụ."
 
+msgid "The next event starts a new chat, with a note."
+msgstr "Sự kiện tiếp theo sẽ mở một chat mới, kèm một ghi chú."
+
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Workspace mã nguồn mở cho Claude Code, Codex và mọi agent. Trên máy của bạn hoặc trên đám mây."
 
@@ -24505,6 +24677,9 @@ msgstr "Giống bước phân tích, trong chat mới"
 msgid "The same as the analysis, in the same chat"
 msgstr "Giống bước phân tích, trong cùng chat"
 
+msgid "The same as the bot"
+msgstr "Giống với bot"
+
 msgid "The scorecard"
 msgstr "Bảng điểm"
 
@@ -24621,6 +24796,9 @@ msgstr "Chủ đề"
 msgid "There are changes that are not committed or pushed. They will be lost."
 msgstr "Có thay đổi chưa commit hoặc chưa push. Chúng sẽ bị mất."
 
+msgid "There are no projects on this computer."
+msgstr "Không có dự án nào trên máy tính này."
+
 msgid "There is no text."
 msgstr "Không có văn bản."
 
@@ -24644,6 +24822,9 @@ msgstr "Các đường dẫn được tham chiếu sau đã không còn tồn t�
 
 msgid "They run on the subscriptions and keys you already have."
 msgstr "Chúng chạy bằng gói đăng ký và khóa bạn đã có."
+
+msgid "Things that need you: {count}"
+msgstr "Việc cần đến bạn: {count}"
 
 msgid "Thinking"
 msgstr "Suy luận"
@@ -25588,6 +25769,9 @@ msgstr "Phân loại issue mới"
 msgid "Tries a fix for each bug someone posts in #bugs."
 msgstr "Thử sửa từng lỗi mà ai đó đăng trong #bugs."
 
+msgid "tries again at {retry}"
+msgstr "thử lại lúc {retry}"
+
 msgid "Trigger"
 msgstr "Trigger"
 
@@ -25677,6 +25861,9 @@ msgstr "Bật {displayName}"
 
 msgid "Turn on Design and click the part of the page you want to change."
 msgstr "Bật Thiết kế và nhấp vào phần của trang mà bạn muốn thay đổi."
+
+msgid "Turn on Ultracode for Claude in the model menu, also for flows and bots."
+msgstr "Bật Ultracode cho Claude trong menu mô hình, cả cho luồng và bot."
 
 msgid "Turn Slack conversations into tasks, run agents from your workspace, and keep teammates in the loop where work starts."
 msgstr "Biến hội thoại Slack thành tác vụ, chạy agent từ workspace của bạn và giữ đồng đội nắm thông tin ngay nơi công việc bắt đầu."
@@ -26114,6 +26301,9 @@ msgstr "Cần cập nhật"
 msgid "update the branch prefix"
 msgstr "cập nhật tiền tố nhánh"
 
+msgid "Update the host on this computer to use bots."
+msgstr "Cập nhật host trên máy tính này để dùng bot."
+
 msgid "Update the host on this computer to use flows."
 msgstr "Cập nhật host trên máy tính này để dùng luồng."
 
@@ -26286,6 +26476,9 @@ msgstr "Mức sử dụng"
 
 msgid "Usage is read at most every 5 minutes per account. Next update at {next}."
 msgstr "Mức sử dụng được đọc tối đa 5 phút một lần cho mỗi tài khoản. Lần cập nhật tiếp theo lúc {next}."
+
+msgid "Usage limit"
+msgstr "Giới hạn sử dụng"
 
 msgid "Usage limit reached"
 msgstr "Đã đạt giới hạn sử dụng"
@@ -26699,6 +26892,9 @@ msgstr "Đã chờ đầu ra terminal"
 msgid "Waiting {0}% of the last minute"
 msgstr "Chờ CPU {0}% trong phút vừa qua"
 
+msgid "Waiting events: {queued}"
+msgstr "Sự kiện đang chờ: {queued}"
+
 #. placeholder {0}: names.a
 #. placeholder {1}: names.b
 msgid "waiting for {0} and {1}…"
@@ -26777,6 +26973,9 @@ msgstr "Chờ làm mới khi không còn tài khoản nào có hạn mức."
 
 msgid "Waits for you"
 msgstr "Đang chờ bạn"
+
+msgid "Wakes up {bot}"
+msgstr "Đánh thức {bot}"
 
 msgid "Waking up…"
 msgstr "Đang thức dậy…"
@@ -26968,6 +27167,9 @@ msgstr "Bạn đã thấy gì trên trang này?"
 msgid "What do you want to do?"
 msgstr "Bạn muốn làm gì?"
 
+msgid "What does it do?"
+msgstr "Bot làm gì?"
+
 msgid "What early users say"
 msgstr "Người dùng đầu tiên nói gì"
 
@@ -27034,6 +27236,9 @@ msgstr "Bạn đang muốn giải quyết vấn đề gì?"
 msgid "What shipped"
 msgstr "Những gì đã phát hành"
 
+msgid "What should happen to the events that arrived during the pause?"
+msgstr "Cần làm gì với các sự kiện đã đến trong lúc tạm dừng?"
+
 msgid "What should happen to the matches that arrived during the pause?"
 msgstr "Xử lý thế nào với các kết quả khớp xuất hiện trong lúc tạm dừng?"
 
@@ -27054,6 +27259,9 @@ msgstr "Nội dung mà chúng được viết cho đã không còn trên trang, 
 
 msgid "What this environment's builds and cloud workspaces run. Without one, the cloud reads the primary repository's .paradev/config.toml."
 msgstr "Những gì các bản build và workspace cloud của environment này chạy. Nếu không có, cloud đọc tệp .paradev/config.toml của repository chính."
+
+msgid "What wakes it up"
+msgstr "Điều gì đánh thức bot"
 
 msgid "What we believe"
 msgstr "Điều chúng tôi tin"
@@ -27090,6 +27298,9 @@ msgstr "Tiếp theo"
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "Khi trigger kích hoạt, chiếc Mac bạn chọn mở một workspace mới và agent bắt đầu với prompt của bạn. Lượt chạy do sự kiện có kèm sự kiện đó, nên agent biết cần xem gì. Trả lời trong lượt chạy để tiếp tục."
+
+msgid "When its chat gets long, the bot goes on in a new chat with a note."
+msgstr "Khi chat của bot dài, bot tiếp tục trong một chat mới kèm một ghi chú."
 
 msgid "When its status changes and it still matches"
 msgstr "Khi trạng thái thay đổi và vẫn còn khớp"
@@ -27174,6 +27385,9 @@ msgstr "Khi agent đang làm việc"
 
 msgid "Who can open it"
 msgstr "Ai có thể mở"
+
+msgid "Who takes care of it?"
+msgstr "Ai xử lý việc này?"
 
 msgid "Who uses Claude Code, Codex and pdev, on whose account, and who is blocked."
 msgstr "Ai dùng Claude Code, Codex và pdev, trên tài khoản của ai, và ai bị chặn."
@@ -27449,6 +27663,9 @@ msgstr "Viết bình luận"
 msgid "Write a comment…"
 msgstr "Viết bình luận…"
 
+msgid "Write a daily summary"
+msgstr "Viết bản tóm tắt hằng ngày"
+
 msgid "Write a message first"
 msgstr "Hãy viết tin nhắn trước"
 
@@ -27475,6 +27692,15 @@ msgstr "Nhập thời lượng dạng 45m, 1h 30m hoặc 2h."
 
 msgid "Write the instructions."
 msgstr "Viết hướng dẫn."
+
+msgid "Write to {name}"
+msgstr "Nhắn cho {name}"
+
+msgid "Write to it, or let it wake up for Jira issues, Sentry errors, pull requests, failed checks and fixed times. It gives the code changes to other agents, and asks you when it needs a decision."
+msgstr "Nhắn cho bot, hoặc để bot thức dậy khi có issue Jira, lỗi Sentry, pull request, check thất bại và vào giờ cố định. Bot giao việc thay đổi mã cho các agent khác, và hỏi bạn khi cần một quyết định."
+
+msgid "Write what it does."
+msgstr "Hãy viết bot làm gì."
 
 msgctxt "shell intent"
 msgid "Writing"

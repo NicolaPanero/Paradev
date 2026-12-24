@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-flows-1";
+export const FORK_WHATS_NEW_ID = "paradev-bots-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,23 +33,19 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Flows take a problem from its analysis to the pull request. You choose how much they do by themselves.",
+				"Create bots: agents with a name, a role and a memory that work on this computer.",
 		}),
 		t({
 			message:
-				"Connect Sentry and pick the projects, environments and searches that start a flow.",
+				"A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision.",
 		}),
 		t({
 			message:
-				"A flow shows the cause, the change, the checks and the risks before you merge.",
+				"Switch agent in the same chat with one click and keep the whole conversation.",
 		}),
 		t({
 			message:
-				"Continue an automation run that already ended as a flow, from its analysis.",
-		}),
-		t({
-			message:
-				"Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone.",
+				"Turn on Ultracode for Claude in the model menu, also for flows and bots.",
 		}),
 	];
 	const notice: DesktopNotice = {

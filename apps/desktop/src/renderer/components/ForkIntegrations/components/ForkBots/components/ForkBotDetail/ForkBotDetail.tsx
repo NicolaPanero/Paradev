@@ -176,7 +176,7 @@ export function ForkBotDetail({
 				</ForkBotSection>
 			)}
 			{bot.work.length + bot.pastWork.length > 0 && (
-				<ForkBotSection title={<Trans>Work it gave away</Trans>}>
+				<ForkBotSection title={<Trans>Delegated work</Trans>}>
 					{bot.work.length > 0 && <ForkBotWorkList work={bot.work} />}
 					{bot.pastWork.length > 0 && (
 						<details open={bot.work.length === 0 || undefined}>

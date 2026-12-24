@@ -1986,6 +1986,12 @@ msgstr "このセッションで200Kトークン中87.4Kを使用しました。
 msgid "A better in-app browser: preview your changes and click any element to send it to the agent as context."
 msgstr "アプリ内ブラウザを改良します。変更をプレビューし、任意の要素をクリックしてコンテキストとしてエージェントに送れます。"
 
+msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
+msgstr "ボットは、継続して使うエージェントです。名前と役割と記憶を持ち、いつも同じ場所で作業します。"
+
+msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
+msgstr "ボットは、Jira 課題、Sentryエラー、プルリクエスト、チェックの失敗をきっかけに、または決まった時刻に起動します。判断が必要なときは、あなたに質問します。"
+
 msgid "A breakdown by category is available for Claude."
 msgstr "カテゴリ別の内訳は Claude で利用できます。"
 
@@ -2041,9 +2047,6 @@ msgstr "エージェントの変更をレビューするための、より速く
 msgid "A file named '{firstName}' already exists in {where}. Do you want to replace it?"
 msgstr "{where}には「{firstName}」という名前のファイルがすでに存在します。置き換えますか?"
 
-msgid "A flow shows the cause, the change, the checks and the risks before you merge."
-msgstr "フローは、マージする前に原因、変更、チェック、リスクを示します。"
-
 msgid "A flow that waits for you uses no agent. The flows run on this computer and check for news every minute."
 msgstr "あなたを待っているフローはエージェントを使いません。フローはこのコンピューターで実行され、1分ごとに新着を確認します。"
 
@@ -2079,6 +2082,9 @@ msgstr "本番への変更の過半数が、人間が差分を読まないまま
 
 msgid "A manifest and a few skill files. Paradev puts it where every agent looks."
 msgstr "マニフェストと数個のスキルファイルだけ。Paradevが各エージェントの参照する場所に置きます。"
+
+msgid "A new agent each time"
+msgstr "毎回新しいエージェント"
 
 msgid "A new build of Paradev++ is available."
 msgstr "Paradev++ の新しいビルドが利用できます。"
@@ -2406,6 +2412,9 @@ msgstr "アカウントを追加してチャットを始めましょう。"
 msgid "add an agent"
 msgstr "エージェントを追加する"
 
+msgid "Add an automation"
+msgstr "オートメーションを追加"
+
 msgid "Add an environment in Settings before creating a cloud workspace"
 msgstr "クラウドワークスペースを作成する前に、設定で環境を追加してください"
 
@@ -2730,6 +2739,12 @@ msgstr "エージェント設定"
 msgid "Agent finished"
 msgstr "エージェントが完了しました"
 
+msgid "Agent for delegated work"
+msgstr "任せる作業のエージェント"
+
+msgid "Agent for delegated work, limits"
+msgstr "任せる作業のエージェント、上限"
+
 msgid "Agent is working"
 msgstr "エージェントが作業中です"
 
@@ -2811,6 +2826,9 @@ msgstr "エージェントとワークスペース"
 msgid "Agents at the same time"
 msgstr "同時実行エージェント数"
 
+msgid "Agents at work: {agents}"
+msgstr "作業中のエージェント: {agents}"
+
 #. placeholder {0}: displayName(name)
 msgid "Agents cannot reach {0}'s tools"
 msgstr "エージェントは {0} のツールにアクセスできません"
@@ -2862,6 +2880,9 @@ msgstr "エージェントは、Linearのツールを呼び出すときにこの
 
 msgid "Agents waiting for you"
 msgstr "あなたを待っているエージェント"
+
+msgid "Agents with a name and a job, that remember and wake up by themselves."
+msgstr "名前と仕事を持ち、記憶し、自動で起動するエージェントです。"
 
 msgid "Agents, instructions, checks, folder"
 msgstr "エージェント、指示、チェック、フォルダ"
@@ -3809,11 +3830,11 @@ msgstr "プレビューを使えるポートは最大 {MAX_PREVIEW_PORTS} 個で
 msgid "at once"
 msgstr "同時"
 
+msgid "At work"
+msgstr "作業中"
+
 msgid "Attach files"
 msgstr "ファイルを添付"
-
-msgid "Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone."
-msgstr "ワークスペース、チャット、ターミナルに最大 200 MB のファイルを添付できます。スマートフォンからも添付できます。"
 
 msgid "Attach image"
 msgstr "画像を添付"
@@ -4319,6 +4340,15 @@ msgstr "枠線付きチップがデフォルト(プリセット/HotkeyTooltipの
 
 msgid "Borrowed from how self-driving cars are graded, applied to how software gets built. The interesting jump is F3 to F4: from agents you delegate to, to a factory you direct."
 msgstr "自動運転車の等級付けを借りて、ソフトウェアの作られ方に当てはめました。面白いのはF3からF4への飛躍です。仕事を任せるエージェントから、指揮する工場へ。"
+
+msgid "Bot"
+msgstr "ボット"
+
+msgid "Bots"
+msgstr "ボット"
+
+msgid "Bots work while Paradev is open on this computer and the computer is awake."
+msgstr "ボットは、このコンピューターでParadevが開いていて、コンピューターがスリープしていない間に作業します。"
 
 msgid "Bottom drawer, swipe-friendly on touch devices."
 msgstr "下部ドロワー。タッチデバイスではスワイプで操作できます。"
@@ -5199,6 +5229,9 @@ msgstr "{pluginLabel} アカウントを選択"
 msgid "Choose a base branch to compare committed changes. Only local changes are shown until you choose."
 msgstr "コミット済みの変更を比較するベースブランチを選択してください。選択するまではローカルの変更のみが表示されます。"
 
+msgid "Choose a bot"
+msgstr "ボットを選択"
+
 msgid "Choose a branch"
 msgstr "ブランチを選択"
 
@@ -5213,6 +5246,9 @@ msgstr "デバイスを選択"
 
 msgid "Choose a different profile name."
 msgstr "別のプロファイル名を選択してください。"
+
+msgid "Choose a face"
+msgstr "顔を選択"
 
 msgid "Choose a fighter"
 msgstr "ファイターを選ぶ"
@@ -5294,6 +5330,9 @@ msgstr "読み取り元のアカウントを選択してください。"
 
 msgid "Choose the agent."
 msgstr "エージェントを選択してください。"
+
+msgid "Choose the bot."
+msgstr "ボットを選択してください。"
 
 msgid "Choose the days and the time."
 msgstr "曜日と時刻を選択してください。"
@@ -5659,6 +5698,9 @@ msgstr "現在のタブを閉じる"
 
 msgid "Close Window"
 msgstr "ウィンドウを閉じる"
+
+msgid "Close without an answer"
+msgstr "回答せずに閉じる"
 
 msgid "Close Workspace"
 msgstr "ワークスペースを閉じる"
@@ -6297,9 +6339,6 @@ msgstr "リポジトリを接続し、プルリクエストを同期します。
 msgid "Connect Sentry"
 msgstr "Sentryを接続"
 
-msgid "Connect Sentry and pick the projects, environments and searches that start a flow."
-msgstr "Sentryを接続し、フローを開始するプロジェクト、環境、検索を選びます。"
-
 msgid "Connect Slack"
 msgstr "Slackを接続"
 
@@ -6518,9 +6557,6 @@ msgstr "続行"
 msgctxt "automation session mode"
 msgid "Continue"
 msgstr "続ける"
-
-msgid "Continue an automation run that already ended as a flow, from its analysis."
-msgstr "すでに終了したオートメーションの実行を、その分析からフローとして続行します。"
 
 msgid "Continue as a flow"
 msgstr "フローとして続行"
@@ -7752,6 +7788,9 @@ msgstr "このプロンプトからオートメーションを作成"
 msgid "Create backup"
 msgstr "バックアップを作成"
 
+msgid "Create bots: agents with a name, a role and a memory that work on this computer."
+msgstr "ボットを作成できます。名前と役割と記憶を持ち、このコンピューターで作業するエージェントです。"
+
 msgid "Create environment"
 msgstr "環境を作成"
 
@@ -7828,6 +7867,9 @@ msgstr "タスクを作成"
 msgid "Create team"
 msgstr "チームを作成"
 
+msgid "Create the bot"
+msgstr "ボットを作成"
+
 msgid "create the project"
 msgstr "プロジェクトを作成する"
 
@@ -7851,6 +7893,9 @@ msgstr "任意のターミナルやスクリプトから、ワークスペース
 
 msgid "Create your account"
 msgstr "アカウントを作成しましょう"
+
+msgid "Create your first bot"
+msgstr "最初のボットを作成"
 
 msgid "Create, list, send input to, read the screen of, and close terminal sessions."
 msgstr "ターミナルセッションの作成、一覧、入力の送信、画面の読み取り、終了ができます。"
@@ -8148,6 +8193,9 @@ msgstr "毎日{time}"
 msgid "Daily practice for our team and our heaviest users."
 msgstr "当社チームとヘビーユーザーにとっては日常です。"
 
+msgid "Daily wake-up limit reached"
+msgstr "1日の起動回数の上限に達しました"
+
 msgid "Danger zone"
 msgstr "危険な操作"
 
@@ -8256,6 +8304,9 @@ msgstr "デフォルトのターミナル: {terminalName}"
 msgid "Delegated"
 msgstr "委任"
 
+msgid "Delegated work"
+msgstr "任せた作業"
+
 msgid "Delete"
 msgstr "削除"
 
@@ -8297,6 +8348,9 @@ msgstr "{0}を削除しますか?"
 
 msgid "Delete {name}?"
 msgstr "{name}を削除しますか?"
+
+msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
+msgstr "{name} を削除しますか？フォルダは記憶ごとアーカイブに移動します。このボットのために作業しているエージェントはそのまま続行し、ボットのオートメーションは停止します。"
 
 msgid "Delete {projectName} from the host"
 msgstr "{projectName} をホストから削除"
@@ -9239,6 +9293,9 @@ msgstr "各エージェントは、順序の中で作業を受けられる最初
 msgid "Each attachment is at most {0} MB."
 msgstr "添付ファイルは1件あたり最大{0} MBです。"
 
+msgid "Each event gets an agent that knows only that event."
+msgstr "イベントごとに、そのイベントのことだけを知るエージェントが担当します。"
+
 msgid "Each Git repository must have a commit before creating grouped worktrees."
 msgstr "グループ化したworktreeを作成する前に、各Gitリポジトリにコミットが必要です。"
 
@@ -9295,6 +9352,9 @@ msgstr "以前のコンテキストの一部が省略されました：{total} �
 
 msgid "Earlier context was omitted."
 msgstr "以前のコンテキストの一部が省略されました。"
+
+msgid "Earlier work"
+msgstr "以前の作業"
 
 msgid "Early 2024"
 msgstr "2024年前半"
@@ -9630,6 +9690,15 @@ msgstr "イベントログ"
 msgid "Event triggered"
 msgstr "イベントトリガー"
 
+msgid "Events already woke it up {limit} times today. The next ones wait until tomorrow. You can still write to it, or raise the limit."
+msgstr "今日はイベントによる起動がすでに {limit} 回ありました。次のイベントは明日まで待機します。ボットには引き続きメッセージを送れます。上限を引き上げることもできます。"
+
+msgid "Events beyond this limit wait until the next day. Your messages do not count."
+msgstr "この上限を超えたイベントは翌日まで待機します。あなたのメッセージは回数に含まれません。"
+
+msgid "Events wait until you resume it. You can still write to it."
+msgstr "再開するまでイベントは待機します。ボットには引き続きメッセージを送れます。"
+
 msgid "Every {day}"
 msgstr "毎週{day}"
 
@@ -9906,6 +9975,9 @@ msgstr "F4ゲート · {F4_GATE_SHARE}%"
 msgid "F4 gate crossed"
 msgstr "F4ゲート通過"
 
+msgid "Face {number}"
+msgstr "顔 {number}"
+
 msgid "Factory 2026"
 msgstr "Factory 2026"
 
@@ -9938,6 +10010,9 @@ msgstr "失敗したチェック"
 
 msgid "Failed checks on a linked pull request run the agent in its workspace, once per commit."
 msgstr "リンクされたプルリクエストでチェックが失敗すると、そのワークスペースでエージェントを実行します（コミットごとに1回）。"
+
+msgid "Failed events: {failed}"
+msgstr "失敗したイベント: {failed}"
 
 msgid "Failed runs <0>· 7d</0>"
 msgstr "失敗した実行 <0>· 7日</0>"
@@ -10711,9 +10786,6 @@ msgstr "フロー"
 msgid "Flows and Jira statuses"
 msgstr "フローとJiraステータス"
 
-msgid "Flows take a problem from its analysis to the pull request. You choose how much they do by themselves."
-msgstr "フローは問題を分析からプルリクエストまで進めます。どこまで自動で行うかはあなたが選びます。"
-
 msgid "Flows that need you: {count}"
 msgstr "対応が必要なフロー: {count}"
 
@@ -10945,6 +11017,10 @@ msgstr "創業エンジニア"
 
 msgid "Free"
 msgstr "Free"
+
+msgctxt "bot"
+msgid "Free"
+msgstr "待機中"
 
 msgid "Free credits"
 msgstr "無料クレジット"
@@ -11264,8 +11340,14 @@ msgstr "Claude Code、Codex、その他の CLI エージェントそれぞれに
 msgid "Give it a name and say what it is for."
 msgstr "名前を付けて、何のためのものか伝えてください。"
 
+msgid "Give it a name."
+msgstr "名前を付けてください。"
+
 msgid "Give me an example"
 msgstr "例を挙げて"
+
+msgid "Give them to {name}"
+msgstr "{name} に渡す"
 
 msgid "Give your key a descriptive name to remember where it's used."
 msgstr "どこで使うキーか分かる名前を付けてください。"
@@ -11332,6 +11414,9 @@ msgstr "Slack連携の設定へ"
 
 msgid "Go to workspace"
 msgstr "ワークスペースへ移動"
+
+msgid "goes on at {until}"
+msgstr "{until} に再開"
 
 msgid "Google closed Gemini CLI for personal accounts, including Google AI Pro and student plans. Open an Antigravity chat and sign in with the same Google account. A paid Gemini API key still works."
 msgstr "Google は個人アカウント向けの Gemini CLI を終了しました。Google AI Pro や学生向けプランも対象です。Antigravity のチャットを開き、同じ Google アカウントでサインインしてください。有料の Gemini API キーは引き続き使えます。"
@@ -12611,8 +12696,17 @@ msgstr "ホストのデータが含まれています"
 msgid "It copies the cookies from your \"{profileName}\" profile into the in-app browser. Agents can then act on the sites you are signed in to."
 msgstr "\"{profileName}\" プロファイルの Cookie をアプリ内ブラウザにコピーします。エージェントはその後、あなたがログインしているサイトで操作できます。"
 
+msgid "It could not handle an event."
+msgstr "イベントを処理できませんでした。"
+
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "問題からプルリクエストまで進みます。あなたは結果を確認します。"
+
+msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
+msgstr "上限が解除されると自動で再開します。今すぐ続けるには、別のアカウントか別のエージェントを設定してください。"
+
+msgid "It has no memory yet. It starts one when it first works."
+msgstr "まだ記憶はありません。最初の作業のときに記憶を作り始めます。"
 
 msgid "it is a system or home folder"
 msgstr "システムまたはホームフォルダーです"
@@ -12644,6 +12738,15 @@ msgstr "削除されたか、別の組織に属している可能性がありま
 msgid "It must join again and pass its checks to merge."
 msgstr "マージするには、もう一度キューに入れてチェックに合格する必要があります。"
 
+msgid "It paused itself because it cannot work now. Solve the problem, then resume it."
+msgstr "今は作業できないため、ボットが自動で一時停止しました。問題を解決してから再開してください。"
+
+msgid "It paused itself: {reason}"
+msgstr "自動で一時停止しました: {reason}"
+
+msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
+msgstr "ボットはこれらのプロジェクトを読み取り、そこでエージェントに作業を任せます。作業ごとに専用のワークスペースが用意されます。"
+
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "変更後にワークスペースで実行されます。失敗した場合、エージェントがコードを最大 {tries} 回修復します。指定しないと、結果はレビューだけで確認されます。"
 
@@ -12671,6 +12774,9 @@ msgstr "接続が戻ると開きます。"
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "マシンが復帰すれば自動的に再接続します。引っ張って再確認できます。"
 
+msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
+msgstr "ボットはこのコンピューターで、このエージェントのツールとアカウントを使い、許可を求めずに作業します。"
+
 msgid "Italic"
 msgstr "斜体"
 
@@ -12679,6 +12785,15 @@ msgstr "Item"
 
 msgid "Iterate."
 msgstr "改善。"
+
+msgid "Its account reached a usage limit"
+msgstr "アカウントが使用量の上限に達しました"
+
+msgid "Its chat holds {used} of {size} tokens. When it gets long, the bot goes on in a new chat with a note."
+msgstr "チャットは {size} トークン中 {used} を使っています。長くなると、ボットはメモを引き継いで新しいチャットで続けます。"
+
+msgid "Its chat waits for your answer. Open the chat to go on."
+msgstr "ボットのチャットがあなたの回答を待っています。続けるにはチャットを開いてください。"
 
 msgid "Its chats didn't move and are still in the original workspace. Open the new workspace to see why and try again."
 msgstr "チャットは移動されず、元のワークスペースに残っています。新しいワークスペースを開いて理由を確認し、もう一度お試しください。"
@@ -12992,6 +13107,9 @@ msgstr "毎月末日 {time}"
 
 msgid "Last known"
 msgstr "前回の取得値"
+
+msgid "Last message"
+msgstr "最後のメッセージ"
 
 msgid "Last run"
 msgstr "最終実行"
@@ -13792,6 +13910,12 @@ msgstr "長めのホバーでショートカットだけを出すtooltip。そ�
 msgid "Long-running commands, such as a dev server. Each workspace opens the default one when it starts."
 msgstr "開発サーバーなど、実行し続けるコマンドです。各ワークスペースは起動時にデフォルトのターミナルを開きます。"
 
+msgid "Look after the errors"
+msgstr "エラーに対応する"
+
+msgid "Look after the pull requests"
+msgstr "プルリクエストに対応する"
+
 msgid "Looking at {what}"
 msgstr "{what} を確認中"
 
@@ -14033,11 +14157,17 @@ msgstr "最大"
 msgid "Maximum"
 msgstr "最大"
 
+msgid "Maximum agents at the same time"
+msgstr "同時実行エージェントの最大数"
+
 msgid "Maximum reasoning effort"
 msgstr "最大限の推論"
 
 msgid "Maximum size is 256 KB."
 msgstr "最大サイズは256 KBです。"
+
+msgid "Maximum wake-ups per day"
+msgstr "1日の最大起動回数"
 
 msgid "MCP"
 msgstr "MCP"
@@ -14622,6 +14752,9 @@ msgstr "名前（任意）"
 msgid "Name and a URL-friendly slug. Both can be changed later."
 msgstr "名前とURLフレンドリーなスラッグ。どちらも後で変更できます。"
 
+msgid "Name and limits"
+msgstr "名前と上限"
+
 msgid "Name contains..."
 msgstr "名前に含む..."
 
@@ -14783,6 +14916,9 @@ msgstr "新規オートメーション"
 
 msgid "New automation in {group}"
 msgstr "{group} に新しいオートメーション"
+
+msgid "New bot"
+msgstr "新しいボット"
 
 msgid "New Browser"
 msgstr "新規ブラウザ"
@@ -16055,6 +16191,9 @@ msgstr "現在"
 msgid "Now I open the workspace on my phone, type the one line it's waiting for, and it carries on."
 msgstr "今ではスマートフォンでワークスペースを開き、待たれている一行を入力すれば、作業が続きます。"
 
+msgid "Now it works only when you write to it. An automation can wake it up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times."
+msgstr "今は、あなたがメッセージを送ったときだけ作業します。オートメーションを使うと、Jira 課題、Sentryエラー、プルリクエスト、チェックの失敗をきっかけに、または決まった時刻に起動できます。"
+
 #. placeholder {0}: versions.expected
 #. placeholder {1}: versions.running
 msgid "Now running {0} (was {1}). All sessions preserved."
@@ -16221,6 +16360,9 @@ msgstr "ボード最初の100人のひとり"
 
 msgid "one of the selected repositories"
 msgstr "選択したリポジトリのいずれか"
+
+msgid "One of your bots"
+msgstr "自分のボット"
 
 msgid "One paragraph"
 msgstr "1 段落"
@@ -16879,6 +17021,9 @@ msgstr "ターミナルスクリプト9を開く"
 
 msgid "Open terminals and prompt agents"
 msgstr "ターミナルを開いてエージェントに指示"
+
+msgid "Open the bot"
+msgstr "ボットを開く"
 
 msgid "Open the Changes pane in a new tab, or focus the existing one"
 msgstr "変更ペインを新しいタブで開くか、既存のペインにフォーカスします"
@@ -18657,6 +18802,9 @@ msgstr "質問"
 msgid "Questions"
 msgstr "よくある質問"
 
+msgid "Questions for you: {questions}"
+msgstr "あなたへの質問: {questions}"
+
 msgid "Questions, feedback, support, or anything else. Send a note and we'll route it to the right person."
 msgstr "ご質問、フィードバック、サポート、その他何でも。メッセージをお送りいただければ、適切な担当者にお繋ぎします。"
 
@@ -18877,6 +19025,9 @@ msgstr "コピーして貼り付けたデータの読み取り"
 
 msgid "Read deployment and build logs"
 msgstr "デプロイとビルドのログを確認"
+
+msgid "Read each new issue of the project, sort it, and ask me about those that are not clear."
+msgstr "プロジェクトの新しい課題をすべて読んで分類し、不明確なものは私に質問して。"
 
 msgctxt "Paradev tool"
 msgid "Read environment config"
@@ -20774,6 +20925,9 @@ msgstr "保存中..."
 msgid "Saving…"
 msgstr "保存中…"
 
+msgid "Say what it looks after, what it can do by itself and when it must ask you. Paradev adds how to ask you, how to give work to other agents and how to remember."
+msgstr "何を担当するか、何を自動で行ってよいか、どんなときにあなたに質問すべきかを書いてください。質問の方法、他のエージェントへの作業の任せ方、記憶の方法はParadevが追加します。"
+
 msgid "Scale to 100s of agents, maintain quality bar"
 msgstr "数百のエージェントに拡張しても、品質基準は維持"
 
@@ -21738,6 +21892,9 @@ msgstr "セットアップスクリプト（t3.json を変換した後）"
 
 msgid "Setup stopped. The reason is in the output below."
 msgstr "設定が停止しました。理由は下の出力に表示されています。"
+
+msgid "Several agents work on each task and check the result. Uses many more tokens."
+msgstr "複数のエージェントが各タスクに取り組み、結果を確認します。トークンの使用量は大幅に増えます。"
 
 msgid "Several GitHub accounts are connected. Choose the one to disconnect in the web app, or update the CLI."
 msgstr "複数の GitHub アカウントが接続されています。Web アプリで接続を解除するアカウントを選ぶか、CLI を更新してください。"
@@ -22890,6 +23047,9 @@ msgstr "保存したSentryビューから始める"
 msgid "Start from a template"
 msgstr "テンプレートから開始"
 
+msgid "Start from an example:"
+msgstr "例から始める:"
+
 msgid "Start in workspace"
 msgstr "ワークスペースで開始"
 
@@ -23319,6 +23479,9 @@ msgstr "アカウントを切り替え"
 msgid "Switch account?"
 msgstr "アカウントを切り替えますか？"
 
+msgid "Switch agent in the same chat with one click and keep the whole conversation."
+msgstr "同じチャットのまま、ワンクリックでエージェントを切り替えられます。会話はすべて残ります。"
+
 msgid "Switch from Orca to {companyName}"
 msgstr "Orca から {companyName} に乗り換える"
 
@@ -23427,15 +23590,15 @@ msgstr "ワークスペースを切り替え"
 msgid "Switch, or wait"
 msgstr "切り替えるか待機"
 
-msgid "Switch…"
-msgstr "切り替え…"
-
 #. placeholder {0}: unbrokenDate(switchAt)
 msgid "Switches to {nextPlanName} on {0}"
 msgstr "{0} に {nextPlanName} に切り替わります"
 
 msgid "Switching account…"
 msgstr "アカウントを切り替え中…"
+
+msgid "Switching to {summary}"
+msgstr "{summary} に切り替え中"
 
 msgid "Switching…"
 msgstr "切り替え中…"
@@ -24005,6 +24168,12 @@ msgstr "このオートメーションの所有者は、この組織でクラウ
 msgid "The best agent will change.<0/>Your workflow shouldn't."
 msgstr "最良のエージェントは変わります。<0/>ワークフローは変わるべきではありません。"
 
+msgid "The bot reads them with each event, after its role."
+msgstr "ボットはイベントのたびに、役割に続けてこの指示を読みます。"
+
+msgid "The bot wakes up and handles it in its chat, with what it already knows."
+msgstr "ボットが起動し、すでに知っていることを生かして自分のチャットで対応します。"
+
 msgid "The box came back at {actual} vCPU instead of {wanted}. Restart it to try again."
 msgstr "マシンは {wanted} vCPU ではなく {actual} vCPU で起動しました。もう一度再起動してください。"
 
@@ -24363,6 +24532,9 @@ msgstr "新しいエージェントは、必要に応じて省略されたメッ
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "新しいエージェントがツールを含む会話全体を再開します。"
 
+msgid "The next event starts a new chat, with a note."
+msgstr "次のイベントは、メモを引き継いだ新しいチャットで始まります。"
+
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Claude Code、Codex、そしてあらゆるエージェントのための、オープンソースのワークスペース。ローカルでもクラウドでも。"
 
@@ -24505,6 +24677,9 @@ msgstr "分析と同じ（新しいチャット）"
 msgid "The same as the analysis, in the same chat"
 msgstr "分析と同じ（同じチャット）"
 
+msgid "The same as the bot"
+msgstr "ボットと同じ"
+
 msgid "The scorecard"
 msgstr "スコアカード"
 
@@ -24621,6 +24796,9 @@ msgstr "テーマ"
 msgid "There are changes that are not committed or pushed. They will be lost."
 msgstr "コミットまたはプッシュされていない変更があります。失われます。"
 
+msgid "There are no projects on this computer."
+msgstr "このコンピューターにはプロジェクトがありません。"
+
 msgid "There is no text."
 msgstr "テキストはありません。"
 
@@ -24644,6 +24822,9 @@ msgstr "次の参照先はすでに存在せず、バックアップに含めら
 
 msgid "They run on the subscriptions and keys you already have."
 msgstr "お持ちのサブスクリプションとキーでそのまま動きます。"
+
+msgid "Things that need you: {count}"
+msgstr "対応が必要な項目: {count}"
 
 msgid "Thinking"
 msgstr "思考"
@@ -25588,6 +25769,9 @@ msgstr "新規issueをトリアージ"
 msgid "Tries a fix for each bug someone posts in #bugs."
 msgstr "#bugsに投稿されたバグをそれぞれ修正しようとします。"
 
+msgid "tries again at {retry}"
+msgstr "{retry} に再試行"
+
 msgid "Trigger"
 msgstr "トリガー"
 
@@ -25677,6 +25861,9 @@ msgstr "{displayName} をオンにする"
 
 msgid "Turn on Design and click the part of the page you want to change."
 msgstr "デザインをオンにして、変更したいページの部分をクリックします。"
+
+msgid "Turn on Ultracode for Claude in the model menu, also for flows and bots."
+msgstr "モデルメニューでClaudeのUltracodeをオンにできます。フローとボットでも使えます。"
 
 msgid "Turn Slack conversations into tasks, run agents from your workspace, and keep teammates in the loop where work starts."
 msgstr "Slackの会話をタスクに変え、ワークスペースからエージェントを実行し、仕事が始まる場所でチームと共有できます。"
@@ -26114,6 +26301,9 @@ msgstr "アップデートが必要です"
 msgid "update the branch prefix"
 msgstr "ブランチのプレフィックスを更新する"
 
+msgid "Update the host on this computer to use bots."
+msgstr "ボットを使うには、このコンピューターのホストを更新してください。"
+
 msgid "Update the host on this computer to use flows."
 msgstr "フローを使うには、このコンピューターのホストを更新してください。"
 
@@ -26286,6 +26476,9 @@ msgstr "使用量"
 
 msgid "Usage is read at most every 5 minutes per account. Next update at {next}."
 msgstr "使用量はアカウントごとに最大 5 分に 1 回読み取られます。次回の更新は {next} です。"
+
+msgid "Usage limit"
+msgstr "使用量の上限"
 
 msgid "Usage limit reached"
 msgstr "使用量の上限に達しました"
@@ -26699,6 +26892,9 @@ msgstr "ターミナル出力を待ちました"
 msgid "Waiting {0}% of the last minute"
 msgstr "直近 1 分間の {0}% は CPU 待ち"
 
+msgid "Waiting events: {queued}"
+msgstr "待機中のイベント: {queued}"
+
 #. placeholder {0}: names.a
 #. placeholder {1}: names.b
 msgid "waiting for {0} and {1}…"
@@ -26777,6 +26973,9 @@ msgstr "他にクォータのあるアカウントがなければリセットを
 
 msgid "Waits for you"
 msgstr "あなたの対応待ち"
+
+msgid "Wakes up {bot}"
+msgstr "{bot} を起動"
 
 msgid "Waking up…"
 msgstr "起動中…"
@@ -26968,6 +27167,9 @@ msgstr "ページで何を見ましたか？"
 msgid "What do you want to do?"
 msgstr "何をしますか?"
 
+msgid "What does it do?"
+msgstr "どんな仕事をしますか？"
+
 msgid "What early users say"
 msgstr "初期ユーザーの声"
 
@@ -27034,6 +27236,9 @@ msgstr "解決したい課題は何ですか?"
 msgid "What shipped"
 msgstr "リリースした内容"
 
+msgid "What should happen to the events that arrived during the pause?"
+msgstr "一時停止中に届いたイベントをどうしますか？"
+
 msgid "What should happen to the matches that arrived during the pause?"
 msgstr "一時停止中に見つかった一致をどうしますか？"
 
@@ -27054,6 +27259,9 @@ msgstr "これらが書かれた対象はページ上に存在しないため、
 
 msgid "What this environment's builds and cloud workspaces run. Without one, the cloud reads the primary repository's .paradev/config.toml."
 msgstr "この環境のビルドとクラウドワークスペースで実行される内容です。設定がない場合、クラウドはメインのリポジトリの .paradev/config.toml を読み込みます。"
+
+msgid "What wakes it up"
+msgstr "起動のきっかけ"
 
 msgid "What we believe"
 msgstr "私たちが大切にしていること"
@@ -27090,6 +27298,9 @@ msgstr "今後の予定"
 
 msgid "When a trigger fires, the Mac you picked opens a new workspace and the agent starts on your prompt. Event runs include the event, so the agent knows what to look at. Reply to the run to keep going."
 msgstr "トリガーが発火すると、選んだMacが新しいワークスペースを開き、エージェントがプロンプトに取りかかります。イベントによる実行にはそのイベントが含まれるので、エージェントは何を見ればよいか分かります。続けるには実行に返信します。"
+
+msgid "When its chat gets long, the bot goes on in a new chat with a note."
+msgstr "チャットが長くなると、ボットはメモを引き継いで新しいチャットで続けます。"
 
 msgid "When its status changes and it still matches"
 msgstr "ステータスが変わり、まだ一致している場合"
@@ -27174,6 +27385,9 @@ msgstr "エージェントの作業中"
 
 msgid "Who can open it"
 msgstr "開ける人"
+
+msgid "Who takes care of it?"
+msgstr "誰が担当しますか？"
 
 msgid "Who uses Claude Code, Codex and pdev, on whose account, and who is blocked."
 msgstr "誰が Claude Code、Codex、pdev を誰のアカウントで使っているか、誰がブロックされているか。"
@@ -27449,6 +27663,9 @@ msgstr "コメントを書く"
 msgid "Write a comment…"
 msgstr "コメントを入力…"
 
+msgid "Write a daily summary"
+msgstr "毎日の要約を書く"
+
 msgid "Write a message first"
 msgstr "先にメッセージを入力してください"
 
@@ -27475,6 +27692,15 @@ msgstr "所要時間は 45m、1h 30m、2h のように入力してください�
 
 msgid "Write the instructions."
 msgstr "指示を入力してください。"
+
+msgid "Write to {name}"
+msgstr "{name} にメッセージを送る"
+
+msgid "Write to it, or let it wake up for Jira issues, Sentry errors, pull requests, failed checks and fixed times. It gives the code changes to other agents, and asks you when it needs a decision."
+msgstr "メッセージを送るか、Jira 課題、Sentryエラー、プルリクエスト、チェックの失敗、決まった時刻をきっかけに起動させましょう。コードの変更は他のエージェントに任せ、判断が必要なときはあなたに質問します。"
+
+msgid "Write what it does."
+msgstr "仕事の内容を入力してください。"
 
 msgctxt "shell intent"
 msgid "Writing"

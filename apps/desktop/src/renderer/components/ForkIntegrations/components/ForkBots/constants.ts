@@ -22,7 +22,7 @@ export const FORK_BOT_STATES: Record<
 		dot: "bg-warning",
 	},
 	daily_limit: {
-		label: msg({ message: "Reached the wake-ups of today" }),
+		label: msg({ message: "Daily wake-up limit reached" }),
 		dot: "bg-warning",
 	},
 	paused: {
