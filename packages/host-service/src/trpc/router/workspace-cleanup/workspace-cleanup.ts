@@ -1,10 +1,14 @@
-import { rm } from "node:fs/promises";
 import { sanitizePromptForPty } from "@superset/shared/agent-prompt-launch";
 import { TRPCError } from "@trpc/server";
 import { eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { pullRequests, workspaces } from "../../../db/schema";
 import { invalidateLabelCache } from "../../../ports/static-ports";
+import {
+	assertForkFoldersClean,
+	forkFolderChanges,
+} from "../../../project-folders/fork-folder-changes";
+import { removeForkFolderWorktrees as removeFolderWorktrees } from "../../../project-folders/fork-folder-worktree-cleanup";
 import { waitForArchiveTeardown } from "../../../runtime/archived-workspace-stop/archived-workspace-stop";
 import {
 	archivedChangesMessage,
@@ -40,14 +44,21 @@ import type {
 } from "../../error-types";
 import { protectedProcedure, router } from "../../index";
 import { getHostWorktreeBaseDir } from "../settings/worktree-location";
-import { isInsideSessionsRoot } from "../workspace-creation/shared/session-paths";
-import { isInsideProjectWorktreesRoot } from "../workspace-creation/shared/worktree-paths";
 import { createCleanupQueue } from "./cleanup-queue";
 import {
 	DeleteCancelledError,
 	settleWithin,
 	untilCancelled,
 } from "./delete-cancellation";
+import {
+	type BranchDeletion,
+	branchDeletionEligibility,
+} from "./fork-branch-ownership";
+import {
+	isInsideForkProjectWorktreesRoot as isInsideProjectWorktreesRoot,
+	isInsideForkSessionsRoot as isInsideSessionsRoot,
+} from "./fork-managed-worktree-paths";
+import { assertForkWorktreeUnshared } from "./fork-worktree-ownership";
 import { cleanupGitOps, isIndeterminateGitTaskFailure } from "./git-ops";
 import { isLocalCheckoutWorkspace } from "./is-local-checkout-workspace";
 import { removeDirectoryTree } from "./remove-directory-tree";
@@ -55,6 +66,39 @@ import {
 	claimWorktreeForDelete,
 	releaseWorktreeForDelete,
 } from "./worktrees-being-deleted";
+
+async function inspectBranchDeletion(
+	ctx: HostServiceContext,
+	workspaceId: string,
+): Promise<BranchDeletion> {
+	const { local, project, sharesProjectCheckout } =
+		await isLocalCheckoutWorkspace(ctx, workspaceId);
+	const branch = local?.branch ?? null;
+	if (sharesProjectCheckout)
+		return { branch, eligible: false, reason: "project_checkout" };
+	if (!local || !project)
+		return { branch, eligible: false, reason: "unverified" };
+	try {
+		const shared = ctx.db.query.workspaces
+			.findMany({ where: notTombstoned })
+			.sync()
+			.some(
+				(row) =>
+					row.id !== workspaceId &&
+					row.projectId === local.projectId &&
+					row.branch === branch,
+			);
+		if (shared) return { branch, eligible: false, reason: "shared" };
+		return await branchDeletionEligibility(
+			await ctx.git(project.repoPath),
+			branch,
+			workspaceId,
+			local.worktreePath,
+		);
+	} catch {
+		return { branch, eligible: false, reason: "unverified" };
+	}
+}
 
 /**
  * Process-local guard against concurrent destroys of the same workspace.
@@ -144,11 +188,12 @@ export interface DestroyWorkspaceInput {
  * `{ canDelete: false, reason: null }` as a no-op — it's an unrepresentable
  * combination at the type level.
  */
-type InspectResult =
+type InspectResult = { branchDeletion?: BranchDeletion } & (
 	| {
 			canDelete: true;
 			reason: null;
 			hasChanges: boolean;
+			forkDirtyFolders?: string[];
 			hasUnpushedCommits: boolean;
 			/** The files are the project's checkout: deleting drops only the
 			 * workspace record and its sessions. */
@@ -160,7 +205,8 @@ type InspectResult =
 			hasChanges: false;
 			hasUnpushedCommits: false;
 			sharesProjectCheckout: false;
-	  };
+	  }
+);
 
 export const workspaceCleanupRouter = router({
 	/**
@@ -183,10 +229,15 @@ export const workspaceCleanupRouter = router({
 				ctx,
 				input.workspaceId,
 			);
+			const branchDeletion = await inspectBranchDeletion(
+				ctx,
+				input.workspaceId,
+			);
 			// Nothing on disk goes away with a local workspace, so there is
 			// no uncommitted or unpushed work to warn about losing.
 			if (!local || sharesProjectCheckout) {
 				return {
+					branchDeletion,
 					canDelete: true,
 					reason: null,
 					hasChanges: false,
@@ -209,14 +260,21 @@ export const workspaceCleanupRouter = router({
 					signal,
 				);
 				return {
+					branchDeletion,
 					canDelete: true,
 					reason: null,
-					hasChanges: state.hasChanges,
+					...(await forkFolderChanges(
+						ctx,
+						input.workspaceId,
+						state.hasChanges,
+						signal,
+					)),
 					hasUnpushedCommits: state.hasUnpushedCommits,
 					sharesProjectCheckout: false,
 				};
 			} catch {
 				return {
+					branchDeletion,
 					canDelete: true,
 					reason: null,
 					hasChanges: false,
@@ -450,6 +508,9 @@ async function runDestroy(
 				}
 			}
 
+			if (!input.force && !input.keepUnsavedWork && !filesBelongElsewhere)
+				await assertForkFoldersClean(ctx, input.workspaceId, signal);
+
 			// ─── Step 2: Teardown ──────────────────────────────────────
 			// Script is the user's last chance to stop services / flush state
 			// before the workspace goes away. Runs after the archive so the
@@ -643,6 +704,16 @@ async function runDestroyPhases(
 			);
 			return;
 		}
+		if (local && !sharesProjectCheckout)
+			assertForkWorktreeUnshared(ctx, local.id, local.worktreePath);
+		if (!sharesProjectCheckout)
+			warnings.push(
+				...(await removeFolderWorktrees(
+					ctx,
+					input.workspaceId,
+					input.force || input.keepUnsavedWork,
+				)),
+			);
 		if (sharesProjectCheckout) {
 			// The files are the repository itself; nothing on disk belongs to
 			// this workspace alone.
@@ -665,7 +736,7 @@ async function runDestroyPhases(
 						await assertNothingUnsaved(ctx, local.worktreePath);
 					}
 					try {
-						await rm(local.worktreePath, { recursive: true, force: true });
+						await removeDirectoryTree(local.worktreePath);
 						worktreeRemoved = true;
 					} catch (err) {
 						const message = err instanceof Error ? err.message : String(err);
@@ -721,7 +792,7 @@ async function runDestroyPhases(
 					);
 				} else {
 					try {
-						await rm(local.worktreePath, { recursive: true, force: true });
+						await removeDirectoryTree(local.worktreePath);
 						worktreeRemoved = true;
 					} catch (err) {
 						const message = err instanceof Error ? err.message : String(err);
@@ -833,6 +904,16 @@ async function runDestroyPhases(
 			}
 		}
 
+		if (local?.type === "session" && worktreeRemoved) {
+			try {
+				warnings.push(
+					...(ctx.runtime.forkCleanupSessionAttachments?.(local.id) ?? []),
+				);
+			} catch (error) {
+				warnings.push(`Failed to clean up session attachments: ${error}`);
+			}
+		}
+
 		// ─── Step 4: Optional branch delete ────────────────────────────
 		// After the local commit point so a failure here can't block the delete.
 		// An absent ref (renamed, pruned, or never materialized) already
@@ -841,12 +922,22 @@ async function runDestroyPhases(
 		// being mistaken for "already gone".
 		if (repoGitEnv && project && local?.branch && input.deleteBranch) {
 			try {
-				await cleanupGitOps.deleteLocalBranch({
-					repoPath: project.repoPath,
-					branch: local.branch,
-					gitEnv: repoGitEnv,
-				});
-				branchDeleted = true;
+				const eligibility = await inspectBranchDeletion(ctx, input.workspaceId);
+				if (!eligibility.eligible) {
+					warnings.push(
+						`Branch preserved: ${local.branch} (${eligibility.reason})`,
+					);
+				} else {
+					const result = await cleanupGitOps.deleteLocalBranch({
+						repoPath: project.repoPath,
+						branch: local.branch,
+						workspaceId: input.workspaceId,
+						gitEnv: repoGitEnv,
+					});
+					branchDeleted = result.deleted;
+					if (!result.deleted)
+						warnings.push(`Branch preserved: ${local.branch}`);
+				}
 			} catch (err) {
 				const message = err instanceof Error ? err.message : String(err);
 				warnings.push(`Failed to delete branch ${local.branch}: ${message}`);

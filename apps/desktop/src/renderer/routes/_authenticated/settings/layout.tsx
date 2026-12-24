@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 const SECTION_ORDER: SettingsSection[] = [
+	"fork",
 	"account",
 	"connections",
 	"appearance",
@@ -63,6 +64,7 @@ const SECTION_ORDER: SettingsSection[] = [
  * hand-maintained lookups that can drift out of sync with each other.
  */
 const SECTION_PATHS: Partial<Record<SettingsSection, string>> = {
+	fork: "/settings/fork",
 	mobile: "/settings/mobile",
 	account: "/settings/account",
 	connections: "/settings/connections",
@@ -71,6 +73,7 @@ const SECTION_PATHS: Partial<Record<SettingsSection, string>> = {
 	appearance: "/settings/appearance",
 	ringtones: "/settings/ringtones",
 	usage: "/settings/usage",
+	localAgentAccounts: "/settings/local-agent-accounts",
 	keyboard: "/settings/keyboard",
 	behavior: "/settings/behavior",
 	git: "/settings/git",

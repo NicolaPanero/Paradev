@@ -2,11 +2,13 @@ import type { AvailableCommand, Decision, Item } from "@superset/chat/protocol";
 import { isKnownItem } from "@superset/chat/protocol";
 import { memo } from "react";
 import type { ChatForkTarget } from "../../../../../../types";
+import { forkToolPlan } from "../../../../utils/forkPlanDocument";
 import { pluginConnectCall } from "../../../../utils/pluginConnectCall";
 import { rowKindForItem } from "../../../../utils/rowKind";
 import { isNestedTool, subagentLines } from "../../../../utils/subagentLines";
 import { AgentMessageRow } from "../../../AgentMessageRow";
 import { ApprovalRow } from "../../../ApprovalRow";
+import { ForkPlanCard } from "../../../ForkPlanCard";
 import { NestedToolCallRow } from "../../../NestedToolCallRow";
 import { NoticeRow } from "../../../NoticeRow";
 import { PlanRow } from "../../../PlanRow";
@@ -28,8 +30,10 @@ export type ItemRowProps = {
 	commands?: ReadonlyMap<string, AvailableCommand> | undefined;
 	pending?: boolean | undefined;
 	onRespond: (approvalId: string, decision: Decision) => void;
-	onFork?: ((target: ChatForkTarget) => void) | undefined;
+	onFork?: ((target: ChatForkTarget, fromItemId: string) => void) | undefined;
 	canForkToWorktree?: boolean;
+	canForkInWorkspace?: boolean;
+	forkFromHere?: boolean;
 	lastReply?: boolean;
 	pagesShownEarlier?: string | undefined;
 };
@@ -45,6 +49,8 @@ export const ItemRow = memo(function ItemRow({
 	harness,
 	item,
 	onFork,
+	canForkInWorkspace,
+	forkFromHere,
 	onRespond,
 	pagesShownEarlier,
 	pending,
@@ -70,6 +76,8 @@ export const ItemRow = memo(function ItemRow({
 					lastReply={lastReply}
 					item={item}
 					onFork={onFork}
+					canForkInWorkspace={canForkInWorkspace}
+					forkFromHere={forkFromHere}
 					pagesShownEarlier={pagesShownEarlier}
 					text={text}
 				/>
@@ -77,6 +85,8 @@ export const ItemRow = memo(function ItemRow({
 		case "reasoning":
 			return <ReasoningRow item={item} text={text} />;
 		case "tool_call": {
+			const plan = forkToolPlan(item);
+			if (plan) return <ForkPlanCard item={plan} />;
 			const connectCall = pluginConnectCall(item);
 			if (connectCall) {
 				return (

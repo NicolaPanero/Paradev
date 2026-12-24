@@ -14,9 +14,11 @@ import type { ReactNode } from "react";
 import type { PageLink } from "../../../../../../utils/pageLinks";
 import type { ChatForkTarget } from "../../../../types";
 import { PageLinkCard } from "../../../PageLinkCard";
+import { forkToolPlan } from "../../utils/forkPlanDocument";
 import type { TranscriptRow } from "../../utils/transcriptRows";
 import { AttachmentRail, type RailImage } from "../AttachmentRail";
-import { ReplyFooter } from "../ReplyFooter";
+import { ForkMessageActions } from "../ForkMessageActions";
+import { ForkPlanCard } from "../ForkPlanCard";
 import { ItemRow } from "./components/ItemRow";
 import { ToolRunRow } from "./components/ToolRunRow";
 import { TurnChangesCard } from "./components/TurnChangesCard";
@@ -76,7 +78,7 @@ export type TurnGroupSectionProps = {
 	isEntryCollapsed: (entryKey: string, defaultCollapsed: boolean) => boolean;
 	onToggleEntry: (entryKey: string, collapsed: boolean) => void;
 	onRespond: (approvalId: string, decision: Decision) => void;
-	onFork?: ((target: ChatForkTarget) => void) | undefined;
+	onFork?: ((target: ChatForkTarget, fromItemId: string) => void) | undefined;
 	canForkToWorktree?: boolean;
 	commands?: ReadonlyMap<string, AvailableCommand> | undefined;
 };
@@ -132,6 +134,8 @@ export function TurnGroupSection({
 						harness={harness}
 						item={row.item}
 						onFork={onFork}
+						forkFromHere={snapshot.session?.forkAtMessage === true}
+						canForkInWorkspace={!row.item.id.startsWith("earlier-")}
 						onRespond={onRespond}
 						pagesShownEarlier={row.pagesShownEarlier}
 						text={displayText(snapshot, row.item.id)}
@@ -167,6 +171,10 @@ export function TurnGroupSection({
 							step.kind === "reasoning" ? displayText(snapshot, step.id) : "",
 						)}
 					/>
+					{row.items.map((tool) => {
+						const plan = forkToolPlan(tool);
+						return plan ? <ForkPlanCard item={plan} key={plan.id} /> : null;
+					})}
 					{imageRail(row.items)}
 					{pageCards(row.pages)}
 				</>
@@ -192,10 +200,13 @@ export function TurnGroupSection({
 			);
 		case "reply_footer":
 			return (
-				<ReplyFooter
+				<ForkMessageActions
+					canForkInWorkspace={!row.item.id.startsWith("earlier-")}
 					canForkToWorktree={canForkToWorktree}
 					className="hover:opacity-100"
+					forkFromHere={snapshot.session?.forkAtMessage === true}
 					item={row.item}
+					model={row.item.model}
 					onFork={onFork}
 					text={displayText(snapshot, row.item.id)}
 				/>

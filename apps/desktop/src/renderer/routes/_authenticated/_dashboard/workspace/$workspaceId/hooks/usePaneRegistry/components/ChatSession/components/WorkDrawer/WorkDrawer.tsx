@@ -23,6 +23,7 @@ import type { DrawerExit, DrawerQueue, WorkDrawerHandle } from "./types";
 const MAX_HEIGHT = "13.5rem";
 const FIXED_BANNER_MIN_PX = 160;
 const STOP_SELECTOR = "[data-drawer-stop]";
+const forkPending = (prompt: UserMessage) => prompt.forkPending === true;
 
 type Entry = { kind: "queued"; prompt: UserMessage } | { kind: "header" };
 
@@ -159,7 +160,7 @@ export function WorkDrawer({
 				toggle();
 				return true;
 			case "queued":
-				if (!canActOn(entry.prompt)) return false;
+				if (!canActOn(entry.prompt) || forkPending(entry.prompt)) return false;
 				queueActions.onSteer(entry.prompt.id);
 				exit("composer");
 				return true;
@@ -167,7 +168,12 @@ export function WorkDrawer({
 	};
 
 	const remove = (entry: Entry) => {
-		if (entry.kind === "header" || !canActOn(entry.prompt)) return false;
+		if (
+			entry.kind === "header" ||
+			!canActOn(entry.prompt) ||
+			forkPending(entry.prompt)
+		)
+			return false;
 		queueActions.onRemove(entry.prompt.id);
 		return true;
 	};
@@ -209,7 +215,10 @@ export function WorkDrawer({
 				handled = entry ? remove(entry) : false;
 				break;
 			case "e":
-				handled = entry?.kind === "queued" && canActOn(entry.prompt);
+				handled =
+					entry?.kind === "queued" &&
+					canActOn(entry.prompt) &&
+					!forkPending(entry.prompt);
 				if (handled && entry?.kind === "queued") setEditingId(entry.prompt.id);
 				break;
 			default:
@@ -272,7 +281,7 @@ export function WorkDrawer({
 								queue?.paused &&
 								!(queue.pausedByLimit && notice) && (
 									<QueuePausedBar
-										actionable={queue.actionable}
+										actionable={queue.actionable && !prompts.some(forkPending)}
 										reason={
 											queue.pausedByLimit
 												? "limit"
@@ -297,7 +306,8 @@ export function WorkDrawer({
 							{prompts.map((prompt) => (
 								<QueuedPromptRow
 									actionable={canActOn(prompt)}
-									key={prompt.id}
+									pending={forkPending(prompt)}
+									key={prompt.clientId ?? prompt.id}
 									editing={editingId === prompt.id}
 									onEdit={() => setEditingId(prompt.id)}
 									onEditEnd={(text) => {

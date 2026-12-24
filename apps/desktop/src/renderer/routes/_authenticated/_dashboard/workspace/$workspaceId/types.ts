@@ -1,7 +1,9 @@
 import type { UserContent } from "@superset/chat/protocol";
 import type { WorkspaceStore } from "@superset/panes";
 import type { AgentIdentityId } from "@superset/shared/agent-catalog";
+import type { ForkPullRequestIdentity } from "renderer/lib/fork-pull-request-ref";
 import type { StoreApi } from "zustand/vanilla";
+import type { ForkTaskPaneData } from "./utils/forkTaskPane";
 export interface FilePosition {
 	line: number;
 	column?: number;
@@ -32,6 +34,40 @@ export interface TerminalPaneData {
 	 * clobber a live or exited session.
 	 */
 	createOnAttach?: boolean;
+	/**
+	 * Which surface an agent terminal shows. Only one of the two runs at a time:
+	 * on "acp" the pty is stopped and the chat drives the agent session; going
+	 * back to "cli" stops the chat and relaunches the agent on its resume args.
+	 * Absent means the terminal, as it always was.
+	 */
+	agentSurface?: "cli" | "acp";
+	/** chat-runtime session the ACP surface resumed this agent into. */
+	acpSessionId?: string | null;
+	acpAgentConfigId?: string;
+	acpAccountSelection?: string | null;
+	/**
+	 * Captured before the pty is stopped, because the terminal row and its agent
+	 * binding go with it — and they are what the trip back needs. A pane opened
+	 * straight onto the chat has no session yet: the agent reports one on its
+	 * first turn, and until then there is nothing to resume on either surface.
+	 */
+	agent?: {
+		id: string;
+		sessionId?: string;
+	};
+	/** First message for a chat opened from the launcher, sent once. */
+	pendingPrompt?: string;
+	pendingAttachments?: Array<{
+		attachmentId: string;
+		name: string;
+		mimeType: string;
+	}>;
+	chatModelId?: string;
+	/** A model picked from the curated catalog, whose id the agent may not share. */
+	chatModelLabel?: string;
+	chatModeId?: string;
+	chatTitle?: string;
+	cliTitle?: string;
 }
 
 export interface BrowserPaneData {
@@ -58,6 +94,8 @@ export interface DiffPaneFilter {
 export interface DiffPaneData {
 	path: string;
 	changeKey?: string;
+	/** Extra project folder the diff belongs to; absent means the main repo. */
+	repoKey?: string;
 	collapsedFiles: string[];
 	/** Line to scroll to within `path`. `focusTick` bumps on each navigation
 	 *  request so it can take precedence over an older cached scroll state. */
@@ -77,7 +115,7 @@ export interface CommentPaneData {
 	line?: number;
 }
 
-export interface PullRequestPaneData {
+export interface PullRequestPaneData extends ForkPullRequestIdentity {
 	repoFullName: string;
 	number: number;
 }
@@ -99,6 +137,9 @@ export interface PendingCloudLaunchPaneData {
 }
 
 export interface ChatPaneData {
+	agentLabel?: string;
+	acpAgentConfigId?: string;
+	acpAccountSelection?: string | null;
 	terminalId: string;
 	/** Set on a pane opened onto a chat that is still moving to this host. */
 	awaitingMove?: boolean;
@@ -171,6 +212,8 @@ export interface SubagentPaneData {
 }
 
 export type WorkspaceSearchKey =
+	| "importChat"
+	| "resumeChat"
 	| "sessionId"
 	| "terminalId"
 	| "focusRequestId"
@@ -213,4 +256,5 @@ export type PaneViewerData =
 	| ReviewPaneData
 	| PagesListPaneData
 	| NewTabPaneData
-	| SubagentPaneData;
+	| SubagentPaneData
+	| ForkTaskPaneData;

@@ -13,6 +13,7 @@ import {
 	BUILT_IN_VIEW_ARCHIVED,
 	useWorkspacesFilterStore,
 } from "renderer/routes/_authenticated/_dashboard/workspaces/stores/workspacesFilterStore";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { V2WorkspacesFilterBar } from "./components/V2WorkspacesFilterBar";
 import { V2WorkspacesViewsBar } from "./components/V2WorkspacesViewsBar";
 
@@ -47,6 +48,8 @@ export function WorkspacesHeader({
 	const hasFilters = useWorkspacesFilterStore(
 		(state) => state.activeViewId !== BUILT_IN_VIEW_ARCHIVED,
 	);
+	const showProFeatures = useForkProFeatures();
+	const forkCloudEnabled = cloudEnabled && showProFeatures;
 
 	return (
 		<div
@@ -80,7 +83,7 @@ export function WorkspacesHeader({
 					</div>
 				}
 			/>
-			<V2WorkspacesViewsBar cloudEnabled={cloudEnabled} />
+			<V2WorkspacesViewsBar cloudEnabled={forkCloudEnabled} />
 			{hasFilters ? (
 				<V2WorkspacesFilterBar
 					hostOptions={hostOptions}
@@ -88,7 +91,7 @@ export function WorkspacesHeader({
 					creatorOptions={creatorOptions}
 					hostsById={hostsById}
 					projectsById={projectsById}
-					cloudEnabled={cloudEnabled}
+					cloudEnabled={forkCloudEnabled}
 				/>
 			) : null}
 		</div>

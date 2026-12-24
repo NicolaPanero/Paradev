@@ -6,6 +6,20 @@
 export const PERSISTED_KEY_REGISTRY: ReadonlyArray<
 	readonly [file: string, keys: readonly string[]]
 > = [
+	["src/renderer/stores/fork-cli-options.ts", ["superset-fork-cli-options"]],
+	[
+		"src/renderer/components/ForkWhatsNewNotice/ForkWhatsNewNotice.tsx",
+		["superset-fork-whats-new"],
+	],
+	["src/renderer/stores/fork-jira-filters.ts", ["superset-fork-jira-filters"]],
+	[
+		"src/renderer/stores/new-workspace-width.ts",
+		["superset-fork-new-workspace-width"],
+	],
+	[
+		"src/renderer/stores/fork-home-appearance.ts",
+		["superset-fork-home-appearance"],
+	],
 	["src/renderer/stores/getting-started/store.ts", ["pro-getting-started-v1"]],
 	[
 		"src/renderer/routes/_authenticated/utils/cloudOnboardingChoices/cloudOnboardingChoices.ts",

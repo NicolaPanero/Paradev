@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { TbSmartHome } from "react-icons/tb";
+import { ForkTodaySidebarButton } from "renderer/components/ForkIntegrations/components/ForkTodaySidebarButton";
 import { ParadevAnywhereButton } from "renderer/routes/_authenticated/_dashboard/components/ParadevAnywhereButton";
 import { RailButton } from "renderer/routes/_authenticated/_dashboard/components/RailButton";
 import { OrganizationDropdown } from "renderer/routes/_authenticated/_dashboard/components/TopBar/components/OrganizationDropdown";
@@ -7,6 +8,7 @@ import { useDashboardNavigation } from "renderer/routes/_authenticated/_dashboar
 import { PinnableRailButton } from "./components/PinnableRailButton";
 import { RailMoreMenu } from "./components/RailMoreMenu";
 import { RailUsage } from "./components/RailUsage";
+import { useForkRailDestinations } from "./hooks/useForkRailDestinations";
 import { useRailDestinations } from "./hooks/useRailDestinations";
 
 export const NAVIGATION_RAIL_WIDTH = 52;
@@ -15,7 +17,7 @@ export const NAVIGATION_RAIL_WIDTH = 52;
 export function NavigationRail() {
 	const { t } = useLingui();
 	const navigation = useDashboardNavigation();
-	const destinations = useRailDestinations(navigation);
+	const destinations = useForkRailDestinations(useRailDestinations(navigation));
 
 	return (
 		<nav
@@ -29,6 +31,7 @@ export function NavigationRail() {
 				isActive={navigation.isHomeOpen}
 				onClick={navigation.openHome}
 			/>
+			<ForkTodaySidebarButton variant="icon" />
 			{destinations
 				.filter((destination) => destination.isPinned || destination.isActive)
 				.map((destination) => (

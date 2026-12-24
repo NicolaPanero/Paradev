@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { and, eq, ne, or } from "drizzle-orm";
 import { workspaces } from "../../../../db/schema";
+import { assertForkGroupAdoption } from "../../../../projects/fork-project-groups";
 import type { HostServiceContext } from "../../../../types";
 import {
 	isUserArchived,
@@ -86,6 +87,7 @@ export async function adoptExistingWorktree(
 	} = args;
 	const project = requireLocalProject(ctx, projectId);
 	const worktreePath = await resolveWorktreePathCase(args.worktreePath);
+	await assertForkGroupAdoption(ctx, projectId, worktreePath);
 	requireIndependentWorktree(project.repoPath, worktreePath);
 	if (isWorktreeBeingDeleted(worktreePath)) {
 		throw new TRPCError({

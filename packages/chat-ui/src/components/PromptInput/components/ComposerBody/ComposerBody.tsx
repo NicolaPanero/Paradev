@@ -203,6 +203,7 @@ export type ComposerBodyProps = Required<
 		| "dictation"
 		| "toolbar"
 		| "toolbarEnd"
+		| "submitAction"
 		| "draft"
 		| "onDraftChange"
 		| "onSubmit"
@@ -269,6 +270,7 @@ export function ComposerBody({
 	status,
 	toolbar,
 	toolbarEnd,
+	submitAction,
 	draft,
 	onDraftChange,
 	onSubmit,
@@ -1418,59 +1420,62 @@ export function ComposerBody({
 					<MicIcon className="size-4" />
 				</button>
 			)}
-			{field ? null : status === "streaming" && !canSend ? (
-				<button
-					type="button"
-					aria-label={t({
-						message: "Stop response",
-					})}
-					disabled={!onStop}
-					title={onStop ? undefined : t({ message: "Starting the agent…" })}
-					onClick={onStop}
-					className={onStop ? buttons.filled : buttons.inactiveSend}
-				>
-					<SquareIcon className="size-3 fill-current" />
-				</button>
-			) : (
-				<button
-					type="button"
-					aria-label={
-						status === "ready"
-							? t({ message: "Send message" })
-							: steerByDefault
-								? t({ message: "Steer message" })
-								: t({ message: "Queue message" })
-					}
-					title={
-						(status === "streaming" && onStop) || status === "background"
-							? steerByDefault
-								? t({ message: "Steer the running turn; ⌘↩ to queue" })
-								: t({ message: "Queue; ⌘↩ to steer the running turn" })
-							: undefined
-					}
-					disabled={sendBlocked}
-					onClick={() => submit()}
-					className={
-						sendBlocked
-							? buttons.inactiveSend
-							: inline && isEmpty && !hasCards
-								? buttons.filled
-								: cn(
-										buttons.base,
-										"cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90",
-									)
-					}
-				>
-					{pending ? (
-						<SpinningIcon
-							icon={LoaderCircleIcon}
-							className="size-4 animate-spin"
-						/>
+			{field
+				? null
+				: (submitAction ??
+					(status === "streaming" && !canSend ? (
+						<button
+							type="button"
+							aria-label={t({
+								message: "Stop response",
+							})}
+							disabled={!onStop}
+							title={onStop ? undefined : t({ message: "Starting the agent…" })}
+							onClick={onStop}
+							className={onStop ? buttons.filled : buttons.inactiveSend}
+						>
+							<SquareIcon className="size-3 fill-current" />
+						</button>
 					) : (
-						<ArrowUpIcon className="size-4" />
-					)}
-				</button>
-			)}
+						<button
+							type="button"
+							aria-label={
+								status === "ready"
+									? t({ message: "Send message" })
+									: steerByDefault
+										? t({ message: "Steer message" })
+										: t({ message: "Queue message" })
+							}
+							title={
+								(status === "streaming" && onStop) || status === "background"
+									? steerByDefault
+										? t({ message: "Steer the running turn; ⌘↩ to queue" })
+										: t({ message: "Queue; ⌘↩ to steer the running turn" })
+									: undefined
+							}
+							disabled={sendBlocked}
+							onClick={() => submit()}
+							className={
+								sendBlocked
+									? buttons.inactiveSend
+									: inline && isEmpty && !hasCards
+										? buttons.filled
+										: cn(
+												buttons.base,
+												"cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90",
+											)
+							}
+						>
+							{pending ? (
+								<SpinningIcon
+									icon={LoaderCircleIcon}
+									className="size-4 animate-spin"
+								/>
+							) : (
+								<ArrowUpIcon className="size-4" />
+							)}
+						</button>
+					)))}
 		</>
 	);
 	const composerBody = inline ? (

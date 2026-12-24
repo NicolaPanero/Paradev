@@ -37,6 +37,7 @@ import {
 	CHAT_COLUMN_CLASSNAME,
 	CHAT_SCROLLER_GUTTER_CLASSNAME,
 } from "../../constants";
+import type { EarlierMessages } from "../../hooks/useEarlierMessages";
 import type { ChatForkTarget } from "../../types";
 import { ReplySelectionToolbar } from "./components/ReplySelectionToolbar";
 import { TranscriptFindBar } from "./components/TranscriptFindBar";
@@ -87,10 +88,11 @@ export type TranscriptProps = {
 	approvals: ApprovalRequest[];
 	outbox: OutboxEntry[];
 	hasOlder: boolean;
+	earlier?: EarlierMessages | undefined;
 	onLoadOlder: () => Promise<boolean>;
 	onRequestItemBodies: (itemIds: readonly string[]) => void;
 	onRespond: (approvalId: string, decision: Decision) => void;
-	onFork?: ((target: ChatForkTarget) => void) | undefined;
+	onFork?: ((target: ChatForkTarget, fromItemId: string) => void) | undefined;
 	canForkToWorktree?: boolean;
 	/** The pane has focus, so ⌘F opens the find bar here. */
 	isActive?: boolean;
@@ -136,6 +138,7 @@ function proseTopPadding(
 export function Transcript({
 	approvals,
 	canForkToWorktree,
+	earlier,
 	groups,
 	hasOlder,
 	isActive = false,
@@ -452,6 +455,29 @@ export function Transcript({
 							) : (
 								olderPages.loading && <Spinner className="size-4" />
 							)}
+						</div>
+					)}
+					{!hasOlder && earlier?.available && (
+						<div
+							className={cn(
+								CHAT_COLUMN_CLASSNAME,
+								"flex min-h-10 items-center justify-center pt-2",
+							)}
+						>
+							<Button
+								disabled={earlier.loading}
+								onClick={earlier.show}
+								size="sm"
+								variant="ghost"
+							>
+								{earlier.loading ? (
+									<Spinner className="size-4" />
+								) : earlier.failed ? (
+									<Trans>Couldn't load earlier messages. Retry</Trans>
+								) : (
+									<Trans>Show earlier messages</Trans>
+								)}
+							</Button>
 						</div>
 					)}
 					{transcriptWindow.startIndex > 0 && (

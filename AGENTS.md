@@ -326,3 +326,46 @@ review.
   // two kernels sharing a name but not a body would otherwise both run
   // whichever was compiled first. Same fix as 3833 on the Metal side.
 ```
+
+## Paradev++ fork rules
+
+This checkout is the `NicolaPanero/Paradev` fork. `FORK.md` describes its features, branches
+and releases. These rules apply to every agent:
+
+- Work on a branch made from `fork/main` and open a PR to `fork/main`. Never commit or push to
+  `fork/main` or `main` directly; the owner reviews and merges. Each merge builds a release, so
+  put related changes in one PR.
+- Commits and PRs carry no `Co-authored-by` lines and no other AI attribution. Commit as
+  `Nicola Panero <panero.nicola01.np@gmail.com>`.
+- Commit only outside working hours: never between 09:00 and 13:30 or between 14:00 and 18:00
+  (Europe/Rome). When the current time falls inside those windows, backdate the commit to an
+  earlier free time with `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` (for example 08:00 the same
+  day, or after 18:00 the day before), keeping commit order and dates in sequence. Before
+  pushing, check that the message has no `Co-authored-by` or similar trailer, even when the
+  tool adds one, and remove it.
+- Several agents can share this checkout. Stage your own files by path, and never reset,
+  check out or delete changes you did not make.
+- Keep every change as far from upstream as possible. "Upstream" is `ParadevAI/Paradev` (formerly `superset-sh/superset`), the
+  original project this fork was copied from (git remote `upstream`). The fork merges its
+  releases, and each upstream file that the fork edits can cause a merge conflict.
+  - Put new logic in new fork-owned files (`fork-*`, `Fork*`, `scripts/fork/`, `docs/fork-*`)
+    and put its tests there too.
+  - In an upstream file, make the smallest hook: one import and one call, a new optional
+    parameter at the end, or a `...fork` spread. Do not reformat, rename, move, reorder or clean
+    up upstream code. Do not delete upstream code when a hook can replace the call.
+  - Do not edit upstream tests. Add a `fork-*.test.ts` file.
+  - Before you finish, list the upstream files you changed:
+    `git diff --numstat fork/main...HEAD | grep -vi fork`. If one file has more than about 10
+    added lines, check if the logic can move into a fork file. `FORK.md` ("Riduzione dei conflitti") shows
+    the existing hook patterns.
+- Every PR to `fork/main` ships a release, so update the "what's new" popup in
+  `apps/desktop/src/renderer/components/ForkWhatsNewNotice/ForkWhatsNewNotice.tsx` in the same PR:
+  replace the highlights with the PR's main user-visible features (3–5 lines, English source,
+  translated in all 17 locales) and change `FORK_WHATS_NEW_ID` so the popup shows again. Leave
+  both unchanged only when the PR has no user-visible feature (fixes, CI, docs); say so in the PR.
+- Before a PR, run `bun run check:i18n` (all 17 locales translated), typecheck desktop and
+  host-service, and `bun run test:fork`. A plain `bun test` lacks the fork preloads and
+  shows false failures.
+- The transfer engine lives in `NicolaPanero/txcript` (branch `fork`, tags `v…-fork.N`). A
+  txcript release does not reach Superset until a PR updates
+  `scripts/fork/txcript-version.json`.

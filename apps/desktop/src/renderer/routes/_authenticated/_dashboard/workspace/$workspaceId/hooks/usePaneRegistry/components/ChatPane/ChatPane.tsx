@@ -1,5 +1,8 @@
 import type { RendererContext } from "@superset/panes";
+import { AGENT_IDENTITY_LABELS } from "@superset/shared/agent-catalog";
 import { useCallback, useMemo, useRef } from "react";
+import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
+import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
 import { LinkHoverHint } from "renderer/lib/clickPolicy";
 import type { OpenReviewDiff } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useReviewCommentNavigation";
 import { useRightPaneLinkTarget } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/providers/RightPaneLinkTargetProvider";
@@ -24,12 +27,13 @@ import { AcpChatPane } from "./components/AcpChatPane";
 import { AgentChatPane } from "./components/AgentChatPane";
 import { useOpenChatLink } from "./hooks/useOpenChatLink";
 import { useOpenChatPage } from "./hooks/useOpenChatPage";
+import { clearForkLegacyAgentTitle } from "./utils/fork-legacy-agent-title";
 import {
 	pendingChatPrompts,
 	prependChatPrompts,
 } from "./utils/pendingChatPrompts";
 import { restartedChatPaneData } from "./utils/restartedChatPaneData";
-import { sessionInfoPaneData } from "./utils/sessionInfoPaneData";
+import { syncChatSessionInfo } from "./utils/syncChatSessionInfo";
 
 export function ChatPane({
 	ctx,
@@ -45,6 +49,12 @@ export function ChatPane({
 	onRevealPath: (path: string, options?: { isDirectory?: boolean }) => void;
 }) {
 	const data = ctx.pane.data as ChatPaneData;
+	const hostUrl = useWorkspaceHostUrl(workspaceId);
+	const { data: configs } = useAgentConfigs(hostUrl);
+	const agentLabel =
+		data.agentLabel ??
+		configs?.find((config) => config.id === data.acpAgentConfigId)?.label ??
+		AGENT_IDENTITY_LABELS[data.agent?.id as keyof typeof AGENT_IDENTITY_LABELS];
 	const openPage = useOpenChatPage(ctx.store);
 	const { hint, showHint } = useLinkClickHint();
 	const openLink = useOpenChatLink({
@@ -193,27 +203,22 @@ export function ChatPane({
 					ctx.actions.updateData(latest.current);
 				}}
 				pendingPrompts={pendingPrompts}
+				agentConfigId={data.acpAgentConfigId}
+				accountSelection={data.acpAccountSelection}
 				launching={isCloudLaunchHeld(data)}
 				launchPrompt={data.launchPrompt}
 				modelId={data.chatModelId}
 				effortId={data.chatEffortId}
 				modeId={data.chatModeId}
 				onSessionInfo={(info) => {
-					const next = sessionInfoPaneData(latest.current, info);
-					if (!next) return;
-					latest.current = next;
-					ctx.actions.updateData(next);
+					const next = syncChatSessionInfo(ctx, info, agentLabel);
+					if (next) latest.current = next;
 				}}
 				onSwitchAgent={({ presetId, label, model, modeId, handoffPrompt }) => {
-					if (ctx.pane.titleOverride) {
-						ctx.store.getState().setPaneTitleOverride({
-							tabId: ctx.tab.id,
-							paneId,
-							titleOverride: undefined,
-						});
-					}
+					clearForkLegacyAgentTitle(ctx, agentLabel);
 					ctx.actions.updateData(
 						restartedChatPaneData(data, {
+							agentLabel: label,
 							agent: { id: presetId },
 							chatTitle: label,
 							...(model ? { chatModelId: model.id } : {}),
@@ -222,18 +227,31 @@ export function ChatPane({
 						}),
 					);
 				}}
-				onOpenAgentChat={({ presetId, label, model, modeId, handoffPrompt }) =>
+				onOpenAgentChat={({
+					presetId,
+					label,
+					model,
+					modeId,
+					handoffPrompt,
+					agentConfigId,
+					accountSelection,
+				}) =>
 					ctx.store.getState().addTab({
 						panes: [
 							{
 								kind: "chat-v3",
 								data: {
+									agentLabel: label,
 									terminalId: crypto.randomUUID(),
 									sessionId: null,
 									agent: { id: presetId },
 									chatTitle: label,
 									...(model ? { chatModelId: model.id } : {}),
 									...(modeId ? { chatModeId: modeId } : {}),
+									...(agentConfigId ? { acpAgentConfigId: agentConfigId } : {}),
+									...(accountSelection !== undefined
+										? { acpAccountSelection: accountSelection }
+										: {}),
 									...(handoffPrompt ? { pendingPrompt: handoffPrompt } : {}),
 								} satisfies ChatPaneData,
 							},
@@ -270,7 +288,7 @@ export function ChatPane({
 					latest.current = { ...latest.current, chatModeId };
 					ctx.actions.updateData(latest.current);
 				}}
-				onSessionCreated={(sessionId, pendingPrompt) => {
+				onSessionCreated={(sessionId, pendingPrompt, accountSelection) => {
 					const {
 						launchPrompt: _launch,
 						launchSessionId: _launched,
@@ -279,6 +297,9 @@ export function ChatPane({
 					latest.current = {
 						...rest,
 						sessionId,
+						...(accountSelection
+							? { acpAccountSelection: accountSelection }
+							: {}),
 						...(pendingPrompt ? { pendingPrompt } : {}),
 					};
 					ctx.actions.updateData(latest.current);

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { useArchivingCloudWorkspaceIds } from "renderer/hooks/useArchivingCloudWorkspaceIds";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import {
 	type CreatingCloudWorkspace,
 	withCreatingCloudWorkspaces,
@@ -46,7 +47,8 @@ interface CloudWorkspacesValue {
  */
 export function useCloudWorkspaces(): CloudWorkspacesValue {
 	const organizationId = useActiveOrganizationId();
-	const enabled = Boolean(organizationId);
+	const forkProFeatures = useForkProFeatures();
+	const enabled = Boolean(organizationId && forkProFeatures);
 
 	const query = cloudTrpc.cloudWorkspace.list.useQuery(
 		{ organizationId: organizationId ?? "" },

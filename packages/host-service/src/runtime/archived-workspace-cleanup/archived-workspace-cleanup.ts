@@ -1,3 +1,4 @@
+import { FORK_ARCHIVE_NEVER_HOURS } from "@superset/shared/fork-archive-retention";
 import { and, eq, isNull } from "drizzle-orm";
 import type { HostDb } from "../../db";
 import {
@@ -28,7 +29,12 @@ export const ARCHIVED_WORKSPACE_RETENTION_OPTIONS = [0, 3, 7] as const;
 export type ArchivedWorkspaceRetentionDays =
 	(typeof ARCHIVED_WORKSPACE_RETENTION_OPTIONS)[number];
 export const ARCHIVED_WORKSPACE_RETENTION_HOUR_OPTIONS = [
-	0, 1, 24, 72, 168,
+	0,
+	1,
+	24,
+	72,
+	168,
+	FORK_ARCHIVE_NEVER_HOURS,
 ] as const;
 export type ArchivedWorkspaceRetentionHours =
 	(typeof ARCHIVED_WORKSPACE_RETENTION_HOUR_OPTIONS)[number];
@@ -95,7 +101,7 @@ export function listArchiveDefaults(db: HostDb) {
 export function legacyRetentionDays(
 	hours: ArchivedWorkspaceRetentionHours,
 ): ArchivedWorkspaceRetentionDays {
-	if (hours === 168) return 7;
+	if (hours >= 168) return 7;
 	if (hours === 72) return 3;
 	return 0;
 }

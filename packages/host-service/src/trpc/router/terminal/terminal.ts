@@ -29,6 +29,7 @@ import type { HostServiceContext } from "../../../types";
 import { protectedProcedure, router } from "../../index";
 import { closeTerminalPanes } from "./close-terminal-panes";
 import { toTerminalSessionError } from "./errors";
+import { assertForkChatSource, forkChatSourceSchema } from "./fork-chat-source";
 
 export const createSessionInputSchema = z.object({
 	workspaceId: z.string(),
@@ -324,6 +325,7 @@ export const terminalRouter = router({
 				terminalId: z.string(),
 				workspaceId: z.string(),
 				closePanes: z.boolean().default(false),
+				forkChatSource: forkChatSourceSchema.optional(),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -348,6 +350,8 @@ export const terminalRouter = router({
 				});
 			}
 
+			if (input.forkChatSource)
+				assertForkChatSource(ctx, input, input.forkChatSource);
 			const now = Date.now();
 			ctx.db
 				.insert(terminalSessions)

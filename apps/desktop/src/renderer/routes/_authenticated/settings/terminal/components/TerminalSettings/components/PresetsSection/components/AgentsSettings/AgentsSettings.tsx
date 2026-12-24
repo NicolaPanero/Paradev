@@ -15,11 +15,9 @@ import {
 	useAgentConfigs,
 } from "renderer/hooks/useAgentConfigs";
 import { useIsAgentPresetEnabled } from "renderer/hooks/useIsAgentPresetEnabled";
-import {
-	findLinkedAgent,
-	getAgentCommandText,
-} from "renderer/lib/agent-launch-command";
+import { findLinkedAgent } from "renderer/lib/agent-launch-command";
 import { electronTrpc } from "renderer/lib/electron-trpc";
+import { getForkAgentSnapshotCommand as getAgentCommandText } from "renderer/lib/fork-agent-snapshot";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { getHostServiceUnavailableMessage } from "renderer/lib/host-service-unavailable";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";

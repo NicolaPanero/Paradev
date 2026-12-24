@@ -4,6 +4,7 @@ import { toast } from "@superset/ui/sonner";
 import { useRef } from "react";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { useCurrentPlan } from "renderer/hooks/useCurrentPlan";
+import { useForkCliOptionsStore } from "renderer/stores/fork-cli-options";
 import type { GatedFeature } from "./constants";
 import { paywall } from "./Paywall";
 
@@ -36,6 +37,8 @@ export function usePaywall({
 		callback: () => void | Promise<void>,
 		context?: Record<string, unknown>,
 	): Promise<boolean> {
+		if (useForkCliOptionsStore.getState().hideProFeatures)
+			return Promise.resolve(false);
 		if (resolving.current.has(feature)) return Promise.resolve(false);
 		resolving.current.add(feature);
 		return (async () => {
@@ -56,6 +59,7 @@ export function usePaywall({
 					);
 					return false;
 				}
+				if (useForkCliOptionsStore.getState().hideProFeatures) return false;
 				if (isPaidPlanTier(plan)) {
 					try {
 						await callback();

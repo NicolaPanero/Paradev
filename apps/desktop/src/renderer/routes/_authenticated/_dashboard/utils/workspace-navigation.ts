@@ -77,6 +77,8 @@ export function parseSubagentSearch(
 }
 
 export interface WorkspaceSearchParams extends SubagentLinkSearchParams {
+	importChat?: boolean;
+	resumeChat?: string;
 	sessionId?: string;
 	terminalId?: string;
 	focusRequestId?: string;

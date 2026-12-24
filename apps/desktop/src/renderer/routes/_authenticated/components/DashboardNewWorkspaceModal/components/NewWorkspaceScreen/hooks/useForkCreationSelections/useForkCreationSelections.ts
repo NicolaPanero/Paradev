@@ -1,0 +1,84 @@
+import type { AgentSelectAgent } from "renderer/components/AgentSelect";
+import { useForkCreationAccount } from "renderer/components/ForkAccountPicker";
+import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
+import {
+	agentLaunchPreset,
+	type ForkLaunchSelection,
+	forkCatalogSelection,
+	requestedCatalogModel,
+} from "renderer/lib/fork-model-options";
+import { useLaunchSelection } from "../useLaunchSelection";
+
+function usesForkCatalog(presetId: string | null) {
+	return (
+		presetId === "claude" || presetId === "codex" || presetId === "cursor-agent"
+	);
+}
+
+export function useForkCreationSelections(input: {
+	hostUrl: string | null;
+	agent: string;
+	agents: AgentSelectAgent[];
+	presetId: string | null;
+	projectId: string | null;
+	resetKey: number;
+	enabled: boolean;
+}) {
+	const forkModel = !!input.hostUrl && usesForkCatalog(input.presetId);
+	const { catalogs, selection, saved, setModel, setEffort } =
+		useLaunchSelection({
+			agents: input.hostUrl
+				? input.agents.filter(
+						(agent) => !usesForkCatalog(agentLaunchPreset(agent)),
+					)
+				: input.agents,
+			selectedAgent: input.agent,
+			selectedPresetId: input.presetId,
+			hostUrl: input.enabled ? input.hostUrl : null,
+			projectId: input.hostUrl ? (input.projectId ?? undefined) : undefined,
+		});
+	const requestedModel = requestedCatalogModel(input.presetId, saved.model);
+	const forkAccount = useForkCreationAccount(
+		input.hostUrl,
+		input.agent,
+		input.presetId,
+		requestedModel,
+		input.resetKey,
+	);
+	const forkCatalog = useForkModelCatalog({
+		hostUrl: input.hostUrl,
+		agent: input.agent,
+		accountSelection: forkAccount.selection,
+		projectId: input.projectId ?? undefined,
+		model: requestedModel,
+		enabled:
+			forkModel &&
+			input.enabled &&
+			((input.presetId !== "claude" && input.presetId !== "codex") ||
+				forkAccount.available),
+	});
+	const runtime = catalogs[input.agent];
+	const launch: ForkLaunchSelection = forkModel
+		? forkCatalogSelection({
+				presetId: input.presetId,
+				catalog: forkCatalog,
+				...saved,
+			})
+		: { ...selection, modelId: selection.model?.id ?? null };
+	return {
+		catalogs,
+		selection: launch,
+		setModel,
+		setEffort,
+		launchModel: launch.launchModel,
+		launchEffort: launch.launchEffort,
+		forkAccount,
+		catalog: {
+			configOptions: forkCatalog.configOptions,
+			supportsCursorContext: forkCatalog.supportsCursorContext,
+			isFetching: forkModel ? forkCatalog.isFetching : !!runtime?.loading,
+			isError: forkModel && forkCatalog.isError,
+			refetch: forkModel ? forkCatalog.refetch : runtime?.load,
+		},
+	};
+}

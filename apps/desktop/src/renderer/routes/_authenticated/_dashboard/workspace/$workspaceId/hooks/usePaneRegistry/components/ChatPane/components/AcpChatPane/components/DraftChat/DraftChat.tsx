@@ -12,6 +12,7 @@ import {
 	type WorkDrawerHandle,
 } from "../../../../../ChatSession/components/WorkDrawer";
 import { ChatPaneActionsProvider } from "../../../../../ChatSession/providers/ChatPaneActionsProvider";
+import { ForkDraftChatIntro } from "./components/ForkDraftChatIntro";
 
 const NO_COMMANDS: never[] = [];
 
@@ -67,6 +68,9 @@ export function DraftChat({
 					) : (
 						<div className="min-h-0 flex-1" />
 					))}
+				{!transcript && prompts.length > 0 && (
+					<ForkDraftChatIntro hasPendingPrompt />
+				)}
 				{!transcript && prompts.length === 0 && (
 					<EnvironmentSetupNotice
 						workspaceId={workspaceId}

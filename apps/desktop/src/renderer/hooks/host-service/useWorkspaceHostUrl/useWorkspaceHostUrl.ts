@@ -35,7 +35,7 @@ export function useWorkspaceHostTarget(
 ): WorkspaceHostTarget {
 	const { machineId, activeHostUrl } = useLocalHostService();
 	const relayUrl = useRelayUrl();
-	const { findWorkspace, isReady } = useHostWorkspaces();
+	const { findWorkspace, isReady, cache } = useHostWorkspaces();
 	const { targets: sandboxes, isReady: sandboxesReady } = useSandboxAccess();
 
 	// Archived rows still have a host: unarchive, delete, and the archived
@@ -76,7 +76,8 @@ export function useWorkspaceHostTarget(
 			status: "ready",
 			kind: "remote",
 			hostId: match.hostId,
-			url: `${relayUrl}/hosts/${routingKey}`,
+			url:
+				cache.resolveHostUrl(match.hostId) ?? `${relayUrl}/hosts/${routingKey}`,
 		};
 	}, [
 		workspaceId,
@@ -86,6 +87,7 @@ export function useWorkspaceHostTarget(
 		sandboxesReady,
 		machineId,
 		activeHostUrl,
+		cache,
 		relayUrl,
 	]);
 }

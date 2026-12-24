@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKnownHosts } from "renderer/hooks/known-hosts/useKnownHosts";
 import { useRelayUrl } from "renderer/hooks/useRelayUrl";
 import { authClient } from "renderer/lib/auth-client";
+import { forkPrivateHostUrl } from "renderer/lib/fork-private-host-route";
 import { getHostEventBus } from "renderer/lib/host-event-bus";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { hostQueryFn } from "renderer/lib/hostQueryFn";
@@ -447,7 +448,8 @@ export function useHostWorkspacesSource(
 		const targetFor = (hostId: string) =>
 			targets.find((target) => target.machineId === hostId);
 		return {
-			resolveHostUrl: (hostId) => targetFor(hostId)?.hostUrl ?? null,
+			resolveHostUrl: (hostId) =>
+				forkPrivateHostUrl(hostId) ?? targetFor(hostId)?.hostUrl ?? null,
 			isSandboxHost: (hostId) => targetFor(hostId)?.isSandbox === true,
 			upsertWorkspace: (row) => {
 				const target = targetFor(row.hostId);

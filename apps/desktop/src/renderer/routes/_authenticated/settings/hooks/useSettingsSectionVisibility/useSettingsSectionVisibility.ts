@@ -5,10 +5,9 @@ import { env } from "renderer/env.renderer";
 import { useCloudUsageEnabled } from "renderer/hooks/useCloudUsageEnabled";
 import { useIsOrganizationAdmin } from "renderer/hooks/useIsOrganizationAdmin";
 import { electronTrpc } from "renderer/lib/electron-trpc";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { getOfferedSections } from "../../utils/settings-search";
 import type { SettingsSectionVisibility } from "../../utils/settingsSections";
-
-const allowedSections = getOfferedSections();
 
 export function useSettingsSectionVisibility(): SettingsSectionVisibility {
 	const pluginsFlag = useFeatureFlagEnabled(FEATURE_FLAGS.PLUGINS);
@@ -17,6 +16,11 @@ export function useSettingsSectionVisibility(): SettingsSectionVisibility {
 	const { data: platform } = electronTrpc.window.getPlatform.useQuery();
 	const isMac = platform === "darwin";
 	const cloudUsageEnabled = useCloudUsageEnabled();
+	const showProFeatures = useForkProFeatures();
+	const allowedSections = useMemo(
+		() => getOfferedSections(!showProFeatures),
+		[showProFeatures],
+	);
 	return useMemo(
 		() => ({
 			isMac,
@@ -25,6 +29,6 @@ export function useSettingsSectionVisibility(): SettingsSectionVisibility {
 			cloudUsageEnabled,
 			allowedSections,
 		}),
-		[isMac, isAdmin, pluginsEnabled, cloudUsageEnabled],
+		[isMac, isAdmin, pluginsEnabled, cloudUsageEnabled, allowedSections],
 	);
 }

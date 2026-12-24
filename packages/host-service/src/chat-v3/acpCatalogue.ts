@@ -9,9 +9,11 @@ type AcpTranslator =
 
 export type AcpHarness = {
 	registryId: string;
+	presetId?: string;
 	binary: string;
 	args: string[];
 	minVersion: string;
+	authMethodId?: string;
 	/** For a machine without the CLI; `upgrade` is used when this is absent. */
 	install?: string;
 	upgrade?: string;
@@ -22,6 +24,7 @@ export type AcpHarness = {
 	/** Plan mode entered from this mode is entered again from Ask (see `AcpAdapterOptions`). */
 	replanFromModeId?: string;
 	clientApprovalModes?: boolean;
+	wholeUserMessageReplay?: boolean;
 	/** Forks a session up to a given message (JetBrains AIR fork point), so a rewind keeps the agent's own history. */
 	forkAtMessage?: boolean;
 	protocolVersion?: number;
@@ -65,7 +68,7 @@ export const ACP_HARNESSES: Record<string, AcpHarness> = {
 		registryId: "codex-acp",
 		binary: "codex",
 		args: [],
-		minVersion: "0.160.0",
+		minVersion: "0.159.0",
 		adapter: "@agentclientprotocol/codex-acp",
 		executableEnv: "CODEX_PATH",
 		upgrade: "npm i -g @openai/codex@latest",
@@ -76,6 +79,7 @@ export const ACP_HARNESSES: Record<string, AcpHarness> = {
 		note: "Conservative: the adapter drives `codex app-server`, and the release that introduced it is not pinned. The native codex adapter's MIN_CODEX_VERSION is 0.143.0, so this floor is probably lowerable once app-server is verified against an older build. Adapter 2.15.0 verified with 0.177.4.",
 	},
 	"gemini-acp": {
+		authMethodId: "oauth-personal",
 		registryId: "gemini",
 		binary: "gemini",
 		args: ["--acp"],
@@ -100,6 +104,22 @@ export const ACP_HARNESSES: Record<string, AcpHarness> = {
 		minVersion: "1.15.5",
 		upgrade: "npm i -g opencode-ai@latest",
 		note: "1.15.5 verified: initialize reports OpenCode 1.15.5 and session/new returns a session with model options.",
+	},
+	"cursor-acp": {
+		wholeUserMessageReplay: true,
+		registryId: "cursor",
+		authMethodId: "cursor_login",
+		binary: "cursor-agent",
+		args: ["acp"],
+		minVersion: UNGATED_VERSION,
+		note: "Cursor uses calendar versions. Availability is verified by initialize when the chat starts.",
+	},
+	"grok-acp": {
+		registryId: "grok",
+		binary: "grok",
+		args: ["agent", "stdio"],
+		minVersion: UNGATED_VERSION,
+		note: "Native ACP availability is verified by initialize when the chat starts.",
 	},
 	"pi-acp": {
 		registryId: "pi-acp",
@@ -142,6 +162,9 @@ export function cliFloor(harness: string): {
 const ACP_HARNESS_BY_PRESET: Record<string, string> = {
 	claude: "claude-acp",
 	codex: "codex-acp",
+	gemini: "gemini-acp",
+	grok: "grok-acp",
+	"cursor-agent": "cursor-acp",
 	agy: "agy-acp",
 	opencode: "opencode-acp",
 	pi: "pi-acp",

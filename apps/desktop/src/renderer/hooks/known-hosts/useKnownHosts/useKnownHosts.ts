@@ -5,6 +5,7 @@ import {
 	peekEventBusConnectionStatus,
 } from "@superset/workspace-client";
 import { useEffect, useMemo, useState } from "react";
+import { useForkPrivateHost } from "renderer/hooks/fork-private-host";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { useRelayUrl } from "renderer/hooks/useRelayUrl";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
@@ -16,6 +17,7 @@ type HostRow = RouterOutputs["host"]["roster"][number];
 export type KnownHostRow = HostRow & {
 	isOnline: boolean;
 	isConnecting: boolean;
+	privateUrl?: string;
 };
 
 const NO_ROWS: HostRow[] = [];
@@ -47,6 +49,7 @@ export function useKnownHosts(): {
 	settled: boolean;
 } {
 	const organizationId = useActiveOrganizationId();
+	const privateHost = useForkPrivateHost();
 	const relayUrl = useRelayUrl();
 	const hostsQuery = cloudTrpc.host.roster.useQuery(
 		{ organizationId: organizationId ?? "" },
@@ -59,12 +62,14 @@ export function useKnownHosts(): {
 	const rows = hostsQuery.data ?? NO_ROWS;
 	const presence = useRelayPresence(relayUrl, rows);
 	const hosts = useMemo(
-		() =>
-			rows.map((row) => ({
+		() => [
+			...rows.map((row) => ({
 				...row,
 				...hostPresence(presence.get(row.machineId)),
 			})),
-		[rows, presence],
+			...(privateHost ? [privateHost] : []),
+		],
+		[rows, presence, privateHost],
 	);
 	return { hosts, organizationId, settled: hostsQuery.data !== undefined };
 }

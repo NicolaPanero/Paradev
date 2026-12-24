@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Coordinate several coding agents in parallel through Paradev (formerly Superset), each in its own workspace, with follow-ups, progress reads, dependency tracking, and structured results. Use when the user asks to delegate, parallelize, fan out, or split up coding work across agents, workspaces, or hosts, hand work between agents, or monitor workers, including "spin up agents for each of these", "run these in parallel", "what are my workers doing". Not for ordinary single-agent workspace, task, or automation management.
+description: Coordinate several coding agents in parallel through Paradev (formerly Superset), each in its own workspace, with follow-ups, progress reads, dependency tracking, and structured results. Use when the user asks to open chats with other agents, delegate, parallelize, fan out, or split up coding work across agents, workspaces, or hosts, hand work between agents, or monitor workers, including "spin up agents for each of these", "run these in parallel", "what are my workers doing". Not for ordinary single-agent workspace, task, or automation management.
 argument-hint: the work to split up and coordinate
 allowed-tools: Bash(superset:*) Bash(paradev:*)
 ---
@@ -10,6 +10,14 @@ allowed-tools: Bash(superset:*) Bash(paradev:*)
 If `paradev` is not found, run the same command as `superset`, or update the CLI.
 
 You coordinate; Paradev carries the sessions. You own the task list, dependencies and completion state.
+
+## Chats the user can continue
+
+For a chat or session, open one ACP chat per requested agent in the current workspace unless directed otherwise. Use each agent's own account. A parent such as Cursor can call `sessions_create` twice with the same `workspaceId` and host location, the requested `prompt` and `agent` set to `claude` or `codex`. Keep each chat `sessionId` for `sessions_read` and `sessions_send`.
+
+With the CLI, run `paradev sessions create --local --workspace "$SUPERSET_WORKSPACE_ID" --agent claude --prompt "<task>"` for a local chat. Repeat with `--agent codex` for Codex. Use `sessions read` and `sessions send` on the same host and workspace with `--session <chat-id>`. For a stopped chat, use `sessions resume` and keep the returned ID. Leave chats open for the user. If ACP is unavailable, report it. Skip the terminal workflow below for these chats.
+
+## Terminal workers
 
 Use the Paradev MCP tools when they are in your tool list, else the CLI:
 

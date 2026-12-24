@@ -1,11 +1,18 @@
 import { useLingui } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
+import type { FORK_ARCHIVE_NEVER_HOURS } from "@superset/shared/fork-archive-retention";
 import { isMissingProcedureError } from "@superset/shared/missing-procedure-error";
 import { toast } from "@superset/ui/sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 
-export type ArchivedWorkspaceRetentionHours = 0 | 1 | 24 | 72 | 168;
+export type ArchivedWorkspaceRetentionHours =
+	| 0
+	| 1
+	| 24
+	| 72
+	| 168
+	| typeof FORK_ARCHIVE_NEVER_HOURS;
 
 /** A host older than 1 hour and 1 day returns only `days` and accepts 0, 3 or 7. */
 export function readRetention(

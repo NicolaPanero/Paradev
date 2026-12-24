@@ -1,0 +1,15 @@
+[Unit]
+Description=Paradev++ private development host
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/paradev-private-host/service.env
+ExecStart=%h/.local/opt/paradev-private-host/current/bin/paradev-private-host serve ${PRIVATE_ORIGIN}
+Restart=on-failure
+RestartSec=5
+UMask=0077
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

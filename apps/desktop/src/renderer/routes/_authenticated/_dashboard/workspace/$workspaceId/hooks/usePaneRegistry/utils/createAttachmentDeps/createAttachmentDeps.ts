@@ -1,11 +1,13 @@
 import type { workspaceTrpc } from "@superset/workspace-client";
 import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 import { fileToBase64 } from "renderer/lib/file-to-base64";
+import { forkLargeAttachments } from "renderer/lib/fork-large-attachments";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
 import type {
 	AttachmentRoute,
 	SendAttachmentsDeps,
 } from "../sendAttachmentsToWorkspace";
+import { forkRefuseLarge } from "../sendAttachmentsToWorkspace/forkRefuseLarge";
 
 type HostClient = ReturnType<typeof workspaceTrpc.useUtils>["client"];
 
@@ -19,6 +21,7 @@ export function createAttachmentDeps({
 	worktreePath: string | undefined;
 }): SendAttachmentsDeps {
 	return {
+		forkLarge: forkLargeAttachments(host, forkRefuseLarge),
 		createUpload: (input, signal) =>
 			apiTrpcClient.attachment.createUpload.mutate(input, { signal }),
 		putObject: (target, file, signal) =>

@@ -31,8 +31,12 @@ import type {
 	HarnessStartOptions,
 } from "../../harness";
 import type { ChatJournal, StoppedTurn } from "../../journal";
+import type { HarnessFactoryOptions } from "../registry";
+import { forkDisposeOnce } from "./forkDisposeOnce";
+import { forkPauseAfterFailure } from "./forkPauseAfterFailure";
 
 export type LiveSessionOptions = {
+	launchOptions?: HarnessFactoryOptions;
 	sessionId: string;
 	scopeId: string;
 	cwd?: string;
@@ -584,6 +588,17 @@ export class LiveSession {
 		this.resumeTimer = null;
 	}
 
+	private forkClearRecoveredLimit(
+		session: Partial<SessionState>,
+	): Partial<SessionState> {
+		if (!Object.hasOwn(session, "usageLimit")) return session;
+		this.limitedTurnId = null;
+		this.clearResumeTimer();
+		if (!this.sessionState.queuePausedByLimit) return session;
+		this.queuePaused = false;
+		return { ...session, queuePaused: false, queuePausedByLimit: false };
+	}
+
 	/** A refused turn stops the queue until someone chooses to go on. */
 	private limitReached(limit: UsageLimit): void {
 		this.limitedTurnId = this.currentTurn?.id ?? null;
@@ -686,6 +701,19 @@ export class LiveSession {
 		);
 	}
 
+	contextBreakdown(): Promise<unknown | null> {
+		return this.options.adapter.contextBreakdown?.() ?? Promise.resolve(null);
+	}
+
+	get launchOptions(): HarnessFactoryOptions | undefined {
+		return this.options.launchOptions
+			? {
+					...this.options.launchOptions,
+					...this.options.adapter.forkOptions?.(),
+				}
+			: undefined;
+	}
+
 	steerSubagent(taskId: string, content: UserContent[]): Promise<boolean> {
 		return (
 			this.options.adapter.steerSubagent?.(
@@ -716,15 +744,17 @@ export class LiveSession {
 	}
 
 	/** `error` says why the agent went away, when the user did not stop it. */
-	async dispose(error?: TurnError): Promise<void> {
-		this.settleStarted(false);
-		this.stopped = true;
-		this.clearResumeTimer();
-		this.interruptRunningTurn(this.now(), error);
-		this.discardPending();
-		await this.options.adapter.dispose();
-		await this.pump;
-		this.settleStranded();
+	dispose(error?: TurnError): Promise<void> {
+		return forkDisposeOnce(this, async () => {
+			this.settleStarted(false);
+			this.stopped = true;
+			this.clearResumeTimer();
+			this.interruptRunningTurn(this.now(), error);
+			this.discardPending();
+			await this.options.adapter.dispose();
+			await this.pump;
+			this.settleStranded();
+		});
 	}
 
 	private async run(stream: AsyncIterable<AdapterEvent>): Promise<void> {
@@ -777,6 +807,13 @@ export class LiveSession {
 					isUsageLimitMessage(event.turn.error?.message ?? "");
 				if (limitText && !this.sessionState.usageLimit) {
 					this.limitReached({ hitAtMs: this.now() });
+				} else if (
+					forkPauseAfterFailure(event.turn) &&
+					this.queue.length + this.pendingSteers.length > 0 &&
+					!this.queuePaused
+				) {
+					this.queuePaused = true;
+					this.emitSession({ queuePaused: true, queuePausedByLimit: false });
 				}
 				if (event.turn.status === "running") {
 					this.attributeAwaitingPrompt(event.turn.id);
@@ -816,7 +853,7 @@ export class LiveSession {
 					this.emitSession(rest);
 					this.limitReached(usageLimit);
 				} else {
-					this.emitSession(event.session);
+					this.emitSession(this.forkClearRecoveredLimit(event.session));
 				}
 				this.releaseCarriedFailure();
 				this.releaseHeldPrompts();
@@ -1239,7 +1276,11 @@ export class LiveSession {
 			this.hasPendingWork() && merged.status !== "awaiting_input"
 				? "running"
 				: merged.status;
-		this.sessionState = sessionStateSchema.parse({ ...merged, status });
+		this.sessionState = sessionStateSchema.parse({
+			...merged,
+			status,
+			...(status === "dead" ? { backgroundTasks: [] } : {}),
+		});
 		this.appendDurable({ type: "session", session: this.sessionState });
 	}
 

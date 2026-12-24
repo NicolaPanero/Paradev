@@ -34,6 +34,7 @@ export class BackgroundTasks {
 				| "name"
 				| "detail"
 				| "canStop"
+				| "outputPath"
 				| "canSteer"
 				| "canBackground"
 				| "subagentStatus"
@@ -46,6 +47,7 @@ export class BackgroundTasks {
 		const listChanged =
 			next.name !== prior.name ||
 			next.canStop !== prior.canStop ||
+			next.outputPath !== prior.outputPath ||
 			next.canSteer !== prior.canSteer ||
 			next.canBackground !== prior.canBackground ||
 			next.subagentStatus !== prior.subagentStatus;

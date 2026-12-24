@@ -44,6 +44,7 @@ import type {
 	DashboardSidebarProject,
 	DashboardSidebarWorkspace,
 } from "../../types";
+import { useForkPrivateHostSidebarSplit } from "../useForkPrivateHostSidebarSplit";
 import {
 	applyCloudSidebarPinnedRows,
 	applyCloudSidebarRows,
@@ -229,6 +230,7 @@ export function useDashboardSidebarData() {
 						name: project.name,
 						githubOwner: project.repoOwner,
 						githubRepoName: project.repoName,
+						repoUrl: project.repoUrl,
 						iconUrl: resolveProjectIconUrl(project),
 						color: project.color,
 						createdAt: new Date(project.createdAt),
@@ -868,7 +870,7 @@ export function useDashboardSidebarData() {
 	);
 	const pinnedWorkspaces = useJsonStable(decoratedPinnedWorkspaces);
 
-	return {
+	return useForkPrivateHostSidebarSplit({
 		groups,
 		hiddenProjects: allHiddenProjects,
 		pinnedWorkspaces,
@@ -877,5 +879,5 @@ export function useDashboardSidebarData() {
 		githubStatus,
 		refreshWorkspacePullRequest,
 		toggleProjectCollapsed,
-	};
+	});
 }

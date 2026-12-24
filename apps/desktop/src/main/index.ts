@@ -1,4 +1,5 @@
-// Must stay the first import: later imports read userData at load time.
+// Before any import that opens ~/.superset-fork.
+import "./lib/fork-data-migration/run";
 import "./lib/legacy-app-name/pin";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
@@ -77,6 +78,7 @@ import { installDevRunnerExit } from "./lib/dev-runner-exit";
 import { resolveDevWorkspaceName } from "./lib/dev-workspace-name";
 import { setWorkspaceDockIcon } from "./lib/dock-icon";
 import { loadWebviewBrowserExtension } from "./lib/extensions";
+import { setupForkUpdates } from "./lib/fork-updates";
 import { getHostServiceCoordinator } from "./lib/host-service-coordinator";
 import { htmlPreviewProtocolHandler } from "./lib/html-preview-protocol";
 import { resolveAppLocale } from "./lib/language";
@@ -471,6 +473,7 @@ protocol.registerSchemesAsPrivileged([
 			secure: true,
 			bypassCSP: true,
 			supportFetchAPI: true,
+			corsEnabled: true,
 		},
 	},
 	{
@@ -722,6 +725,7 @@ if (!gotTheLock) {
 			console.error("[main] Failed to clear moved browser pane sites:", error),
 		);
 		setupAutoUpdater();
+		setupForkUpdates();
 		initTray();
 		startResourceJournal();
 

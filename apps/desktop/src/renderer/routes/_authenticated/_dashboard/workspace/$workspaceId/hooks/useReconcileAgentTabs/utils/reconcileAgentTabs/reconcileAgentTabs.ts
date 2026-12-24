@@ -3,6 +3,7 @@ import {
 	createWorkspaceStore,
 	type WorkspaceState,
 } from "@superset/panes";
+import { isForkSetupTerminal } from "renderer/lib/fork-settings-visibility";
 import type {
 	ChatPaneData,
 	PaneViewerData,
@@ -24,6 +25,7 @@ import {
 type Layout = WorkspaceState<PaneViewerData>;
 
 export interface ListedTerminalSession {
+	customTitle?: string | null;
 	terminalId: string;
 	createdAt?: number;
 }
@@ -59,6 +61,7 @@ interface PaneRef {
 }
 
 interface NewTab {
+	titleOverride?: string;
 	at: number;
 	chat: boolean;
 	pane: CreatePaneInput<PaneViewerData>;
@@ -271,10 +274,12 @@ function tabsToAdd(
 	for (const terminal of input.terminals ?? []) {
 		const { terminalId } = terminal;
 		if (claims.terminalIds.has(terminalId)) continue;
-		if (input.hiding.isTerminalHidden(terminalId)) continue;
+		const setup = isForkSetupTerminal(terminal);
+		if (!setup && input.hiding.isTerminalHidden(terminalId)) continue;
 		claims.terminalIds.add(terminalId);
 		newTabs.push({
 			at: terminal.createdAt ?? 0,
+			titleOverride: setup ? (terminal.customTitle ?? undefined) : undefined,
 			chat: false,
 			pane: {
 				kind: "terminal",
@@ -309,7 +314,11 @@ function withNewTabs(
 	const addedTabIds: string[] = [];
 	let newestChatTabId: string | null = null;
 	for (const newTab of newTabs) {
-		store.getState().addTab({ panes: [newTab.pane], focus: false });
+		store.getState().addTab({
+			panes: [newTab.pane],
+			titleOverride: newTab.titleOverride,
+			focus: false,
+		});
 		const tabId = store.getState().activeTabId;
 		if (!tabId) continue;
 		addedTabIds.push(tabId);

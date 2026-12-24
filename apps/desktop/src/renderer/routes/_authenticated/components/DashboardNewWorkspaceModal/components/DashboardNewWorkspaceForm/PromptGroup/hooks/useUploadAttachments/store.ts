@@ -2,6 +2,7 @@ import { apiTrpcClient } from "renderer/lib/api-trpc-client";
 import { fileToBase64 } from "renderer/lib/file-to-base64";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { create } from "zustand";
+import { forkUploadLargeFile } from "./forkUploadLargeFile";
 
 export type UploadState =
 	| { kind: "pending" }
@@ -80,6 +81,11 @@ export function startUpload(hostUrl: string, file: StartUploadInput): void {
 
 	const promise = (async (): Promise<UploadState> => {
 		try {
+			const large = await forkUploadLargeFile(hostUrl, file.file);
+			if (large) {
+				setEntry(file.id, hostUrl, large);
+				return large;
+			}
 			const attachmentId =
 				hostUrl === CLOUD_UPLOAD_TARGET
 					? await uploadToCloud(file.file)

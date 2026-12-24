@@ -26,6 +26,7 @@ import {
 import { useUserPreferences } from "renderer/hooks/useUserPreferences";
 import { useDashboardSidebarProjectGroups } from "../../../../providers/DashboardSidebarProjectGroupsProvider";
 import type { DashboardSidebarProject } from "../../../../types";
+import { AddFolderMenuItem } from "./components/AddFolderMenuItem";
 
 interface DashboardSidebarProjectContextMenuProps {
 	projectId: string;
@@ -82,6 +83,7 @@ export function DashboardSidebarProjectContextMenu({
 							<LuSettings className="size-4 mr-2" />
 							<Trans>Project Settings</Trans>
 						</ContextMenuItem>
+						<AddFolderMenuItem projectId={projectId} />
 						<ContextMenuItem onSelect={onCreateSection}>
 							<LuFolderPlus className="size-4 mr-2" />
 							<Trans>New group</Trans>

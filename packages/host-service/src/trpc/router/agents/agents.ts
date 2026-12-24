@@ -31,6 +31,7 @@ import { trackAgentLaunched } from "../../../agent-launch-analytics";
 import { acpHarnessForPreset } from "../../../chat-v3/acpCatalogue";
 import type { HostDb } from "../../../db";
 import { workspaces } from "../../../db/schema";
+import { forkAutoCompactLaunch } from "../../../fork-auto-compact/fork-auto-compact";
 import {
 	discoverAgentModels,
 	primeLaunchCatalog,
@@ -66,6 +67,9 @@ import {
 import { createChatSession } from "../sessions/create-chat-session";
 import { toTerminalSessionError } from "../terminal/errors";
 import { seedWorkspaceAgentTrust } from "../workspace-creation/shared/seed-agent-trust";
+import { forkCatalogChoices } from "./fork-catalog-launch";
+import { applyForkLaunchChoices, recordLaunchDetails } from "./fork-launch";
+import { forkAgentProcedures } from "./fork-procedures";
 
 /**
  * Build a shell command string that runs the resolved agent config with the
@@ -154,6 +158,13 @@ function buildAttachmentBlock(
 }
 
 export interface AgentRunInput {
+	modelCatalog?: "agent";
+	accountSelection?: string | null;
+	terminalCwd?: string;
+	launchSnapshot?: {
+		config: ResolvedHostAgentConfig;
+		env: Record<string, string>;
+	};
 	colors?: TerminalColors;
 	workspaceId: string;
 	agent: string;
@@ -191,8 +202,10 @@ export function validateAgentModelSelection(
 	presetId: string,
 	label: string,
 	model: string | undefined,
+	choices?: Array<{ id: string }>,
 ): void {
 	if (!model) return;
+	if (choices?.some((option) => option.id === model)) return;
 
 	const support = getAgentLaunchModelSupport(presetId);
 	if (!support) {
@@ -218,8 +231,10 @@ export function validateAgentEffortSelection(
 	presetId: string,
 	label: string,
 	effort: string | undefined,
+	choices?: Array<{ id: string }>,
 ): void {
 	if (!effort) return;
+	if (choices?.some((option) => option.id === effort)) return;
 	if (!getAgentEffortSupport(presetId)) {
 		throw new TRPCError({
 			code: "BAD_REQUEST",
@@ -372,9 +387,19 @@ export function validateAgentLaunchOptions(
 		input.surface === "chat" &&
 		!!acpHarnessForPreset(chatLaunchPresetId(config));
 	if (!chat)
-		validateAgentModelSelection(launchPresetId, config.label, input.model);
+		validateAgentModelSelection(
+			launchPresetId,
+			config.label,
+			input.model,
+			forkCatalogChoices(input)?.models,
+		);
 	if (!chat)
-		validateAgentEffortSelection(launchPresetId, config.label, input.effort);
+		validateAgentEffortSelection(
+			launchPresetId,
+			config.label,
+			input.effort,
+			forkCatalogChoices(input)?.efforts,
+		);
 	validateAgentModeSelection(
 		launchPresetId,
 		config.label,
@@ -415,7 +440,8 @@ export function buildTerminalAgentLaunch(
 	db: HostDb,
 	input: AgentRunInput,
 ): { fullCommand: string; label: string; config: ResolvedHostAgentConfig } {
-	const config = resolveHostAgentConfig(db, input.agent);
+	const config =
+		input.launchSnapshot?.config ?? resolveHostAgentConfig(db, input.agent);
 	if (!config) {
 		// Worded for end users (automation run errors show this verbatim), but
 		// keep "No host agent config matching" — the desktop matches on it to
@@ -429,10 +455,20 @@ export function buildTerminalAgentLaunch(
 		config.presetId,
 		config.command,
 	);
+	validateAgentModelSelection(
+		launchPresetId,
+		config.label,
+		input.model,
+		forkCatalogChoices(input)?.models,
+	);
 	const reported = reportedEfforts(db, config.id, input.model);
 	const effort = terminalEffort(launchPresetId, input);
-	validateAgentModelSelection(launchPresetId, config.label, input.model);
-	validateAgentEffortSelection(launchPresetId, config.label, effort);
+	validateAgentEffortSelection(
+		launchPresetId,
+		config.label,
+		effort,
+		forkCatalogChoices(input)?.efforts,
+	);
 	validateAgentModeSelection(launchPresetId, config.label, input.mode);
 	// Ahead of the per-field validators: passing both is its own mistake, and
 	// "this agent cannot fork" would send the caller after the wrong one.
@@ -462,18 +498,22 @@ export function buildTerminalAgentLaunch(
 	}
 
 	const prompt = buildAttachmentBlock(input.prompt, resolvedAttachments);
-	const modelArgs = buildAgentModelArgs(
-		launchPresetId,
-		input.model,
-		effort,
-		reported,
-	);
-	const effortArgs = buildAgentEffortArgs(launchPresetId, effort, reported);
+	const modelArgs =
+		forkCatalogChoices(input)?.modelArgs ??
+		buildAgentModelArgs(launchPresetId, input.model, effort, reported);
+	const effortArgs =
+		forkCatalogChoices(input)?.effortArgs ??
+		buildAgentEffortArgs(launchPresetId, effort, reported);
 	const modeArgs = buildAgentModeArgs(launchPresetId, input.mode);
+	const compact = forkAutoCompactLaunch(
+		config,
+		input.launchSnapshot?.env ?? agentLaunchEnv(db, config),
+		"terminal",
+	);
 	const command = buildAgentCommandString(
 		config,
 		prompt,
-		[...modelArgs, ...effortArgs, ...modeArgs],
+		[...modelArgs, ...effortArgs, ...modeArgs, ...compact.args],
 		{
 			resumeSessionId: input.resumeSessionId,
 			forkSessionId: input.forkSessionId,
@@ -481,7 +521,7 @@ export function buildTerminalAgentLaunch(
 	);
 	const modelEnv = buildAgentModelEnv(launchPresetId, input.model);
 	return {
-		fullCommand: `${envOverlayPrefix({ ...agentLaunchEnv(db, config), ...modelEnv })}${command}`,
+		fullCommand: `${envOverlayPrefix({ ...compact.env, ...modelEnv })}${command}`,
 		label: config.label,
 		config,
 	};
@@ -503,7 +543,9 @@ export function bindResumedSession(
 	terminalId: string,
 ): void {
 	if (!input.resumeSessionId) return;
-	const presetId = resolveHostAgentConfig(ctx.db, input.agent)?.presetId;
+	const presetId =
+		input.launchSnapshot?.config.presetId ??
+		resolveHostAgentConfig(ctx.db, input.agent)?.presetId;
 	if (!presetId || !isBuiltinAgentId(presetId)) return;
 
 	ctx.terminalAgentStore.recordEvent({
@@ -555,6 +597,7 @@ async function runTerminalAgent(
 		db: ctx.db,
 		eventBus: ctx.eventBus,
 		initialCommand: fullCommand,
+		cwd: input.terminalCwd,
 		colors: input.colors,
 		createdByRemoteUser: isRemoteUser(ctx.isLocalCaller),
 	});
@@ -564,6 +607,7 @@ async function runTerminalAgent(
 	}
 
 	bindResumedSession(ctx, input, result.terminalId);
+	recordLaunchDetails(ctx.db, input, result.terminalId, label);
 	trackTerminalAgentLaunched(ctx, config, input);
 
 	return {
@@ -653,6 +697,7 @@ function continuationConfig(
 	// These all pick something about how the process starts, and the process is
 	// already started. Launching is the only way to honour them.
 	if (
+		input.accountSelection !== undefined ||
 		input.model ||
 		input.effort ||
 		input.mode ||
@@ -767,7 +812,7 @@ export function storedChatConfig(
 	return { stored, keeps };
 }
 
-function launchChatAgent(
+export function launchChatAgent(
 	ctx: Pick<HostServiceContext, "db" | "runtime">,
 	input: AgentRunInput,
 	cwd: string,
@@ -778,7 +823,21 @@ function launchChatAgent(
 	const chat = ctx.runtime.chat?.();
 	if (!chat?.live.supports(target.harness)) return null;
 
-	const created = createChatSession(chat, target, input, cwd, terminalId);
+	const created = createChatSession(
+		chat,
+		target,
+		input,
+		cwd,
+		terminalId,
+		undefined,
+		{
+			agentConfigId: input.launchSnapshot?.config.id ?? target.agentConfigId,
+			accountSelection: input.accountSelection,
+			...(input.modelCatalog === "agent" && input.effort
+				? { forkEffort: input.effort }
+				: {}),
+		},
+	);
 	const chatAgentId = presetForAcpHarness(target.harness);
 	return {
 		kind: "terminal",
@@ -868,6 +927,7 @@ export async function runAgentInWorkspace(
 		});
 	}
 	await primeLaunchCatalog(ctx.db, input);
+	input = await applyForkLaunchChoices(ctx.db, input);
 	// Ahead of the launch path: continuing costs no pty and no trust seeding.
 	const continued = await continueAgent(ctx, input);
 	if (continued) {
@@ -876,8 +936,16 @@ export async function runAgentInWorkspace(
 	}
 
 	validateChatLaunchOptions(input);
-	const config = resolveHostAgentConfig(ctx.db, input.agent);
-	if (config) await seedWorkspaceAgentTrust(ctx.db, workspace, config);
+	const config =
+		input.launchSnapshot?.config ?? resolveHostAgentConfig(ctx.db, input.agent);
+	if (config)
+		await seedWorkspaceAgentTrust(
+			ctx.db,
+			workspace,
+			input.launchSnapshot
+				? { ...config, env: input.launchSnapshot.env }
+				: config,
+		);
 	const chat = launchChatAgent(
 		ctx,
 		input,
@@ -902,6 +970,7 @@ export function reactivateWorkspace(
 }
 
 export const agentsRouter = router({
+	...forkAgentProcedures,
 	models: protectedProcedure
 		.input(
 			z.object({
@@ -939,11 +1008,13 @@ export const agentsRouter = router({
 				prompt: z.string().default(""),
 				attachmentIds: z.array(z.string().uuid()).optional(),
 				model: z.string().min(1).optional(),
+				modelCatalog: z.literal("agent").optional(),
 				effort: z.string().min(1).optional(),
 				mode: z.string().min(1).optional(),
 				resumeSessionId: z.string().min(1).optional(),
 				forkSessionId: z.string().min(1).optional(),
 				continueTerminalId: z.string().min(1).optional(),
+				accountSelection: z.string().min(1).max(4096).nullable().optional(),
 				surface: z.enum(["terminal", "chat"]).optional(),
 			}),
 		)

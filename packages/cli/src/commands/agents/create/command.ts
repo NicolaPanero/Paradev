@@ -9,7 +9,8 @@ import { createCliToolContext, runOperation } from "../../../lib/tool-context";
 import { uploadAttachments } from "../../../lib/upload-attachments";
 
 export default command({
-	description: "Create an agent session in an existing workspace",
+	description:
+		"Launch a terminal agent in an existing workspace. For a chat the user can continue, use paradev sessions create.",
 	options: {
 		workspace: string().required().desc("Workspace ID"),
 		host: string().desc(

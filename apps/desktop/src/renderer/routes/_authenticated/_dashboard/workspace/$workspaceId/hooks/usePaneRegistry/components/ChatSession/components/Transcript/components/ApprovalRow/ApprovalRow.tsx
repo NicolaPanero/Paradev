@@ -13,12 +13,15 @@ import { cn } from "@superset/ui/utils";
 import { ShieldQuestion, SquareTerminal } from "lucide-react";
 import { isUnrestrictedMode } from "renderer/routes/_authenticated/utils/isUnrestrictedMode";
 import { useSessionMode } from "../../providers/SessionModeProvider";
+import { forkApprovalPlan, forkToolPlan } from "../../utils/forkPlanDocument";
 import { DetailScroll } from "../DetailScroll";
+import { ForkPlanCard } from "../ForkPlanCard";
 import { ToolContentList } from "../ToolContentList";
 import { ApprovalReason } from "./components/ApprovalReason";
 import { AskerLabel } from "./components/AskerLabel";
 import { LinkCard } from "./components/LinkCard";
 import { OptionButtons } from "./components/OptionButtons";
+import { QuestionAnswers } from "./components/QuestionAnswers";
 import { QuestionForm } from "./components/QuestionForm";
 import type { ApprovalOption } from "./utils/optionRole";
 
@@ -67,6 +70,7 @@ export function ApprovalRow({
 	onRespond: (approvalId: string, decision: Decision) => void;
 	target?: Item | undefined;
 }) {
+	const plan = forkToolPlan(target) ? null : forkApprovalPlan(item, target);
 	const pending = item.status === "pending";
 	const unrestricted = isUnrestrictedMode(useSessionMode());
 	const options = item.options ?? [];
@@ -153,14 +157,19 @@ export function ApprovalRow({
 						{item.title}
 					</p>
 				))}
+			{plan && <ForkPlanCard item={plan} />}
 			{pending && (item.reason || unrestricted) && (
 				<ApprovalReason reason={item.reason} unrestricted={unrestricted} />
 			)}
-			{pending && item.detail && (
+			{pending && !plan && item.detail && (
 				<ToolContentList itemId={item.id} items={item.detail} />
 			)}
 			{pending &&
-				(options.length > 0 ? (
+				(item.form ? (
+					<QuestionForm item={item} form={item.form} onRespond={onRespond} />
+				) : item.questions?.length ? (
+					<QuestionAnswers item={item} onRespond={onRespond} />
+				) : options.length > 0 ? (
 					<OptionButtons item={{ ...item, options }} onRespond={onRespond} />
 				) : (
 					<div className="flex items-center justify-end gap-2">

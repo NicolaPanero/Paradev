@@ -11,6 +11,7 @@ import {
 	DropdownMenuTrigger,
 } from "@superset/ui/dropdown-menu";
 import { cn } from "@superset/ui/utils";
+import { useEffect } from "react";
 import {
 	HiCheck,
 	HiOutlineComputerDesktop,
@@ -24,6 +25,7 @@ import {
 } from "renderer/routes/_authenticated/components/FormPickerTrigger";
 import { OnlineDot } from "renderer/routes/_authenticated/components/OnlineDot";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { PickerChevron } from "../PickerChevron";
 import { CloudDeviceOption } from "./components/CloudDeviceOption";
 import { useWorkspaceHostOptions } from "./hooks/useWorkspaceHostOptions";
@@ -71,9 +73,24 @@ export function DevicePicker({
 }: DevicePickerProps) {
 	const { t } = useLingui();
 	const { machineId } = useLocalHostService();
+	const showProFeatures = useForkProFeatures();
 	const isNewPage = useNewWorkspacePage();
-	const { currentDeviceName, localHostIsOnline, otherHosts } =
-		useWorkspaceHostOptions();
+	const {
+		currentDeviceName,
+		localHostIsOnline,
+		otherHosts: knownOtherHosts,
+	} = useWorkspaceHostOptions();
+	const otherHosts = knownOtherHosts;
+	useEffect(() => {
+		if (
+			!showProFeatures &&
+			hostId !== null &&
+			hostId !== machineId &&
+			!otherHosts.some((host) => host.id === hostId)
+		) {
+			onSelectHostId(machineId);
+		}
+	}, [hostId, machineId, onSelectHostId, showProFeatures, otherHosts]);
 	const isLocal = hostId === null || hostId === machineId;
 	const selectedLabel =
 		hostId === CLOUD_HOST_ID
@@ -99,6 +116,7 @@ export function DevicePicker({
 		: isCloud
 			? null
 			: (otherHosts.find((host) => host.id === hostId)?.isOnline ?? false);
+	if (!showProFeatures && !otherHosts.length) return null;
 
 	return (
 		<DropdownMenu>
@@ -132,7 +150,7 @@ export function DevicePicker({
 					{localOnline !== null && <OnlineDot online={localOnline} />}
 					{isLocal && <HiCheck className="size-4" />}
 				</DropdownMenuItem>
-				{offersCloud && (
+				{offersCloud && showProFeatures && (
 					<CloudDeviceOption
 						locked={false}
 						onSelect={() => onSelectHostId(CLOUD_HOST_ID)}

@@ -7,6 +7,7 @@ import { cn } from "@superset/ui/utils";
 import { useMemo } from "react";
 import { GoIssueClosed, GoIssueOpened } from "react-icons/go";
 import { useIsDarkTheme } from "renderer/assets/app-icons/preset-icons";
+import { forkPullRequestSearch } from "renderer/components/ForkIntegrations/utils/searchPullRequests";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import {
 	PULL_REQUEST_COLOR,
@@ -171,9 +172,9 @@ export function useGitHubMentionProviders(
 						const ref = linkedRefFromText(query);
 						if (ref && ref.kind !== "github-pr") return [];
 						const pullRequests = await inEachRepo(repos, async (target) => {
-							const found = await getHostServiceClientByUrl(
-								target.hostUrl,
-							).workspaceCreation.searchPullRequests.query({
+							const found = await forkPullRequestSearch(
+								getHostServiceClientByUrl(target.hostUrl),
+							).query({
 								projectId: target.projectId,
 								query: ref ? String(ref.number) : query || undefined,
 								limit: MAX_RESULTS,

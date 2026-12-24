@@ -9,8 +9,9 @@ export async function locateChatLink(
 	href: string,
 	path: string,
 	host: Parameters<typeof locatePath>[1],
+	preferredPaths?: Parameters<typeof locatePath>[2],
 ): Promise<ChatLinkTarget | null> {
-	const located = await locatePath(path, host);
+	const located = await locatePath(path, host, preferredPaths);
 	if (located) return { kind: "path", ...located };
 	const url = bareWebUrl(href);
 	return url ? { kind: "web", url } : null;

@@ -2,14 +2,20 @@ import {
 	INTEGRATIONS,
 	type IntegrationProvider,
 } from "@superset/shared/integrations";
+import { isForkProSetting } from "renderer/lib/fork-settings-visibility";
 import type { SettingsSection } from "renderer/stores/settings-state";
 import {
 	isSettingsSectionVisible,
 	SETTINGS_SECTION_GROUPS,
 	type SettingsSectionVisibility,
 } from "../settingsSections";
+import {
+	FORK_SETTING_ITEM_ID,
+	FORK_SETTINGS_ITEMS,
+} from "./fork-settings-items";
 
 export const SETTING_ITEM_ID = {
+	...FORK_SETTING_ITEM_ID,
 	MOBILE_APP: "mobile-app",
 	ACCOUNT_PROFILE: "account-profile",
 	ACCOUNT_SIGNOUT: "account-signout",
@@ -214,7 +220,8 @@ const INTEGRATION_SEARCH_ITEMS: SettingsItem[] = INTEGRATIONS.map(
 	}),
 );
 
-const SETTINGS_ITEMS: SettingsItem[] = [
+export const SETTINGS_ITEMS: SettingsItem[] = [
+	...FORK_SETTINGS_ITEMS,
 	{
 		id: SETTING_ITEM_ID.MOBILE_APP,
 		section: "mobile",
@@ -720,7 +727,7 @@ const SETTINGS_ITEMS: SettingsItem[] = [
 	{
 		id: SETTING_ITEM_ID.BEHAVIOR_AGENT_SESSION_PLACEMENT,
 		section: "behavior",
-		title: "New agent sessions",
+		title: "New chats",
 		description:
 			"Choose where agents started from comments, design mode, and Pages open.",
 		keywords: [
@@ -2108,6 +2115,7 @@ export function getVisibleMatchCountBySection(
 	visibility: SettingsSectionVisibility,
 ): Partial<Record<SettingsSection, number>> {
 	const matches = searchSettings(query).filter((item) => {
+		if (!visibility.allowedSections.has(item.section)) return false;
 		const navItem = NAV_ITEMS.get(item.section);
 		return navItem
 			? isSettingsSectionVisible(navItem, visibility)
@@ -2121,6 +2129,12 @@ export function getVisibleMatchCountBySection(
 }
 
 /** Sections that contain at least one offered item. */
-export function getOfferedSections(): Set<SettingsSection> {
-	return new Set(SETTINGS_ITEMS.map((item) => item.section));
+export function getOfferedSections(
+	hideProFeatures = false,
+): Set<SettingsSection> {
+	return new Set(
+		SETTINGS_ITEMS.filter(
+			(item) => !hideProFeatures || !isForkProSetting(item),
+		).map((item) => item.section),
+	);
 }

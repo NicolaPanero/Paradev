@@ -3,6 +3,7 @@ export type AgentChoice = {
 	presetId: string;
 	iconId?: string;
 	label: string;
+	icon?: string;
 	models: CatalogModel[];
 	loading?: boolean;
 	runtimeModels?: boolean;
@@ -15,4 +16,5 @@ export type AgentSwitcher = {
 	currentPresetId: string;
 	agents: AgentChoice[];
 	onSwitch: (presetId: string, model: { id: string; label: string }) => void;
+	onBrowse?: (presetId: string) => void;
 };

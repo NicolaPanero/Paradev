@@ -6,6 +6,7 @@ import {
 import { boundTranscriptText } from "@superset/shared/session-handoff";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { forkChatKeepsAccount } from "../../../chat-v3/forkChatKeepsAccount";
 import type { HostDb } from "../../../db";
 import type { EventBus } from "../../../events";
 import { reconcileMissingTerminalSessions } from "../../../terminal/reaper/reaper";
@@ -246,6 +247,7 @@ export function listAccountRestartChats(
 			binding.definitionId ?? binding.agentId,
 		);
 		if (config?.presetId !== provider) return [];
+		if (forkChatKeepsAccount(db, provider, binding)) return [];
 		return [{ binding, chatSessionId, agentLabel: config.label }];
 	});
 }

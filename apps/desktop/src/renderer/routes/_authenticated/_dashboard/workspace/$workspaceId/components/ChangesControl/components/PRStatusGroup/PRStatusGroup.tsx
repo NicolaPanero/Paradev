@@ -24,8 +24,11 @@ import {
 	VscLoading,
 	VscRepoPush,
 } from "react-icons/vsc";
+import { useForkPullRequestActions } from "renderer/components/ForkIntegrations/hooks/useForkPullRequestActions";
+import { ForkScmLinkLabel } from "renderer/components/ForkScmLinkLabel";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { usePullRequestLinkPolicy } from "renderer/lib/clickPolicy";
+import { forkPullRequestRefFromUrl } from "renderer/lib/fork-pull-request-ref";
 import {
 	type OpenPullRequestPane,
 	openPullRequestLink,
@@ -102,14 +105,20 @@ export function PRStatusGroup({
 				? state.pr
 				: null;
 
-	const target: PullRequestTarget | null = pr
-		? {
-				organizationId,
-				repoFullName: `${pr.repoOwner}/${pr.repoName}`,
-				prNumber: pr.number,
-			}
-		: null;
-	const prActions = usePullRequestActions({ workspaceId, target, onRefresh });
+	const target: PullRequestTarget | null =
+		pr && !forkPullRequestRefFromUrl(pr.url)
+			? {
+					organizationId,
+					repoFullName: `${pr.repoOwner}/${pr.repoName}`,
+					prNumber: pr.number,
+				}
+			: null;
+	const prActions = useForkPullRequestActions(
+		usePullRequestActions({ workspaceId, target, onRefresh }),
+		workspaceId,
+		pr,
+		onRefresh,
+	);
 	const refreshWorkspacePullRequest =
 		workspaceTrpc.pullRequests.refreshByWorkspaces.useMutation();
 	const flow = usePullRequestMergeFlow({
@@ -391,7 +400,7 @@ export function PRStatusGroup({
 							<DropdownMenuItem asChild className="text-xs">
 								<a href={pr.url} target="_blank" rel="noopener noreferrer">
 									<LuArrowUpRight className="size-3.5" />
-									<Trans>View on GitHub</Trans>
+									<ForkScmLinkLabel url={pr.url} />
 								</a>
 							</DropdownMenuItem>
 						</DropdownMenuContent>

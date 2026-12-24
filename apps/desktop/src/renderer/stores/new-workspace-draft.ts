@@ -3,12 +3,12 @@ import type {
 	PromptInputAttachment,
 } from "@superset/chat-ui/PromptInput";
 import { create } from "zustand";
-import { useWorkspaceCreateDefaultsStore } from "./workspace-create-defaults";
 
 export type LinkedIssue = {
 	slug: string;
 	title: string;
-	source?: "github" | "internal" | "linear";
+	source?: "github" | "internal" | "linear" | "jira";
+	forkJira?: { connectionId: string; taskId: string; branchName?: string };
 	url?: string;
 	taskId?: string;
 	/** Provider branch name (e.g. Linear's), synced into `tasks.branch`. */
@@ -30,6 +30,7 @@ export type BaseBranchSource = "local" | "remote-tracking";
 export type WorkspaceCheckout = "worktree" | "local";
 
 export interface NewWorkspaceDraft {
+	forkAccountChoice?: { key: string; selection: string | null };
 	selectedProjectId: string | null;
 	/** `owner/name`, so the pick can follow its repository to another host. */
 	selectedProjectRepository: string | null;
@@ -66,7 +67,7 @@ function buildInitialDraft(): NewWorkspaceDraft {
 		selectedProjectId: null,
 		selectedProjectRepository: null,
 		isSession: false,
-		checkout: useWorkspaceCreateDefaultsStore.getState().checkout,
+		checkout: "worktree",
 		promptDraft: [],
 		baseBranch: null,
 		baseBranchSource: null,
@@ -107,7 +108,6 @@ export const useNewWorkspaceDraftStore = create<NewWorkspaceDraftState>(
 		resetDraft: () =>
 			set((state) => ({
 				...buildInitialDraft(),
-				checkout: state.checkout,
 				resetKey: state.resetKey + 1,
 			})),
 	}),

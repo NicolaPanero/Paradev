@@ -22,6 +22,11 @@ import type {
  * These lists keep older hosts and offline pickers usable.
  */
 
+import {
+	FORK_AGENT_EFFORT_SUPPORT,
+	FORK_AGENT_MODEL_SUPPORT,
+} from "./fork-agent-models";
+
 export interface AgentModelOption {
 	id: string;
 	label: string;
@@ -434,6 +439,7 @@ export const AGENT_MODEL_SUPPORT: readonly AgentModelSupport[] = [
 			{ id: "devstral-small", label: "Devstral Small" },
 		],
 	},
+	...FORK_AGENT_MODEL_SUPPORT,
 ];
 
 export interface AgentEffortOption extends AgentModelOption {
@@ -757,6 +763,7 @@ export const AGENT_EFFORT_SUPPORT: readonly AgentEffortSupport[] = [
 		],
 		modelVariants: CURSOR_EFFORT_VARIANTS,
 	},
+	...FORK_AGENT_EFFORT_SUPPORT,
 ];
 
 /**

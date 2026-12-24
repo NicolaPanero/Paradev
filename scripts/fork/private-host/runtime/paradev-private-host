@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+prefix=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)
+exec "$prefix/lib/node" "$prefix/share/private-host/server.mjs" "$@"

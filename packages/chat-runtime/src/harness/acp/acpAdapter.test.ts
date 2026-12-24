@@ -2,7 +2,11 @@ import { describe, expect, it, jest, spyOn } from "bun:test";
 import { spawn } from "node:child_process";
 import type { ChatSelections } from "@superset/chat/core";
 import type { Decision, Item } from "@superset/chat/protocol";
-import { AGENT_DEFAULT_MODE, wrapHiddenText } from "@superset/chat/protocol";
+import {
+	AGENT_DEFAULT_MODE,
+	FULL_ACCESS_CHAT_MODE,
+	wrapHiddenText,
+} from "@superset/chat/protocol";
 import type { AdapterEvent, ResolveAttachment } from "../types";
 import {
 	AcpAdapter,
@@ -4295,6 +4299,7 @@ describe("AcpAdapter on protocol v2", () => {
 		expect(session?.availableModes).toEqual([
 			{ id: "plan", label: "Plan" },
 			{ id: "code", label: "Code" },
+			{ id: FULL_ACCESS_CHAT_MODE, label: "Full access" },
 		]);
 
 		adapter.setMode("code");

@@ -87,6 +87,7 @@ export function useLaunchSelection({
 	return {
 		catalogs,
 		selection,
+		saved: { model: savedModel, effort: savedEffort },
 		setModel,
 		setEffort,
 		launchModel: selection.launchModel,

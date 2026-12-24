@@ -71,6 +71,19 @@ describe("ChatSessionStore", () => {
 		});
 	});
 
+	test("projects the native session id from durable adapter events", () => {
+		runtime.journal.append("s1", {
+			type: "session",
+			session: sessionState({ harnessSessionId: "native-s1", status: "idle" }),
+		});
+		expect(runtime.sessions.get("s1")?.harnessSessionId).toBe("native-s1");
+		runtime.journal.append("s1", {
+			type: "turn",
+			turn: { id: "t1", status: "completed", startedAtMs: 1, completedAtMs: 2 },
+		});
+		expect(runtime.sessions.get("s1")?.harnessSessionId).toBe("native-s1");
+	});
+
 	test("a new session is open, and reopening a closed one opens it again", () => {
 		expect(runtime.sessions.get("s1")?.closedAt).toBeNull();
 		runtime.sessions.markClosed("s1", { closedAt: 5, byUser: true });

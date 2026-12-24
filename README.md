@@ -1,5 +1,57 @@
 <div align="center">
 
+<img src="apps/desktop/src/resources/build/fork-icons/icon.png" alt="Paradev++ app icon" width="96" height="96" />
+
+# Paradev++
+
+Fork personale di [Paradev](https://github.com/ParadevAI/Paradev), già Superset++, per lavorare con più agenti e account, conservando le conversazioni.
+
+[**Scarica Paradev++ per Mac**](https://github.com/NicolaPanero/Paradev/releases/latest) &nbsp;&bull;&nbsp; [Guida del fork](FORK.md) &nbsp;&bull;&nbsp; [Profili account](docs/fork-accounts.md) &nbsp;&bull;&nbsp; [Progetto ufficiale](https://github.com/ParadevAI/Paradev)
+
+</div>
+
+## Cosa aggiunge Paradev++
+
+- **Account prima dell’avvio**: scegli il profilo Claude o Codex e consulta la quota; il suggerimento resta una scelta manuale.
+- **Profili indipendenti**: cambiare login nel CLI esterno non sostituisce gli account salvati in Paradev++. Il login CLI rimane una scelta separata.
+- **Continuazione automatica per Claude**: scegli, per la chat corrente, se passare all’account suggerito o attendere il reset della quota. Le opzioni si salvano subito e possono essere attivate anche dopo il limite su una sessione ancora attiva.
+- **Conversazioni recuperabili e trasferibili**: cerca le chat locali, riapri quelle in background e trasferisci la cronologia nativa tra agenti compatibili tramite [txcript](https://github.com/NicolaPanero/txcript).
+- **Branch protetti durante la cancellazione**: la preferenza “Elimina branch” si applica solo ai branch nuovi con provenienza verificata dal fork; i workspace sulla cartella del progetto conservano branch e file.
+- **Identità e aggiornamenti del fork**: nome e icona Paradev++, dati separati dall’app ufficiale e aggiornamenti dalle release di questo repository.
+
+La chat ACP e il passaggio **CLI / CHAT** provengono da Paradev ufficiale. Il fork estende la gestione di account e conversazioni. Comportamenti, compatibilità e limiti sono descritti in [FORK.md](FORK.md).
+
+## Installare Paradev++
+
+Le release includono **macOS Apple Silicon**. **Windows non è ancora supportato.**
+
+Su Mac, chiudi l’app prima di installarla o aggiornarla:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/NicolaPanero/Paradev/fork/main/scripts/fork/install.sh | sh
+```
+
+Lo script scarica l’ultima release del fork e installa `Paradev++.app`, sostituendo un eventuale `Superset++.app`. Per il download manuale, scegli `Superset-fork-arm64.zip` nelle [release del fork](https://github.com/NicolaPanero/Paradev/releases/latest).
+
+Chat, impostazioni e profili del fork restano conservati durante gli aggiornamenti. Le build pubblicate controllano gli aggiornamenti del fork; **Check for Updates** ripropone anche un aggiornamento rimandato. Per passare da una build locale a questo canale, installa una release del fork. [Installazione e compatibilità dei dati →](FORK.md#installazione-e-compatibilità-dei-dati)
+
+## Da dove iniziare
+
+1. Crea un workspace e scegli agente, modello e account.
+2. Nella chat, apri **Agent · Account**: **Chat corrente** gestisce la continuazione automatica; **Cambia agente o account** applica il cambio manuale con **Continue**.
+3. Usa **+ → Agent** per una nuova sessione e l’icona **Find a chat** per cercare una conversazione esistente.
+
+Le estensioni per account locali richiedono un host aggiornato del fork. I profili del tuo computer non sono disponibili nei workspace cloud. [Guida completa →](FORK.md)
+
+## Documentazione di Paradev ufficiale
+
+Il fork si allinea alle release stabili ufficiali. La documentazione seguente descrive Paradev; i suoi pulsanti di download portano all’app originale. Per Paradev++ usa i link e l’installazione sopra.
+
+<details>
+<summary>Mostra il README di Paradev ufficiale</summary>
+
+<div align="center">
+
 <a href="https://paradev.com"><img width="100%" alt="Paradev: run many coding agents in parallel. The Paradev desktop app with a sidebar of agent sessions grouped by project, and Claude Code finishing one task while other agents work." src="apps/marketing/public/images/readme/banner.gif" /></a>
 
 ### Paradev
@@ -397,3 +449,5 @@ The script starts local Postgres and Redis with Docker and seeds a dev account. 
 The Free plan covers local workspaces, the desktop app, and the CLI, with no credit card required. Paid plans are optional: the [Pro plan](https://paradev.com/pricing) adds remote access, cloud workspaces, automations, the iOS and Android apps, and the Linear and Slack integrations.
 
 Paradev is open source under the [MIT License](LICENSE.md). You can inspect, modify, and self-host it, and anyone can file issues, open pull requests, or fork it.
+
+</details>

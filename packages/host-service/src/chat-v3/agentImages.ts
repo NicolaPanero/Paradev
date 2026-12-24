@@ -23,6 +23,7 @@ import {
 } from "@superset/shared/workspace-attachments";
 import { ensureWorkspaceAttachmentsDir } from "@superset/shared/workspace-attachments-dir";
 import mimeTypes from "mime-types";
+import { touchAttachment } from "../fork-attachments/fork-attachment-retention";
 
 const NAME_HASH_CHARS = 12;
 
@@ -91,6 +92,7 @@ function storeImage(
 	const fileName = `${stemFor(name)}-${hash}.${extensionFor(source.mimeType, name)}`;
 	const target = join(ensureWorkspaceAttachmentsDir(cwd), fileName);
 	if (!existsSync(target)) writeFileSync(target, bytes);
+	else touchAttachment(target);
 	return { path: `${WORKSPACE_ATTACHMENTS_DIR}/${fileName}` };
 }
 

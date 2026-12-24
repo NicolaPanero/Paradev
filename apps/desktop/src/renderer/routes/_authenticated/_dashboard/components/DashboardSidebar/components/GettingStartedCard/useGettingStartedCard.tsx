@@ -8,18 +8,23 @@ import { authClient } from "renderer/lib/auth-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { useCloudOnboardingStore } from "renderer/routes/_authenticated/stores/cloudOnboardingStore";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { useGettingStartedStore } from "renderer/stores/getting-started";
 import { GettingStartedChecklist } from "./components/GettingStartedChecklist";
 import { GETTING_STARTED_STEPS } from "./constants";
 
 export function useGettingStartedCard(): SidebarCardEntry | null {
 	const { t } = useLingui();
+	const showProFeatures = useForkProFeatures();
 	const { tried, dismissed, dismiss, hasCompleted, complete } =
 		useGettingStartedStore();
 	const navigate = useNavigate();
 	const { gateFeature, hasAccess, isReady } = usePaywall();
 	const visible =
-		!dismissed && isReady && hasAccess(GATED_FEATURES.REMOTE_ACCESS);
+		showProFeatures &&
+		!dismissed &&
+		isReady &&
+		hasAccess(GATED_FEATURES.REMOTE_ACCESS);
 	const { data: remoteEnabled } =
 		electronTrpc.settings.getExposeHostServiceViaRelay.useQuery(undefined, {
 			enabled: visible,

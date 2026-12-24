@@ -50,6 +50,7 @@ export const backgroundTaskSchema = z.looseObject({
 	kind: backgroundTaskKindSchema,
 	name: z.string(),
 	detail: z.string().optional(),
+	outputPath: z.string().optional(),
 	parentId: z.string().min(1).optional(),
 	canStop: z.boolean(),
 	canSteer: z.boolean().optional(),
@@ -94,6 +95,7 @@ export const sessionStateSchema = z.looseObject({
 	 * session, and the caller has to know which one it ended up on.
 	 */
 	harnessSessionId: z.string().optional(),
+	forkAtMessage: z.boolean().optional(),
 	queuePaused: z.boolean().optional(),
 	queueControls: z.boolean().optional(),
 	usageLimit: usageLimitSchema.optional(),
@@ -103,6 +105,13 @@ export const sessionStateSchema = z.looseObject({
 	queuePausedByShutdown: z.boolean().optional(),
 	backgroundTasks: z.array(backgroundTaskSchema).optional(),
 	awaitingBackground: z.boolean().optional(),
+	/** Tokens in the agent's context window, from its latest usage report. */
+	contextUsage: z
+		.looseObject({
+			used: z.number().nonnegative(),
+			size: z.number().positive(),
+		})
+		.optional(),
 });
 export type SessionState = z.infer<typeof sessionStateSchema>;
 

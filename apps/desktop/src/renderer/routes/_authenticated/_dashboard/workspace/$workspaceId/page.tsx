@@ -31,6 +31,7 @@ import {
 	readSubagentSearch,
 } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
 import { useSandboxAccess } from "renderer/routes/_authenticated/providers/SandboxAccessProvider";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { useRightPaneAreaEnabled } from "renderer/stores/right-pane-area";
 import { useWorkspaceSidebarStore } from "renderer/stores/workspace-sidebar-state";
 import { useStore } from "zustand";
@@ -38,6 +39,9 @@ import { useWorkspace } from "../providers/WorkspaceProvider";
 import { AddTabMenu } from "./components/AddTabMenu";
 import { ChangesControl } from "./components/ChangesControl";
 import { CloudWorkspaceTabBarControls } from "./components/CloudWorkspaceTabBarControls";
+import { ForkTerminalFolderProvider } from "./components/ForkTerminalFolderProvider";
+import { ForkWorkspaceAgentActions } from "./components/ForkWorkspaceAgentActions";
+import { useForkWorkspaceChatActions } from "./components/ForkWorkspaceAgentActions/hooks/useForkWorkspaceChatActions";
 import { HostConnectionPill } from "./components/HostConnectionPill";
 import { renderTabStatus } from "./components/NotificationStatusIndicator";
 import { PresetsBar } from "./components/PresetsBar";
@@ -63,6 +67,7 @@ import {
 	type PaneArea,
 	WorkspaceSplitLayout,
 } from "./components/WorkspaceSplitLayout";
+import { WorkspaceTabIcon } from "./components/WorkspaceTabIcon";
 import { WorkspaceToolbar } from "./components/WorkspaceToolbar";
 import { useAgentSessionLauncher } from "./hooks/useAgentSessionLauncher";
 import { useCloseRightPaneAreaWhenEmpty } from "./hooks/useCloseRightPaneAreaWhenEmpty";
@@ -73,13 +78,14 @@ import { useCreatePendingMigratedTerminals } from "./hooks/useCreatePendingMigra
 import { useDefaultBrowserUrl } from "./hooks/useDefaultBrowserUrl";
 import { useDefaultContextMenuActions } from "./hooks/useDefaultContextMenuActions";
 import { useDefaultPaneActions } from "./hooks/useDefaultPaneActions";
+import { useForkPaneActions } from "./hooks/useDefaultPaneActions/fork-pane-actions";
 import { useDiffPaneTarget } from "./hooks/useDiffPaneTarget";
 import { useDirtyTabCloseGuard } from "./hooks/useDirtyTabCloseGuard";
+import { useForkFocusChatLink } from "./hooks/useForkFocusChatLink";
 import { useHostPendingCloudLaunch } from "./hooks/useHostPendingCloudLaunch";
 import { useOpenNewTabWhenRightPaneOpensEmpty } from "./hooks/useOpenNewTabWhenRightPaneOpensEmpty";
 import { usePaneAreaMoveActions } from "./hooks/usePaneAreaMoveActions";
 import { usePaneRegistry } from "./hooks/usePaneRegistry";
-import { renderBrowserTabIcon } from "./hooks/usePaneRegistry/components/BrowserPane";
 import { browserRuntimeRegistry } from "./hooks/usePaneRegistry/components/BrowserPane/browserRuntimeRegistry";
 import { usePresetExecution } from "./hooks/usePresetExecution";
 import { usePullRequestPaneIntentOpener } from "./hooks/usePullRequestPaneIntentOpener";
@@ -92,6 +98,7 @@ import { useShellInteractionPassthrough } from "./hooks/useShellInteractionPasst
 import { useTabSessionNames } from "./hooks/useTabSessionNames";
 import { useTerminalLauncher } from "./hooks/useTerminalLauncher";
 import { useWorkspaceFileNavigation } from "./hooks/useWorkspaceFileNavigation";
+import { useWorkspaceFolders } from "./hooks/useWorkspaceFolders";
 import { useWorkspaceHotkeys } from "./hooks/useWorkspaceHotkeys";
 import { useWorkspaceOpenInHotkey } from "./hooks/useWorkspaceOpenInHotkey";
 import { useWorkspacePaneLayout } from "./hooks/useWorkspacePaneLayout";
@@ -128,6 +135,8 @@ const defaultRightPaneAreaWidth = (containerWidth: number) =>
 const defaultRightSidebarWidth = () => 340;
 
 interface WorkspaceSearch {
+	importChat?: boolean;
+	resumeChat?: string;
 	sessionId?: string;
 	terminalId?: string;
 	focusRequestId?: string;
@@ -157,6 +166,9 @@ export const Route = createFileRoute(
 )({
 	component: WorkspacePage,
 	validateSearch: (raw: Record<string, unknown>): WorkspaceSearch => ({
+		importChat:
+			raw.importChat === true || raw.importChat === "true" ? true : undefined,
+		resumeChat: parseNonEmptyString(raw.resumeChat),
 		sessionId: parseNonEmptyString(raw.sessionId),
 		terminalId: parseNonEmptyString(raw.terminalId),
 		focusRequestId: parseNonEmptyString(raw.focusRequestId),
@@ -199,14 +211,18 @@ function WorkspacePage() {
 	}
 
 	return (
-		<WorkspaceTabStatusProvider workspaceId={workspace.id}>
-			<WorkspaceContent />
-		</WorkspaceTabStatusProvider>
+		<ForkTerminalFolderProvider key={workspace.id}>
+			<WorkspaceTabStatusProvider workspaceId={workspace.id}>
+				<WorkspaceContent />
+			</WorkspaceTabStatusProvider>
+		</ForkTerminalFolderProvider>
 	);
 }
 
 function WorkspaceContent() {
 	const {
+		importChat,
+		resumeChat,
 		sessionId,
 		terminalId,
 		focusRequestId,
@@ -261,6 +277,7 @@ function WorkspaceContent() {
 		workspaceId,
 		isPaneAreaEnabled: isRightPaneAreaEnabled,
 	});
+	const showProFeatures = useForkProFeatures();
 	const isMobilePaneEnabled =
 		useFeatureFlagEnabled(FEATURE_FLAGS.MOBILE_PANE) === true;
 	const { store: rightStore, isLayoutReady: isRightLayoutReady } =
@@ -307,15 +324,14 @@ function WorkspaceContent() {
 		enabled: isRightPaneAreaEnabled && isRightLayoutReady,
 	});
 	const launcher = useTerminalLauncher();
-	const {
-		createNewAgentSession,
-		openAgentChat,
-		openNewChat,
-		focusAgentTerminal,
-	} = useAgentSessionLauncher({ workspaceId, store });
+	const [forkLaunchOpen, setForkLaunchOpen] = useState(false);
+	const forkChatActions = useForkWorkspaceChatActions(workspaceId);
+	const { createNewAgentSession, openAgentChat, focusAgentTerminal } =
+		useAgentSessionLauncher({ workspaceId, store });
 	const addChatTab = useCallback(() => {
-		void openNewChat();
-	}, [openNewChat]);
+		setForkLaunchOpen(true);
+	}, []);
+	const onAddChat = addChatTab;
 	const {
 		matchedPresets,
 		newTabPresets,
@@ -332,6 +348,13 @@ function WorkspaceContent() {
 		matchedPresets,
 		resolvePresetCommands,
 	});
+	useForkFocusChatLink(
+		store,
+		workspaceId,
+		terminalId,
+		focusRequestId,
+		isLayoutReady,
+	);
 	useConsumeAutomationRunLink({
 		store,
 		linkedStores: linkedPaneStores,
@@ -545,9 +568,10 @@ function WorkspaceContent() {
 				? getRightPaneOptions({
 						sandbox: isSandbox,
 						mobilePane: isMobilePaneEnabled,
+						pages: showProFeatures,
 					}).filter((option) => option.kind !== "terminal")
 				: [],
-		[isRightPaneAreaEnabled, isSandbox, isMobilePaneEnabled],
+		[isRightPaneAreaEnabled, isSandbox, isMobilePaneEnabled, showProFeatures],
 	);
 	const openInRightPane = useCallback(
 		(kind: RightPaneKind) => {
@@ -570,7 +594,9 @@ function WorkspaceContent() {
 		createNewAgentSession,
 	});
 
-	const defaultPaneActions = useDefaultPaneActions({ launcher });
+	const defaultPaneActions = useForkPaneActions(
+		useDefaultPaneActions({ launcher }),
+	);
 	const onBeforeCloseTab = useDirtyTabCloseGuard(store);
 	const onBeforeCloseRightTab = useDirtyTabCloseGuard(rightStore);
 	const activeAreaRef = useRef<PaneArea>("center");
@@ -626,8 +652,11 @@ function WorkspaceContent() {
 		activeAreaRef,
 	});
 	useHotkey("QUICK_OPEN", handleQuickOpen);
+	const { selected: selectedFolderRepo } = useWorkspaceFolders(workspaceId);
+	const isRunBlocked = selectedFolderRepo !== null && !workspaceRun.isRunning;
 	useHotkey("NEW_CHAT", addChatTab);
 	useHotkey("RUN_WORKSPACE_COMMAND", () => {
+		if (isRunBlocked) return;
 		void workspaceRun.toggleWorkspaceRun();
 	});
 
@@ -640,7 +669,7 @@ function WorkspaceContent() {
 			projectId={workspace.projectId}
 			definition={workspaceRun.definition}
 			isRunning={workspaceRun.isRunning}
-			isPending={workspaceRun.isPending}
+			isPending={workspaceRun.isPending || isRunBlocked}
 			canForceStop={workspaceRun.canForceStop}
 			onToggle={workspaceRun.toggleWorkspaceRun}
 			onForceStop={workspaceRun.forceStopWorkspaceRun}
@@ -649,7 +678,10 @@ function WorkspaceContent() {
 
 	const renderWorkspaceToolbar = (isRightPaneOpen: boolean) => (
 		<WorkspaceToolbar
-			run={workspaceRun}
+			run={{
+				...workspaceRun,
+				isPending: workspaceRun.isPending || isRunBlocked,
+			}}
 			isRightPaneOpen={isRightPaneOpen}
 			onToggleRightPane={toggleRightSidebar}
 			showWindowControls={!isMac}
@@ -693,6 +725,21 @@ function WorkspaceContent() {
 	return (
 		<FileDocumentStoreProvider stores={fileDocumentStores}>
 			<WorkspaceAgentEffects store={store} rightStore={rightStore} />
+			<ForkWorkspaceAgentActions
+				importOpen={forkChatActions.importOpen}
+				onImportOpenChange={forkChatActions.setImportOpen}
+				resumeChat={resumeChat}
+				onResumeConsumed={() => consumeSearch(["resumeChat"])}
+				importRequested={importChat}
+				onImportRequestConsumed={() => consumeSearch(["importChat"])}
+				store={store}
+				key={workspaceId}
+				workspaceId={workspaceId}
+				workspaceName={workspace.name}
+				onCreateNewAgentSession={createNewAgentSession}
+				launchOpen={forkLaunchOpen}
+				onLaunchOpenChange={setForkLaunchOpen}
+			/>
 			<RightPaneLinkTargetProvider value={rightPaneLinkTarget}>
 				<WorkspaceGitStatusProvider workspaceId={workspaceId}>
 					<WorkspaceSplitLayout
@@ -776,7 +823,9 @@ function WorkspaceContent() {
 										paneActions={defaultPaneActions}
 										contextMenuActions={centerContextMenuActions}
 										onPaneError={reportRendererError}
-										renderTabIcon={renderBrowserTabIcon}
+										renderTabIcon={(tab) => (
+											<WorkspaceTabIcon tab={tab} workspaceId={workspaceId} />
+										)}
 										onTabRenamed={onTabRenamed}
 										renderTabAccessory={renderTabStatus}
 										renderBelowTabBar={() =>
@@ -789,11 +838,14 @@ function WorkspaceContent() {
 												/>
 											) : null
 										}
+										renderAddTabAccessory={
+											forkChatActions.renderAddTabAccessory
+										}
 										renderAddTabMenu={({ runAfterClose }) => (
 											<AddTabMenu
 												onAddTerminal={addTerminalTab}
 												runAfterClose={runAfterClose}
-												onAddChat={addChatTab}
+												onAddChat={() => runAfterClose(onAddChat)}
 												onAddBrowser={
 													isRightPaneAreaEnabled ? undefined : addBrowserTab
 												}
@@ -862,7 +914,7 @@ function WorkspaceContent() {
 													onOpenChanges={openChanges}
 													onOpenChat={addChatTab}
 													onOpenQuickOpen={handleQuickOpen}
-													onOpenTerminal={addTerminalTab}
+													onOpenTerminal={() => void addTerminalTab()}
 												/>
 											) : (
 												// Not null: Workspace shows "No tabs open" for null.

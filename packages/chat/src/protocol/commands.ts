@@ -10,6 +10,18 @@ const commandBaseFields = {
 /** A start `modeId` asking for no harness default: the agent opens in its own mode. */
 export const AGENT_DEFAULT_MODE = "agent-default";
 
+/** A per-chat approval policy, never sent to an agent as a native mode id. */
+export const FULL_ACCESS_CHAT_MODE = "superset-full-access";
+export function isFullAccessMode(modeId: string | undefined): boolean {
+	return [
+		FULL_ACCESS_CHAT_MODE,
+		"bypassPermissions",
+		"full-access",
+		"agent-full-access",
+		"yolo",
+	].includes(modeId ?? "");
+}
+
 export const createSessionInputSchema = z.object({
 	commandId: z.uuid(),
 	workspaceId: z.string().min(1),
@@ -18,6 +30,7 @@ export const createSessionInputSchema = z.object({
 	agentConfigId: z.string().min(1).optional(),
 	modeId: z.string().optional(),
 	modelId: z.string().optional(),
+	forkEffort: z.string().optional(),
 	effortId: z.string().optional(),
 	/** `on`, `ultrafast` or `off`, carried by a fork or rewind from the source chat. */
 	fast: z.string().optional(),
@@ -32,6 +45,13 @@ export const createSessionInputSchema = z.object({
 			replacesSessionId: z.string().min(1).optional(),
 		})
 		.optional(),
+	accountSelection: z.string().min(1).nullable().optional(),
+	forkAccountRecovery: z
+		.object({
+			sourceSelection: z.string().min(1).max(4096).nullable().optional(),
+		})
+		.optional(),
+	strictResume: z.boolean().optional(),
 	terminalId: z.string().min(1).optional(),
 	/** `terminalId` names one launch: the chat already made for it in this workspace is returned, also after the host restarted. */
 	reuseLaunchChat: z.boolean().optional(),

@@ -26,11 +26,15 @@ import {
 } from "renderer/routes/_authenticated/_dashboard/providers/TitleBarSlotsProvider";
 import { useWorkspace } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceProvider";
 import type { StoreApi } from "zustand/vanilla";
+import {
+	type ForkPaneActions,
+	mapForkPaneActions,
+} from "../../hooks/useDefaultPaneActions/fork-pane-actions";
 import { useNewTabLists } from "../../hooks/useNewTabLists";
-import { renderBrowserTabIcon } from "../../hooks/usePaneRegistry/components/BrowserPane";
 import type { PaneViewerData } from "../../types";
 import { renderTabStatus } from "../NotificationStatusIndicator";
 import { NEW_TAB_PANE } from "../RightPaneNewTab";
+import { WorkspaceTabIcon } from "../WorkspaceTabIcon";
 import { PullRequestCountsPrefetch } from "./components/PullRequestCountsPrefetch";
 import {
 	withNewTabSplitButton,
@@ -47,7 +51,9 @@ function isPreviewTab(tab: Tab<PaneViewerData>): boolean {
 interface RightPaneAreaProps {
 	store: StoreApi<WorkspaceStore<PaneViewerData>>;
 	registry: PaneRegistry<PaneViewerData>;
-	paneActions: PaneActionConfig<PaneViewerData>[];
+	paneActions:
+		| PaneActionConfig<PaneViewerData>[]
+		| ForkPaneActions<PaneViewerData>;
 	contextMenuActions: ContextMenuActionConfig<PaneViewerData>[];
 	onBeforeCloseTab: (tab: Tab<PaneViewerData>) => boolean | Promise<boolean>;
 	onInteractionStateChange?: (state: WorkspaceInteractionState) => void;
@@ -74,7 +80,7 @@ export function RightPaneArea({
 	// Keeps the New Tab's lists cached and fresh while the workspace is open.
 	const { pullRequests } = useNewTabLists(workspace.id);
 	const rightPaneActions = useMemo(
-		() => withNewTabSplitButton(paneActions),
+		() => mapForkPaneActions(paneActions, withNewTabSplitButton),
 		[paneActions],
 	);
 	const rightContextMenuActions = useMemo(
@@ -115,7 +121,9 @@ export function RightPaneArea({
 				paneActions={rightPaneActions}
 				contextMenuActions={rightContextMenuActions}
 				onPaneError={reportRendererError}
-				renderTabIcon={renderBrowserTabIcon}
+				renderTabIcon={(tab) => (
+					<WorkspaceTabIcon tab={tab} workspaceId={workspace.id} />
+				)}
 				renameTabs={false}
 				isPreviewTab={isPreviewTab}
 				onTabClick={(tab) => {

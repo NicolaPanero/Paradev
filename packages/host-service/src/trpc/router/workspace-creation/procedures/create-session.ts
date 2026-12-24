@@ -20,6 +20,8 @@ import {
 	validateAgentLaunchOptions,
 	validateChatLaunchOptions,
 } from "../../agents";
+import { prepareForkCatalogLaunch } from "../../agents/fork-catalog-launch";
+import { applyForkLaunchChoices } from "../../agents/fork-launch";
 import { initEmptyRepo } from "../../project/utils/resolve-repo";
 import { startCommandTerminal } from "../shared/command-terminal";
 import {
@@ -77,7 +79,17 @@ export const createSession = protectedProcedure
 	.mutation(async ({ ctx, input }) => {
 		await primeLaunchCatalogs(ctx.db, input.agents ?? []);
 		for (const launch of input.agents ?? []) {
-			validateAgentLaunchOptions(ctx.db, launch);
+			validateAgentLaunchOptions(
+				ctx.db,
+				await prepareForkCatalogLaunch(ctx.db, launch, {
+					pendingWorkspace: true,
+				}),
+			);
+			await applyForkLaunchChoices(
+				ctx.db,
+				{ ...launch, workspaceId: input.id ?? "pending" },
+				{ pendingWorkspace: true },
+			);
 		}
 
 		// Idempotency: a retry carrying the same optimistic id must return the
@@ -185,6 +197,9 @@ export const createSession = protectedProcedure
 				attempts: 0,
 				branch: null,
 				agent: namingAgent ?? null,
+				accountSelection: input.agents?.find(
+					(launch) => launch.agent === namingAgent,
+				)?.accountSelection,
 				chat,
 			});
 		}

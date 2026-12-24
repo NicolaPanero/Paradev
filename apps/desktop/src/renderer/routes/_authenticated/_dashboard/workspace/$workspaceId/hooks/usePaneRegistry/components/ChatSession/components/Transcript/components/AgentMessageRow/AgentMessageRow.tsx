@@ -3,7 +3,7 @@ import { isImageAttachment } from "@superset/chat/protocol";
 import type { ChatForkTarget } from "../../../../types";
 import { MarkdownView } from "../../../MarkdownView";
 import { AttachmentRail } from "../AttachmentRail";
-import { ReplyFooter } from "../ReplyFooter";
+import { ForkMessageActions } from "../ForkMessageActions";
 import { useBlockFading } from "./hooks/useBlockFading";
 import { usePacedText } from "./hooks/usePacedText";
 
@@ -12,14 +12,18 @@ export function AgentMessageRow({
 	lastReply,
 	item,
 	onFork,
+	canForkInWorkspace,
+	forkFromHere,
 	pagesShownEarlier,
 	text,
 }: {
 	item: AgentMessage;
 	text: string;
 	/** Absent when this agent cannot branch its own session. */
-	onFork?: ((target: ChatForkTarget) => void) | undefined;
+	onFork?: ((target: ChatForkTarget, fromItemId: string) => void) | undefined;
 	/** False when there is no project to cut a worktree from. */
+	canForkInWorkspace?: boolean | undefined;
+	forkFromHere?: boolean | undefined;
 	canForkToWorktree?: boolean;
 	lastReply: boolean;
 	/** Slugs of the pages an earlier message of the turn already shows a card for. */
@@ -50,12 +54,14 @@ export function AgentMessageRow({
 			</div>
 			{images.length > 0 && <AttachmentRail className="mt-1" images={images} />}
 			{lastReply && !streaming && (
-				<ReplyFooter
-					canForkToWorktree={canForkToWorktree}
-					className="group-hover/message:opacity-100"
+				<ForkMessageActions
+					canForkInWorkspace={canForkInWorkspace}
+					forkFromHere={forkFromHere}
 					item={item}
-					onFork={onFork}
+					model={item.model}
 					text={text}
+					onFork={onFork}
+					canForkToWorktree={canForkToWorktree}
 				/>
 			)}
 		</div>

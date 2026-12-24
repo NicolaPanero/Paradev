@@ -35,9 +35,10 @@ import { currentLabel } from "../../utils/configOptionLabels";
 import { thinkingOption } from "../../utils/toggleOption";
 import { EffortSliderCard } from "./components/EffortSliderCard";
 import { ModelPanel } from "./components/ModelPanel";
+import type { ForkModelPickerProps } from "./fork-model-picker-props";
 import type { AgentSwitcher } from "./types";
 
-export type ModelPickerProps = {
+export type ModelPickerProps = ForkModelPickerProps & {
 	configOptions: SessionConfigOption[];
 	onSelect: (configId: string, value: string) => void;
 	agentSwitcher?: AgentSwitcher;
@@ -62,8 +63,13 @@ export function ModelPicker({
 	onOpenChange,
 	onSelect,
 	open,
+	...fork
 }: ModelPickerProps) {
 	const { t } = useLingui();
+	const { emptyLabel, footer, keepOpenOnPick = false, onCloseAutoFocus } = fork;
+	const closeAfterPick = () => {
+		if (!keepOpenOnPick) onOpenChange(false);
+	};
 	const searchRef = useRef<HTMLInputElement>(null);
 	const settingsRef = useRef<HTMLDivElement>(null);
 	const isDark = useIsDarkTheme();
@@ -91,10 +97,11 @@ export function ModelPicker({
 		(agent) => agent.presetId === agentSwitcher.currentPresetId,
 	);
 	const agentIcon = agentSwitcher
-		? getPresetIcon(
+		? (currentAgent?.icon ??
+			getPresetIcon(
 				currentAgent?.iconId ?? agentSwitcher.currentPresetId,
 				isDark,
-			)
+			))
 		: undefined;
 	const model = options.find(
 		(option) => option.category === "model" && option.options.length > 0,
@@ -125,9 +132,10 @@ export function ModelPicker({
 			option !== effort &&
 			(effort ? option !== cardSpeed && option !== cardThinking : true),
 	);
-	if (!model && settings.length === 0 && !canSwitchAgent) return null;
+	const hasSettings = settings.length > 0 || Boolean(fork.settingsExtra);
+	if (!model && !hasSettings && !canSwitchAgent) return null;
 	const showsModels = Boolean(model) || canSwitchAgent;
-	const currentAgentLabel = currentAgent?.label;
+	const currentAgentLabel = currentAgent?.label ?? emptyLabel;
 	const pillLabel =
 		currentLabel(model) ??
 		model?.label ??
@@ -143,9 +151,10 @@ export function ModelPicker({
 	]
 		.filter(Boolean)
 		.join(" · ");
-	const pick = (option: SessionConfigOption, value: string) => {
+	const pick = (option: SessionConfigOption, value: string, event?: Event) => {
+		if (keepOpenOnPick) event?.preventDefault();
 		if (value !== option.currentValue) choose(option.id, value);
-		onOpenChange(false);
+		closeAfterPick();
 	};
 	// Radix traps Tab inside the menu, so the settings row below the model
 	// panel is only reachable by hand: Tab past the last agent tab lands on
@@ -158,10 +167,16 @@ export function ModelPicker({
 		);
 	const leavePanel = (direction: 1 | -1) => {
 		const controls = settingsControls();
-		(direction === 1 ? controls[0] : controls.at(-1))?.focus();
+		(
+			(direction === 1 ? controls[0] : controls.at(-1)) ?? searchRef.current
+		)?.focus();
 	};
 	const onSettingsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (event.key !== "Tab") return;
+		if (
+			event.key !== "Tab" ||
+			!event.currentTarget.contains(event.target as Node)
+		)
+			return;
 		event.preventDefault();
 		event.stopPropagation();
 		const controls = settingsControls();
@@ -181,7 +196,11 @@ export function ModelPicker({
 		<DropdownMenu onOpenChange={onOpenChange} open={open}>
 			<DropdownMenuTrigger asChild>
 				<button
-					className={cn(PILL_TRIGGER_CLASS, "group")}
+					className={cn(
+						PILL_TRIGGER_CLASS,
+						"group",
+						fork.fullWidth && "w-full justify-start",
+					)}
 					title={hiddenLabels || undefined}
 					type="button"
 					data-footer-label
@@ -237,7 +256,9 @@ export function ModelPicker({
 							<span className="sr-only">{t({ message: "Thinking" })}</span>
 						</span>
 					) : null}
-					<LuChevronDown className={PILL_CHEVRON_CLASS} />
+					<LuChevronDown
+						className={cn(PILL_CHEVRON_CLASS, fork.fullWidth && "ml-auto")}
+					/>
 				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent
@@ -245,32 +266,35 @@ export function ModelPicker({
 				className={cn(
 					MENU_PANEL_CLASS,
 					"flex w-[296px] flex-col overflow-hidden p-0",
+					fork.fullWidth && "w-(--radix-dropdown-menu-trigger-width)",
 				)}
+				onCloseAutoFocus={onCloseAutoFocus}
 				side="top"
 			>
 				{showsModels ? (
 					<ModelPanel
+						keepOpen={keepOpenOnPick}
 						agentSwitcher={
 							agentSwitcher && {
 								...agentSwitcher,
 								onSwitch: (presetId, picked) => {
-									onOpenChange(false);
+									closeAfterPick();
 									agentSwitcher.onSwitch(presetId, picked);
 								},
 							}
 						}
 						model={model}
-						onLeave={settings.length > 0 ? leavePanel : undefined}
+						onLeave={hasSettings ? leavePanel : undefined}
 						onPick={(modelId) => {
 							if (model) pick(model, modelId);
 						}}
 						searchRef={searchRef}
 					/>
 				) : null}
-				{settings.length > 0 ? (
+				{hasSettings ? (
 					<div
 						className={cn(
-							"flex flex-col gap-px p-1",
+							"flex flex-col gap-px p-1 empty:hidden",
 							showsModels && "border-t",
 						)}
 						onKeyDownCapture={onSettingsKeyDown}
@@ -303,7 +327,7 @@ export function ModelPicker({
 											<DropdownMenuItem
 												className={MENU_ROW_CLASS}
 												key={entry.id}
-												onSelect={() => pick(option, entry.id)}
+												onSelect={(event) => pick(option, entry.id, event)}
 												title={entry.description}
 											>
 												<span className="min-w-0 flex-1 truncate">
@@ -318,8 +342,10 @@ export function ModelPicker({
 								</DropdownMenuPortal>
 							</DropdownMenuSub>
 						))}
+						{fork.settingsExtra}
 					</div>
 				) : null}
+				{footer}
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

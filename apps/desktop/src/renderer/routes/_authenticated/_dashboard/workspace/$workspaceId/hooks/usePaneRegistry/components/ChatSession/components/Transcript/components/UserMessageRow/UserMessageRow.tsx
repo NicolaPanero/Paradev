@@ -34,6 +34,10 @@ import { DetailScroll } from "../DetailScroll";
 import { MessageTime } from "../MessageTime";
 import { AttachmentPartImage } from "./components/AttachmentPartImage";
 import { AutomationName } from "./components/AutomationName";
+import {
+	ForkEarlierImages,
+	forkEarlierImages,
+} from "./components/ForkEarlierImages";
 import { PastedTextBlock } from "./components/PastedTextBlock";
 import { QuotedReplyBlock } from "./components/QuotedReplyBlock";
 import { SendingCaption } from "./components/SendingCaption";
@@ -186,7 +190,8 @@ export function UserMessageRow({
 					</CollapsibleContent>
 				</Collapsible>
 			)}
-			{(images.length > 0 || imageParts.length > 0) && (
+			{(images.length + forkEarlierImages(item).length > 0 ||
+				imageParts.length > 0) && (
 				<div className="ml-auto flex max-w-[min(100%,36rem)] flex-wrap justify-end gap-2">
 					{images.map((image) => (
 						<AttachmentImage
@@ -197,6 +202,7 @@ export function UserMessageRow({
 							type={image.type}
 						/>
 					))}
+					<ForkEarlierImages item={item} />
 					{imageParts.map((part, index) => (
 						<AttachmentPartImage key={partKey(part, index)} part={part} />
 					))}

@@ -38,7 +38,10 @@ import { isUnrestrictedMode } from "renderer/routes/_authenticated/utils/isUnres
 import { useChatTurnSnapshotsEnabled } from "renderer/stores/chat-turn-snapshots";
 import { StoredChatTranscript } from "../../../../../../components/StoredChatTranscript";
 import type { OpenFile } from "../../../../../../types";
-import { isChatSessionReopened } from "../../../../../../utils/closedChatSessions";
+import {
+	isChatSessionClosed,
+	isChatSessionReopened,
+} from "../../../../../../utils/closedChatSessions";
 import { saveLastChatAgent } from "../../../../../../utils/lastChatAgent";
 import { useForkChatSession } from "../../../../hooks/useForkChatSession";
 import { chatDraftKey } from "../../../../utils/chatDraftKey";
@@ -63,6 +66,10 @@ import { carryReaderPosition } from "../../../ChatSession/utils/carriedReaderPos
 import type { StartFailure } from "../../../ChatSession/utils/startFailure";
 import { useForkChat } from "../../hooks/useForkChat";
 import { AcpRecovery } from "./components/AcpRecovery";
+import {
+	ForkRecoveryAccountAction,
+	type RecoveryAccountSelection,
+} from "./components/AcpRecovery/components/ForkRecoveryAccountAction";
 import { AgentMissingCard } from "./components/AgentMissingCard";
 import { CloudLaunchStatus } from "./components/CloudLaunchStatus";
 import { DraftChat } from "./components/DraftChat";
@@ -74,6 +81,8 @@ import { useSandboxHostReady } from "./hooks/useSandboxHostReady";
 import { useStoredChatSnapshot } from "./hooks/useStoredChatSnapshot";
 import { chatStartFailure } from "./utils/chatStartFailure";
 import { closeChatForAccountSwitch } from "./utils/closeChatForAccountSwitch";
+import { forkRecoveryFailure } from "./utils/forkRecoveryFailure";
+import { forkTextBranchPrompt } from "./utils/forkTextBranchPrompt";
 import { loadUnsentPrompts } from "./utils/loadUnsentPrompts";
 import { missingCodingAgent } from "./utils/missingCodingAgent";
 import {
@@ -100,6 +109,8 @@ export interface AgentSwitchTarget {
 	model: { id: string; label: string } | null;
 	modeId: string | undefined;
 	handoffPrompt: string | null;
+	agentConfigId?: string;
+	accountSelection?: string | null;
 }
 
 export function AcpChatPane({
@@ -134,6 +145,8 @@ export function AcpChatPane({
 	sessionId,
 	terminalId,
 	workspaceId,
+	agentConfigId,
+	accountSelection,
 	modelId,
 	effortId,
 	modeId,
@@ -159,7 +172,11 @@ export function AcpChatPane({
 	onLaunchedInTerminal?: () => void;
 	onQueuePrompt: (content: UserContent[]) => void;
 	onRestoreQueuedPrompts: (prompts: UserContent[][]) => void;
-	onSessionCreated: (sessionId: string, pendingPrompt?: string) => void;
+	onSessionCreated: (
+		sessionId: string,
+		pendingPrompt?: string,
+		accountSelection?: string,
+	) => void;
 	onModeChange?: (modeId: string) => void;
 	onSessionInfo: (info: SessionInfo) => void;
 	onOpenFile?: OpenFile;
@@ -172,6 +189,8 @@ export function AcpChatPane({
 	/** Opens a fresh chat with this pane's agent, titled with its label. */
 	onNewChat?: (label: string | undefined) => void;
 	onSwitchAgent?: (target: AgentSwitchTarget) => void;
+	agentConfigId?: string;
+	accountSelection?: string | null;
 	onOpenAgentChat?: (target: AgentSwitchTarget) => void;
 	onOpenForkedChat?: (fork: { sessionId: string; terminalId: string }) => void;
 	onRewound?: (prompt: string) => void;
@@ -188,7 +207,7 @@ export function AcpChatPane({
 		useStoredChatSnapshot(sessionId);
 	const storedSnapshot =
 		storedChat === undefined ? undefined : (storedChat?.snapshot ?? null);
-	const { forkToWorktree, canForkToWorktree } = useForkChat(workspaceId);
+	const { forkToWorktree, canForkToWorktree } = useForkChat();
 	const { hostUrl } = useWorkspaceClient();
 	const { activeHostUrl: localHostUrl } = useLocalHostService();
 	const hostInfo = useHostServiceInfo(hostUrl);
@@ -207,6 +226,7 @@ export function AcpChatPane({
 		(config) => config.id === agent?.id,
 	)?.label;
 	const harness = acpHarnessForPreset(agent?.id);
+	const [runtimeDead, setRuntimeDead] = useState(false);
 	const [failure, setFailure] = useState<string | null>(null);
 	const [startFailed, setStartFailed] = useState<{
 		sessionId: string;
@@ -214,6 +234,7 @@ export function AcpChatPane({
 	} | null>(null);
 	const [switchingAccount, setSwitchingAccount] = useState(false);
 	const [transferredFrom, setTransferredFrom] = useState<string | null>(null);
+	const replacementAccount = useRef<string | undefined>(undefined);
 	const {
 		replacement,
 		hold: holdReplacement,
@@ -276,9 +297,11 @@ export function AcpChatPane({
 			resumeHarness: string,
 			resume?: string,
 			replacing = false,
+			accountRecovery?: RecoveryAccountSelection,
 		): Promise<boolean> => {
 			attaching.current = true;
 			setFailure(null);
+			setRuntimeDead(false);
 			try {
 				const savedModeId =
 					resume || !agent ? undefined : readSavedChatMode(agent.id);
@@ -303,6 +326,10 @@ export function AcpChatPane({
 										commandId,
 										workspaceId,
 										harness: resumeHarness,
+										agentConfigId,
+										accountSelection,
+										...accountRecovery,
+										strictResume: Boolean(resume),
 										terminalId,
 										...(startModelId ? { modelId: startModelId } : {}),
 										...(startEffortId ? { effortId: startEffortId } : {}),
@@ -339,8 +366,10 @@ export function AcpChatPane({
 					forgetSavedChatMode(agent.id);
 				}
 				if (!mounted.current) return false;
-				if (replacing) holdReplacement(createdId);
-				else onSessionCreated(createdId);
+				if (replacing) {
+					replacementAccount.current = accountRecovery?.accountSelection;
+					holdReplacement(createdId);
+				} else onSessionCreated(createdId);
 				return true;
 			} catch (error) {
 				attaching.current = false;
@@ -360,6 +389,8 @@ export function AcpChatPane({
 			effortId,
 			modeId,
 			agent,
+			agentConfigId,
+			accountSelection,
 			sessionId,
 			hostInfo.data?.version,
 		],
@@ -376,30 +407,27 @@ export function AcpChatPane({
 		void start(harness, agentSessionId);
 	}, [sessionId, harness, agentSessionId, start]);
 
-	// The agent copies the session whole — `session/fork` takes no truncation
-	// point — so where it was clicked from makes no difference to the branch.
-	const forkHere = useCallback(() => {
-		if (!sessionId) return;
-		void forkChatSession(sessionId).then((forked) => {
-			if (!forked) return;
-			if (!mounted.current || !onOpenForkedChat) {
-				void wiring.transport
-					.closeSession({ sessionId: forked.sessionId })
-					.catch(() => undefined);
-				return;
-			}
-			onOpenForkedChat(forked);
-		});
-	}, [forkChatSession, wiring.transport, sessionId, onOpenForkedChat]);
+	const forkHere = useCallback(
+		(fromItemId?: string) => {
+			if (!sessionId) return;
+			void forkChatSession(sessionId, fromItemId).then((forked) => {
+				if (!forked) return;
+				if (!mounted.current || !onOpenForkedChat) {
+					void wiring.transport
+						.closeSession({ sessionId: forked.sessionId })
+						.catch(() => undefined);
+					return;
+				}
+				onOpenForkedChat(forked);
+			});
+		},
+		[forkChatSession, wiring.transport, sessionId, onOpenForkedChat],
+	);
 
-	// A worktree of its own cannot resume this session — the agent keys its
-	// sessions to a project directory — so that branch is a fresh chat handed
-	// the conversation. Both live under one control because the user is
-	// choosing where the work continues, not which mechanism carries it.
 	const fork = useCallback(
-		(target: ChatForkTarget, transcript: string) => {
+		(target: ChatForkTarget, transcript: string, fromItemId?: string) => {
 			if (target === "workspace") {
-				forkHere();
+				forkHere(fromItemId);
 				return;
 			}
 			if (!agent) return;
@@ -448,9 +476,10 @@ export function AcpChatPane({
 			].filter((presetId) => acpHarnessForPreset(presetId)),
 		[agentConfigs],
 	);
-	const presetIds = useHostChatPresets(configuredChatPresetIds);
+	const hostPresetIds = useHostChatPresets(configuredChatPresetIds);
 	const agentSwitch = useMemo(() => {
 		if (!agent || !onSwitchAgent) return undefined;
+		const presetIds = hostPresetIds.filter((presetId) => presetId === agent.id);
 		if (!presetIds.includes(agent.id)) return undefined;
 		return {
 			currentPresetId: agent.id,
@@ -535,7 +564,7 @@ export function AcpChatPane({
 			},
 		};
 	}, [
-		presetIds,
+		hostPresetIds,
 		agent,
 		agentConfigs,
 		modelCatalogs,
@@ -546,7 +575,7 @@ export function AcpChatPane({
 		wiring.transport,
 	]);
 
-	const sessionDead = stored?.session?.status === "dead";
+	const sessionDead = runtimeDead || stored?.session?.status === "dead";
 	const sessionStopped =
 		stored !== undefined && stored !== null && !stored.live;
 	// A stopped or dead chat has not lost anything: the agent session it was
@@ -593,7 +622,9 @@ export function AcpChatPane({
 		onMoveArrived?.();
 	}, [checkSession, onMoveArrived]);
 	const recoverable = Boolean(
-		(sessionStopped || sessionDead) &&
+		sessionId &&
+			!isChatSessionClosed(sessionId) &&
+			(sessionStopped || sessionDead) &&
 			harness &&
 			!continuedInTerminal &&
 			!closedElsewhere &&
@@ -621,22 +652,35 @@ export function AcpChatPane({
 		},
 		[agentSessionId, wiring.transport, onRestoreQueuedPrompts],
 	);
-	const recover = useCallback(() => {
-		if (!harness || !sessionId || recoveryInFlight.current) return;
-		recoveryInFlight.current = true;
-		void wiring.transport
-			.closeSession({ sessionId })
-			.catch(() => undefined)
-			.then(() => carryUnsentPrompts(sessionId))
-			.then(() => start(harness, agentSessionId, true));
-	}, [
-		harness,
-		agentSessionId,
-		sessionId,
-		start,
-		wiring.transport,
-		carryUnsentPrompts,
-	]);
+	const recover = useCallback(
+		(account?: RecoveryAccountSelection) => {
+			if (
+				!harness ||
+				!sessionId ||
+				isChatSessionClosed(sessionId) ||
+				recoveryInFlight.current
+			)
+				return;
+			recoveryInFlight.current = true;
+			if (account) setSwitchingAccount(true);
+			void wiring.transport
+				.closeSession({ sessionId })
+				.catch(() => undefined)
+				.then(() => carryUnsentPrompts(sessionId))
+				.then(() => start(harness, agentSessionId, true, account))
+				.finally(() => {
+					if (account && mounted.current) setSwitchingAccount(false);
+				});
+		},
+		[
+			harness,
+			agentSessionId,
+			sessionId,
+			start,
+			wiring.transport,
+			carryUnsentPrompts,
+		],
+	);
 	const startAgain = useCallback(
 		async (prompts: UserContent[][]) => {
 			if (!harness || !sessionId) return;
@@ -724,10 +768,17 @@ export function AcpChatPane({
 	const { data: replacementState } = useQuery({
 		enabled: replacement !== null,
 		queryKey: ["acp-chat-replacement", replacement],
-		queryFn: () =>
-			replacement
-				? wiring.transport.getSession({ sessionId: replacement })
-				: Promise.resolve(null),
+		queryFn: async () => {
+			if (!replacement) return null;
+			const state = await wiring.transport.getSession({
+				sessionId: replacement,
+			});
+			const forkFailure =
+				state.session?.status === "dead"
+					? await forkRecoveryFailure(wiring.transport, replacement)
+					: null;
+			return { ...state, forkFailure };
+		},
 		refetchInterval: 500,
 		refetchIntervalInBackground: true,
 	});
@@ -741,7 +792,11 @@ export function AcpChatPane({
 			const prompt = continueAfterRestart.current ?? undefined;
 			continueAfterRestart.current = null;
 			if (sessionId) carryReaderPosition(sessionId, replacement);
-			onSessionCreated(replacement, prompt);
+			const account =
+				replacementState?.session?.status === "idle"
+					? replacementAccount.current
+					: undefined;
+			onSessionCreated(replacement, prompt, account);
 			releaseReplacement();
 		};
 		const status = replacementState?.session?.status;
@@ -749,9 +804,22 @@ export function AcpChatPane({
 			recoveryInFlight.current = false;
 			continueAfterRestart.current = null;
 			releaseReplacement();
+			const cause = replacementState?.forkFailure;
+			if (cause?.kind === "account" || cause?.kind === "missing")
+				recoveries.current = MAX_RECOVERIES;
 			setFailure(
-				replacementState?.lastError ??
-					t({ message: "The agent stopped while resuming the conversation." }),
+				cause?.kind === "account"
+					? (cause.detail ?? t({ message: "Reconnect account" }))
+					: cause?.kind === "missing"
+						? t({
+								message:
+									"The agent could not load this conversation. Check the account used for this chat, then retry.",
+							})
+						: (cause?.message ??
+							replacementState?.lastError ??
+							t({
+								message: "The agent stopped while resuming the conversation.",
+							})),
 			);
 			return;
 		}
@@ -1101,10 +1169,27 @@ export function AcpChatPane({
 		return (
 			<AcpRecovery
 				detail={failure ?? stored?.lastError ?? undefined}
+				onRetry={() => {
+					if (!harness) return;
+					attaching.current = false;
+					void start(harness, agentSessionId);
+				}}
 				onStartNew={startFresh}
 				{...(continuedInTerminal ? {} : { onResume: retryRecovery })}
 				reason={continuedInTerminal ? "in-terminal" : "stopped"}
-			/>
+			>
+				{agentSessionId && !continuedInTerminal && !closedElsewhere && (
+					<ForkRecoveryAccountAction
+						agent={agent?.id}
+						current={
+							sessionAccount ? sessionAccount.selection : accountSelection
+						}
+						workspaceId={workspaceId}
+						terminalId={terminalId}
+						onSelect={recover}
+					/>
+				)}
+			</AcpRecovery>
 		);
 	}
 
@@ -1113,6 +1198,11 @@ export function AcpChatPane({
 			return (
 				<AcpRecovery
 					detail={failure}
+					onRetry={() => {
+						if (!harness) return;
+						attaching.current = false;
+						void start(harness, agentSessionId);
+					}}
 					onStartNew={startFresh}
 					reason="no-transcript"
 				/>
@@ -1183,6 +1273,40 @@ export function AcpChatPane({
 				canForkToWorktree={canForkToWorktree}
 				isActive={isActive && !covered}
 				onFork={fork}
+				onTextBranch={
+					onOpenAgentChat && agent
+						? (transcript, state) => {
+								alert({
+									title: t({ message: "New chat from loaded messages" }),
+									description: t({
+										message:
+											"Copies message text only. Tool state and files are not restored.",
+									}),
+									actions: [
+										{
+											label: t({ message: "Fork to new chat" }),
+											variant: "default",
+											onClick: () =>
+												onOpenAgentChat({
+													presetId: agent.id,
+													label: agentLabel ?? agent.id,
+													model: state?.modelId
+														? { id: state.modelId, label: state.modelId }
+														: modelId
+															? { id: modelId, label: modelId }
+															: null,
+													modeId: state?.modeId ?? modeId,
+													agentConfigId,
+													accountSelection,
+													handoffPrompt: forkTextBranchPrompt(transcript),
+												}),
+										},
+										{ label: t({ message: "Cancel" }), variant: "ghost" },
+									],
+								});
+							}
+						: undefined
+				}
 				onEditMessage={onRewound ? onEditMessage : undefined}
 				onRestartAndContinue={harness ? restartAndContinue : undefined}
 				onSessionGone={sessionGone.onSessionGone}
@@ -1197,10 +1321,16 @@ export function AcpChatPane({
 				getOpenFilePaths={getOpenFilePaths}
 				onOpenHistory={onOpenHistory}
 				onNewChat={newChat}
-				onSessionState={(state) => {
+				onSessionState={(state, promptTitle) => {
+					if (state?.status === "dead") setRuntimeDead(true);
 					if (!mounted.current) return;
+					const info = sessionInfoFromState(
+						covered ? null : state,
+						agent?.sessionId,
+						agent?.id,
+					);
 					onSessionInfo(
-						sessionInfoFromState(covered ? null : state, agent?.sessionId),
+						!info.title && promptTitle ? { ...info, title: promptTitle } : info,
 					);
 				}}
 				onStartFailed={onStartFailed}

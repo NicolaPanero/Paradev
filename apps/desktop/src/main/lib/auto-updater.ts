@@ -23,6 +23,7 @@ import {
 	type AutoUpdateStatusEvent,
 } from "shared/auto-update";
 import { PLATFORM } from "shared/constants";
+import { checkForForkUpdatesInteractive } from "./fork-updates";
 
 // electron-updater's internal cache only self-invalidates when the remote
 // sha512 differs from cached metadata, so a corrupt cached download (e.g.
@@ -74,6 +75,9 @@ function isPrereleaseBuild(): boolean {
 
 const IS_PRERELEASE = isPrereleaseBuild();
 const IS_AUTO_UPDATE_PLATFORM = PLATFORM.IS_MAC || PLATFORM.IS_LINUX;
+// Set by fork builds: the official feed would replace them on update.
+const AUTO_UPDATE_DISABLED_AT_BUILD =
+	process.env.SUPERSET_AUTO_UPDATE === "disabled";
 
 // Use explicit feed URLs to ensure we always fetch platform-specific manifests
 // (for example latest-mac.yml and latest-linux.yml) from the correct release.
@@ -327,7 +331,11 @@ function showUpdateStagedDialog(): void {
 }
 
 export function checkForUpdates(): void {
-	if (env.NODE_ENV === "development" || !IS_AUTO_UPDATE_PLATFORM) {
+	if (
+		env.NODE_ENV === "development" ||
+		!IS_AUTO_UPDATE_PLATFORM ||
+		AUTO_UPDATE_DISABLED_AT_BUILD
+	) {
 		return;
 	}
 	if (isUpdateCheckDisabledByEnvironment()) {
@@ -376,6 +384,7 @@ export function checkForUpdatesInteractive(): void {
 		});
 		return;
 	}
+	if (AUTO_UPDATE_DISABLED_AT_BUILD && checkForForkUpdatesInteractive()) return;
 	if (!IS_AUTO_UPDATE_PLATFORM) {
 		dialog.showMessageBox({
 			type: "info",
@@ -383,6 +392,20 @@ export function checkForUpdatesInteractive(): void {
 			message: i18n._(
 				msg({
 					message: "Auto-updates are only available on macOS and Linux.",
+				}),
+			),
+		});
+		return;
+	}
+
+	if (AUTO_UPDATE_DISABLED_AT_BUILD) {
+		dialog.showMessageBox({
+			type: "info",
+			title: i18n._(msg({ message: "Updates" })),
+			message: i18n._(
+				msg({
+					message:
+						"This build does not update itself. Rebuild it from its source to update.",
 				}),
 			),
 		});
@@ -540,7 +563,11 @@ export function simulateError(): void {
 }
 
 export function setupAutoUpdater(): void {
-	if (env.NODE_ENV === "development" || !IS_AUTO_UPDATE_PLATFORM) {
+	if (
+		env.NODE_ENV === "development" ||
+		!IS_AUTO_UPDATE_PLATFORM ||
+		AUTO_UPDATE_DISABLED_AT_BUILD
+	) {
 		return;
 	}
 

@@ -3,12 +3,15 @@ import type { RendererContext } from "@superset/panes";
 import { toast } from "@superset/ui/sonner";
 import { workspaceTrpc } from "@superset/workspace-client";
 import { useCallback, useRef } from "react";
+import { env } from "renderer/env.renderer";
+import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
 import {
-	tierFor,
 	useInlineFilePolicy,
 	useTerminalFolderPolicy,
 	useUrlLinkAction,
 } from "renderer/lib/clickPolicy";
+import { electronTrpc } from "renderer/lib/electron-trpc";
+import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { useOpenInExternalEditor } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useOpenInExternalEditor";
 import { useWorkspacePathHost } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/usePaneRegistry/hooks/useWorkspacePathHost";
 import { useRevealInFinder } from "renderer/routes/_authenticated/_dashboard/workspace/$workspaceId/hooks/useRevealInFinder";
@@ -25,10 +28,28 @@ import {
 	type TerminalLinkActionDeps,
 } from "../../../../utils/runTerminalLinkAction";
 import type { OpenLink } from "../../../ChatSession/providers/ChatPaneActionsProvider";
+import { folderCandidates } from "../../../ChatSession/utils/mentionedFolders";
+import { forkChatWebLinkAction } from "../../fork-chat-web-link-action";
 import { locateChatLink } from "./utils/locateChatLink";
 import { parseFileHref } from "./utils/parseFileHref";
+import {
+	parseTicketedMediaLink,
+	rewriteTicketedMediaUrl,
+} from "./utils/parseTicketedMediaLink";
 
 const WEB_URL = /^https?:\/\//i;
+
+function mediaBaseUrl(): string {
+	const fromEnv = process.env.MEDIA_URL;
+	if (fromEnv) return fromEnv;
+	try {
+		const web = new URL(env.NEXT_PUBLIC_WEB_URL);
+		if (web.hostname === "localhost" || web.hostname === "127.0.0.1") {
+			return `http://media.usercontent.localhost:${web.port || "8787"}`;
+		}
+	} catch {}
+	return "http://media.usercontent.localhost:8787";
+}
 
 export function useOpenChatLink({
 	store,
@@ -54,6 +75,9 @@ export function useOpenChatLink({
 		id: workspaceId,
 	});
 	const pathHost = useWorkspacePathHost(workspaceId);
+	const hostUrl = useWorkspaceHostUrl(workspaceId);
+	const saveToDownloads = electronTrpc.external.saveToDownloads.useMutation();
+	const openSavedPath = electronTrpc.external.openFolderInFinder.useMutation();
 
 	const depsRef = useRef<TerminalLinkActionDeps>({
 		store,
@@ -74,24 +98,58 @@ export function useOpenChatLink({
 		rightPane,
 	};
 
+	const openHostAttachment = useCallback(
+		async (attachmentId: string) => {
+			if (!hostUrl) {
+				toast.error(t({ message: "Could not reach the workspace host" }));
+				return;
+			}
+			try {
+				const file = await getHostServiceClientByUrl(
+					hostUrl,
+				).attachments.read.query({ attachmentId });
+				const ext = file.mediaType.split("/")[1] ?? "bin";
+				const { path } = await saveToDownloads.mutateAsync({
+					filename: `attachment-${attachmentId.slice(0, 8)}.${ext}`,
+					dataBase64: file.data,
+				});
+				await openSavedPath.mutateAsync(path);
+			} catch (error) {
+				console.error("Failed to open chat attachment:", attachmentId, error);
+				toast.error(t({ message: "Could not open file" }));
+			}
+		},
+		[hostUrl, openSavedPath, saveToDownloads, t],
+	);
+
 	return useCallback(
-		(href, event, chosen) => {
-			const isPlain = tierFor(event, "2-tier") === "plain";
+		(href, event, chosen, context) => {
 			const openWebUrl = (url: string) => {
 				if (runChatPullRequestLink(depsRef.current, url, event, chosen)) return;
-				const action =
-					chosen ?? getUrlAction(event, url) ?? (isPlain ? "pane" : null);
-				if (action === null) showHint(event.clientX, event.clientY);
-				else runUrlLinkAction(depsRef.current, url, action);
+				runUrlLinkAction(
+					depsRef.current,
+					url,
+					forkChatWebLinkAction(event, url, getUrlAction, chosen),
+				);
 			};
 			if (WEB_URL.test(href)) {
-				openWebUrl(href);
+				const parsedMedia = parseTicketedMediaLink(href);
+				if (parsedMedia?.kind === "host-attachment") {
+					void openHostAttachment(parsedMedia.attachmentId);
+					return true;
+				}
+				openWebUrl(rewriteTicketedMediaUrl(href, mediaBaseUrl()) ?? href);
 				return true;
 			}
 
 			const file = parseFileHref(href);
 			if (!file) return false;
-			void locateChatLink(href, file.path, pathHost).then(
+			void locateChatLink(
+				href,
+				file.path,
+				pathHost,
+				folderCandidates(file.path, context?.folders ?? []),
+			).then(
 				(stat) => {
 					if (!stat) {
 						const { path } = file;
@@ -131,6 +189,14 @@ export function useOpenChatLink({
 			);
 			return true;
 		},
-		[getUrlAction, filePolicy, folderPolicy, pathHost, showHint, t],
+		[
+			getUrlAction,
+			filePolicy,
+			folderPolicy,
+			pathHost,
+			showHint,
+			t,
+			openHostAttachment,
+		],
 	);
 }

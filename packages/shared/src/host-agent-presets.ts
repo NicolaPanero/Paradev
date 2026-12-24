@@ -1,6 +1,7 @@
 import type { PromptTransport } from "./agent-prompt-launch";
 import { BUILTIN_TERMINAL_AGENTS } from "./builtin-terminal-agents";
 import { FEATURE_FLAGS } from "./constants";
+import { forkDefaultAgentPresets } from "./fork-agent-order";
 
 export interface HostAgentPreset {
 	presetId: string;
@@ -99,10 +100,12 @@ export function isAgentPresetEnabled(
 const CATALOG_ONLY_PRESET_IDS: ReadonlySet<string> = new Set(["gemini"]);
 
 export function getDefaultSeedPresets(): HostAgentPreset[] {
-	return HOST_AGENT_PRESETS.filter(
-		(preset) =>
-			!AGENT_PRESET_FEATURE_FLAGS.has(preset.presetId) &&
-			!CATALOG_ONLY_PRESET_IDS.has(preset.presetId),
+	return forkDefaultAgentPresets(
+		HOST_AGENT_PRESETS.filter(
+			(preset) =>
+				!AGENT_PRESET_FEATURE_FLAGS.has(preset.presetId) &&
+				!CATALOG_ONLY_PRESET_IDS.has(preset.presetId),
+		),
 	).map(clonePreset);
 }
 

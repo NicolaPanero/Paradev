@@ -16,6 +16,21 @@ export type AdapterEvent =
 	| { kind: "turn"; turn: Turn }
 	| { kind: "session"; session: Partial<SessionState> };
 
+export type HarnessMcpServer =
+	| {
+			transport: "stdio";
+			name: string;
+			command: string;
+			args: string[];
+			env: Record<string, string>;
+	  }
+	| {
+			transport: "http" | "sse";
+			name: string;
+			url: string;
+			headers: Record<string, string>;
+	  };
+
 export type AttachmentPart = Extract<UserContent, { type: "attachment" }>;
 
 /** Images and inline audio use base64 data. Files without inline content go by path. */
@@ -36,8 +51,14 @@ export type ForkCut = { upToMessageId: string };
 
 export type HarnessStartOptions = ChatSelections & {
 	cwd: string;
+	/** Folders the agent may use besides `cwd`, when the harness supports it. */
+	additionalDirectories?: string[];
+	/** Fork-managed MCP servers, sent to agents that take them per session. */
+	mcpServers?: HarnessMcpServer[];
+	forkEffort?: string;
 	/** `quiet` loads the agent's history without replaying it as items. */
 	resume?: { harnessSessionId: string; quiet?: boolean };
+	strictResume?: boolean;
 	/**
 	 * Opens a copy of `harnessSessionId` that this session's own agent process
 	 * makes. Codex lets only the process that made a copy write to it.
@@ -73,7 +94,10 @@ export interface HarnessAdapter {
 	setConfigOption?(configId: string, value: string): Promise<boolean>;
 	/** Whether a new session of this agent can start as a `fork` of this one. */
 	canFork?(cut?: ForkCut): boolean;
+	forkOptions?(): { accountSelection?: string | null };
 	stopBackgroundTask?(taskId: string): Promise<boolean>;
+	/** The agent's context breakdown, when it can report one; never blocks a turn. */
+	contextBreakdown?(): Promise<unknown | null>;
 	steerSubagent?(taskId: string, content: UserContent[]): Promise<boolean>;
 	backgroundSubagent?(taskId: string): Promise<boolean>;
 	/**

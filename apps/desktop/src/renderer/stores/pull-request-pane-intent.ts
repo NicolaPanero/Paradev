@@ -1,3 +1,4 @@
+import type { ForkPullRequestIdentity } from "renderer/lib/fork-pull-request-ref";
 import { create } from "zustand";
 
 /**
@@ -6,7 +7,7 @@ import { create } from "zustand";
  * page-pane intent: the requester navigates to the workspace, and the
  * workspace page consumes the intent on arrival.
  */
-interface PullRequestPaneIntent {
+export interface PullRequestPaneIntent extends ForkPullRequestIdentity {
 	workspaceId: string;
 	repoFullName: string;
 	number: number;

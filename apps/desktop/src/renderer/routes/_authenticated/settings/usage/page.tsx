@@ -12,6 +12,16 @@ export const Route = createFileRoute("/_authenticated/settings/usage/")({
 		agent: z.string().optional(),
 	}),
 	beforeLoad: ({ search }) => {
+		if (
+			search.agent ||
+			(search.accountKey && !search.accountKey.startsWith("router:"))
+		) {
+			throw redirect({
+				to: "/settings/local-agent-accounts",
+				search,
+				replace: true,
+			});
+		}
 		if (search.accountKey) {
 			throw redirect({
 				to: "/settings/agents",
@@ -32,10 +42,5 @@ function UsagePage() {
 	const workspaceHostUrl = useWorkspaceHostUrl(workspaceId ?? null);
 	useRecordUsageSection("token");
 
-	return (
-		<UsageView
-			hostUrl={workspaceId ? workspaceHostUrl : activeHostUrl}
-			workspaceId={workspaceId}
-		/>
-	);
+	return <UsageView hostUrl={workspaceId ? workspaceHostUrl : activeHostUrl} />;
 }

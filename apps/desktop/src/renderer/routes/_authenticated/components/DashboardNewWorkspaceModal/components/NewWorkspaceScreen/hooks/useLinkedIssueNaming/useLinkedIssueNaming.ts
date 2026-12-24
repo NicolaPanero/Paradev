@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { forkJiraNamingPatch } from "renderer/components/ForkIntegrations/utils/forkJiraWorkspace";
 import { deriveBranchName } from "renderer/routes/_authenticated/utils/deriveBranchName";
 import {
 	type LinkedIssue,
@@ -49,6 +50,7 @@ export function useLinkedIssueNaming(linkedIssues: LinkedIssue[]): void {
 				patch.workspaceNameEdited = next !== undefined;
 			}
 		}
+		Object.assign(patch, forkJiraNamingPatch(before, linkedIssues, store));
 		if (Object.keys(patch).length > 0) store.updateDraft(patch);
 	}, [linkedIssues]);
 }

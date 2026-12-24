@@ -10,7 +10,18 @@ import { TRPCError } from "@trpc/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { workspaces } from "../../../db/schema";
+import {
+	forkLinkPreparedPrWorkspace,
+	forkPreparePrWorkspace,
+} from "../../../fork-integrations/fork-prepare-pr-workspace";
 import { primeLaunchCatalogs } from "../../../model-catalog/catalog";
+import {
+	addForkBranchWorktree,
+	applyForkFolderBranchPlan,
+	forkFolderBaseInputs,
+	prepareForkFolderBases,
+	provisionForkFolderBases,
+} from "../../../project-folders/fork-folder-bases";
 import { getProjectIncludingDeleted } from "../../../projects/local-project-store";
 import { createGitEnvResolver } from "../../../runtime/git";
 import { getGitAuthorName } from "../../../runtime/git/identity";
@@ -50,6 +61,8 @@ import {
 	validateAgentLaunchOptions,
 	validateChatLaunchOptions,
 } from "../agents";
+import { prepareForkCatalogLaunch } from "../agents/fork-catalog-launch";
+import { applyForkLaunchChoices } from "../agents/fork-launch";
 import {
 	createLocalWorkspace,
 	DEFAULT_LOCAL_WORKSPACE_NAME,
@@ -57,11 +70,9 @@ import {
 } from "../project/utils/create-local-workspace";
 import { getHostWorktreeBaseDir } from "../settings/worktree-location";
 import { claimWorkspaceRestore } from "../workspace-cleanup";
+import { recordCreatedBranch } from "../workspace-cleanup/fork-branch-ownership";
 import { createSession } from "../workspace-creation/procedures/create-session";
-import {
-	addBranchWorktree,
-	type BranchSourcePlan,
-} from "../workspace-creation/shared/add-branch-worktree";
+import type { BranchSourcePlan } from "../workspace-creation/shared/add-branch-worktree";
 import { adoptExistingWorktree } from "../workspace-creation/shared/adopt-existing-worktree";
 import {
 	getWorktreeBranchAtPath,
@@ -116,6 +127,7 @@ import { startWorkspaceNaming } from "../workspace-creation/utils/workspace-nami
 
 const createInputSchema = z
 	.object({
+		...forkFolderBaseInputs,
 		projectId: z.string(),
 		// "worktree" (default) checks out `branch` in its own worktree.
 		// "local" registers a new workspace on the project's primary checkout
@@ -710,10 +722,24 @@ export const workspacesRouter = router({
 				projectId: input.projectId,
 			});
 			for (const launch of input.agents ?? []) {
-				validateAgentLaunchOptions(ctx.db, launch);
+				validateAgentLaunchOptions(
+					ctx.db,
+					await prepareForkCatalogLaunch(ctx.db, launch, {
+						projectId: input.projectId,
+					}),
+				);
+				await applyForkLaunchChoices(
+					ctx.db,
+					{
+						...launch,
+						workspaceId: input.id ?? "pending",
+					},
+					{ projectId: input.projectId },
+				);
 			}
 
 			const localProject = requireLocalProject(ctx, input.projectId);
+			input = await forkPreparePrWorkspace(ctx, input);
 			const repoPath = requireProjectRepoPath(localProject);
 
 			if (input.id && input.checkout !== "local") {
@@ -745,6 +771,7 @@ export const workspacesRouter = router({
 				validateChatLaunchOptions(launch);
 			}
 
+			const forkFolderBases = await prepareForkFolderBases(ctx, input);
 			const composerPrompt =
 				input.agents?.[0]?.prompt?.trim() || input.namingPrompt?.trim() || "";
 			const wantAi =
@@ -1173,6 +1200,7 @@ export const workspacesRouter = router({
 					};
 				}
 
+				plan = applyForkFolderBranchPlan(plan, forkFolderBases);
 				const existing = findExistingWorkspaceByBranch(
 					ctx,
 					input.projectId,
@@ -1242,12 +1270,16 @@ export const workspacesRouter = router({
 
 						let adoptedRow: CloudWorkspace | undefined;
 						try {
-							await addBranchWorktree({
-								git,
-								plan,
-								worktreePath,
-								sparsePaths,
-							});
+							await addForkBranchWorktree(
+								{
+									git,
+									plan,
+									worktreePath,
+									sparsePaths,
+								},
+								ctx,
+								forkFolderBases,
+							);
 						} catch (err) {
 							// Branch is already claimed by another worktree that the
 							// pre-check missed (auto-gen path, or a race). Adopt at
@@ -1325,11 +1357,24 @@ export const workspacesRouter = router({
 								tags: input.tags,
 								rollbackWorktree,
 							});
+							if (!plan.usedExistingBranch) {
+								await recordCreatedBranch(
+									git,
+									resolvedBranch,
+									workspaceRow.id,
+								).catch((error) =>
+									console.warn(
+										"[fork-branch] provenance unavailable; branch will be preserved",
+										error,
+									),
+								);
+							}
 						}
 					}
 				}
 			}
 
+			forkLinkPreparedPrWorkspace(ctx, input, workspaceRow.id);
 			if (!alreadyExists && wantAi) {
 				const chat =
 					input.agents?.[0]?.surface === "chat" &&
@@ -1339,6 +1384,9 @@ export const workspacesRouter = router({
 					attempts: 0,
 					branch: automaticBranch && worktreePath ? workspaceRow.branch : null,
 					agent: namingAgent ?? null,
+					accountSelection: input.agents?.find(
+						(launch) => launch.agent === namingAgent,
+					)?.accountSelection,
 					chat,
 				});
 			}
@@ -1363,19 +1411,37 @@ export const workspacesRouter = router({
 				soleLaunch.surface !== "chat"
 			) {
 				try {
-					chainAgent = buildTerminalAgentLaunch(ctx.db, {
-						workspaceId: workspaceRow.id,
-						agent: soleLaunch.agent,
-						prompt: soleLaunch.prompt,
-						attachmentIds: soleLaunch.attachmentIds,
-						model: soleLaunch.model,
-						effort: soleLaunch.effort,
-						mode: soleLaunch.mode,
-					});
+					chainAgent = buildTerminalAgentLaunch(
+						ctx.db,
+						await applyForkLaunchChoices(ctx.db, {
+							workspaceId: workspaceRow.id,
+							agent: soleLaunch.agent,
+							prompt: soleLaunch.prompt,
+							attachmentIds: soleLaunch.attachmentIds,
+							model: soleLaunch.model,
+							effort: soleLaunch.effort,
+							mode: soleLaunch.mode,
+							accountSelection: soleLaunch.accountSelection,
+						}),
+					);
 				} catch (err) {
 					console.warn(
 						"[workspaces.create] wait-for-setup chain unavailable, dispatching agent in parallel:",
 						err,
+					);
+				}
+			}
+
+			if (!alreadyExists) {
+				const failures = await provisionForkFolderBases(
+					ctx,
+					workspaceRow.id,
+					forkFolderBases,
+					workspaceRow.branch,
+				);
+				for (const failure of failures) {
+					console.warn(
+						`[workspaces.create] extra folder stays shared: ${failure}`,
 					);
 				}
 			}
@@ -1506,7 +1572,12 @@ export const workspacesRouter = router({
 				projectId: input.projectId,
 			});
 			for (const launch of input.agents ?? []) {
-				validateAgentLaunchOptions(ctx.db, launch);
+				validateAgentLaunchOptions(
+					ctx.db,
+					await prepareForkCatalogLaunch(ctx.db, launch, {
+						projectId: input.projectId,
+					}),
+				);
 			}
 			requireProjectRepoPath(requireLocalProject(ctx, input.projectId));
 

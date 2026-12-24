@@ -3,6 +3,7 @@ import type {
 	Item,
 	ItemAttachment,
 	Notice,
+	Plan,
 	ToolCall,
 	ToolContent,
 } from "@superset/chat/protocol";
@@ -25,6 +26,7 @@ import {
 	acpContentBlockSchema,
 	acpMessageSchema,
 	acpNoticeSchema,
+	acpPlanRemovedSchema,
 	acpPlanSchema,
 	acpPlanUpdateSchema,
 	acpToolCallContentChunkSchema,
@@ -73,6 +75,12 @@ export type SessionStreamOptions = {
 	nextStartMs: () => number;
 	now: () => number;
 	mintId: () => string;
+	onText?: (
+		open: { itemId: string; kind: TextKind; turnId: string; length: number },
+		chunk: string,
+		emitOpen: () => void,
+	) => void;
+	onFlush?: () => void;
 };
 
 export class SessionStream {
@@ -89,7 +97,10 @@ export class SessionStream {
 		}
 	>();
 	private readonly toolCalls = new Map<string, ToolCall>();
-	private readonly planItems = new Map<string, number>();
+	private readonly planItems = new Map<
+		string,
+		{ item: Plan; turnId: string }
+	>();
 	private readonly compactions = new Map<
 		string,
 		{ compactionId: string; notice: Notice; turnId: string; error?: string }
@@ -111,6 +122,10 @@ export class SessionStream {
 
 	openKind(): TextKind | null {
 		return this.open?.kind ?? null;
+	}
+
+	openMessageId(): string | null {
+		return this.open?.messageId ?? null;
 	}
 
 	discardOpen(): void {
@@ -172,6 +187,9 @@ export class SessionStream {
 				return;
 			case "plan_update":
 				this.handlePlanUpdate(raw, turnId);
+				return;
+			case "plan_removed":
+				this.handlePlanRemoved(raw);
 				return;
 			case "compaction_update":
 			case "compaction_summary_chunk":
@@ -240,6 +258,7 @@ export class SessionStream {
 	}
 
 	flush(): void {
+		this.options.onFlush?.();
 		if (!this.open) return;
 		const open = this.open;
 		this.open = null;
@@ -288,6 +307,12 @@ export class SessionStream {
 		const open = this.openMessage(kind, turnId, messageId, from);
 		if (kind === "agent_message" && model) open.model = model;
 		open.text += chunk;
+		if (kind !== "user_message")
+			this.options.onText?.(
+				{ itemId: open.itemId, kind, turnId, length: open.text.length },
+				chunk,
+				() => this.emitText(open, "open"),
+			);
 		if (kind === "agent_message") {
 			this.streamAgentText(open);
 			return;
@@ -557,24 +582,41 @@ export class SessionStream {
 	private handlePlanUpdate(raw: unknown, turnId: string): void {
 		const parsed = acpPlanUpdateSchema.safeParse(raw);
 		if (!parsed.success) return;
-		const { planId, entries } = parsed.data.plan;
-		if (!entries) return;
+		const { planId, entries, type, content, uri, title } = parsed.data.plan;
+		if (
+			!entries &&
+			!(type === "markdown" && content !== undefined) &&
+			!(type === "file" && uri)
+		)
+			return;
 		this.flush();
 		const prior = this.planItems.get(planId);
-		const startedAtMs = prior ?? this.options.nextStartMs();
-		this.planItems.set(planId, startedAtMs);
-		this.emit(
-			{
-				id: `${this.options.idPrefix}plan${this.turnScope(turnId)}:${planId}`,
-				kind: "plan",
-				...(this.options.parentItemId
-					? { parentItemId: this.options.parentItemId }
-					: {}),
-				startedAtMs,
-				entries: planEntryItems(entries),
-			},
-			turnId,
-		);
+		const item: Plan = {
+			id: `${this.options.idPrefix}plan${this.turnScope(turnId)}:${planId}`,
+			kind: "plan",
+			...(this.options.parentItemId
+				? { parentItemId: this.options.parentItemId }
+				: {}),
+			startedAtMs: prior?.item.startedAtMs ?? this.options.nextStartMs(),
+			entries: planEntryItems(entries ?? []),
+			...(title ? { title } : {}),
+			...(type === "markdown" && content !== undefined
+				? { markdown: content }
+				: {}),
+			...(type === "file" && uri ? { path: uri } : {}),
+		};
+		this.planItems.set(planId, { item, turnId });
+		this.emit(item, turnId);
+	}
+
+	private handlePlanRemoved(raw: unknown): void {
+		const parsed = acpPlanRemovedSchema.safeParse(raw);
+		const prior = parsed.success
+			? this.planItems.get(parsed.data.planId)
+			: undefined;
+		if (!prior) return;
+		prior.item = { ...prior.item, removed: true };
+		this.emit(prior.item, prior.turnId);
 	}
 
 	private handleNotice(raw: unknown, turnId: string): void {

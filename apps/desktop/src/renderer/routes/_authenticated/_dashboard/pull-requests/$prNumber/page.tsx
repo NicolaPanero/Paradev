@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { withForkPullRequest } from "renderer/components/ForkIntegrations/components/ForkPullRequestRoute";
 import { useHostUrl } from "renderer/hooks/host-service/useHostTargetUrl";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { PageHeader } from "renderer/routes/_authenticated/_dashboard/components/PageHeader";
@@ -31,8 +32,16 @@ import { Route as PullRequestsLayoutRoute } from "../layout";
 export const Route = createFileRoute(
 	"/_authenticated/_dashboard/pull-requests/$prNumber/",
 )({
-	component: PullRequestDetailPage,
+	component: withForkPullRequest(PullRequestDetailPage, usePullRequestRoute),
 });
+
+function usePullRequestRoute(): {
+	prNumber: string;
+	forkProvider?: string;
+	project?: string;
+} {
+	return { ...Route.useParams(), ...PullRequestsLayoutRoute.useSearch() };
+}
 
 function PullRequestDetailPage() {
 	const { prNumber: prNumberRaw } = Route.useParams();

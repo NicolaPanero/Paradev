@@ -119,7 +119,7 @@ export function usePluginMutations() {
 				}),
 				{
 					description: t({
-						message: "Takes effect in new agent sessions.",
+						message: "Takes effect in new chats.",
 					}),
 				},
 			);
@@ -173,7 +173,7 @@ export function usePluginMutations() {
 					description:
 						disconnected > 0
 							? t({ message: "Its connected accounts were disconnected." })
-							: t({ message: "Takes effect in new agent sessions." }),
+							: t({ message: "Takes effect in new chats." }),
 				},
 			);
 		},
@@ -197,7 +197,7 @@ export function usePluginMutations() {
 				}),
 				{
 					description: t({
-						message: "Takes effect in new agent sessions.",
+						message: "Takes effect in new chats.",
 					}),
 				},
 			);

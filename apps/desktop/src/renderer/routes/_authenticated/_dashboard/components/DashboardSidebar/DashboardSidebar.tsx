@@ -7,6 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useFeatureFlagEnabled } from "posthog-js/react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HiOutlineCog6Tooth } from "react-icons/hi2";
+import { ForkServiceNotices } from "renderer/components/ForkIntegrations/components/ForkServiceNotices";
 import {
 	SidebarCardSlot,
 	useHiringCard,
@@ -25,6 +26,7 @@ import { OrganizationDropdown } from "renderer/routes/_authenticated/_dashboard/
 import { useIsChatSection } from "renderer/routes/_authenticated/_dashboard/hooks/useIsChatSection";
 import { useDashboardSidebarState } from "renderer/routes/_authenticated/hooks/useDashboardSidebarState";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { useNotificationStore } from "renderer/stores/notifications";
 import { useReleaseNotesCardStore } from "renderer/stores/release-notes-card";
 import { useSidebarSectionsCollapseStore } from "renderer/stores/sidebar-sections-collapse";
@@ -34,6 +36,7 @@ import { DashboardSidebarHoverCardOverlay } from "./components/DashboardSidebarH
 import { DashboardSidebarLanesView } from "./components/DashboardSidebarLanesView";
 import { DashboardSidebarSectionRenameProvider } from "./components/DashboardSidebarSectionRenameContext";
 import { DashboardSidebarShellHeader } from "./components/DashboardSidebarShellHeader";
+import { ForkPrivateHostSidebarSection } from "./components/ForkPrivateHostSidebarSection";
 import { useGettingStartedCard } from "./components/GettingStartedCard";
 import { useSetupScriptCard } from "./components/SetupScriptCard";
 import { useBlockedDragNotice } from "./hooks/useBlockedDragNotice";
@@ -75,8 +78,9 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 	isCollapsed = false,
 }: DashboardSidebarProps) {
 	const { t } = useLingui();
+	const forkProFeatures = useForkProFeatures();
 	const isChannelsEnabled =
-		useFeatureFlagEnabled(FEATURE_FLAGS.CHANNELS) === true;
+		useFeatureFlagEnabled(FEATURE_FLAGS.CHANNELS) === true && forkProFeatures;
 	const {
 		groups,
 		hiddenProjects,
@@ -86,6 +90,7 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 		githubStatus,
 		refreshWorkspacePullRequest,
 		toggleProjectCollapsed,
+		forkPrivateHost,
 	} = useDashboardSidebarData();
 	const {
 		deleteSection,
@@ -371,33 +376,41 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 	);
 
 	const workspaceList = (
-		<DashboardSidebarLanesView
-			isCollapsed={isCollapsed}
-			orderedGroups={orderedGroups}
-			displayedGroups={displayedGroups}
-			projectGroups={projectGroups}
-			displayedHiddenProjects={displayedHiddenProjects}
-			displayedPinnedWorkspaces={displayedPinnedWorkspaces}
-			displayedSessionWorkspaces={displayedSessionWorkspaces}
-			sessionChildren={sessionChildren}
-			workspacesListCollapsed={workspacesListCollapsed}
-			workspaceShortcutLabels={workspaceShortcutLabels}
-			sortMode={sortMode}
-			hostFilter={hostFilter}
-			projectFilterQuery={projectFilterQuery}
-			isFilterActive={isFilterActive}
-			hasNoMatches={hasNoMatches}
-			isProjectDragDisabled={isProjectDragDisabled}
-			onSortModeChange={setSidebarProjectSortMode}
-			onHostFilterChange={setSidebarProjectHostFilter}
-			onProjectFilterQueryChange={setProjectFilterQuery}
-			onShowHiddenProject={showHiddenProject}
-			onWorkspaceHover={refreshWorkspacePullRequest}
-			onToggleProjectCollapsed={toggleProjectCollapsed}
-			onDeleteSection={deleteSection}
-			onRenameSection={renameSection}
-			onToggleSectionCollapsed={toggleSectionCollapsed}
-		/>
+		<>
+			<DashboardSidebarLanesView
+				isCollapsed={isCollapsed}
+				orderedGroups={orderedGroups}
+				displayedGroups={displayedGroups}
+				projectGroups={projectGroups}
+				displayedHiddenProjects={displayedHiddenProjects}
+				displayedPinnedWorkspaces={displayedPinnedWorkspaces}
+				displayedSessionWorkspaces={displayedSessionWorkspaces}
+				sessionChildren={sessionChildren}
+				workspacesListCollapsed={workspacesListCollapsed}
+				workspaceShortcutLabels={workspaceShortcutLabels}
+				sortMode={sortMode}
+				hostFilter={forkProFeatures ? hostFilter : null}
+				projectFilterQuery={projectFilterQuery}
+				isFilterActive={isFilterActive}
+				hasNoMatches={hasNoMatches}
+				isProjectDragDisabled={isProjectDragDisabled}
+				onSortModeChange={setSidebarProjectSortMode}
+				onHostFilterChange={setSidebarProjectHostFilter}
+				onProjectFilterQueryChange={setProjectFilterQuery}
+				onShowHiddenProject={showHiddenProject}
+				onWorkspaceHover={refreshWorkspacePullRequest}
+				onToggleProjectCollapsed={toggleProjectCollapsed}
+				onDeleteSection={deleteSection}
+				onRenameSection={renameSection}
+				onToggleSectionCollapsed={toggleSectionCollapsed}
+			/>
+			<ForkPrivateHostSidebarSection
+				host={forkPrivateHost}
+				isCollapsed={isCollapsed}
+				workspaceShortcutLabels={workspaceShortcutLabels}
+				onWorkspaceHover={refreshWorkspacePullRequest}
+			/>
+		</>
 	);
 	const cardSlot = (
 		<SidebarCardSlot
@@ -455,6 +468,9 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 															status={githubStatus}
 															isCollapsed={isCollapsed}
 														/>
+														<ForkServiceNotices
+															hidden={workspacesListCollapsed}
+														/>
 														{workspaceList}
 													</>
 												)}
@@ -476,6 +492,9 @@ const DashboardSidebarContent = memo(function DashboardSidebarContent({
 											<DashboardSidebarGithubNotice
 												status={githubStatus}
 												isCollapsed={isCollapsed}
+											/>
+											<ForkServiceNotices
+												hidden={isCollapsed || workspacesListCollapsed}
 											/>
 											{isChannelsEnabled && !isCollapsed && <ChatsSidebar />}
 											{workspaceList}

@@ -11,6 +11,7 @@ export function MenuGroup({
 	collapse,
 	pinned,
 	children,
+	hidden,
 }: {
 	title: ReactNode;
 	count?: number;
@@ -20,6 +21,7 @@ export function MenuGroup({
 	collapse?: { collapsed: boolean; onChange: (collapsed: boolean) => void };
 	pinned?: ReactNode;
 	children: ReactNode;
+	hidden?: boolean;
 }) {
 	const regionId = useId();
 	const collapsed = collapse?.collapsed === true;
@@ -34,7 +36,7 @@ export function MenuGroup({
 	const labelClassName =
 		"flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground";
 	return (
-		<section className="py-1">
+		<section className="py-1" hidden={hidden}>
 			<div className="sticky top-0 z-10 flex h-7 items-center justify-between bg-popover pl-2 pr-1">
 				{collapse ? (
 					<button

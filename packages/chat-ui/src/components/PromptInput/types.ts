@@ -189,6 +189,8 @@ export type PromptInputProps = {
 	dictation?: PromptInputDictation;
 	toolbar?: ReactNode;
 	toolbarEnd?: ReactNode;
+	// Replaces the send and stop buttons, for a host with its own submit control.
+	submitAction?: ReactNode;
 	draft?: ComposerDraft;
 	onDraftChange?: (draft: ComposerDraft) => void;
 	/** Returning `false` keeps the draft in the editor. */

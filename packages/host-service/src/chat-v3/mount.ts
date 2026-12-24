@@ -37,6 +37,11 @@ import { resolveAgentCli } from "./agentCli";
 import { buildChatAgentEnv } from "./agentEnv";
 import type { ChatAgentBridge } from "./chatAgentBridge";
 import { type ClosedMidTurnChat, createClosedMidTurn } from "./closedMidTurn";
+import {
+	pruneSessionEventsOnce,
+	pruneToolCallsOnce,
+} from "./forkJournalCleanup";
+import { quotaRecoveryNeedsManualResume } from "./forkQuotaRecoveryStore";
 import { createGitCheckpoints } from "./gitCheckpoints";
 import { createAttachmentResolver } from "./resolveAttachment";
 import { createResolveCwd } from "./resolveCwd";
@@ -48,6 +53,9 @@ import {
 	resumeUnfinishedChats,
 	writeClosedChats,
 } from "./resumeAfterUpdate";
+import { withForkEmptyResume } from "./withForkEmptyResume";
+import { withForkMcpServers } from "./withForkMcpServers";
+import { withProjectFolders } from "./withProjectFolders";
 
 const RECORD_DEBOUNCE_MS = 300;
 
@@ -129,7 +137,12 @@ function harnessRegistry(
 		],
 		...acpHarnessEntries(db, resolveAttachment, agents),
 	];
-	return new Map(entries);
+	return new Map(
+		entries.map(([name, factory]) => [
+			name,
+			withForkEmptyResume(withForkMcpServers(withProjectFolders(db, factory))),
+		]),
+	);
 }
 
 export type ChatV3Mount = {
@@ -224,8 +237,11 @@ export function createChatV3Mount(options: {
 			observer,
 			checkpoints: createGitCheckpoints(),
 			onSessionChanged: options.onSessionChanged,
+			forkKeepLatestSessionEvent: true,
 			onAppend: options.onAppend,
 		});
+		pruneSessionEventsOnce(built.db, dirname(options.dbPath));
+		pruneToolCallsOnce(built.db, dirname(options.dbPath));
 		return built;
 	};
 
@@ -276,7 +292,14 @@ export function createChatV3Mount(options: {
 		resumeClosedMidTurn: () => closedChats.resume(),
 		keepClosedMidTurnPaused: () => closedChats.keepPaused(),
 		recordUnfinished: () => {
-			if (!built || !recordUnfinishedChats(built, markerPath)) {
+			if (
+				!built ||
+				!recordUnfinishedChats(
+					built,
+					markerPath,
+					quotaRecoveryNeedsManualResume,
+				)
+			) {
 				const recorded = recordClosed();
 				console.log(
 					`[chat-v3] shutdown: ${recorded} chat(s) to offer on the next launch`,

@@ -1,6 +1,7 @@
 import { type DiffsTheme, registerCustomTheme } from "@pierre/diffs";
 import type { DiffsThemeNames } from "@pierre/diffs/react";
 import type { Theme as ZedTheme } from "@pierre/highlights";
+import { getForkShikiTheme } from "renderer/lib/fork-editor-syntax";
 import { type EditorTheme, getEditorTheme, type Theme } from "shared/themes";
 import { toHex, toHexAuto } from "shared/themes/utils";
 
@@ -265,11 +266,13 @@ function createDiffsTheme(theme: Theme): DiffsTheme {
 		fg: toHex(editorTheme.syntax.plainText),
 		bg: toHex(editorTheme.colors.background),
 		// Pierre normalizes this to a resolved Shiki theme when it loads.
-		textmate: createTextMateTheme(
-			name,
-			theme,
-			editorTheme,
-		) as unknown as DiffsTheme["textmate"],
+		textmate: (getForkShikiTheme(theme)
+			? { ...getForkShikiTheme(theme), name }
+			: createTextMateTheme(
+					name,
+					theme,
+					editorTheme,
+				)) as unknown as DiffsTheme["textmate"],
 		zed: createZedTheme(theme),
 	};
 }

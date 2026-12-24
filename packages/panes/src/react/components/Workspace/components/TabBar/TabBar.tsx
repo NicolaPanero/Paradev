@@ -75,6 +75,7 @@ interface TabBarProps<TData> {
 	onMovePaneToNewTab: (paneId: string, toIndex: number) => void;
 	renderTabIcon?: (tab: Tab<TData>) => ReactNode;
 	renderAddTabMenu?: (actions: AddTabMenuActions) => ReactNode;
+	renderAddTabAccessory?: () => ReactNode;
 	onAddTab?: () => void;
 	renderTabBarLeading?: () => ReactNode;
 	renderTabBarTrailing?: () => ReactNode;
@@ -163,6 +164,7 @@ export function TabBar<TData>({
 	onMovePaneToNewTab,
 	renderTabIcon,
 	renderAddTabMenu,
+	renderAddTabAccessory,
 	onAddTab,
 	renderTabBarLeading,
 	renderTabBarTrailing,
@@ -391,9 +393,7 @@ export function TabBar<TData>({
 			// the masked, scrollable OverflowFadeContainer, and the whole bar
 			// then swallows clicks.
 			className={cn(
-				isCards
-					? "group/root-tabs flex h-12 min-w-0 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]"
-					: "group/root-tabs flex h-12 min-w-0 shrink-0 items-stretch bg-muted/45 shadow-[inset_0_-1px_0_var(--border)] dark:bg-muted/35",
+				"group/root-tabs flex h-12 min-w-0 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]",
 				className,
 			)}
 		>
@@ -475,9 +475,14 @@ export function TabBar<TData>({
 					)}
 					{!hasHorizontalOverflow && (
 						<div
-							style={{ width: ADD_TAB_SLOT_WIDTH }}
+							style={
+								renderAddTabAccessory
+									? undefined
+									: { width: ADD_TAB_SLOT_WIDTH }
+							}
 							className={cn(
 								"flex h-full shrink-0 items-center justify-center",
+								renderAddTabAccessory && "gap-0.5 px-1",
 								!isCards && "pt-1",
 							)}
 						>
@@ -485,6 +490,7 @@ export function TabBar<TData>({
 								renderAddTabMenu={renderAddTabMenu}
 								onAddTab={onAddTab}
 							/>
+							{renderAddTabAccessory?.()}
 						</div>
 					)}
 					{/* Empty space to the right of the tabs; collapses to 0 when the tabs fill the bar. */}
@@ -498,9 +504,12 @@ export function TabBar<TData>({
 			</OverflowFadeContainer>
 			{hasHorizontalOverflow && (
 				<div
-					style={{ width: ADD_TAB_SLOT_WIDTH }}
+					style={
+						renderAddTabAccessory ? undefined : { width: ADD_TAB_SLOT_WIDTH }
+					}
 					className={cn(
 						"no-drag flex h-full shrink-0 items-center justify-center",
+						renderAddTabAccessory && "gap-0.5 px-1",
 						!isCards && "pt-1",
 					)}
 				>
@@ -508,6 +517,7 @@ export function TabBar<TData>({
 						renderAddTabMenu={renderAddTabMenu}
 						onAddTab={onAddTab}
 					/>
+					{renderAddTabAccessory?.()}
 				</div>
 			)}
 			{dragGutter && (

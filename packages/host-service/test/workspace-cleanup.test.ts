@@ -170,6 +170,7 @@ function makeCtx(spec: ContextSpec): HostServiceContext & {
 								: terminalSelectAll,
 						get: () => undefined,
 					}),
+					innerJoin: () => ({ where: () => ({ all: () => [] }) }),
 				}),
 			}),
 			update: () => ({
@@ -294,7 +295,7 @@ describe("workspaceCleanup.inspect", () => {
 		});
 		const caller = workspaceCleanupRouter.createCaller(ctx);
 		const result = await caller.inspect({ workspaceId: "ws-1" });
-		expect(result).toEqual({
+		expect(result).toMatchObject({
 			canDelete: true,
 			reason: null,
 			hasChanges: false,
@@ -307,7 +308,7 @@ describe("workspaceCleanup.inspect", () => {
 		const ctx = makeCtx({});
 		const caller = workspaceCleanupRouter.createCaller(ctx);
 		const result = await caller.inspect({ workspaceId: "ws-1" });
-		expect(result).toEqual({
+		expect(result).toMatchObject({
 			canDelete: true,
 			reason: null,
 			hasChanges: false,
@@ -345,7 +346,7 @@ describe("workspaceCleanup.inspect", () => {
 		});
 		const caller = workspaceCleanupRouter.createCaller(ctx);
 		const result = await caller.inspect({ workspaceId: "ws-1" });
-		expect(result).toEqual({
+		expect(result).toMatchObject({
 			canDelete: true,
 			reason: null,
 			hasChanges: false,
@@ -361,7 +362,7 @@ describe("workspaceCleanup.inspect", () => {
 		});
 		const caller = workspaceCleanupRouter.createCaller(ctx);
 		const result = await caller.inspect({ workspaceId: "ws-1" });
-		expect(result).toEqual({
+		expect(result).toMatchObject({
 			canDelete: true,
 			reason: null,
 			hasChanges: false,
@@ -1236,7 +1237,7 @@ describe("workspaceCleanup.destroy cleanup ordering", () => {
 			expect(result.worktreeRemoved).toBe(true);
 			expect(result.branchDeleted).toBe(false);
 			expect(result.warnings).toContain(
-				"Failed to delete branch feature: branch delete boom",
+				"Branch preserved: feature (unverified)",
 			);
 		} finally {
 			rmSync(repo, { recursive: true, force: true });

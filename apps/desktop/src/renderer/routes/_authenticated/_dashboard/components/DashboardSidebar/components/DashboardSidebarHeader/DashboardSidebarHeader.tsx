@@ -20,6 +20,9 @@ import {
 } from "react-icons/lu";
 import { TbStack2 } from "react-icons/tb";
 import { VscFolderOpened, VscNewFolder } from "react-icons/vsc";
+import { ForkTodaySidebarButton } from "renderer/components/ForkIntegrations/components/ForkTodaySidebarButton";
+import { useForkConnections } from "renderer/components/ForkIntegrations/hooks/useForkConnections";
+import { ForkProFeature } from "renderer/components/ForkProFeature";
 import { ZoomStable } from "renderer/components/ZoomStable";
 import { env } from "renderer/env.renderer";
 import { useZoomFactor } from "renderer/hooks/useZoomFactor";
@@ -40,6 +43,7 @@ import { useDashboardNavigation } from "renderer/routes/_authenticated/_dashboar
 import { useFailedAutomations } from "renderer/routes/_authenticated/_dashboard/hooks/useFailedAutomations";
 import { useOpenNewWorkspaceInViewedProject } from "renderer/routes/_authenticated/_dashboard/hooks/useOpenNewWorkspaceInViewedProject";
 import { STROKE_WIDTH_THICK } from "renderer/screens/main/components/WorkspaceSidebar/constants";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { COLLAPSED_WORKSPACE_SIDEBAR_WIDTH } from "renderer/stores/workspace-sidebar-state";
 import { useCommandPaletteToggle } from "../../hooks/useCommandPaletteToggle";
 import { SidebarNewWorkspaceButton } from "../SidebarNewWorkspaceButton";
@@ -69,6 +73,8 @@ export function DashboardSidebarHeader({
 		(useFeatureFlagEnabled(FEATURE_FLAGS.PLUGINS) ?? false) ||
 		env.NODE_ENV === "development";
 	const { myFailedCount } = useFailedAutomations();
+	const { jiraConfigured } = useForkConnections();
+	const showProFeatures = useForkProFeatures();
 
 	if (isCollapsed) {
 		return (
@@ -158,68 +164,73 @@ export function DashboardSidebarHeader({
 						</TooltipContent>
 					</Tooltip>
 
-					<Tooltip delayDuration={300}>
-						<TooltipTrigger asChild>
-							<button
-								type="button"
-								onClick={navigation.openAutomations}
-								aria-label={
-									myFailedCount > 0
-										? t({
-												message: `Automations, ${myFailedCount} failing`,
-											})
-										: t({
-												message: "Automations",
-											})
-								}
-								className={cn(
-									"relative flex size-7 items-center justify-center rounded-md transition-colors",
-									navigation.isAutomationsOpen
-										? "bg-fill-selected text-muted-foreground"
-										: "text-muted-foreground hover:bg-fill-hover",
+					<ForkTodaySidebarButton variant="icon" />
+					<ForkProFeature>
+						<Tooltip delayDuration={300}>
+							<TooltipTrigger asChild>
+								<button
+									type="button"
+									onClick={navigation.openAutomations}
+									aria-label={
+										myFailedCount > 0
+											? t({
+													message: `Automations, ${myFailedCount} failing`,
+												})
+											: t({
+													message: "Automations",
+												})
+									}
+									className={cn(
+										"relative flex size-7 items-center justify-center rounded-md transition-colors",
+										navigation.isAutomationsOpen
+											? "bg-fill-selected text-muted-foreground"
+											: "text-muted-foreground hover:bg-fill-hover",
+									)}
+								>
+									<LuClock className="size-3.5" strokeWidth={1.5} />
+									{myFailedCount > 0 && (
+										<span
+											aria-hidden="true"
+											className="absolute right-1 top-1 size-1.5 rounded-full bg-red-500"
+										/>
+									)}
+								</button>
+							</TooltipTrigger>
+							<TooltipContent side="right">
+								{myFailedCount > 0 ? (
+									<Trans>Automations ({myFailedCount} failing)</Trans>
+								) : (
+									<Trans>Automations</Trans>
 								)}
-							>
-								<LuClock className="size-3.5" strokeWidth={1.5} />
-								{myFailedCount > 0 && (
-									<span
-										aria-hidden="true"
-										className="absolute right-1 top-1 size-1.5 rounded-full bg-red-500"
-									/>
-								)}
-							</button>
-						</TooltipTrigger>
-						<TooltipContent side="right">
-							{myFailedCount > 0 ? (
-								<Trans>Automations ({myFailedCount} failing)</Trans>
-							) : (
-								<Trans>Automations</Trans>
-							)}
-						</TooltipContent>
-					</Tooltip>
+							</TooltipContent>
+						</Tooltip>
+					</ForkProFeature>
 
-					<Tooltip delayDuration={300}>
-						<TooltipTrigger asChild>
-							<button
-								type="button"
-								onClick={navigation.openTasks}
-								aria-label={t({
-									message: "Tasks",
-								})}
-								aria-current={navigation.isTasksOpen ? "page" : undefined}
-								className={cn(
-									"flex size-7 items-center justify-center rounded-md transition-colors",
-									navigation.isTasksOpen
-										? "bg-fill-selected text-muted-foreground"
-										: "text-muted-foreground hover:bg-fill-hover",
-								)}
-							>
-								<HiOutlineClipboardDocumentList className="size-3.5" />
-							</button>
-						</TooltipTrigger>
-						<TooltipContent side="right">
-							<Trans>Tasks</Trans>
-						</TooltipContent>
-					</Tooltip>
+					<ForkProFeature available={jiraConfigured}>
+						<Tooltip delayDuration={300}>
+							<TooltipTrigger asChild>
+								<button
+									type="button"
+									onClick={navigation.openTasks}
+									aria-label={t({
+										message: "Tasks",
+									})}
+									aria-current={navigation.isTasksOpen ? "page" : undefined}
+									className={cn(
+										"flex size-7 items-center justify-center rounded-md transition-colors",
+										navigation.isTasksOpen
+											? "bg-fill-selected text-muted-foreground"
+											: "text-muted-foreground hover:bg-fill-hover",
+									)}
+								>
+									<HiOutlineClipboardDocumentList className="size-3.5" />
+								</button>
+							</TooltipTrigger>
+							<TooltipContent side="right">
+								<Trans>Tasks</Trans>
+							</TooltipContent>
+						</Tooltip>
+					</ForkProFeature>
 
 					<Tooltip delayDuration={300}>
 						<TooltipTrigger asChild>
@@ -251,6 +262,7 @@ export function DashboardSidebarHeader({
 						<TooltipTrigger asChild>
 							<button
 								type="button"
+								hidden={!showProFeatures}
 								onClick={navigation.openPages}
 								aria-label={t({
 									message: "Pages",
@@ -403,58 +415,63 @@ export function DashboardSidebarHeader({
 				</span>
 			</button>
 
-			<div className="relative">
+			<ForkTodaySidebarButton variant="row" />
+			<ForkProFeature>
+				<div className="relative">
+					<button
+						type="button"
+						onClick={navigation.openAutomations}
+						className={cn(
+							"flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
+							navigation.isAutomationsOpen
+								? "bg-fill-selected text-foreground"
+								: "text-muted-foreground hover:bg-fill-hover hover:text-foreground",
+						)}
+					>
+						<LuClock
+							className="size-4 shrink-0 text-muted-foreground"
+							strokeWidth={1.5}
+						/>
+						<span className="flex-1 text-left">
+							<Trans>Automations</Trans>
+						</span>
+					</button>
+					{myFailedCount > 0 && (
+						<button
+							type="button"
+							onClick={navigation.openFailedAutomations}
+							title={t({
+								message: `${myFailedCount} of your automations failed their last run`,
+							})}
+							className="absolute right-2 top-1/2 flex h-4 min-w-4 -translate-y-1/2 items-center justify-center rounded-full bg-red-500/15 px-1 text-[10px] font-medium tabular-nums text-red-600 transition-colors hover:bg-red-500/25 dark:text-red-400"
+						>
+							{myFailedCount > 9 ? "9+" : myFailedCount}
+						</button>
+					)}
+				</div>
+			</ForkProFeature>
+
+			<ForkProFeature available={jiraConfigured}>
 				<button
 					type="button"
-					onClick={navigation.openAutomations}
+					onClick={navigation.openTasks}
+					aria-label={t({
+						message: "Tasks",
+					})}
+					aria-current={navigation.isTasksOpen ? "page" : undefined}
 					className={cn(
 						"flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
-						navigation.isAutomationsOpen
+						navigation.isTasksOpen
 							? "bg-fill-selected text-foreground"
 							: "text-muted-foreground hover:bg-fill-hover hover:text-foreground",
 					)}
 				>
-					<LuClock
-						className="size-4 shrink-0 text-muted-foreground"
-						strokeWidth={1.5}
-					/>
+					<HiOutlineClipboardDocumentList className="size-4 shrink-0 text-muted-foreground" />
 					<span {...recordingUnmaskProps} className="flex-1 text-left">
-						<Trans>Automations</Trans>
+						<Trans>Tasks</Trans>
 					</span>
 				</button>
-				{myFailedCount > 0 && (
-					<button
-						type="button"
-						onClick={navigation.openFailedAutomations}
-						title={t({
-							message: `${myFailedCount} of your automations failed their last run`,
-						})}
-						className="absolute right-2 top-1/2 flex h-4 min-w-4 -translate-y-1/2 items-center justify-center rounded-full bg-red-500/15 px-1 text-[10px] font-medium tabular-nums text-red-600 transition-colors hover:bg-red-500/25 dark:text-red-400"
-					>
-						{myFailedCount > 9 ? "9+" : myFailedCount}
-					</button>
-				)}
-			</div>
-
-			<button
-				type="button"
-				onClick={navigation.openTasks}
-				aria-label={t({
-					message: "Tasks",
-				})}
-				aria-current={navigation.isTasksOpen ? "page" : undefined}
-				className={cn(
-					"flex h-7 w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
-					navigation.isTasksOpen
-						? "bg-fill-selected text-foreground"
-						: "text-muted-foreground hover:bg-fill-hover hover:text-foreground",
-				)}
-			>
-				<HiOutlineClipboardDocumentList className="size-4 shrink-0 text-muted-foreground" />
-				<span {...recordingUnmaskProps} className="flex-1 text-left">
-					<Trans>Tasks</Trans>
-				</span>
-			</button>
+			</ForkProFeature>
 
 			<button
 				type="button"
@@ -478,6 +495,7 @@ export function DashboardSidebarHeader({
 
 			<button
 				type="button"
+				hidden={!showProFeatures}
 				onClick={navigation.openPages}
 				aria-label={t({
 					message: "Pages",

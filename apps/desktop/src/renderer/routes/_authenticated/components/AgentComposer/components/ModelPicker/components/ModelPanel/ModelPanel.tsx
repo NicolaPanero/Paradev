@@ -56,12 +56,14 @@ function scrollSelectedTabIntoView(tab: HTMLButtonElement | null) {
 
 export function ModelPanel({
 	agentSwitcher,
+	keepOpen = false,
 	model,
 	onLeave,
 	onPick,
 	searchRef,
 }: {
 	agentSwitcher?: AgentSwitcher;
+	keepOpen?: boolean;
 	model: SessionConfigOption | undefined;
 	/** Tab past the last agent tab (or Shift+Tab before the first) leaves the panel. */
 	onLeave?: (direction: 1 | -1) => void;
@@ -72,7 +74,11 @@ export function ModelPanel({
 	const isDark = useIsDarkTheme();
 	const currentPresetId = agentSwitcher?.currentPresetId ?? "";
 	const [query, setQuery] = useState("");
-	const [tab, setTab] = useState(currentPresetId);
+	const [tab, setTab] = useState(() =>
+		agentSwitcher?.agents.some((agent) => agent.presetId === currentPresetId)
+			? currentPresetId
+			: (agentSwitcher?.agents[0]?.presetId ?? currentPresetId),
+	);
 	const [provider, setProvider] = useState("");
 	const [showAllModels, setShowAllModels] = useState(false);
 	const { favorites, toggle } = useFavoriteModels();
@@ -228,6 +234,7 @@ export function ModelPanel({
 		listRef.current?.scrollTo({ top: 0 });
 		setProvider("");
 		setQuery("");
+		agentSwitcher?.onBrowse?.(next);
 	};
 	const cycleTab = (direction: 1 | -1) => {
 		const index = tabs.findIndex((entry) => entry.presetId === tab);
@@ -279,7 +286,10 @@ export function ModelPanel({
 				aria-current={selected ? "true" : undefined}
 				className={cn(MENU_ROW_CLASS, "pr-1")}
 				key={rowKey(row)}
-				onSelect={() => pickRow(row)}
+				onSelect={(event) => {
+					if (keepOpen) event.preventDefault();
+					pickRow(row);
+				}}
 				title={row.description}
 			>
 				<span className="flex min-w-0 flex-1 items-baseline gap-1.5">
@@ -348,7 +358,8 @@ export function ModelPanel({
 							const icon =
 								entry.presetId === FAVORITES_TAB
 									? null
-									: getPresetIcon(entry.iconId ?? entry.presetId, isDark);
+									: (("icon" in entry ? entry.icon : undefined) ??
+										getPresetIcon(entry.iconId ?? entry.presetId, isDark));
 							return (
 								<button
 									aria-label={entry.label}

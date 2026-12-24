@@ -4,9 +4,16 @@
  * Read-only: we never refresh the token (see claude.ts for why).
  */
 
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { accountQuotaProviderMs } from "@superset/shared/fork-account-usage";
+import {
+	quotaFetch,
+	quotaResponseTiming,
+	tightenQuotaFetch,
+} from "./fork-quota-fetch";
 import { type CodexHome, discoverCodexHomes } from "./profiles";
 import type {
 	UsageAccount,
@@ -74,7 +81,7 @@ function toWindow(
 	return {
 		id,
 		label,
-		usedPercent: Math.max(0, Math.round(window.used_percent)),
+		usedPercent: Math.max(0, window.used_percent),
 		resetsAt,
 	};
 }
@@ -112,7 +119,8 @@ export async function fetchCodexAccounts(): Promise<UsageAccount[]> {
 			fetchCodexAccountForHome(home, home.home === defaultHome),
 		),
 	);
-	return dedupeCodexAccounts(accounts.flat());
+	// Each isolated profile is its own launch account, even with the same login.
+	return accounts.flat().map(({ account }) => account);
 }
 
 export interface CodexHomeAccount {
@@ -146,6 +154,8 @@ export interface CodexSubscriptionQuota {
 	statusDetail: string | null;
 	windows: UsageQuotaWindow[];
 	creditsBalance: number | null;
+	fetchedAt?: Date;
+	retryAt?: Date;
 }
 
 export const CODEX_EXPIRED_TOKEN_DETAIL =
@@ -158,6 +168,7 @@ export const CODEX_EXPIRED_TOKEN_DETAIL =
 export async function fetchCodexSubscriptionQuota(
 	accessToken: string,
 	accountId?: string,
+	identity?: string,
 ): Promise<CodexSubscriptionQuota> {
 	const empty = { email: null, plan: null, windows: [], creditsBalance: null };
 	try {
@@ -165,14 +176,19 @@ export async function fetchCodexSubscriptionQuota(
 			Authorization: `Bearer ${accessToken}`,
 		};
 		if (accountId) headers["chatgpt-account-id"] = accountId;
-		const response = await fetch(CODEX_USAGE_URL, {
-			headers,
-			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-		});
+		const response = await quotaFetch(
+			CODEX_USAGE_URL,
+			{
+				headers,
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+			},
+			identity,
+		);
 
 		if (response.status === 401 || response.status === 403) {
 			return {
 				...empty,
+				...quotaResponseTiming(response),
 				status: "token_expired",
 				statusDetail: CODEX_EXPIRED_TOKEN_DETAIL,
 			};
@@ -180,6 +196,7 @@ export async function fetchCodexSubscriptionQuota(
 		if (!response.ok) {
 			return {
 				...empty,
+				...quotaResponseTiming(response),
 				status: "unavailable",
 				statusDetail: `Usage endpoint returned ${response.status}.`,
 			};
@@ -188,7 +205,9 @@ export async function fetchCodexSubscriptionQuota(
 		const usage = (await response.json()) as CodexUsageResponse;
 		const windows = mapWindows(usage);
 		const balance = Number.parseFloat(usage.credits?.balance ?? "");
+		tightenQuotaFetch(response, accountQuotaProviderMs(windows));
 		return {
+			...quotaResponseTiming(response),
 			email: usage.email ?? null,
 			plan: usage.plan_type ?? null,
 			status: windows.length > 0 ? "ok" : "unavailable",
@@ -257,10 +276,17 @@ async function fetchCodexAccountForHome(
 	const quota = await fetchCodexSubscriptionQuota(
 		accessToken,
 		auth.tokens?.account_id,
+		`codex:${codexHome}`,
 	);
 	return [
 		{
-			account: { ...base, ...quota },
+			account: {
+				...base,
+				...quota,
+				identityFingerprint: createHash("sha256")
+					.update(accessToken)
+					.digest("hex"),
+			},
 			chatgptAccountId: auth.tokens?.account_id ?? null,
 		},
 	];

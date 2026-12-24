@@ -6,6 +6,7 @@ import { useAcpChatEnabled } from "renderer/hooks/useAcpChatEnabled";
 import { track } from "renderer/lib/analytics";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { HighlightText } from "renderer/routes/_authenticated/settings/components/HighlightText";
+import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import { useSettingsSearchQuery } from "renderer/stores/settings-state";
 
 export function AcpChatSetting() {
@@ -27,6 +28,8 @@ export function AcpChatSetting() {
 	const enabled = updateSettings.isPending
 		? updateSettings.variables.experimentalChat === true
 		: savedEnabled;
+	const showCliOptions = useForkCliOptions();
+	if (!showCliOptions) return null;
 
 	return (
 		<div className="flex items-center justify-between gap-6 p-4">

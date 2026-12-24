@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ChatSelections } from "@superset/chat/core";
 import type {
+	CreateSessionInput,
 	DiscoverSessionsResult,
 	Envelope,
 	TurnError,
@@ -16,6 +17,8 @@ import type { ChatJournal } from "../../journal";
 import { HOST_STOPPED } from "../../journal";
 import type { UnfinishedSession } from "../liveSession";
 import { LiveSession } from "../liveSession";
+import { forkActiveNativeSession } from "./forkActiveNativeSession";
+import { ForkClosingSessions } from "./forkClosingSessions";
 
 export type HarnessFactoryOptions = ChatSelections & {
 	sessionId: string;
@@ -24,8 +27,12 @@ export type HarnessFactoryOptions = ChatSelections & {
 	/** The host agent config the harness launches with. */
 	agentConfigId?: string;
 	cwd: string;
+	forkEffort?: string;
 	resume?: HarnessStartOptions["resume"];
 	fork?: HarnessStartOptions["fork"];
+	accountSelection?: string | null;
+	forkAccountRecovery?: CreateSessionInput["forkAccountRecovery"];
+	strictResume?: boolean;
 	terminalId?: string;
 };
 
@@ -81,11 +88,21 @@ function sessionCheckpoints(
 
 export class LiveSessionRegistry {
 	private readonly live = new Map<string, LiveSession>();
+	private readonly closing = new ForkClosingSessions();
 
 	constructor(private readonly options: LiveSessionRegistryOptions) {}
 
 	supports(harness: string): boolean {
 		return this.options.harnesses.has(harness);
+	}
+
+	hasNativeSession(
+		input: Pick<HarnessFactoryOptions, "harness" | "resume">,
+	): boolean {
+		return forkActiveNativeSession(
+			[...this.live.values(), ...this.closing.writers()],
+			input,
+		);
 	}
 
 	/**
@@ -142,12 +159,17 @@ export class LiveSessionRegistry {
 	create(options: HarnessFactoryOptions): LiveSession {
 		const factory = this.options.harnesses.get(options.harness);
 		if (!factory) throw new Error(`unknown harness ${options.harness}`);
-		if (this.live.has(options.sessionId)) {
+		if (
+			this.live.has(options.sessionId) ||
+			this.closing.blocks(options.sessionId)
+		) {
 			throw new Error(`chat session ${options.sessionId} is already running`);
 		}
 
 		const observer = this.options.observer;
+		const { forkAccountRecovery: _recovery, ...launchOptions } = options;
 		const session = new LiveSession({
+			launchOptions,
 			sessionId: options.sessionId,
 			scopeId: options.scopeId,
 			cwd: options.cwd,
@@ -184,7 +206,9 @@ export class LiveSessionRegistry {
 				modelId: options.modelId,
 				effortId: options.effortId,
 				...(options.fast ? { fast: options.fast } : {}),
+				forkEffort: options.forkEffort,
 				resume: options.resume,
+				strictResume: options.strictResume,
 				fork: options.fork,
 			});
 		} catch (error) {
@@ -240,10 +264,10 @@ export class LiveSessionRegistry {
 
 	async dispose(sessionId: string): Promise<void> {
 		const session = this.live.get(sessionId);
-		if (!session) return;
+		if (!session) return this.closing.settled(sessionId);
 		this.live.delete(sessionId);
 		this.observe(() => this.options.observer?.stopped(sessionId));
-		await session.dispose();
+		await this.closing.track(session, () => session.dispose());
 	}
 
 	/** The host is going away, so every running turn ends without the user asking. */
@@ -260,13 +284,17 @@ export class LiveSessionRegistry {
 		error?: TurnError,
 	): Promise<string[]> {
 		const sessions = [...this.live.values()].filter(matches);
+		const stopping = this.closing.all().filter(matches);
 		for (const session of sessions) this.live.delete(session.sessionId);
 		for (const session of sessions) {
 			this.observe(() => this.options.observer?.stopped(session.sessionId));
 		}
-		const results = await Promise.allSettled(
-			sessions.map((session) => session.dispose(error)),
-		);
+		const results = await Promise.allSettled([
+			...sessions.map((session) =>
+				this.closing.track(session, () => session.dispose(error)),
+			),
+			...stopping.map((session) => session.dispose(error)),
+		]);
 		const failure = results.find((result) => result.status === "rejected");
 		if (failure?.status === "rejected") throw failure.reason;
 		return sessions.map((session) => session.sessionId);

@@ -550,6 +550,52 @@ diagnostic and changes no codegen: the package uses no Swift-6-only syntax.
 **Guard:** `apps/mobile/expo-observe-swift-version-patch.test.ts`. Check
 whether upstream relaxed the podspec before re-applying after an SDK bump.
 
+## react-native-enriched-markdown (`react-native-enriched-markdown@<version>.patch`)
+
+**Why:** an agent message with a code block inside a numbered list item drew
+the item's number ("3.") on every line of the code, laid the code box over the
+item's own text, and drew more empty "3." lines after it. `ListItemRenderer`
+styles the item in ranges and only skips a range that *starts* in a code
+block. A range that starts in the item's text and runs on into the code block
+gets the list paragraph style and marker attributes for the whole block. Then
+`ListMarkerDrawer` draws a marker at the start of every paragraph that has
+them, and each code line is a paragraph.
+
+**What it changes:** `ios/renderer/ListItemRenderer.m` enumerates code blocks
+inside each range and styles only the parts outside them. It also marks every
+paragraph after the item's first one with `ListContinuationAttribute`.
+`ios/utils/ListMarkerDrawer.m` draws no marker on a paragraph with that mark.
+
+**Guard test:** `apps/mobile/react-native-enriched-markdown-list-patch.test.ts`.
+
+**Regenerating after a version bump:** apply the same two changes to the new
+version's files, write the diff to
+`patches/react-native-enriched-markdown@<version>.patch` (paths relative to the
+package root), update the key in `patchedDependencies`, run `bun install`, then
+`bun test apps/mobile/react-native-enriched-markdown-list-patch.test.ts`. It is
+a native change: rebuild the app to see it.
+
+## @agentclientprotocol/claude-agent-acp (`@agentclientprotocol%2Fclaude-agent-acp@0.107.0.patch`)
+
+**Why:** Superset++ shows a `/context`-style breakdown for Claude chats. The
+adapter calls the SDK's `getContextUsage()` only internally and offers clients
+no way to ask for it.
+
+**What it changes** (`dist/superset-context-usage.js`, `dist/v1/acp-agent.js`,
+`dist/v2/agent.js`): adds the request
+`_superset/context_usage` `{ sessionId }`, answered with
+`{ usage: SDKControlGetContextUsageResponse | null }` from
+`query.getContextUsage({ detail: "summary" })`. `summary` uses local estimates
+and makes no token-count API calls. The answer is `null` after 5 seconds, for
+an unknown session, or when the SDK throws. The client asks only when the
+popover opens and the session is idle, so the request never waits behind a
+turn or blocks chat loading. Agents without the method answer "method not
+found" and the UI shows the total only.
+
+**On upgrade:** re-create the patch with `bun patch` for the new version, or
+drop it if the adapter starts to expose context usage itself.
+
+**Guard test:** `packages/host-service/src/chat-v3/fork-claude-acp-patch.test.ts`.
 ## @better-auth/oauth-provider (`@better-auth%2Foauth-provider@<version>.patch`)
 
 **Why:** the token endpoint rotates the refresh token on every refresh. When a

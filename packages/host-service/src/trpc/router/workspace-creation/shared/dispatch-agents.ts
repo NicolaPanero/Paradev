@@ -9,8 +9,10 @@ export const agentLaunchSchema = z
 		prompt: z.string(),
 		attachmentIds: z.array(z.string().uuid()).optional(),
 		model: z.string().optional(),
+		modelCatalog: z.literal("agent").optional(),
 		effort: z.string().optional(),
 		mode: z.string().optional(),
+		accountSelection: z.string().min(1).max(4096).nullable().optional(),
 		surface: z.enum(["terminal", "chat"]).optional(),
 	})
 	.refine(
@@ -37,8 +39,10 @@ export async function dispatchSugarAgents(
 				prompt: entry.prompt,
 				attachmentIds: entry.attachmentIds,
 				model: entry.model,
+				modelCatalog: entry.modelCatalog,
 				effort: entry.effort,
 				mode: entry.mode,
+				accountSelection: entry.accountSelection,
 				surface: entry.surface,
 			});
 			return { ok: true as const, ...result };

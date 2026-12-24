@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GoGitPullRequest } from "react-icons/go";
+import { ForkPullRequestNotices } from "renderer/components/ForkIntegrations/components/ForkPullRequestNotices";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { pullRequestRefFromUrl } from "renderer/lib/github/pullRequestRef";
 import { LoadMoreSentinel } from "renderer/routes/_authenticated/_dashboard/components/LoadMoreSentinel";
@@ -72,6 +73,7 @@ export function PullRequestsContent({
 	const [isScrolled, setIsScrolled] = useState(false);
 	const {
 		rows: pullRequests,
+		pages,
 		totalCount,
 		repoMismatch,
 		isFetching,
@@ -144,6 +146,7 @@ export function PullRequestsContent({
 			to: "/pull-requests/$prNumber",
 			params: { prNumber: String(pr.prNumber) },
 			search: {
+				forkProvider: pr.provider === "bitbucket" ? "bitbucket" : undefined,
 				search: searchQuery || undefined,
 				project: pr.projectId,
 				repo: pullRequestRefFromUrl(pr.url)?.repoFullName,
@@ -210,6 +213,10 @@ export function PullRequestsContent({
 					isScrolled ? "border-border" : "border-transparent",
 				)}
 			>
+				<ForkPullRequestNotices
+					onRetry={() => void refetch()}
+					warnings={pages.flatMap((page) => page.warnings)}
+				/>
 				{error instanceof Error && pullRequests.length === 0 ? (
 					<div className="flex flex-col items-start gap-3 px-4 py-4 text-sm text-destructive select-text cursor-text">
 						<span>{error.message}</span>
@@ -267,7 +274,9 @@ export function PullRequestsContent({
 								(selectedPrProjectId != null
 									? selectedPrProjectId === pr.projectId
 									: firstMatchingPrIndex === index);
-							const repoSlug = repoSlugByProjectId.get(pr.projectId);
+							const repoSlug = pr.repository
+								? `${pr.repository.owner}/${pr.repository.name}`
+								: repoSlugByProjectId.get(pr.projectId);
 							return (
 								<PullRequestRow
 									key={rowKey}

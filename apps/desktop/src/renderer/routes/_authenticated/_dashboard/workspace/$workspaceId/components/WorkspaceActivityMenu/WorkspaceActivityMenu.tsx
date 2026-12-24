@@ -19,6 +19,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { useForkPullRequestActions } from "renderer/components/ForkIntegrations/hooks/useForkPullRequestActions";
 import { env } from "renderer/env.renderer";
 import { useWorkspaceEvent } from "renderer/hooks/host-service/useWorkspaceEvent";
 import { useWorkspaceTerminalSessions } from "renderer/hooks/host-service/useWorkspaceTerminalSessions";
@@ -30,6 +31,7 @@ import {
 	usePullRequestLinkPolicy,
 } from "renderer/lib/clickPolicy";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
+import { forkPullRequestRefFromUrl } from "renderer/lib/fork-pull-request-ref";
 import {
 	type OpenPullRequestPane,
 	openPullRequestLink,
@@ -47,6 +49,7 @@ import { pagesListInput } from "renderer/routes/_authenticated/_dashboard/utils/
 import { useWorkspace } from "renderer/routes/_authenticated/_dashboard/workspace/providers/WorkspaceProvider";
 import { AsciiSpinner } from "renderer/screens/main/components/AsciiSpinner";
 import { PRIcon } from "renderer/screens/main/components/PRIcon";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import type { StoreApi } from "zustand/vanilla";
 import type { CreateNewAgentSession } from "../../hooks/useAgentSessionLauncher";
 import {
@@ -87,7 +90,11 @@ import { ActivityMenuHeader } from "./components/ActivityMenuHeader";
 import { AnimatedHeight } from "./components/AnimatedHeight";
 import { BackgroundWorkRow } from "./components/BackgroundWorkRow";
 import { ChangesMenuRow } from "./components/ChangesMenuRow";
-import { FinishedSubagentRow } from "./components/FinishedSubagentRow";
+import { ForkBackgroundChatsGroup } from "./components/ForkBackgroundChatsGroup";
+import { ForkBackgroundWorkDetails } from "./components/ForkBackgroundWorkDetails";
+import { ForkFinishedSubagents } from "./components/ForkFinishedSubagents";
+import { ForkLinkedTasksGroup } from "./components/ForkLinkedTasksGroup";
+import { ForkStopAllWorkButton } from "./components/ForkStopAllWorkButton";
 import { MenuGroup } from "./components/MenuGroup";
 import { PagesMenuRow } from "./components/PagesMenuRow";
 import {
@@ -103,7 +110,7 @@ import {
 } from "./constants";
 import { useActivityPanelVisibility } from "./hooks/useActivityPanelVisibility";
 import { useAgentWork } from "./hooks/useAgentWork";
-import { useAgentWorkActions } from "./hooks/useAgentWorkActions";
+import { useForkAgentWorkActions } from "./hooks/useForkAgentWorkActions";
 import { useWorkspacePullRequests } from "./hooks/useWorkspacePullRequests";
 import { useActivityPanelStore } from "./stores/activityPanelStore";
 import {
@@ -254,18 +261,24 @@ export function WorkspaceActivityMenu({
 			),
 	};
 	const organizationId = useActiveOrganizationId();
-	const currentPrTarget: PullRequestTarget | null = currentPr
-		? {
-				organizationId,
-				repoFullName: `${currentPr.repoOwner}/${currentPr.repoName}`,
-				prNumber: currentPr.number,
-			}
-		: null;
-	const prActions = usePullRequestActions({
+	const currentPrTarget: PullRequestTarget | null =
+		currentPr && !forkPullRequestRefFromUrl(currentPr.url)
+			? {
+					organizationId,
+					repoFullName: `${currentPr.repoOwner}/${currentPr.repoName}`,
+					prNumber: currentPr.number,
+				}
+			: null;
+	const prActions = useForkPullRequestActions(
+		usePullRequestActions({
+			workspaceId,
+			target: currentPrTarget,
+			onRefresh: refreshFlowState,
+		}),
 		workspaceId,
-		target: currentPrTarget,
-		onRefresh: refreshFlowState,
-	});
+		currentPr,
+		refreshFlowState,
+	);
 	const refreshWorkspacePullRequest =
 		workspaceTrpc.pullRequests.refreshByWorkspaces.useMutation();
 	const mergeFlow = usePullRequestMergeFlow({
@@ -304,6 +317,7 @@ export function WorkspaceActivityMenu({
 	const [pendingWork, setPendingWork] = useState<ReadonlySet<string>>(
 		new Set(),
 	);
+	const [selectedWork, setSelectedWork] = useState<AgentWork | null>(null);
 
 	const terminalUtils = workspaceTrpc.useUtils();
 	const killTerminal = workspaceTrpc.terminal.killSession.useMutation();
@@ -485,9 +499,14 @@ export function WorkspaceActivityMenu({
 		() => [store, ...linkedStores],
 		[store, linkedStores],
 	);
-	const agentActions = useAgentWorkActions(paneStores);
+	const agentActions = useForkAgentWorkActions(paneStores, workspaceId, () =>
+		setFloating(false),
+	);
 	const runningCount =
 		processes.length + agentWork.subagents.length + agentWork.shells.length;
+	const stoppableShells = agentWork.shells.filter(
+		(work) => work.canStop && work.sessionId,
+	);
 	const sourceOf = (terminalId: string) =>
 		paneSourceTitle(
 			paneStores.map((paneStore) => paneStore.getState()),
@@ -513,14 +532,17 @@ export function WorkspaceActivityMenu({
 		() => pagesListInput(workspaceFilter),
 		[workspaceFilter],
 	);
+	const showPages = useForkProFeatures();
 	const workspacePagesQuery = usePagesList(workspaceFilter, {
+		enabled: showPages,
 		staleTime: 60_000,
 	});
 	// Only the pins, by id — this menu never needed the rest of the org.
 	const pinnedPagesQuery = usePagesList(
 		{ ids: favoritePageIds, limit: MENU_PAGE_LIMIT },
 		{
-			enabled: open && !paneAreaStyle && favoritePageIds.length > 0,
+			enabled:
+				showPages && open && !paneAreaStyle && favoritePageIds.length > 0,
 			staleTime: 60_000,
 		},
 	);
@@ -570,12 +592,6 @@ export function WorkspaceActivityMenu({
 		setShipView(null);
 	};
 
-	const shortcut =
-		changes && currentPr && currentPrState
-			? "pullRequest"
-			: changes && triggerChangesStats
-				? "changes"
-				: null;
 	const onTriggerClick = () => {
 		if (fits) {
 			setHidden(!hidden);
@@ -676,7 +692,9 @@ export function WorkspaceActivityMenu({
 				source={sourceOf(work.terminalId)}
 				now={now}
 				onOpen={(target) =>
-					agentActions.open(target, { subagent: target.kind === "subagent" })
+					target.kind === "shell"
+						? setSelectedWork(target)
+						: agentActions.open(target, { subagent: true })
 				}
 				pending={pendingWork.has(work.key)}
 				onStop={(target) => runPending(target, agentActions.stop)}
@@ -791,6 +809,11 @@ export function WorkspaceActivityMenu({
 								/>
 							)}
 						</section>
+						<ForkLinkedTasksGroup
+							workspaceId={workspaceId}
+							store={store}
+							enabled={open}
+						/>
 						{pullRequests.length > 0 && (
 							<MenuGroup
 								title={<Trans>Pull requests</Trans>}
@@ -799,6 +822,11 @@ export function WorkspaceActivityMenu({
 								<div>{pullRequests.map(pullRequestRow)}</div>
 							</MenuGroup>
 						)}
+						<ForkBackgroundChatsGroup
+							workspaceId={workspaceId}
+							store={store}
+							onOpened={() => setFloating(false)}
+						/>
 						{agentWork.subagents.length + agentWork.finished.length > 0 && (
 							<MenuGroup
 								title={<Trans>Subagents</Trans>}
@@ -814,22 +842,32 @@ export function WorkspaceActivityMenu({
 								}
 								pinned={agentRows(agentWork.subagents)}
 							>
-								{agentWork.finished.map((entry) => (
-									<FinishedSubagentRow
-										key={entry.key}
-										entry={entry}
-										source={sourceOf(entry.terminalId)}
+								<div>
+									<ForkFinishedSubagents
+										key={workspaceId}
+										entries={agentWork.finished}
+										sourceOf={sourceOf}
 										onOpen={(target) =>
 											agentActions.open(target, { subagent: true })
 										}
 									/>
-								))}
+								</div>
 							</MenuGroup>
 						)}
 						{processes.length + agentWork.shells.length > 0 && (
 							<MenuGroup
 								title={<Trans>Background processes</Trans>}
 								count={processes.length + agentWork.shells.length}
+								actions={
+									<ForkStopAllWorkButton
+										count={stoppableShells.length}
+										onStopAll={() => {
+											for (const work of stoppableShells)
+												if (!pendingWork.has(work.key))
+													runPending(work, agentActions.stop);
+										}}
+									/>
+								}
 							>
 								<div>
 									{agentRows(agentWork.shells)}
@@ -838,6 +876,7 @@ export function WorkspaceActivityMenu({
 							</MenuGroup>
 						)}
 						<MenuGroup
+							hidden={!showPages}
 							title={<Trans>Pages</Trans>}
 							addLabel={t({ message: "New page" })}
 							onAdd={() => setComposing(true)}
@@ -874,60 +913,106 @@ export function WorkspaceActivityMenu({
 	);
 
 	return (
-		<Popover open={floating} onOpenChange={setFloating}>
-			<PopoverAnchor
-				virtualRef={{ current: anchorNode ?? triggerRef.current }}
+		<>
+			<ForkBackgroundWorkDetails
+				work={selectedWork}
+				source={selectedWork ? sourceOf(selectedWork.terminalId) : undefined}
+				now={now}
+				stopping={selectedWork ? pendingWork.has(selectedWork.key) : false}
+				onClose={() => setSelectedWork(null)}
+				onStop={(work) => {
+					setSelectedWork(null);
+					runPending(work, agentActions.stop);
+				}}
+				onOpenChat={(work) => {
+					setSelectedWork(null);
+					agentActions.open(work, { subagent: false });
+				}}
 			/>
-			<div
-				className={cn(
-					"no-drag flex h-7 shrink-0",
-					isParadevShell
-						? "items-center gap-0.5"
-						: cn(
-								"items-stretch rounded-md border text-xs font-medium",
-								shortcut
-									? "border-border/60 bg-muted/30"
-									: open
-										? "border-foreground/30"
-										: "border-border/60",
-							),
-				)}
-			>
+			<Popover open={floating} onOpenChange={setFloating}>
+				<PopoverAnchor
+					virtualRef={{ current: anchorNode ?? triggerRef.current }}
+				/>
 				<Tooltip disableHoverableContent>
 					<TooltipTrigger asChild>
 						<button
 							ref={triggerRef}
 							type="button"
 							onClick={onTriggerClick}
-							aria-label={t({ message: "Workspace activity" })}
+							aria-label={
+								changes && currentPr
+									? t({
+											message: `Workspace activity, pull request #${currentPr.number}`,
+										})
+									: t({ message: "Workspace activity" })
+							}
 							aria-expanded={open}
 							aria-controls={open ? panelId : undefined}
 							aria-describedby={hasNew ? newPageStatusId : undefined}
-							className={
+							className={cn(
 								isParadevShell
 									? cn(headerTabClassName(open), SHELL_SEGMENT_CLASS)
 									: cn(
 											CAPSULE_BUTTON_CLASS,
-											shortcut ? "rounded-l-[5px]" : "rounded-[5px]",
-											open
-												? "bg-foreground/15 text-foreground hover:bg-foreground/20"
-												: cn(
-														"text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
-														!shortcut && "bg-muted/30",
-													),
-										)
-							}
+											"no-drag flex h-7 shrink-0 items-center rounded-md border text-xs font-medium",
+										),
+								open
+									? "border-foreground/30 bg-foreground/15 text-foreground hover:bg-foreground/20"
+									: "border-border/60 bg-muted/30 text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
+							)}
 						>
 							<ListTree className="size-3.5 shrink-0" />
 							{runningCount > 0 ? (
 								<>
-									<span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+									<span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
 									<span className="tabular-nums">{runningCount}</span>
 								</>
 							) : (
 								!paneAreaStyle &&
 								workspace.length > 0 && (
 									<span className="tabular-nums">{workspace.length}</span>
+								)
+							)}
+							{changes && currentPr && currentPrState ? (
+								<>
+									<span className="h-3.5 w-px shrink-0 bg-border" />
+									{pendingLayer ? (
+										<span className="flex size-3.5 shrink-0 items-center justify-center">
+											<AsciiSpinner className="text-base leading-none" />
+										</span>
+									) : (
+										<PRIcon
+											state={currentPrState}
+											className="size-3.5 shrink-0"
+										/>
+									)}
+									<span className="tabular-nums">
+										#{pendingLayer?.number ?? currentPr.number}
+									</span>
+									{mergeFlow.stack ? (
+										<PullRequestStackPosition
+											position={
+												pendingLayer?.position ??
+												mergeFlow.stack.currentPosition
+											}
+											size={mergeFlow.stack.layers.length}
+										/>
+									) : null}
+									{!pendingLayer &&
+										currentPrChecks &&
+										showsChecks(currentPrState) && (
+											<PRStatusIndicators checks={currentPrChecks} />
+										)}
+								</>
+							) : (
+								triggerChangesStats && (
+									<>
+										<span className="h-3.5 w-px shrink-0 bg-border" />
+										<GitCompareArrows className="size-3.5 shrink-0" />
+										<span className="flex items-center gap-1">
+											<ChangesStats stats={triggerChangesStats} />
+										</span>
+									</>
 								)
 							)}
 							{hasNew && (
@@ -953,124 +1038,34 @@ export function WorkspaceActivityMenu({
 						)}
 					</TooltipContent>
 				</Tooltip>
-				{shortcut === "pullRequest" && currentPr && currentPrState ? (
-					<Tooltip disableHoverableContent>
-						<TooltipTrigger asChild>
-							<button
-								type="button"
-								disabled={pendingLayer !== null}
-								onClick={() =>
-									onOpenPullRequest({
-										repoFullName: `${currentPr.repoOwner}/${currentPr.repoName}`,
-										number: currentPr.number,
-									})
-								}
-								aria-label={t({
-									message: `Open pull request #${currentPr.number}`,
-								})}
-								className={
-									isParadevShell
-										? cn(headerTabClassName(false), SHELL_SEGMENT_CLASS)
-										: cn(
-												CAPSULE_BUTTON_CLASS,
-												"rounded-r-[5px] border-l border-border/60 text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
-											)
-								}
-							>
-								{pendingLayer ? (
-									<span className="flex size-3.5 shrink-0 items-center justify-center">
-										<AsciiSpinner className="text-base leading-none" />
-									</span>
-								) : (
-									<PRIcon
-										state={currentPrState}
-										className="size-3.5 shrink-0"
-									/>
-								)}
-								<span className="tabular-nums">
-									#{pendingLayer?.number ?? currentPr.number}
-								</span>
-								{mergeFlow.stack ? (
-									<PullRequestStackPosition
-										position={
-											pendingLayer?.position ?? mergeFlow.stack.currentPosition
-										}
-										size={mergeFlow.stack.layers.length}
-									/>
-								) : null}
-								{!pendingLayer &&
-									currentPrChecks &&
-									showsChecks(currentPrState) && (
-										<PRStatusIndicators checks={currentPrChecks} />
-									)}
-							</button>
-						</TooltipTrigger>
-						<TooltipContent side="bottom">
-							{t({ message: `Open pull request #${currentPr.number}` })}
-						</TooltipContent>
-					</Tooltip>
-				) : shortcut === "changes" && changes && triggerChangesStats ? (
-					<Tooltip disableHoverableContent>
-						<TooltipTrigger asChild>
-							<button
-								type="button"
-								onClick={changes.onToggle}
-								aria-label={t({ message: "Changes" })}
-								aria-pressed={changes.isOpen}
-								className={
-									isParadevShell
-										? cn(
-												headerTabClassName(changes.isOpen),
-												SHELL_SEGMENT_CLASS,
-											)
-										: cn(
-												CAPSULE_BUTTON_CLASS,
-												"rounded-r-[5px] border-l border-border/60",
-												changes.isOpen
-													? "bg-foreground/15 text-foreground hover:bg-foreground/20"
-													: "text-muted-foreground/80 hover:bg-muted/60 hover:text-foreground",
-											)
-								}
-							>
-								<GitCompareArrows className="size-3.5 shrink-0" />
-								<span className="flex items-center gap-1">
-									<ChangesStats stats={triggerChangesStats} />
-								</span>
-							</button>
-						</TooltipTrigger>
-						<TooltipContent side="bottom">
-							<Trans>Changes</Trans>
-						</TooltipContent>
-					</Tooltip>
+				<PopoverContent
+					align="end"
+					sideOffset={0}
+					className="w-80 border-0 bg-transparent p-0 shadow-none duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:duration-150 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] data-[side=bottom]:slide-in-from-top-1 motion-reduce:animate-none"
+					onEscapeKeyDown={(event) => {
+						if (shipView || composing) event.preventDefault();
+					}}
+					onInteractOutside={(event) => {
+						const target = event.target as Element;
+						if (
+							triggerRef.current?.contains(target) ||
+							target.closest?.(`[${WORKSPACE_SIDEBAR_ATTRIBUTE}]`)
+						)
+							event.preventDefault();
+					}}
+				>
+					{renderPanel("floating")}
+				</PopoverContent>
+				{asideNode &&
+					dockedMounted &&
+					createPortal(renderPanel("docked"), asideNode)}
+				{currentPr ? (
+					<PullRequestMergeFlowDialog
+						flow={mergeFlow}
+						prNumber={currentPr.number}
+					/>
 				) : null}
-			</div>
-			<PopoverContent
-				align="end"
-				sideOffset={0}
-				className="w-80 border-0 bg-transparent p-0 shadow-none duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:duration-150 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] data-[side=bottom]:slide-in-from-top-1 motion-reduce:animate-none"
-				onEscapeKeyDown={(event) => {
-					if (shipView || composing) event.preventDefault();
-				}}
-				onInteractOutside={(event) => {
-					const target = event.target as Element;
-					if (
-						triggerRef.current?.contains(target) ||
-						target.closest?.(`[${WORKSPACE_SIDEBAR_ATTRIBUTE}]`)
-					)
-						event.preventDefault();
-				}}
-			>
-				{renderPanel("floating")}
-			</PopoverContent>
-			{asideNode &&
-				dockedMounted &&
-				createPortal(renderPanel("docked"), asideNode)}
-			{currentPr ? (
-				<PullRequestMergeFlowDialog
-					flow={mergeFlow}
-					prNumber={currentPr.number}
-				/>
-			) : null}
-		</Popover>
+			</Popover>
+		</>
 	);
 }

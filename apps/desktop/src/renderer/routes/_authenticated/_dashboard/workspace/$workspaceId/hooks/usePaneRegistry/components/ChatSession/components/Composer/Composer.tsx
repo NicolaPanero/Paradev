@@ -35,6 +35,7 @@ import {
 	useState,
 } from "react";
 import { useIsDarkTheme } from "renderer/assets/app-icons/preset-icons";
+import { useForkJiraMentionProvider } from "renderer/components/ForkIntegrations/hooks/useForkJiraMentionProvider";
 import { PluginIcon } from "renderer/components/PluginIcon";
 import { env } from "renderer/env.renderer";
 import { useChatSendMode } from "renderer/hooks/useChatSendMode";
@@ -57,6 +58,7 @@ import { useChatComposerStore } from "../../../../stores/chatComposerStore";
 import { CHAT_COLUMN_CLASSNAME, CHAT_GUTTER_CLASSNAME } from "../../constants";
 import { useChatWiring } from "../../hooks/useSessionClient";
 import { useChatPaneActions } from "../../providers/ChatPaneActionsProvider";
+import { useForkComposerControls } from "../../providers/ForkComposerControlsProvider";
 import type { ChatForkTarget } from "../../types";
 import { chatContextLine, chatReferenceChip } from "../../utils/chatReference";
 import {
@@ -224,6 +226,7 @@ export const Composer = memo(function Composer({
 	sessionId,
 }: ComposerProps) {
 	const { t } = useLingui();
+	const forkControls = useForkComposerControls();
 	const blocked = disabled || target?.disabledReason !== undefined;
 	const readOnly = target?.blockedBy !== undefined;
 	const stop = readOnly
@@ -473,8 +476,10 @@ export const Composer = memo(function Composer({
 		[transport, workspaceId, sessionId, isDark, t],
 	);
 
+	const forkMentionProviders = useForkJiraMentionProvider();
 	const mentionProviders = useMemo<ComposerMentionProvider[]>(
 		() => [
+			...forkMentionProviders,
 			{
 				id: "files",
 				title: t({ message: "Files" }),
@@ -497,7 +502,7 @@ export const Composer = memo(function Composer({
 			},
 			...githubProviders,
 		],
-		[githubProviders, searchFiles, searchChats, t],
+		[forkMentionProviders, githubProviders, searchFiles, searchChats, t],
 	);
 
 	const linkChips = useLinkChips();
@@ -770,7 +775,12 @@ export const Composer = memo(function Composer({
 						) : undefined
 					}
 					toolbarEnd={
-						target ? undefined : (
+						target ? undefined : forkControls ? (
+							forkControls({
+								configOptions: configOptions ?? [],
+								onSelect: onSetConfigOption,
+							})
+						) : (
 							<>
 								{sessionUsage && (
 									<ContextWindowRing

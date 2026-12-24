@@ -5,8 +5,13 @@ import { useWorkspaceConnectionRefresh } from "renderer/hooks/host-service/useWo
 import { useWorkspaceEvent } from "renderer/hooks/host-service/useWorkspaceEvent";
 import { useCloudWorkspaces } from "renderer/hooks/useCloudWorkspaces";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
+import { isForkSetupTerminal } from "renderer/lib/fork-settings-visibility";
 import { logStressEvent } from "renderer/lib/performance/stress-instrumentation";
+import { useForkCliOptionsStore } from "renderer/stores/fork-cli-options";
+import { backgroundForkSetupTabs } from "../useAutoAdoptBackgroundSessions/backgroundForkSetupTabs";
 import { useChatWiring } from "../usePaneRegistry/components/ChatSession/hooks/useSessionClient";
+import { useForkParkedTerminals } from "../useSyncChatSessionTabs/hooks/useForkParkedTerminals";
+import { forkAdoptableChatSessions } from "../useSyncChatSessionTabs/utils/forkAdoptableChatSessions";
 import { CHAT_SESSIONS_LIMIT, CHAT_SESSIONS_POLL_MS } from "./constants";
 import {
 	createAgentTabSync,
@@ -34,6 +39,12 @@ export function useReconcileAgentTabs({
 	const workspaceUtils = workspaceTrpc.useUtils();
 	const cloudUtils = cloudTrpc.useUtils();
 	const [sync] = useState(createAgentTabSync);
+	const hideSetup = useForkCliOptionsStore((state) => state.hideCliOptions);
+	const { parked, pending } = useForkParkedTerminals(
+		workspaceId,
+		isLayoutReady,
+	);
+	const parkedKey = Array.from(parked).sort().join(",");
 	const stores = { main: store, linked: linkedStores };
 
 	const hostKey = useMemo(
@@ -41,7 +52,7 @@ export function useReconcileAgentTabs({
 		[hostUrl, workspaceId],
 	);
 	const host = useQuery({
-		queryKey: hostKey,
+		queryKey: [...hostKey, hideSetup, parkedKey],
 		queryFn: async ({ signal }) => {
 			const { changed, lists } = await syncWithHost(sync, {
 				stores,
@@ -52,13 +63,23 @@ export function useReconcileAgentTabs({
 						transport.listSessions({ workspaceId, limit: CHAT_SESSIONS_LIMIT }),
 						workspaceUtils.terminal.list.fetch({ workspaceId }),
 					]);
+					const sessions =
+						terminals.status === "fulfilled"
+							? terminals.value.sessions
+							: undefined;
+					if (hideSetup && sessions && !signal.aborted) {
+						for (const target of [store, ...linkedStores])
+							backgroundForkSetupTabs(target, sessions, workspaceId);
+					}
 					return {
 						listing: chats,
-						chats: chats.status === "fulfilled" ? chats.value : undefined,
-						terminals:
-							terminals.status === "fulfilled"
-								? terminals.value.sessions
+						chats:
+							chats.status === "fulfilled"
+								? forkAdoptableChatSessions(chats.value, parked)
 								: undefined,
+						terminals: hideSetup
+							? sessions?.filter((terminal) => !isForkSetupTerminal(terminal))
+							: sessions,
 					};
 				},
 			});
@@ -66,7 +87,7 @@ export function useReconcileAgentTabs({
 			if (lists.listing.status === "rejected") throw lists.listing.reason;
 			return lists.listing.value;
 		},
-		enabled: isLayoutReady,
+		enabled: isLayoutReady && !pending,
 		refetchInterval: CHAT_SESSIONS_POLL_MS,
 		refetchOnWindowFocus: false,
 	});
@@ -91,23 +112,26 @@ export function useReconcileAgentTabs({
 	const { workspaces: cloudWorkspaces = [] } = useCloudWorkspaces();
 	const isCloud = cloudWorkspaces.some((row) => row.id === workspaceId);
 	useQuery({
-		queryKey: ["chat-v3", hostUrl, "storedAgentTabs", workspaceId],
+		queryKey: ["chat-v3", hostUrl, "storedAgentTabs", workspaceId, parkedKey],
 		queryFn: async ({ signal }) => {
 			await showStoredChats(sync, {
 				stores,
 				workspaceId,
 				signal,
 				read: async () =>
-					storedChatsAsListed(
-						await cloudUtils.chatHistory.ofWorkspace.fetch(
-							{ workspaceId },
-							{ staleTime: 60_000 },
+					forkAdoptableChatSessions(
+						storedChatsAsListed(
+							await cloudUtils.chatHistory.ofWorkspace.fetch(
+								{ workspaceId },
+								{ staleTime: 60_000 },
+							),
 						),
+						parked,
 					),
 			});
 			return true;
 		},
-		enabled: isLayoutReady && isCloud && !host.data,
+		enabled: isLayoutReady && !pending && isCloud && !host.data,
 		refetchOnWindowFocus: false,
 	});
 }

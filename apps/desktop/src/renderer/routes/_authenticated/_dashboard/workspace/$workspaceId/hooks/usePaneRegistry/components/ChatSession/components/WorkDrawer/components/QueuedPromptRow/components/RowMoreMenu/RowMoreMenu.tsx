@@ -15,11 +15,13 @@ import {
 } from "../../constants";
 
 export function RowMoreMenu({
+	disabled,
 	tabbable,
 	onEdit,
 	onRemove,
 	removeFolded,
 }: {
+	disabled?: boolean;
 	tabbable: boolean;
 	onEdit: () => void;
 	onRemove: () => void;
@@ -39,6 +41,7 @@ export function RowMoreMenu({
 				<Button
 					aria-label={t({ message: "More actions" })}
 					className={cn(ROW_ACTION_CLASSNAME, ROW_ICON_ACTION_CLASSNAME)}
+					disabled={disabled}
 					onKeyDown={(event) => {
 						if (event.key === "ArrowDown") event.preventDefault();
 					}}

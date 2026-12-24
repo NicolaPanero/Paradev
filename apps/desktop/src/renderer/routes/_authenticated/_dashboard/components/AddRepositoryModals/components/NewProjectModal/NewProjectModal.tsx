@@ -15,12 +15,14 @@ import { Label } from "@superset/ui/label";
 import { toast } from "@superset/ui/sonner";
 import { useEffect, useRef, useState } from "react";
 import { LuFolderOpen, LuLoaderCircle } from "react-icons/lu";
+import { ForkRepositoryPicker as GitHubRepositoryPicker } from "renderer/components/ForkIntegrations/components/ForkRepositoryPicker";
+import { forkProjectCreator } from "renderer/components/ForkIntegrations/utils/forkProjectCreator";
+import { useForkProjectFolders } from "renderer/components/ForkProjectComposer/hooks/useForkProjectFolders";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { showHostServiceUnavailableToast } from "renderer/lib/host-service-unavailable";
 import { useFinalizeProjectSetup } from "renderer/react-query/projects";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
-import { GitHubRepositoryPicker } from "./components/GitHubRepositoryPicker";
 
 interface NewProjectModalProps {
 	open: boolean;
@@ -60,6 +62,10 @@ export function NewProjectModal({
 		null,
 	);
 	const [working, setWorking] = useState(false);
+	const folders = useForkProjectFolders(open, working, name);
+	const [forkConnectionId, setForkConnectionId] = useState<
+		string | undefined
+	>();
 	const cloneAbortRef = useRef<AbortController | null>(null);
 
 	useEffect(() => {
@@ -77,6 +83,7 @@ export function NewProjectModal({
 		setName("");
 		setNameTouched(false);
 		setSelectedRepository(null);
+		setForkConnectionId(undefined);
 		setWorking(false);
 	};
 
@@ -144,13 +151,14 @@ export function NewProjectModal({
 				return;
 			}
 			const client = getHostServiceClientByUrl(activeHostUrl);
-			const result = await client.project.create.mutate(
+			const result = await forkProjectCreator(client, forkConnectionId).mutate(
 				{
 					name: trimmedName,
 					mode: { kind: "clone", parentDir: trimmedParent, url: trimmedUrl },
 				},
 				{ signal: abort.signal },
 			);
+			await folders.attach(client, result.projectId);
 			finalizeSetup(activeHostUrl, result);
 			onSuccess?.({ projectId: result.projectId });
 			reset();
@@ -183,7 +191,7 @@ export function NewProjectModal({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange} modal>
-			<DialogContent className="max-w-[420px]">
+			<DialogContent className="max-h-[90vh] max-w-[420px] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>
 						<Trans>Clone a repository</Trans>
@@ -200,6 +208,7 @@ export function NewProjectModal({
 						disabled={working}
 						hostUrl={activeHostUrl}
 						onSelect={(repository) => {
+							setForkConnectionId(repository.connectionId);
 							setUrl(repository.cloneUrl);
 							setName(deriveProjectNameFromUrl(repository.cloneUrl));
 							setNameTouched(false);
@@ -218,6 +227,7 @@ export function NewProjectModal({
 							onChange={(e) => {
 								setUrl(e.target.value);
 								setSelectedRepository(null);
+								setForkConnectionId(undefined);
 							}}
 							placeholder={t({
 								message: "https://github.com/owner/repo.git or /path/to/repo",
@@ -276,6 +286,7 @@ export function NewProjectModal({
 						</div>
 					</div>
 				</div>
+				{folders.field}
 
 				<DialogFooter>
 					<Button

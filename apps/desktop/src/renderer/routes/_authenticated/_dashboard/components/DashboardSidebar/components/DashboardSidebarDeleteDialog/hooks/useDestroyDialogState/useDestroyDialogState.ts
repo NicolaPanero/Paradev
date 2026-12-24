@@ -93,6 +93,8 @@ export function useDestroyDialogState({
 	}, [open, hostTarget.status, inspect]);
 
 	const preview = inspectState.status === "ready" ? inspectState.preview : null;
+	const eligibleDelete =
+		deleteBranch && preview?.branchDeletion?.eligible === true;
 	const isHostOffline =
 		inspectState.status === "error" && inspectState.hostOffline;
 	const hostId = "hostId" in hostTarget ? hostTarget.hostId : null;
@@ -159,7 +161,11 @@ export function useDestroyDialogState({
 			try {
 				let result: DestroyWorkspaceSuccess;
 				try {
-					result = await destroy({ deleteBranch, force, skipTeardown });
+					result = await destroy({
+						deleteBranch: eligibleDelete,
+						force,
+						skipTeardown,
+					});
 				} catch (firstErr) {
 					const e = firstErr as DestroyWorkspaceError;
 					// Silent force-retry on the dirty-worktree race: preflight said
@@ -170,7 +176,11 @@ export function useDestroyDialogState({
 					// different CONFLICT cause; retrying just races the same
 					// guard).
 					if (e.kind === "conflict" && !force) {
-						result = await destroy({ deleteBranch, force: true, skipTeardown });
+						result = await destroy({
+							deleteBranch: eligibleDelete,
+							force: true,
+							skipTeardown,
+						});
 					} else {
 						throw firstErr;
 					}
@@ -216,7 +226,7 @@ export function useDestroyDialogState({
 		},
 		[
 			destroy,
-			deleteBranch,
+			eligibleDelete,
 			workspaceName,
 			workspaceId,
 			onOpenChange,
@@ -233,11 +243,15 @@ export function useDestroyDialogState({
 	return {
 		deleteBranch,
 		setDeleteBranch,
+		branchDeletion: preview?.branchDeletion,
 		hasChanges: preview?.hasChanges ?? false,
+		forkDirtyFolders: preview?.canDelete ? preview.forkDirtyFolders : undefined,
 		hasUnpushedCommits: preview?.hasUnpushedCommits ?? false,
 		sharesProjectCheckout:
 			preview?.canDelete === true && preview.sharesProjectCheckout === true,
-		canConfirm: preview ? preview.canDelete : !isHostOffline,
+		canConfirm:
+			inspectState.status !== "loading" &&
+			(preview ? preview.canDelete : !isHostOffline),
 		blockingReason: preview && !preview.canDelete ? preview.reason : null,
 		isHostOffline,
 		openHostSettings,

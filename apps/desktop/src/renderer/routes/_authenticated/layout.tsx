@@ -12,6 +12,10 @@ import {
 import { useEffect, useState } from "react";
 import { DndProvider } from "react-dnd";
 import { HiOutlineWifi } from "react-icons/hi2";
+import { ForkAgentCliUpdateNotice } from "renderer/components/ForkAgentCliUpdates";
+import { ForkFlowAlerts } from "renderer/components/ForkIntegrations/components/ForkFlowAlerts";
+import { ForkProjectComposer } from "renderer/components/ForkProjectComposer";
+import { ForkWorktreeCleanupStartup } from "renderer/components/ForkWorktreeCleanup";
 import { Paywall } from "renderer/components/Paywall";
 import { Redirect } from "renderer/components/Redirect";
 import { env } from "renderer/env.renderer";
@@ -21,6 +25,7 @@ import { useSettingsExternalChangeListener } from "renderer/hooks/useSettingsExt
 import { useSignOut } from "renderer/hooks/useSignOut";
 import { dragDropManager } from "renderer/lib/dnd";
 import { electronTrpc } from "renderer/lib/electron-trpc";
+import { isForkProRoute } from "renderer/lib/fork-settings-visibility";
 import { reportRendererError } from "renderer/lib/report-renderer-error";
 import { terminalRuntimeRegistry } from "renderer/lib/terminal/terminal-runtime-registry";
 import { navigateToWorkspaceAndThen } from "renderer/routes/_authenticated/_dashboard/utils/workspace-navigation";
@@ -48,7 +53,12 @@ import {
 import { V1ImportModal } from "renderer/routes/_authenticated/components/V1ImportModal";
 import { useForwardedHotkeys } from "renderer/routes/_authenticated/hooks/useForwardedHotkeys";
 import { useZoomHotkeys } from "renderer/routes/_authenticated/hooks/useZoomHotkeys";
+import {
+	useForkCliOptionsStore,
+	useForkProFeatures,
+} from "renderer/stores/fork-cli-options";
 import { useSettingsStore } from "renderer/stores/settings-state";
+import { syncPersistedStoreAcrossWindows } from "renderer/stores/syncPersistedStoreAcrossWindows";
 import { MOCK_ORG_ID, NOTIFICATION_EVENTS } from "shared/constants";
 import { ChatsStoreBridge } from "./_dashboard/chats/components/ChatsStoreBridge";
 import { AgentHooks } from "./components/AgentHooks";
@@ -107,6 +117,7 @@ function AuthenticatedLayout() {
 		select: (state) => state.matches[state.matches.length - 1]?.pathname ?? "",
 	});
 	const setOriginRoute = useSettingsStore((s) => s.setOriginRoute);
+	const showProFeatures = useForkProFeatures();
 
 	const isSignedIn = env.SKIP_ENV_VALIDATION || !!session?.user;
 	const isOnboarded = env.SKIP_ENV_VALIDATION || !!session?.user?.onboardedAt;
@@ -126,6 +137,7 @@ function AuthenticatedLayout() {
 	const signOut = useSignOut();
 	const [isSigningOut, setIsSigningOut] = useState(false);
 
+	useEffect(() => syncPersistedStoreAcrossWindows(useForkCliOptionsStore), []);
 	useSettingsExternalChangeListener();
 
 	// Seed the parked-terminal eviction cap from settings (SUPER-1545).
@@ -266,6 +278,23 @@ function AuthenticatedLayout() {
 		return onboardingRedirect;
 	}
 
+	if (
+		!showProFeatures &&
+		isForkProRoute(renderedPathname) &&
+		!renderedPathname.startsWith("/tasks")
+	) {
+		return (
+			<Redirect
+				to={
+					renderedPathname.startsWith("/settings/")
+						? "/settings/fork"
+						: "/new-workspace"
+				}
+				replace
+			/>
+		);
+	}
+
 	return (
 		<DndProvider manager={dragDropManager}>
 			<CollectionsProvider>
@@ -302,6 +331,10 @@ function AuthenticatedLayout() {
 									)}
 									<RealtimeNudges />
 									<DaemonAutoUpdateFailureDialog />
+									<ForkAgentCliUpdateNotice />
+									<ForkFlowAlerts />
+									<ForkWorktreeCleanupStartup />
+									<ForkProjectComposer />
 									<InterruptedChatsDialog />
 									<Outlet />
 									<V1ImportModal />

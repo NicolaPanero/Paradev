@@ -15,6 +15,7 @@ import {
 } from "renderer/screens/main/components/WorkspaceView/utils/code-theme";
 import { useSettings } from "renderer/stores/settings";
 import { useResolvedTheme } from "renderer/stores/theme";
+import { getEditorTheme } from "shared/themes";
 import type { DiffAnnotationMetadata } from "../useDiffAnnotations";
 
 export function useDiffCodeViewTheme() {
@@ -36,6 +37,7 @@ export function useDiffCodeViewTheme() {
 	const editorFontSize = Number.isFinite(parsedEditorFontSize)
 		? parsedEditorFontSize
 		: DEFAULT_CODE_EDITOR_FONT_SIZE;
+	const surfaceBg = getEditorTheme(activeTheme).colors.background;
 
 	const style = useMemo(
 		() =>
@@ -56,7 +58,7 @@ export function useDiffCodeViewTheme() {
 				fontVariantLigatures: resolveFontVariantLigatures(
 					fontSettings?.editorLigatures ?? undefined,
 				),
-				backgroundColor: "var(--background)",
+				backgroundColor: surfaceBg,
 			}) as CSSProperties,
 		[
 			activeTheme,
@@ -66,6 +68,7 @@ export function useDiffCodeViewTheme() {
 			fontSettings?.editorLigatures,
 			fontSettings?.editorLineHeight,
 			editorFontSize,
+			surfaceBg,
 		],
 	);
 
@@ -140,8 +143,8 @@ export function useDiffCodeViewTheme() {
 				 * inline on <pre data-diff> from the theme;
 				 * inline beats :host so we override at the pre. */
 				[data-diff] {
-					--diffs-light-bg: var(--background) !important;
-					--diffs-dark-bg: var(--background) !important;
+					--diffs-light-bg: ${surfaceBg} !important;
+					--diffs-dark-bg: ${surfaceBg} !important;
 				}
 				/* Flatten the "N unmodified lines" strip flush to
 				 * the pane edges (kills wrapper/content/expand-
@@ -158,7 +161,7 @@ export function useDiffCodeViewTheme() {
 				}
 			`,
 		}),
-		[activeTheme, diffStyle, expandUnchanged],
+		[activeTheme, diffStyle, expandUnchanged, surfaceBg],
 	);
 
 	return { options, style };

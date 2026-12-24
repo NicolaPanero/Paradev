@@ -37,7 +37,7 @@ interface DashboardSidebarLanesViewProps {
 	workspacesListCollapsed: boolean;
 	workspaceShortcutLabels: Map<string, string>;
 	sortMode: SidebarProjectSortMode;
-	hostFilter: SidebarProjectHostFilter;
+	hostFilter: SidebarProjectHostFilter | null;
 	projectFilterQuery: string;
 	isFilterActive: boolean;
 	hasNoMatches: boolean;

@@ -1,5 +1,4 @@
 import { useLingui } from "@lingui/react/macro";
-import { HIDDEN_MODE_IDS } from "@superset/chat/core";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -23,7 +22,9 @@ import {
 	PILL_TRIGGER_CLASS,
 } from "../../constants";
 import { useOptimisticSelections } from "../../hooks/useOptimisticSelections";
-import { KNOWN_MODES } from "../../utils/modeCopy";
+import { FORK_HIDDEN_MODE_IDS } from "./utils/forkHiddenModes";
+import { FORK_KNOWN_MODES } from "./utils/forkModeCopy";
+import { forkModeOrder } from "./utils/forkModeOrder";
 
 export type SessionMode = { id: string; label: string };
 
@@ -39,7 +40,7 @@ const UNRESTRICTED_TINT = "text-highlight";
 
 export function ModePicker({
 	currentModeId,
-	hiddenModeIds = HIDDEN_MODE_IDS,
+	hiddenModeIds = FORK_HIDDEN_MODE_IDS,
 	iconOnly,
 	modes,
 	onSelect,
@@ -53,11 +54,13 @@ export function ModePicker({
 	const { i18n, t } = useLingui();
 	const { shown, select } = useOptimisticSelections({ mode: currentModeId });
 	const shownModeId = shown("mode");
-	const offeredModes = modes.filter((mode) => !hiddenModeIds.has(mode.id));
+	const offeredModes = modes
+		.filter((mode) => !hiddenModeIds.has(mode.id))
+		.sort((a, b) => forkModeOrder(a.id) - forkModeOrder(b.id));
 	if (offeredModes.length < 2) return null;
 
 	const copyFor = (mode: SessionMode): ModeCopy => {
-		const known = KNOWN_MODES[mode.id];
+		const known = FORK_KNOWN_MODES[mode.id];
 		return {
 			...(known
 				? {

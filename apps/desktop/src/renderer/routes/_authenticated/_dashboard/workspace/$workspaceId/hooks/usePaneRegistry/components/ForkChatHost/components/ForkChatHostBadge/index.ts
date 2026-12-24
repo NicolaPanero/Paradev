@@ -1,0 +1,1 @@
+export { ForkChatHostBadge } from "./ForkChatHostBadge";

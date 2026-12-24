@@ -6,6 +6,7 @@ import { useFeatureFlagEnabled } from "posthog-js/react";
 import { useEffect, useMemo, useRef } from "react";
 import { useHostProjects } from "renderer/hooks/host-projects/useHostProjects";
 import { useHostUrl } from "renderer/hooks/host-service/useHostTargetUrl";
+import { useForkHostId } from "renderer/lib/fork-host-visibility";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { useWorkspaceHostOptions } from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/DashboardNewWorkspaceForm/components/DevicePicker/hooks/useWorkspaceHostOptions";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
@@ -25,9 +26,10 @@ interface ProjectSettingsProps {
 
 export function ProjectSettings({
 	projectId,
-	hostId,
+	hostId: requestedHostId,
 	focusField,
 }: ProjectSettingsProps) {
+	const hostId = useForkHostId(requestedHostId);
 	const navigate = useNavigate();
 	const { t } = useLingui();
 	const usesConfigToml =
