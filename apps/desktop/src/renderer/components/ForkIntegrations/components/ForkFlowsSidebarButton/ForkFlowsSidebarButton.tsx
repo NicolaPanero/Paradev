@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import { useMatchRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Workflow } from "lucide-react";
+import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useForkFlowRuns } from "../../hooks/useForkFlowRuns";
 import { forkFlowNeedsUser } from "../ForkFlows/utils/forkFlowAlert";
 import { ForkSidebarPageButton } from "../ForkSidebarPageButton";

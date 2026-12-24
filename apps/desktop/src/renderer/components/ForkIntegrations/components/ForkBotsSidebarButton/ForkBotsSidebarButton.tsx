@@ -1,7 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { forkBotNeedsUser } from "@superset/shared/fork-integrations";
-import { useMatchRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
+import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useForkBots } from "../../hooks/useForkBots";
 import { ForkSidebarPageButton } from "../ForkSidebarPageButton";
 
