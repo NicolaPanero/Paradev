@@ -47,6 +47,10 @@ export function ForkWhatsNewNotice() {
 			message:
 				"Turn on Ultracode for Claude in the model menu, also for flows and bots.",
 		}),
+		t({
+			message:
+				"Archived workspaces have a tab of their own, and Codex can run at Fast or Ultrafast speed.",
+		}),
 	];
 	const notice: DesktopNotice = {
 		id: `fork-whats-new:${FORK_WHATS_NEW_ID}`,

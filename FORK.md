@@ -2,7 +2,7 @@
 
 Paradev++ è il nuovo nome di Superset++. Fork personale di
 [ParadevAI/Paradev](https://github.com/ParadevAI/Paradev) (già Superset),
-basato sul tag desktop **2.0.22**.
+basato sul tag desktop **2.0.24**.
 Il logo, i dati e gli aggiornamenti restano
 gli stessi: per compatibilità alcuni nomi tecnici sono invariati, come descritto
 in [Identità e nomi tecnici](#identità-e-nomi-tecnici). Usa i servizi ufficiali per
@@ -217,8 +217,9 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   Pulsanti, campi e menu mantengono i propri click.
 - **Settings → Fork → Hide paid features** nasconde anche i selettori del
   dispositivo nella home, in **Workspaces** e nelle impostazioni Git e progetto.
-  In questa modalità la creazione, l’elenco dei workspace e le impostazioni
-  usano il computer locale, anche con una selezione remota salvata o in un link.
+  In questa modalità la creazione, l’elenco dei workspace, la scheda **Archived** e
+  le impostazioni usano il computer locale, anche con una selezione remota salvata
+  o in un link.
 - Nel composer della chat, come nella creazione di un workspace, ci sono il
   selettore del **modello** e il tondino dell’**account** con la quota.
   Il selettore mostra tutti gli agenti come schede: modello ed effort
@@ -647,11 +648,14 @@ richiede un host aggiornato. I workspace esistenti non vengono riallineati.
 ## Archiviazione workspace
 
 **Archive** toglie il workspace dalla barra laterale e conserva cartella, branch e
-modifiche; **Unarchive** lo riporta. Upstream elimina gli archivi dopo un giorno; il
-fork aggiunge **Never** in **Settings → Git** e lo usa come predefinito, anche per i
-workspace archiviati prima dell’aggiornamento. Un valore scelto da te (subito, 1 ora,
-1, 3 o 7 giorni) resta quello scelto. Un client senza l’opzione Never la mostra come
-7 giorni, ma l’host non elimina nulla.
+modifiche. Gli archivi stanno nella scheda **Archived** della pagina **Workspaces**:
+**Restore** riporta il workspace, **Delete forever** lo elimina. Upstream elimina gli
+archivi dopo un giorno; il fork aggiunge **Never** e lo usa come predefinito, anche per
+i workspace archiviati prima dell’aggiornamento. La scelta è in **Settings → Git** e in
+cima alla scheda **Archived**; con **Never** ogni riga mostra da quanto è archiviata e
+non una scadenza. Un valore scelto da te (subito, 1 ora, 1, 3 o 7 giorni) resta quello
+scelto. Un client senza l’opzione Never la mostra come 7 giorni, ma l’host non elimina
+nulla.
 
 Un minuto dopo l’archiviazione l’host chiude chat e terminali del workspace ed esegue
 lo script di teardown del progetto; ripristinandolo viene rieseguito il setup.
@@ -1017,7 +1021,12 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
 - Archivi: il codice del fork che legge `archivedAt` usa `tombstoned`,
   `notTombstoned` e `isTombstoned` di `archive-state.ts`. “Never” è un numero finito
   di ore (`fork-archive-retention.ts`) salvato all’avvio da `fork-archive-default.ts`
-  se manca una scelta; in `archived-workspace-cleanup.ts` c’è solo l’opzione in più.
+  se manca una scelta; in `archived-workspace-cleanup.ts` c’è solo l’opzione in più e in
+  `archivedDeletesAt.ts` una condizione, perché un archivio senza scadenza non mostri i
+  100 anni rimasti.
+  La scheda **Archived** passa da `useForkWorkspacesDeviceFilter` in
+  `workspaces/page.tsx`; una condizione in `useAccessibleWorkspaces.ts` esclude il cloud
+  quando **Hide paid features** è attivo.
 - Router: `agent-setup/src/fork-pinned-router.ts` esclude gli account scelti nei
   wrapper; `agent-router/fork-default-route.ts` e
   `terminal-agents/fork-configured-account.ts` decidono quando un avvio è instradato.

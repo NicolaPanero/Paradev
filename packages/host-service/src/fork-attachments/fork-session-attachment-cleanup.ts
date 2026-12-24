@@ -5,7 +5,7 @@ import {
 } from "@superset/chat-runtime";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { deleteAttachment } from "../trpc/router/attachments/storage";
+import { forkDeleteAttachment } from "./fork-delete-attachment";
 
 const attachmentIdSchema = z.uuid();
 
@@ -42,7 +42,7 @@ export function forkCleanupSessionAttachments(
 	for (const { attachmentId } of attachments) {
 		if (!attachmentIdSchema.safeParse(attachmentId).success) continue;
 		try {
-			deleteAttachment(attachmentId, baseDirOverride);
+			forkDeleteAttachment(attachmentId, baseDirOverride);
 		} catch (error) {
 			warnings.push(
 				`Failed to remove session attachment ${attachmentId}: ${error}`,

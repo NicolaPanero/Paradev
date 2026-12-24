@@ -44,6 +44,17 @@ test("hidden device controls use local targets even with remembered remote or al
 	});
 });
 
+test("the Archived tab lists other devices only when device controls are shown", () => {
+	useForkCliOptionsStore.setState({ hideProFeatures: true });
+	useWorkspacesFilterStore.setState({ whereFilter: "remote-host" });
+	const { result } = renderHook(() =>
+		useForkWorkspacesDeviceFilter(WHERE_FILTER_ANYWHERE),
+	);
+	expect(result.current).toBe(WHERE_FILTER_THIS_DEVICE);
+	act(() => useForkCliOptionsStore.setState({ hideProFeatures: false }));
+	expect(result.current).toBe(WHERE_FILTER_ANYWHERE);
+});
+
 test("the shared settings device selector follows the Fork Settings flag live", () => {
 	useForkCliOptionsStore.setState({ hideProFeatures: true });
 	const view = render(

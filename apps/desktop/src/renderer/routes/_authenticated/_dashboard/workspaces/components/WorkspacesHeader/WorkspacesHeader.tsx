@@ -9,7 +9,10 @@ import type {
 	WorkspaceHostFilterOption,
 	WorkspaceProjectOption,
 } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
-import { useWorkspacesFilterStore } from "renderer/routes/_authenticated/_dashboard/workspaces/stores/workspacesFilterStore";
+import {
+	BUILT_IN_VIEW_ARCHIVED,
+	useWorkspacesFilterStore,
+} from "renderer/routes/_authenticated/_dashboard/workspaces/stores/workspacesFilterStore";
 import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { V2WorkspacesFilterBar } from "./components/V2WorkspacesFilterBar";
 import { V2WorkspacesViewsBar } from "./components/V2WorkspacesViewsBar";
@@ -42,6 +45,9 @@ export function WorkspacesHeader({
 		(state) => state.setSearchQuery,
 	);
 	const openNewWorkspace = useOpenNewWorkspace();
+	const hasFilters = useWorkspacesFilterStore(
+		(state) => state.activeViewId !== BUILT_IN_VIEW_ARCHIVED,
+	);
 	const showProFeatures = useForkProFeatures();
 	const forkCloudEnabled = cloudEnabled && showProFeatures;
 
@@ -78,14 +84,16 @@ export function WorkspacesHeader({
 				}
 			/>
 			<V2WorkspacesViewsBar cloudEnabled={forkCloudEnabled} />
-			<V2WorkspacesFilterBar
-				hostOptions={hostOptions}
-				projectOptions={projectOptions}
-				creatorOptions={creatorOptions}
-				hostsById={hostsById}
-				projectsById={projectsById}
-				cloudEnabled={forkCloudEnabled}
-			/>
+			{hasFilters ? (
+				<V2WorkspacesFilterBar
+					hostOptions={hostOptions}
+					projectOptions={projectOptions}
+					creatorOptions={creatorOptions}
+					hostsById={hostsById}
+					projectsById={projectsById}
+					cloudEnabled={forkCloudEnabled}
+				/>
+			) : null}
 		</div>
 	);
 }
