@@ -14,6 +14,7 @@ import {
 import type { ForkJiraAgentChoice } from "../../components/ForkJiraAutomationAgent";
 import type { ForkListedRule, ForkRuleRequest } from "../../types";
 import {
+	FORK_BOT_PROMPT,
 	FORK_RUN_TEMPLATES,
 	type ForkAutomationSourceKind,
 } from "../forkAutomationTemplates";
@@ -35,6 +36,8 @@ export interface ForkFlowDraft {
 	projectId: string;
 	/** Null for an automation that makes a single run. */
 	steps: ForkFlowSteps | null;
+	/** The bot that gets the events, "" until the user chooses it, null for none. */
+	botId: string | null;
 	ticket: ForkFlowTicketTarget | null;
 	/** Empty until the user names it. */
 	name: string;
@@ -71,17 +74,42 @@ export function forkFlowSteps(
 	};
 }
 
-/** What the form proposes for a flow, or for a single run. */
-function standard(
-	kind: ForkAutomationSourceKind,
-	flow: boolean,
-): Pick<ForkFlowDraft, "prompt" | "jiraStart" | "retryLimit" | "targetLimit"> {
-	const { prompt, ...limits } = FORK_RUN_TEMPLATES[kind];
+type Shape = Pick<ForkFlowDraft, "steps" | "botId">;
+
+/** What the form proposes for a flow, for a single run, or for a bot. */
+function standard({
+	kind,
+	steps,
+	botId,
+}: Shape & Pick<ForkFlowDraft, "kind">): Pick<
+	ForkFlowDraft,
+	"prompt" | "jiraStart" | "retryLimit" | "targetLimit"
+> {
+	const template = FORK_RUN_TEMPLATES[kind];
+	const flow = steps !== null && botId === null;
 	return {
-		prompt: flow ? FORK_FLOW_PROMPTS.analyze : prompt,
+		...template,
+		...(flow ? { prompt: FORK_FLOW_PROMPTS.analyze } : {}),
+		...(botId === null ? {} : { prompt: FORK_BOT_PROMPT, targetLimit: null }),
 		// The proposed instructions of a single run only read the issue.
 		jiraStart: flow || kind !== "jira" ? "inherit" : "keep",
-		...limits,
+	};
+}
+
+/** Changes how the draft works, with the proposals that the user did not touch. */
+function reshape(draft: ForkFlowDraft, shape: Partial<Shape>): ForkFlowDraft {
+	const next = { ...draft, ...shape };
+	const before = standard(draft);
+	const after = standard(next);
+	return {
+		...next,
+		prompt: draft.prompt === before.prompt ? after.prompt : draft.prompt,
+		jiraStart:
+			draft.jiraStart === before.jiraStart ? after.jiraStart : draft.jiraStart,
+		targetLimit:
+			draft.targetLimit === before.targetLimit
+				? after.targetLimit
+				: draft.targetLimit,
 	};
 }
 
@@ -90,30 +118,31 @@ export function forkWithSteps(
 	draft: ForkFlowDraft,
 	steps: ForkFlowSteps | null,
 ): ForkFlowDraft {
-	const before = standard(draft.kind, !!draft.steps);
-	const after = standard(draft.kind, !!steps);
-	return {
-		...draft,
-		steps,
-		prompt: draft.prompt === before.prompt ? after.prompt : draft.prompt,
-		jiraStart:
-			draft.jiraStart === before.jiraStart ? after.jiraStart : draft.jiraStart,
-	};
+	return reshape(draft, { steps });
+}
+
+/** Gives the events to a bot, or to a new agent each time. */
+export function forkWithBot(
+	draft: ForkFlowDraft,
+	botId: string | null,
+): ForkFlowDraft {
+	return reshape(draft, { botId });
 }
 
 export function forkNewDraft(
 	kind: ForkAutomationSourceKind,
 	{ hasJira, ...fields }: Partial<ForkFlowDraft> & { hasJira: boolean },
 ): ForkFlowDraft {
-	const flow = FORK_FLOW_STARTS.includes(kind);
+	const { botId = null } = fields;
+	const steps = FORK_FLOW_STARTS.includes(kind)
+		? forkFlowSteps("approve_fix", hasJira && kind !== "jira")
+		: null;
 	return {
 		connectionId: "",
 		jql: "",
 		sentry: FORK_SENTRY_DEFAULT_SEARCH,
 		projectId: "",
-		steps: flow
-			? forkFlowSteps("approve_fix", hasJira && kind !== "jira")
-			: null,
+		steps,
 		ticket: null,
 		name: "",
 		agent: { agent: "", surface: "chat" },
@@ -131,8 +160,9 @@ export function forkNewDraft(
 		days: [1, 2, 3, 4, 5],
 		time: "09:00",
 		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-		...standard(kind, flow),
+		...standard({ kind, steps, botId }),
 		...fields,
+		botId,
 		kind,
 	};
 }
@@ -144,6 +174,7 @@ export function forkDraftOfRule(rule: ForkListedRule): ForkFlowDraft {
 	const source = (options?.sourceConfig ?? {}) as Partial<
 		Pick<ForkFlowDraft, "sentry" | "days" | "time" | "timeZone">
 	>;
+	const botId = options?.botId ?? null;
 	const known = forkNewDraft(kind, { hasJira: false });
 	return {
 		...known,
@@ -151,7 +182,9 @@ export function forkDraftOfRule(rule: ForkListedRule): ForkFlowDraft {
 		jql: rule.jql,
 		sentry: source.sentry ?? known.sentry,
 		projectId: rule.projectId,
-		steps: flow?.steps ?? null,
+		// A bot leaves the steps as proposed, for a user who goes back to an agent.
+		steps: botId ? known.steps : (flow?.steps ?? null),
+		botId,
 		ticket: flow?.ticket ?? null,
 		name: rule.name,
 		agent: {
@@ -246,6 +279,7 @@ export function forkFlowConfigOf(
 }
 
 export type ForkFlowGap =
+	| "bot"
 	| "connection"
 	| "query"
 	| "days"
@@ -266,6 +300,7 @@ export function forkFlowGap(draft: ForkFlowDraft): ForkFlowGap | null {
 	)
 		return "query";
 	if (kind === "schedule" && (!draft.days.length || !draft.time)) return "days";
+	if (draft.botId === "") return "bot";
 	if (!draft.projectId) return "project";
 	if (forkFlowUsesTicket(draft) && !draft.ticket) return "ticket";
 	if (!draft.agent.agent) return "agent";
@@ -281,25 +316,29 @@ export function forkFlowRequest(
 	draft: ForkFlowDraft,
 	{ name, language }: { name: string; language: string | null },
 ): ForkRuleRequest {
-	const { kind, steps, agent } = draft;
-	const flow = steps ? forkFlowConfigOf({ ...draft, steps }, language) : null;
+	const { kind, steps, agent, botId } = draft;
+	const flow =
+		steps && !botId ? forkFlowConfigOf({ ...draft, steps }, language) : null;
 	return {
 		connectionId: draft.connectionId,
 		projectId: draft.projectId,
 		name: draft.name.trim() || name,
 		jql: kind === "jira" ? draft.jql : "",
 		agent: agent.agent,
-		launch: {
-			surface: flow ? "chat" : agent.surface,
-			model: agent.model,
-			effort: agent.effort,
-			ultracode: agent.ultracode,
-			accountSelection: agent.accountSelection,
-		},
+		launch: botId
+			? undefined
+			: {
+					surface: flow ? "chat" : agent.surface,
+					model: agent.model,
+					effort: agent.effort,
+					ultracode: agent.ultracode,
+					accountSelection: agent.accountSelection,
+				},
 		prompt: draft.prompt,
 		options: {
 			sourceKind: kind,
 			flow,
+			botId,
 			...(kind === "schedule"
 				? {
 						schedule: {
@@ -316,7 +355,7 @@ export function forkFlowRequest(
 			workspaceTags: draft.tags,
 			refire: draft.refire,
 			catchupMinutes: draft.catchupMinutes,
-			verifyCommand: flow ? null : draft.checkCommand.trim() || null,
+			verifyCommand: flow || botId ? null : draft.checkCommand.trim() || null,
 			retryLimit: draft.retryLimit,
 			targetLimit: draft.targetLimit,
 		},

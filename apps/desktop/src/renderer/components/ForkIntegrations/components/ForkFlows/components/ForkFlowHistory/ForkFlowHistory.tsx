@@ -21,7 +21,9 @@ export function ForkFlowHistory({
 			(run.state === "done" || run.state === "discarded") &&
 			(!rule || run.ruleId === rule),
 	);
-	const single = rules.filter(({ options }) => !options?.flow);
+	const single = rules.filter(
+		({ options }) => !options?.flow && !options?.botId,
+	);
 	return (
 		<div className="space-y-8">
 			{closed.length > 0 && (

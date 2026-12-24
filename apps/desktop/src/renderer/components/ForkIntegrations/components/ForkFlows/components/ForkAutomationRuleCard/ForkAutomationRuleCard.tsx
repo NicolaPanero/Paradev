@@ -38,12 +38,15 @@ export function ForkAutomationRuleCard({
 	const cache = useQueryClient();
 	const [panel, setPanel] = useState<Panel | null>(initialPanel);
 	const kind = rule.options?.sourceKind ?? "jira";
+	const forBot = !!rule.options?.botId;
 	const source = FORK_AUTOMATION_SOURCES.find((item) => item.kind === kind);
 	const paused = rule.options?.pausedReason;
 	const off = !rule.enabled || !!paused;
 	const ticket = rule.options?.flow?.ticket;
 	const jiraAccount =
-		kind === "jira" ? rule.connectionId : (ticket?.connectionId ?? "");
+		kind === "jira" && !forBot
+			? rule.connectionId
+			: (ticket?.connectionId ?? "");
 	const jiraProject =
 		kind === "jira" ? forkQueryProject(rule.jql) : ticket?.projectKey;
 	const change = useMutation({
@@ -121,7 +124,7 @@ export function ForkAutomationRuleCard({
 					<Trans>Delete</Trans>
 				</ForkConfirmButton>
 			</header>
-			{source && kind !== "jira" && kind !== "sentry" && (
+			{source && !forBot && kind !== "jira" && kind !== "sentry" && (
 				<p className="text-xs text-muted-foreground">
 					{i18n._(source.description)}
 				</p>
@@ -206,7 +209,7 @@ export function ForkAutomationRuleCard({
 					</Button>
 				)}
 				<Button type="button" size="xs" variant="ghost" onClick={onRuns}>
-					<Trans>Runs</Trans>
+					{forBot ? <Trans>Open the bot</Trans> : <Trans>Runs</Trans>}
 					{!!rule.attention && (
 						<span className="ml-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">
 							{rule.attention}

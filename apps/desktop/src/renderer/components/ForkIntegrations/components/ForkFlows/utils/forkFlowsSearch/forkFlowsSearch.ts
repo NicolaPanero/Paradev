@@ -21,6 +21,8 @@ export interface ForkFlowsSearch extends ForkTasksSearch {
 	start?: ForkAutomationSourceKind;
 	/** The automation whose runs, or whose start panel, the tab shows. */
 	rule?: string;
+	/** The bot that a new automation wakes up. */
+	bot?: string;
 	search?: string;
 }
 
@@ -38,6 +40,7 @@ export function forkFlowsSearch(
 		start: FORK_AUTOMATION_SOURCES.find(({ kind }) => kind === search.start)
 			?.kind,
 		rule: text(search.rule),
+		bot: text(search.bot),
 		search: text(search.search),
 	};
 }

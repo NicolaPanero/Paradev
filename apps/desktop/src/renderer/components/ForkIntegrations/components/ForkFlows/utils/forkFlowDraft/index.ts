@@ -11,5 +11,6 @@ export {
 	forkFlowUsesTicket,
 	forkNewDraft,
 	forkReviewerFor,
+	forkWithBot,
 	forkWithSteps,
 } from "./forkFlowDraft";

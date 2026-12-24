@@ -15,7 +15,7 @@ export function ForkFlowRunOptions({
 }) {
 	const { t } = useLingui();
 	const id = useId();
-	const { kind } = draft;
+	const { kind, botId } = draft;
 	return (
 		<>
 			{kind === "jira" && (
@@ -61,32 +61,34 @@ export function ForkFlowRunOptions({
 					/>
 				</ForkField>
 			)}
-			<ForkField
-				id={`${id}-launch`}
-				label={<Trans>Launch attempts</Trans>}
-				hint={
-					<Trans>
-						A launch that fails is tried again after 1, 5 and 15 minutes. Three
-						failures in a row pause the automation.
-					</Trans>
-				}
-			>
-				<Input
+			{botId === null && (
+				<ForkField
 					id={`${id}-launch`}
-					type="number"
-					min={1}
-					max={5}
-					value={draft.retryLimit}
-					onChange={(event) =>
-						onChange({
-							retryLimit: Math.min(
-								5,
-								Math.max(1, Number(event.target.value) || 1),
-							),
-						})
+					label={<Trans>Launch attempts</Trans>}
+					hint={
+						<Trans>
+							A launch that fails is tried again after 1, 5 and 15 minutes.
+							Three failures in a row pause the automation.
+						</Trans>
 					}
-				/>
-			</ForkField>
+				>
+					<Input
+						id={`${id}-launch`}
+						type="number"
+						min={1}
+						max={5}
+						value={draft.retryLimit}
+						onChange={(event) =>
+							onChange({
+								retryLimit: Math.min(
+									5,
+									Math.max(1, Number(event.target.value) || 1),
+								),
+							})
+						}
+					/>
+				</ForkField>
+			)}
 		</>
 	);
 }

@@ -6,6 +6,7 @@ import { StoryRouter } from "renderer/lib/storybook/StoryRouter";
 import { HostWorkspacesContext } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider/HostWorkspacesProvider";
 import { LocalHostServiceContext } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider/LocalHostServiceProvider";
 import { expect, userEvent, within } from "storybook/test";
+import { freeBot } from "../ForkBots/fixtures";
 import {
 	analyzingRun,
 	askFixRun,
@@ -13,7 +14,7 @@ import {
 	readyRun,
 } from "./components/ForkFlowCard/fixtures";
 import { ForkFlows } from "./ForkFlows";
-import { flowRule, forkAutomationStoryClient, rule } from "./fixtures";
+import { botRule, flowRule, forkAutomationStoryClient, rule } from "./fixtures";
 
 const runs = [askFixRun, readyRun, analyzingRun, doneRun].map((run, index) => ({
 	...run,
@@ -90,5 +91,28 @@ export const NewManualFlow: Story = {
 		await expect(
 			page.getByRole("radio", { name: /Do everything/ }),
 		).toBeChecked();
+	},
+};
+export const WakesABot: Story = {
+	args: { search: { edit: "new", start: "sentry" } },
+	parameters: {
+		client: () =>
+			forkAutomationStoryClient({ rules: [botRule], bots: [freeBot] }),
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await expect(
+			await page.findByText("How much does it do by itself?"),
+		).toBeVisible();
+		await userEvent.click(
+			page.getByRole("radio", { name: /One of your bots/ }),
+		);
+		await expect(page.getByRole("combobox", { name: "Bot" })).toHaveValue(
+			freeBot.id,
+		);
+		await expect(page.queryByText("How much does it do by itself?")).toBeNull();
+		await expect(page.getByLabelText("Instructions")).toHaveValue(
+			botRule.prompt,
+		);
 	},
 };

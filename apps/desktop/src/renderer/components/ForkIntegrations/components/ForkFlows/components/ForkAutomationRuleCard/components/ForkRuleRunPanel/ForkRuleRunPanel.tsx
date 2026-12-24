@@ -130,7 +130,7 @@ export function ForkRuleRunPanel({
 					{forkFlowErrorText(run.error.message)}
 				</p>
 			)}
-			{prompt && kind === "jira" && (
+			{prompt && kind === "jira" && !rule.options?.botId && (
 				<p className="text-xs">
 					<Trans>Jira status on start</Trans> ·{" "}
 					<ForkAutomationStatus
