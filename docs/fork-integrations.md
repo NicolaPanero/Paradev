@@ -262,6 +262,21 @@ Templates prefill the trigger, prompt and limits for triage, review fixes,
 failed checks and a daily digest file. The hosted Paradev automation service is
 never used; with **Hide paid features** its screens and requests stay off.
 
+### An automation can wake a bot (integration version 13)
+
+**One of your bots** under "Who takes care of it?" sends each event of a single
+run to a bot instead of a new agent: see [Bots](fork-bots.md). The event goes to
+the chat of the bot. No workspace is made, the run does not use the queue of
+**Activity**, and its history is on the page of the bot. The limit of runs per
+issue or pull request still applies. A bot cannot run a flow with steps.
+
+The rule still needs a project. For a schedule, a Jira issue, a Sentry error or a
+manual start the app chooses it, because the bot does not work in it. When the
+project is deleted, the rule moves to another one. When the bot is deleted, the
+rule stops until you choose another bot or an agent.
+
+An older desktop leaves the bot of a rule as it is when it edits the rule.
+
 ### Merge transitions and request limits
 
 The move configured for a merge stays pending until Jira answers: network
@@ -407,6 +422,9 @@ No provider endpoint is built into the fork.
 New host APIs are additive: `forkConnections`, `forkScm`, `forkTasks`.
 The renderer probes `forkConnections.list` and leaves legacy GitHub flows
 available on older hosts. No released upstream procedure changes its shape.
+
+Version 13 adds [bots](fork-bots.md). With an older host the sidebar has no
+**Bots** entry and the automation form offers no bot.
 
 Version 12 adds the Sentry connection and flows. An older host shows only the
 automations it supports.
