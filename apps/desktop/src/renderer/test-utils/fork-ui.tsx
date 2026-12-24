@@ -10,9 +10,8 @@ import type { ReactNode } from "react";
 const registered = GlobalRegistrator.isRegistered;
 if (!registered) GlobalRegistrator.register();
 notifyManager.setScheduler((callback) => queueMicrotask(callback));
-export const { act, cleanup, render, renderHook, fireEvent } = await import(
-	"@testing-library/react"
-);
+export const { act, cleanup, render, renderHook, fireEvent, waitFor } =
+	await import("@testing-library/react");
 const clients: QueryClient[] = [];
 afterEach(async () => {
 	cleanup();

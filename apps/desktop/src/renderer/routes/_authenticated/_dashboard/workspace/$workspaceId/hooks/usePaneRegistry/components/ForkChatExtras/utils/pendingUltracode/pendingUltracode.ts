@@ -8,15 +8,18 @@ export function setPendingUltracode(terminalId: string): void {
 	pending.add(terminalId);
 }
 
-/** The change to send, once: null while the options are not listed or nothing is asked. */
+/**
+ * The change to send, once. The choice waits until the chat lists ultracode:
+ * the first options can be those of another model.
+ */
 export function takePendingUltracode(
 	terminalId: string,
 	configOptions: SessionConfigOption[],
 ): { configId: string; value: string } | null {
-	if (!pending.has(terminalId) || configOptions.length === 0) return null;
+	const option = pending.has(terminalId) && ultracodeOption(configOptions);
+	if (!option) return null;
 	pending.delete(terminalId);
-	const option = ultracodeOption(configOptions);
-	return option && option.currentValue !== "on"
-		? { configId: option.id, value: "on" }
-		: null;
+	return option.currentValue === "on"
+		? null
+		: { configId: option.id, value: "on" };
 }

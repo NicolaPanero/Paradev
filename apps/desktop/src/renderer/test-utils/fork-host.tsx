@@ -60,6 +60,7 @@ export function forkHost({
 		links: [httpBatchLink({ url: `${hostUrl}/trpc`, transformer: superjson })],
 	});
 	return {
+		client: query.client,
 		wrapper: ({ children }: { children: ReactNode }) => (
 			<query.wrapper>
 				<electronTrpc.Provider client={electron} queryClient={query.client}>

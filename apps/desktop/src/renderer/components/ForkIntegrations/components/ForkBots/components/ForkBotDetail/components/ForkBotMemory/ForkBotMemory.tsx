@@ -13,13 +13,13 @@ export function ForkBotMemory({ id }: { id: string }) {
 	const { t } = useLingui();
 	const { client, hostUrl } = useForkConnections();
 	const cache = useQueryClient();
-	const [draft, setDraft] = useState<string | null>(null);
+	const [edit, setEdit] = useState<{ text: string; from: Memory } | null>(null);
 	const queryKey = ["fork-integrations", hostUrl, "bot-memory", id];
 	const memory = useQuery({
 		queryKey,
 		queryFn: () => required(client).forkTasks.botMemory.query({ id }),
 		enabled: !!client,
-		refetchInterval: draft === null ? 15_000 : false,
+		refetchInterval: edit ? false : 15_000,
 		retry: false,
 		networkMode: "always",
 	});
@@ -28,7 +28,7 @@ export function ForkBotMemory({ id }: { id: string }) {
 			api.botSaveMemory.mutate({ id, ...input }),
 		(saved: Memory) => {
 			cache.setQueryData(queryKey, saved);
-			setDraft(null);
+			setEdit(null);
 		},
 	);
 	if (memory.error)
@@ -50,9 +50,12 @@ export function ForkBotMemory({ id }: { id: string }) {
 				<Trans>It has no memory yet. It starts one when it first works.</Trans>
 			</p>
 		);
-	const isChanged = draft !== null && draft !== saved.text;
+	const change = (text: string) => {
+		const from = edit?.from ?? saved;
+		setEdit(text === from.text ? null : { text, from });
+	};
 	const discard = () => {
-		setDraft(null);
+		setEdit(null);
 		save.reset();
 		void memory.refetch();
 	};
@@ -61,14 +64,14 @@ export function ForkBotMemory({ id }: { id: string }) {
 			<Textarea
 				className="max-h-96 min-h-28 resize-y font-mono text-xs md:text-xs"
 				aria-label={t({ message: "Memory" })}
-				value={draft ?? saved.text}
-				onChange={(event) => setDraft(event.target.value)}
+				value={edit?.text ?? saved.text}
+				onChange={(event) => change(event.target.value)}
 			/>
 			<div className="flex flex-wrap items-center gap-2">
 				<p className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
 					{saved.path}
 				</p>
-				{isChanged && (
+				{edit && (
 					<>
 						<Button type="button" size="xs" variant="ghost" onClick={discard}>
 							<Trans>Discard changes</Trans>
@@ -78,7 +81,7 @@ export function ForkBotMemory({ id }: { id: string }) {
 							size="xs"
 							disabled={save.isPending}
 							onClick={() =>
-								save.mutate({ text: draft, revision: saved.revision })
+								save.mutate({ text: edit.text, revision: edit.from.revision })
 							}
 						>
 							<Trans>Save</Trans>

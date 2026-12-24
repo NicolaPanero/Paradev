@@ -3,6 +3,8 @@ import {
 	FORK_FLOW_PRESETS,
 	FORK_FLOW_PROMPTS,
 	FORK_SENTRY_DEFAULT_SEARCH,
+	type ForkBot,
+	type ForkConnection,
 	type ForkFlowAgent,
 	type ForkFlowConfig,
 	type ForkFlowPreset,
@@ -213,6 +215,55 @@ export function forkDraftOfRule(rule: ForkListedRule): ForkFlowDraft {
 		days: source.days ?? known.days,
 		time: source.time ?? known.time,
 		timeZone: source.timeZone ?? known.timeZone,
+	};
+}
+
+/** The pull requests of one repository, unlike the other events. */
+export function forkNeedsProject(kind: ForkAutomationSourceKind): boolean {
+	return kind === "pr_comments" || kind === "ci_failure";
+}
+
+/** The draft with a proposal for everything that the user did not choose. */
+export function forkFilledDraft(
+	saved: ForkFlowDraft,
+	{
+		bots,
+		accounts,
+		projects,
+		agents,
+		preferred,
+	}: {
+		bots: ForkBot[];
+		accounts: Pick<ForkConnection, "id" | "isDefault">[];
+		projects: { id: string }[];
+		agents: Parameters<typeof forkReviewerFor>[0];
+		preferred: string;
+	},
+): ForkFlowDraft {
+	const { kind, botId, connectionId } = saved;
+	const bot = bots.find((item) => item.id === botId);
+	const agent = saved.agent.agent || bot?.agent.agent || preferred;
+	const [first, ...others] = projects;
+	// Each automation has a project, but only these events of a bot use it.
+	const ofBot =
+		bot && !forkNeedsProject(kind)
+			? (projects.find(({ id }) => bot.projectIds.includes(id)) ?? first)
+			: undefined;
+	const project = ofBot ?? (others.length ? undefined : first);
+	const account = connectionId
+		? accounts.find((item) => item.id === connectionId)
+		: (accounts.find((item) => item.isDefault) ?? accounts[0]);
+	return {
+		...saved,
+		botId: botId === null ? null : (bot?.id ?? ""),
+		steps: botId === null ? saved.steps : null,
+		connectionId: account?.id ?? "",
+		projectId: saved.projectId || (project?.id ?? ""),
+		agent: { ...saved.agent, agent },
+		reviewAgent:
+			saved.reviewAgent === undefined
+				? forkReviewerFor(agents, agent)
+				: saved.reviewAgent,
 	};
 }
 

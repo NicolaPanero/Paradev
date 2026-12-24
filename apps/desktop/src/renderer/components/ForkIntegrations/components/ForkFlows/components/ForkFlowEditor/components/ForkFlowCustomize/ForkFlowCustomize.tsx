@@ -6,7 +6,10 @@ import { Input } from "@superset/ui/input";
 import { type ReactNode, useId } from "react";
 import { useHostTagFolders } from "renderer/hooks/host-projects/useHostTagFolders";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
-import type { ForkFlowDraft } from "../../../../utils/forkFlowDraft";
+import {
+	type ForkFlowDraft,
+	forkNeedsProject,
+} from "../../../../utils/forkFlowDraft";
 import { ForkField } from "../ForkField";
 import { ForkFlowAgents } from "./components/ForkFlowAgents";
 import { ForkFlowFolder } from "./components/ForkFlowFolder";
@@ -36,7 +39,7 @@ export function ForkFlowCustomize({
 	const { kind, projectId, steps, checkTries } = draft;
 	const forBot = draft.botId !== null;
 	const tries = formatNumber(checkTries);
-	const inWorkspace = kind === "pr_comments" || kind === "ci_failure";
+	const inWorkspace = forkNeedsProject(kind);
 	return (
 		<div className="space-y-5">
 			<ForkField id={`${id}-name`} label={<Trans>Name</Trans>}>

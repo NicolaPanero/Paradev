@@ -28,10 +28,12 @@ import {
 	FORK_FLOW_STARTS,
 	type ForkFlowDraft,
 	forkDraftOfRule,
+	forkFilledDraft,
 	forkFlowGap,
 	forkFlowName,
 	forkFlowRequest,
 	forkFlowUsesTicket,
+	forkNeedsProject,
 	forkNewDraft,
 	forkReviewerFor,
 	forkWithBot,
@@ -108,31 +110,15 @@ export function ForkFlowEditor({
 	});
 	const kind = saved?.kind;
 	const accounts = kind === "sentry" || kind === "jira" ? accountsOf(kind) : [];
-	const [onlyProject, ...moreProjects] = projects.data ?? [];
-	const bot = bots.find((item) => item.id === saved?.botId);
-	const inProject = kind === "pr_comments" || kind === "ci_failure";
-	const ofBot =
-		bot && !inProject ? (bot.projectIds[0] ?? onlyProject?.id) : undefined;
-	const author = bot?.agent.agent ?? (saved?.agent.agent || preferred);
-	const draft: ForkFlowDraft | null = saved && {
-		...saved,
-		botId: saved.botId === null ? null : (bot?.id ?? ""),
-		steps: saved.botId === null ? saved.steps : null,
-		connectionId: accounts.some((item) => item.id === saved.connectionId)
-			? saved.connectionId
-			: saved.connectionId
-				? ""
-				: ((accounts.find((item) => item.isDefault) ?? accounts[0])?.id ?? ""),
-		projectId:
-			saved.projectId ||
-			ofBot ||
-			(onlyProject && moreProjects.length === 0 ? onlyProject.id : ""),
-		agent: { ...saved.agent, agent: author },
-		reviewAgent:
-			saved.reviewAgent === undefined
-				? forkReviewerFor(agents, author)
-				: saved.reviewAgent,
-	};
+	const draft =
+		saved &&
+		forkFilledDraft(saved, {
+			bots,
+			accounts,
+			projects: projects.data ?? [],
+			agents,
+			preferred,
+		});
 	const source = FORK_AUTOMATION_SOURCES.find((item) => item.kind === kind);
 	const name = draft
 		? forkFlowName(draft, {
@@ -178,6 +164,8 @@ export function ForkFlowEditor({
 	const gap = draft && forkFlowGap(draft);
 	const canFlow = !!kind && FORK_FLOW_STARTS.includes(kind);
 	const forBot = !!draft && draft.botId !== null;
+	const asksProject =
+		!forBot || forkNeedsProject(draft.kind) || projects.data?.length === 0;
 	const usesTicket = !!draft && forkFlowUsesTicket(draft);
 	const jira =
 		kind === "jira"
@@ -238,7 +226,7 @@ export function ForkFlowEditor({
 								}
 							/>
 						)}
-						{(!forBot || inProject || !draft.projectId) && (
+						{asksProject && (
 							<ForkField
 								id={`${id}-project`}
 								label={<Trans>Project</Trans>}
@@ -334,7 +322,9 @@ export function ForkFlowEditor({
 									draft={draft}
 									name={name}
 									others={
-										forkReviewerFor(agents, author) ?? { agent: preferred }
+										forkReviewerFor(agents, draft.agent.agent) ?? {
+											agent: preferred,
+										}
 									}
 									onChange={change}
 									status={

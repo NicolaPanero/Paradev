@@ -9,7 +9,7 @@ function open(
 	overrides: Partial<Parameters<typeof useForkDirectSwitch>[0]> = {},
 ) {
 	const run = mock(async () => true);
-	const isBusy = mock(async () => false);
+	const mustAsk = mock(async () => false);
 	const view = renderHook(
 		(props: Parameters<typeof useForkDirectSwitch<Request>>[0]) =>
 			useForkDirectSwitch(props),
@@ -18,23 +18,23 @@ function open(
 				request,
 				ready: true,
 				possible: true,
-				isBusy,
+				mustAsk,
 				run,
 				...overrides,
 			},
 		},
 	);
-	return { ...view, run, isBusy };
+	return { ...view, run, mustAsk };
 }
 
 test("a direct switch runs once, as soon as everything it needs is loaded", async () => {
 	const request = { direct: true };
 	const run = mock(async () => true);
-	const isBusy = async () => false;
-	const { result, rerender } = open(request, { ready: false, run, isBusy });
+	const mustAsk = async () => false;
+	const { result, rerender } = open(request, { ready: false, run, mustAsk });
 	await flush();
 	expect(run).not.toHaveBeenCalled();
-	const loaded = { request, ready: true, possible: true, isBusy, run };
+	const loaded = { request, ready: true, possible: true, mustAsk, run };
 	rerender(loaded);
 	await flush();
 	rerender({ ...loaded });
@@ -46,7 +46,7 @@ test("a direct switch runs once, as soon as everything it needs is loaded", asyn
 test("the dialog asks when the switch is not possible, the agent works or the switch fails", async () => {
 	for (const reason of [
 		{ possible: false },
-		{ isBusy: async () => true },
+		{ mustAsk: async () => true },
 		{ run: async () => false },
 	]) {
 		const { result, run } = open({ direct: true }, reason);
@@ -58,14 +58,14 @@ test("the dialog asks when the switch is not possible, the agent works or the sw
 
 test("a switch cancelled during the check does not run", async () => {
 	let answer!: (busy: boolean) => void;
-	const isBusy = () =>
+	const mustAsk = () =>
 		new Promise<boolean>((resolve) => {
 			answer = resolve;
 		});
 	const run = mock(async () => true);
-	const { rerender } = open({ direct: true }, { isBusy, run });
+	const { rerender } = open({ direct: true }, { mustAsk, run });
 	await flush();
-	rerender({ request: null, ready: true, possible: true, isBusy, run });
+	rerender({ request: null, ready: true, possible: true, mustAsk, run });
 	await act(async () => answer(false));
 	expect(run).not.toHaveBeenCalled();
 });

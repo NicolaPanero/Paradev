@@ -35,6 +35,7 @@ import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import type { PaneViewerData, TerminalPaneData } from "../../../../../../types";
 import { markChatSessionClosed } from "../../../../../../utils/closedChatSessions";
+import { collectSessionWork } from "../../../../../../utils/collectAgentWork";
 import type { OpenAgentChat } from "../../../../../useAgentSessionLauncher/useAgentSessionLauncher";
 import {
 	freshStartMode,
@@ -43,6 +44,7 @@ import {
 import { useForkAgentSwitch } from "../../../AgentTerminalPane/hooks/useForkAgentSwitch";
 import { useChatWiring } from "../../../ChatSession/hooks/useSessionClient";
 import { useForkAccountSwitch } from "../../hooks/useForkAccountSwitch";
+import { forkWaitingPrompts } from "../../utils/forkWaitingPrompts";
 import { setPendingEffort } from "../../utils/pendingEffort";
 import { setPendingModelReset } from "../../utils/pendingModelReset";
 import { rememberPreviousChat } from "../../utils/previousChat";
@@ -52,7 +54,9 @@ import {
 } from "../../utils/structuredContextHandoff";
 import { ForkChatSwitchButton } from "./components/ForkChatSwitchButton";
 import { ForkDirectSwitchProgress } from "./components/ForkDirectSwitchProgress";
+import { ForkSwitchNotices } from "./components/ForkSwitchNotices";
 import { useForkDirectSwitch } from "./hooks/useForkDirectSwitch";
+import { forkSwitchMustAsk } from "./utils/forkSwitchMustAsk";
 import { forkSwitchTarget } from "./utils/forkSwitchTarget";
 import {
 	forkTransferPolicy,
@@ -186,6 +190,11 @@ export function ForkChatSwitchDialog({
 	});
 	const status = stored?.session?.status;
 	const busy = status === "running" || status === "awaiting_input";
+	const backgroundWork =
+		collectSessionWork(binding?.backgroundTasks, {
+			terminalId: data.terminalId,
+			sessionId: chatSessionId ?? "",
+		}).length > 0;
 	const nativeAvailable = Boolean(
 		capabilities?.nativeAvailable &&
 			sourceSessionId &&
@@ -256,14 +265,12 @@ export function ForkChatSwitchDialog({
 				!hostUrl ||
 				(options.isFetched && metadata.isFetched && quota.isFetched)),
 		possible: !sameAgent && useNative && nativeAvailable && !accountMissing,
-		isBusy: async () => {
-			if (!chatSessionId) return false;
-			const live = await wiring.transport
-				.getSession({ sessionId: chatSessionId })
-				.catch(() => null);
-			const status = live?.session?.status;
-			return status === "running" || status === "awaiting_input";
-		},
+		mustAsk: () =>
+			forkSwitchMustAsk({
+				transport: wiring.transport,
+				sessionId: chatSessionId,
+				backgroundWork,
+			}),
 		run: () => switchNatively(),
 	});
 	if (!sourcePreset) return null;
@@ -312,8 +319,8 @@ export function ForkChatSwitchDialog({
 
 	const close = () => {
 		if (stage === "launching" || switchingAccount) return;
+		++runSequence.current;
 		if (stage === "converting") {
-			++runSequence.current;
 			cancelTransfer.mutate({ transferId });
 			setStage(null);
 			setTransferId(crypto.randomUUID());
@@ -330,6 +337,8 @@ export function ForkChatSwitchDialog({
 			return moved;
 		}
 		if (!target || !sourceSessionId || !nativeAvailable) return false;
+		const run = ++runSequence.current;
+		const isCurrent = () => run === runSequence.current;
 		const accountSelection = managed ? pickedSelection : undefined;
 		if (
 			placement === "this-chat" &&
@@ -339,11 +348,11 @@ export function ForkChatSwitchDialog({
 				agent: target.id,
 				provider: target.presetId,
 				selection: accountSelection,
+				isCurrent,
 			}))
 		)
-			return false;
+			return !isCurrent();
 		if (placement === "this-chat") {
-			const run = ++runSequence.current;
 			setStage("converting");
 			setFailed(false);
 			const switched = await switchInPlace({
@@ -355,8 +364,9 @@ export function ForkChatSwitchDialog({
 				transferId,
 				configId: target.id,
 				...(accountSelection !== undefined ? { accountSelection } : {}),
+				isCurrent,
 			});
-			if (run !== runSequence.current) return true;
+			if (!isCurrent()) return true;
 			setStage(null);
 			setTransferId(crypto.randomUUID());
 			if (switched) {
@@ -366,7 +376,6 @@ export function ForkChatSwitchDialog({
 			} else setFailed(true);
 			return switched;
 		}
-		const run = ++runSequence.current;
 		setFailed(false);
 		setStage("converting");
 		try {
@@ -393,7 +402,7 @@ export function ForkChatSwitchDialog({
 					: {}),
 				targetTerminalId,
 			});
-			if (run !== runSequence.current) return true;
+			if (!isCurrent()) return true;
 			setStage("launching");
 			rememberEffort(targetTerminalId);
 			const opened = await onOpenAgentChat({
@@ -433,10 +442,10 @@ export function ForkChatSwitchDialog({
 			return true;
 		} catch (error) {
 			console.error("[acp-chat] handoff failed", error);
-			if (run === runSequence.current) setFailed(true);
+			if (isCurrent()) setFailed(true);
 			return false;
 		} finally {
-			if (run === runSequence.current) {
+			if (isCurrent()) {
 				setStage(null);
 				setTransferId(crypto.randomUUID());
 			}
@@ -497,6 +506,10 @@ export function ForkChatSwitchDialog({
 					undefined,
 					readSavedChatMode(target.presetId),
 				);
+				const waiting = await forkWaitingPrompts(
+					wiring.transport,
+					chatSessionId,
+				);
 				const startedId = await startChatBeside(wiring.transport, {
 					commandId: crypto.randomUUID(),
 					workspaceId,
@@ -522,6 +535,7 @@ export function ForkChatSwitchDialog({
 					acpAccountSelection: launch.accountSelection,
 					acpSessionId: startedId,
 					pendingPrompt: prompt,
+					...(waiting.length > 0 ? { queuedPrompts: waiting } : {}),
 					...(model
 						? { chatModelId: model.id, chatModelLabel: model.label }
 						: {}),
@@ -622,6 +636,12 @@ export function ForkChatSwitchDialog({
 						<p className="text-muted-foreground text-xs">
 							<Trans>Wait for the agent to finish before handing off.</Trans>
 						</p>
+					)}
+					{!sameAgent && placement === "this-chat" && (
+						<ForkSwitchNotices
+							backgroundWork={backgroundWork}
+							queuedMessages={(binding?.queuedPrompts ?? 0) > 0}
+						/>
 					)}
 					{failed && (
 						<p role="alert" className="text-destructive text-sm">
