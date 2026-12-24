@@ -5,8 +5,8 @@ computer, with the agents, accounts, models and chats of Paradev++. Events wake
 it up, it handles them in its own chat, and it stops until the next event.
 
 Open **Bots** in the sidebar and choose **New bot**. A bot needs a name, a role
-in your words and an agent. Under **Customize** you choose the projects where it
-can start work, the agent for that work, and its limits.
+in your words and an agent. Under **Projects** you choose where it can start
+work, and under **Customize** the agent for that work and its limits.
 
 ## What a bot needs
 
@@ -21,10 +21,10 @@ can start work, the agent for that work, and its limits.
 ## What wakes it up
 
 - **You**, from the page of the bot or in its chat.
-- **An automation**. In **Flows**, choose **A single run** and then **One of your
-  bots** under "Who takes care of it?". Jira issues, Sentry errors, comments on
-  pull requests, failed checks, a schedule or a manual start can wake a bot. The
-  event goes to its chat, so no workspace is made.
+- **An automation**. In **Flows**, choose **New flow**, where it starts, and then
+  **One of your bots** under "Who takes care of it?". Jira issues, Sentry errors,
+  comments on pull requests, failed checks, a schedule or a manual start can wake
+  a bot. The event goes to its chat, so no workspace is made.
 - **Your answer** to a question of the bot.
 - **The end of work** that the bot gave to another agent.
 

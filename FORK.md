@@ -223,7 +223,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   selettore del **modello** e il tondino dell’**account** con la quota.
   Il selettore mostra tutti gli agenti come schede: modello ed effort
   dell’agente in uso si applicano subito; per un altro agente restano una
-  bozza finché **Switch…** non apre la conferma, e chiudere il selettore la
+  bozza finché **Switch** non sposta la chat, e chiudere il selettore la
   annulla. Il modello scelto nel selettore resta quello della chat: viene
   salvato nei dati del pannello, quindi cambiare workspace o chat e tornare non
   rimette l’agente sul suo modello predefinito (Auto per Cursor). Grok offre Grok 4.7, 4.6 e 4.5. Grok 4.7 arriva fino a xHigh
