@@ -5,12 +5,16 @@ import {
 import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import {
 	useWorkspacesFilterStore,
+	type V2WorkspacesWhereFilter,
 	WHERE_FILTER_THIS_DEVICE,
 } from "../../stores/workspacesFilterStore";
 
-export function useForkWorkspacesDeviceFilter() {
+export function useForkWorkspacesDeviceFilter(
+	requested?: V2WorkspacesWhereFilter,
+) {
 	const showProFeatures = useForkProFeatures();
-	const whereFilter = useWorkspacesFilterStore((state) => state.whereFilter);
+	const chosen = useWorkspacesFilterStore((state) => state.whereFilter);
+	const whereFilter = requested ?? chosen;
 	return showProFeatures ||
 		forkPrivateHostUrl(whereFilter) ||
 		(whereFilter === "anywhere" && hasForkPrivateHost())

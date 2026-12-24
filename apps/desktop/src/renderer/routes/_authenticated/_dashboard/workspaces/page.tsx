@@ -86,6 +86,9 @@ function WorkspacesPage() {
 
 	const searchQuery = useWorkspacesFilterStore((state) => state.searchQuery);
 	const whereFilter = useForkWorkspacesDeviceFilter();
+	const archivedWhereFilter = useForkWorkspacesDeviceFilter(
+		WHERE_FILTER_ANYWHERE,
+	);
 	const projectFilters = useWorkspacesFilterStore(
 		(state) => state.projectFilters,
 	);
@@ -184,7 +187,7 @@ function WorkspacesPage() {
 		retryArchivedCloud,
 	} = useAccessibleWorkspaces({
 		searchQuery: deferredSearchQuery,
-		whereFilter: isArchivedView ? WHERE_FILTER_ANYWHERE : whereFilter,
+		whereFilter: isArchivedView ? archivedWhereFilter : whereFilter,
 		projectFilters: isArchivedView ? NO_FILTERS : projectFilters,
 		creatorFilters: isArchivedView ? NO_FILTERS : creatorFilters,
 		includeArchived: isArchivedView,

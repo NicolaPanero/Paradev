@@ -194,8 +194,9 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   Pulsanti, campi e menu mantengono i propri click.
 - **Settings → Fork → Hide paid features** nasconde anche i selettori del
   dispositivo nella home, in **Workspaces** e nelle impostazioni Git e progetto.
-  In questa modalità la creazione, l’elenco dei workspace e le impostazioni
-  usano il computer locale, anche con una selezione remota salvata o in un link.
+  In questa modalità la creazione, l’elenco dei workspace, la scheda **Archived** e
+  le impostazioni usano il computer locale, anche con una selezione remota salvata
+  o in un link.
 - Nel composer della chat, come nella creazione di un workspace, ci sono il
   selettore del **modello** e il tondino dell’**account** con la quota.
   Il selettore mostra tutti gli agenti come schede: modello ed effort
@@ -991,6 +992,9 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   se manca una scelta; in `archived-workspace-cleanup.ts` c’è solo l’opzione in più e in
   `archivedDeletesAt.ts` una condizione, perché un archivio senza scadenza non mostri i
   100 anni rimasti.
+  La scheda **Archived** passa da `useForkWorkspacesDeviceFilter` in
+  `workspaces/page.tsx`; una condizione in `useAccessibleWorkspaces.ts` esclude il cloud
+  quando **Hide paid features** è attivo.
 - Router: `agent-setup/src/fork-pinned-router.ts` esclude gli account scelti nei
   wrapper; `agent-router/fork-default-route.ts` e
   `terminal-agents/fork-configured-account.ts` decidono quando un avvio è instradato.
