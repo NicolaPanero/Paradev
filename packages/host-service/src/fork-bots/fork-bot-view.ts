@@ -106,6 +106,7 @@ function botView(
 			delivered: delivered.length,
 			atLimit: wakesToday >= bot.maxWakes,
 		}),
+		paused: bot.paused,
 		pausedReason: bot.pausedReason,
 		workingOn: delivered.map((event) => event.title).join(" · ") || null,
 		limitResetsAt: chat?.limitResetsAt ?? null,
@@ -118,6 +119,7 @@ function botView(
 			(bot.contextUsed !== null && bot.contextSize
 				? { used: bot.contextUsed, size: bot.contextSize }
 				: null),
+		freshChat: bot.freshChat,
 		wakesToday,
 		queued: queued.length,
 		retryAt:

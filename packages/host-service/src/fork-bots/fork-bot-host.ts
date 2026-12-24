@@ -18,6 +18,7 @@ import {
 	forkBotProjects,
 	forkKeepBotMemory,
 } from "./fork-bot-home";
+import { forkEndsQuietly, forkSetQuietTurns } from "./fork-bot-quiet";
 import type { ForkBotEventRow } from "./fork-bot-store";
 
 const LOOK_MS = 60_000;
@@ -100,6 +101,7 @@ export function startForkBots(ctx: HostServiceContext): () => Promise<void> {
 		},
 	});
 	bots = own;
+	forkSetQuietTurns((chat) => forkEndsQuietly(ctx, chat));
 	const look = () => {
 		if (stopped || soon) return;
 		soon = setTimeout(() => {
@@ -113,7 +115,10 @@ export function startForkBots(ctx: HostServiceContext): () => Promise<void> {
 	look();
 	return async () => {
 		stopped = true;
-		if (bots === own) bots = null;
+		if (bots === own) {
+			bots = null;
+			forkSetQuietTurns(null);
+		}
 		if (soon) clearTimeout(soon);
 		clearInterval(timer);
 		ctx.terminalAgentStore.off("change", look);

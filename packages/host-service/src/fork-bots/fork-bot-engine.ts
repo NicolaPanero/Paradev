@@ -26,6 +26,7 @@ import {
 	forkBotOpening,
 	forkBotWake,
 } from "./fork-bot-prompts";
+import { forkSaysNothing } from "./fork-bot-quiet";
 import {
 	type ForkBotEventRow,
 	type ForkBotRow,
@@ -121,7 +122,9 @@ export function createForkBots(
 			sessionId: chat.sessionId,
 			terminalId: chat.terminalId,
 			lastActiveAt: Math.max(turn?.endedAt ?? 0, chat.turnEndedAt ?? 0),
-			...(reply ? { lastReply: reply.slice(0, REPORT_CHARS) } : {}),
+			...(reply && !forkSaysNothing(reply)
+				? { lastReply: reply.slice(0, REPORT_CHARS) }
+				: {}),
 			...(chat.context
 				? { contextUsed: chat.context.used, contextSize: chat.context.size }
 				: {}),

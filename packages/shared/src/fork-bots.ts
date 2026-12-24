@@ -118,6 +118,8 @@ export interface ForkBotWork {
 export interface ForkBot extends ForkBotSettings {
 	id: string;
 	state: ForkBotState;
+	/** Events wait. It can still work, on what the user sent or what it already had. */
+	paused: boolean;
 	/** Why the bot paused itself. Null when the user paused it. */
 	pausedReason: string | null;
 	/** What it works on now. */
@@ -132,6 +134,8 @@ export interface ForkBot extends ForkBotSettings {
 	lastActiveAt: number | null;
 	/** Tokens in the context of its chat. */
 	context: { used: number; size: number } | null;
+	/** The next event starts a new chat. */
+	freshChat: boolean;
 	wakesToday: number;
 	/** Events that wait for their turn. */
 	queued: number;
@@ -176,7 +180,7 @@ export function forkBotNeedsUser(
 		bot.questions.length > 0 ||
 		bot.failed > 0 ||
 		bot.state === "needs_input" ||
-		(bot.state === "paused" && bot.pausedReason !== null) ||
+		bot.pausedReason !== null ||
 		bot.work.some((work) => work.state === "needs_input")
 	);
 }
