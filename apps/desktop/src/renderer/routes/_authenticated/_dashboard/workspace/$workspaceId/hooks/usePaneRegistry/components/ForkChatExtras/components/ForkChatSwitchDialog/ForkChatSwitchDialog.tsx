@@ -265,6 +265,10 @@ export function ForkChatSwitchDialog({
 				!hostUrl ||
 				(options.isFetched && metadata.isFetched && quota.isFetched)),
 		possible: !sameAgent && useNative && nativeAvailable && !accountMissing,
+		refresh: () =>
+			managed
+				? Promise.all([options.refetch(), metadata.refetch()])
+				: Promise.resolve(),
 		mustAsk: () =>
 			forkSwitchMustAsk({
 				transport: wiring.transport,

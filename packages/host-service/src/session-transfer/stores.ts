@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
+import { mkdir, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { HarnessEnv } from "../terminal-agents/harness-sessions/types";
@@ -26,6 +27,18 @@ export function defaultNativeStore(agent: TransferAgent, env: HarnessEnv = {}) {
 			throw new Error("native_profile_unverified");
 	}
 	return join(homedir(), adapter.home, adapter.store);
+}
+
+/** Where a converted session goes. An agent that never ran has no store yet. */
+export async function targetNativeStore(
+	agent: TransferAgent,
+	env: HarnessEnv = {},
+) {
+	const store = defaultNativeStore(agent, env);
+	// OpenCode's store is a database, which only OpenCode can create.
+	if (agent !== "opencode")
+		await mkdir(store, { recursive: true, mode: 0o700 });
+	return realpath(store);
 }
 
 export function peerSessionReference(

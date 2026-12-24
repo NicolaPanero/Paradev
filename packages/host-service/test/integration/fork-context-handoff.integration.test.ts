@@ -12,6 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sessionLineageNodes } from "../../src/db/fork-schema";
 import { hostAgentConfigs } from "../../src/db/schema";
+import {
+	initTerminalBaseEnv,
+	resetTerminalBaseEnvForTests,
+} from "../../src/terminal/env";
+import { forkAccountRegistry } from "../../src/trpc/router/usage/fork-account-registry";
 import { createTestHost, type TestHost } from "../helpers/createTestHost";
 import { seedWorkspace } from "../helpers/seed";
 
@@ -191,4 +196,60 @@ test("an engine without the whole-session field fails the handoff and records no
 		host.trpc.sessionTransfer.prepareContextFromChat.mutate(input(workspaceId)),
 	).rejects.toThrow("input_invalid");
 	expect(host.db.select().from(sessionLineageNodes).all()).toHaveLength(0);
+});
+
+test("a chat is read from its account when that login no longer works, and never from another folder", async () => {
+	installHelper("new");
+	const { host, workspaceId } = await setup();
+	const account = join(dir, "claude-profile");
+	forkAccountRegistry().remember({
+		agent: "claude",
+		selection: account,
+		credentialKind: "subscription",
+		identity: null,
+		email: null,
+	});
+	for (const env of [{}, { ANTHROPIC_API_KEY: "placeholder" }]) {
+		host.db
+			.update(hostAgentConfigs)
+			.set({ envJson: JSON.stringify(env) })
+			.run();
+		const handoff =
+			await host.trpc.sessionTransfer.prepareContextFromChat.mutate({
+				...input(workspaceId),
+				sourceAccountSelection: account,
+			});
+		expect(handoff.prompt).toContain("ORIGINAL m0");
+	}
+	await expect(
+		host.trpc.sessionTransfer.prepareContextFromChat.mutate({
+			...input(workspaceId),
+			sourceAccountSelection: join(dir, "worktree"),
+		}),
+	).rejects.toThrow("account_selection_unavailable");
+});
+
+test("a chat can move to an agent that uses an API key, with no account selected", async () => {
+	const { host, workspaceId } = await setup();
+	const claude = join(dir, "claude");
+	writeFileSync(claude, "#!/bin/sh\necho '99.0.0 (Claude Code)'\n");
+	chmodSync(claude, 0o755);
+	host.db
+		.update(hostAgentConfigs)
+		.set({ envJson: JSON.stringify({ ANTHROPIC_API_KEY: "placeholder" }) })
+		.run();
+	initTerminalBaseEnv({ PATH: `${dir}:/usr/bin:/bin` });
+	try {
+		const launch = await host.trpc.agents.prepareAcpLaunch.mutate({
+			workspaceId,
+			configId: "claude-config",
+		});
+		expect(launch).toMatchObject({
+			agentConfigId: "claude-config",
+			harness: "claude-acp",
+		});
+		expect(launch.accountSelection).toBeUndefined();
+	} finally {
+		resetTerminalBaseEnvForTests();
+	}
 });

@@ -3,6 +3,7 @@ import { act, flush, renderHook } from "renderer/test-utils/fork-ui";
 import { useForkDirectSwitch } from "./useForkDirectSwitch";
 
 type Request = { direct?: boolean };
+const refresh = async () => {};
 
 function open(
 	request: Request | null,
@@ -18,6 +19,7 @@ function open(
 				request,
 				ready: true,
 				possible: true,
+				refresh,
 				mustAsk,
 				run,
 				...overrides,
@@ -34,7 +36,14 @@ test("a direct switch runs once, as soon as everything it needs is loaded", asyn
 	const { result, rerender } = open(request, { ready: false, run, mustAsk });
 	await flush();
 	expect(run).not.toHaveBeenCalled();
-	const loaded = { request, ready: true, possible: true, mustAsk, run };
+	const loaded = {
+		request,
+		ready: true,
+		possible: true,
+		refresh,
+		mustAsk,
+		run,
+	};
 	rerender(loaded);
 	await flush();
 	rerender({ ...loaded });
@@ -46,6 +55,7 @@ test("a direct switch runs once, as soon as everything it needs is loaded", asyn
 test("the dialog asks when the switch is not possible, the agent works or the switch fails", async () => {
 	for (const reason of [
 		{ possible: false },
+		{ possible: false, refresh: () => Promise.reject(new Error("offline")) },
 		{ mustAsk: async () => true },
 		{ run: async () => false },
 	]) {
@@ -53,6 +63,32 @@ test("the dialog asks when the switch is not possible, the agent works or the sw
 		await flush();
 		expect(result.current).toBe(false);
 		expect(run).not.toHaveBeenCalled();
+	}
+});
+
+test("a refusal is checked again once: the user can have added an account since", async () => {
+	for (const added of [true, false]) {
+		const request = { direct: true };
+		let account = false;
+		const refresh = mock(async () => {
+			account = added;
+		});
+		const mustAsk = async () => false;
+		const run = mock(async () => true);
+		const { result } = renderHook(() =>
+			useForkDirectSwitch({
+				request,
+				ready: true,
+				possible: account,
+				refresh,
+				mustAsk,
+				run,
+			}),
+		);
+		await flush();
+		expect(refresh).toHaveBeenCalledTimes(1);
+		expect(run).toHaveBeenCalledTimes(added ? 1 : 0);
+		expect(result.current).toBe(added);
 	}
 });
 
@@ -65,7 +101,14 @@ test("a switch cancelled during the check does not run", async () => {
 	const run = mock(async () => true);
 	const { rerender } = open({ direct: true }, { mustAsk, run });
 	await flush();
-	rerender({ request: null, ready: true, possible: true, mustAsk, run });
+	rerender({
+		request: null,
+		ready: true,
+		possible: true,
+		refresh,
+		mustAsk,
+		run,
+	});
 	await act(async () => answer(false));
 	expect(run).not.toHaveBeenCalled();
 });
