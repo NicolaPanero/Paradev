@@ -2,12 +2,14 @@ import type {
 	SessionConfigOption,
 	SessionState,
 } from "../../protocol/envelope";
+import { sessionUltracode } from "./forkUltracode";
 
 export type ChatSelections = {
 	modelId?: string;
 	effortId?: string;
 	modeId?: string;
 	fast?: string;
+	ultracode?: string;
 };
 
 export type SelectionCategory = "model" | "thought_level" | "mode" | "fast";
@@ -85,5 +87,6 @@ export function sessionSelections(
 		...(effortId ? { effortId } : {}),
 		...(modeId ? { modeId } : {}),
 		...(fast ? { fast } : {}),
+		...sessionUltracode(session),
 	};
 }

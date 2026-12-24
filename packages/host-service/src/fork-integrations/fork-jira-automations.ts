@@ -53,6 +53,7 @@ export async function forkLaunchAutomationAttempt(
 				model: options.model ?? undefined,
 				accountSelection: options.accountSelection ?? undefined,
 				effort: options.effort ?? undefined,
+				ultracode: options.ultracode ?? undefined,
 			})
 		: {};
 	const id = attempt.workspaceId;

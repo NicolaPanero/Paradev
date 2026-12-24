@@ -31,6 +31,7 @@ import {
 	hasPendingModelReset,
 	pendingModelResetChange,
 } from "../../utils/pendingModelReset";
+import { takePendingUltracode } from "../../utils/pendingUltracode";
 import { ForkAccountStopConfirm } from "../ForkAccountStopConfirm";
 import {
 	ForkChatSwitchDialog,
@@ -144,6 +145,12 @@ export function ForkSessionControls({
 			return;
 		clearPendingEffort(data.terminalId);
 		const change = pendingEffortChange(configOptions, effort);
+		if (change) onSelect(change.configId, change.value);
+	}, [configOptions, data.terminalId, onSelect]);
+
+	useEffect(() => {
+		if (!onSelect) return;
+		const change = takePendingUltracode(data.terminalId, configOptions);
 		if (change) onSelect(change.configId, change.value);
 	}, [configOptions, data.terminalId, onSelect]);
 

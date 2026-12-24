@@ -672,6 +672,7 @@ export function NewWorkspaceScreen({
 		launchModel,
 		launchEffort,
 		forkAccount,
+		ultracode,
 		catalog,
 		catalogs,
 	} = useForkCreationSelections({
@@ -1333,6 +1334,7 @@ export function NewWorkspaceScreen({
 					accountSelection: forkAccount.selection,
 				}}
 				agents={agentConfigs}
+				ultracode={ultracode}
 				catalog={catalog}
 				catalogs={catalogs}
 				selectedAgent={selectedAgent}

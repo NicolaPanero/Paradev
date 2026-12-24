@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { ultracodeOption } from "@superset/chat/core";
 import { splitCursorContext } from "@superset/shared/fork-cursor-context";
 import { Button } from "@superset/ui/button";
 import {
@@ -43,6 +44,7 @@ export function ForkNewAgentDialog({
 	const [configId, setConfigId] = useState<string>();
 	const [model, setModel] = useState<string | null>(null);
 	const [effort, setEffort] = useState<string | null>(null);
+	const [ultracode, setUltracode] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const launchLock = useRef(false);
 	const configs = useAgentConfigs(hostUrl);
@@ -81,6 +83,7 @@ export function ForkNewAgentDialog({
 		setConfigId(id);
 		setModel(null);
 		setEffort(null);
+		setUltracode(false);
 	};
 	const launchSession = async () => {
 		if (!selected || accountMissing || catalog.isFetching || launchLock.current)
@@ -101,6 +104,7 @@ export function ForkNewAgentDialog({
 						: {}),
 				},
 				selection.launchEffort,
+				ultracode && Boolean(ultracodeOption(catalog.configOptions)),
 			);
 			if (result) onOpenChange(false);
 		} finally {
@@ -144,6 +148,7 @@ export function ForkNewAgentDialog({
 								setEffort(null);
 						}}
 						onEffortChange={setEffort}
+						ultracode={{ on: ultracode, onChange: setUltracode }}
 						renderAccountItem={(rowClassName, panelClassName) => (
 							<ForkAccountSubmenu
 								account={account}

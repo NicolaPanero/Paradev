@@ -55,6 +55,7 @@ function agentOf(
 		agent: rule.agent,
 		model: launch?.model ?? undefined,
 		effort: launch?.effort ?? undefined,
+		ultracode: launch?.ultracode ?? undefined,
 		accountSelection: launch?.accountSelection ?? undefined,
 	};
 }
@@ -160,6 +161,7 @@ export async function forkLaunchFlowAttempt(
 		surface: "chat",
 		model: choice.model,
 		effort: choice.effort,
+		ultracode: choice.ultracode,
 		accountSelection: choice.accountSelection,
 	});
 	if (stopped()) throw new Error("Host is stopping");

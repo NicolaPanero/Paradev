@@ -25,6 +25,7 @@ export interface ForkJiraAgentChoice {
 	surface: "terminal" | "chat";
 	model?: string;
 	effort?: string;
+	ultracode?: boolean;
 	accountSelection?: string;
 }
 
@@ -112,6 +113,15 @@ export function ForkJiraAutomationAgent({
 						/>
 					)}
 					onEffortChange={(effort) => onChange({ ...value, effort })}
+					ultracode={
+						value.surface === "chat"
+							? {
+									on: value.ultracode === true,
+									onChange: (on) =>
+										onChange({ ...value, ultracode: on || undefined }),
+								}
+							: undefined
+					}
 				/>
 				<ForkAccountPicker
 					account={account}

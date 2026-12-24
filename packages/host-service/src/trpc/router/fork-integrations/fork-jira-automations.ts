@@ -498,7 +498,13 @@ export const forkJiraAutomationProcedures = {
 						.values({ ruleId: rule.id, ...input.launch })
 						.onConflictDoUpdate({
 							target: forkJiraAutomationLaunches.ruleId,
-							set: input.launch,
+							set: {
+								model: null,
+								effort: null,
+								ultracode: null,
+								accountSelection: null,
+								...input.launch,
+							},
 						})
 						.run();
 			});

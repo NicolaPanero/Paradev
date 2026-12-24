@@ -40,6 +40,7 @@ const agent = z
 		agent: z.string().min(1).max(200),
 		model: z.string().min(1).max(200).optional(),
 		effort: z.string().min(1).max(100).optional(),
+		ultracode: z.boolean().optional(),
 		accountSelection: z.string().min(1).max(500).optional(),
 	})
 	.nullable();

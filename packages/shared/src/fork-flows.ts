@@ -70,6 +70,7 @@ export interface ForkFlowAgent {
 	agent: string;
 	model?: string;
 	effort?: string;
+	ultracode?: boolean;
 	accountSelection?: string;
 }
 

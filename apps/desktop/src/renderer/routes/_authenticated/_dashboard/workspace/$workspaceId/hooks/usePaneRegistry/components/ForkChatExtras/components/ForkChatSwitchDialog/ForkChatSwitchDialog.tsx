@@ -51,6 +51,8 @@ import {
 	structuredContextHandoff,
 } from "../../utils/structuredContextHandoff";
 import { ForkChatSwitchButton } from "./components/ForkChatSwitchButton";
+import { ForkDirectSwitchProgress } from "./components/ForkDirectSwitchProgress";
+import { useForkDirectSwitch } from "./hooks/useForkDirectSwitch";
 import { forkSwitchTarget } from "./utils/forkSwitchTarget";
 import {
 	forkTransferPolicy,
@@ -71,6 +73,8 @@ export interface ForkSwitchRequest {
 	accountSelection?: string | null;
 	model?: { id: string; label: string } | null;
 	effort?: { id: string; label: string } | null;
+	/** Moves the whole conversation at once; the dialog asks only when it has to. */
+	direct?: boolean;
 }
 
 function accountValue(selection: string | null | undefined) {
@@ -116,6 +120,7 @@ export function ForkChatSwitchDialog({
 	const [transferId, setTransferId] = useState(() => crypto.randomUUID());
 	const [stage, setStage] = useState<"converting" | "launching" | null>(null);
 	const [failed, setFailed] = useState(false);
+	const [prepared, setPrepared] = useState<ForkSwitchRequest | null>(null);
 	const runSequence = useRef(0);
 	useEffect(() => {
 		if (!request) return;
@@ -124,6 +129,7 @@ export function ForkChatSwitchDialog({
 		setTransfer("native");
 		setTransferId(crypto.randomUUID());
 		setFailed(false);
+		setPrepared(request);
 	}, [request]);
 	const prepareAcpLaunch = workspaceTrpc.agents.prepareAcpLaunch.useMutation();
 	const prepareFromChat =
@@ -240,6 +246,26 @@ export function ForkChatSwitchDialog({
 				pickedSelection === accountSwitcher?.current));
 	const switchingAccount = accountSwitcher?.switching === true;
 	const canStopAccount = accountSwitcher?.canStop === true;
+	const direct = useForkDirectSwitch({
+		request,
+		ready:
+			prepared === request &&
+			!checkingCapabilities &&
+			configs.length > 0 &&
+			(!managed ||
+				!hostUrl ||
+				(options.isFetched && metadata.isFetched && quota.isFetched)),
+		possible: !sameAgent && useNative && nativeAvailable && !accountMissing,
+		isBusy: async () => {
+			if (!chatSessionId) return false;
+			const live = await wiring.transport
+				.getSession({ sessionId: chatSessionId })
+				.catch(() => null);
+			const status = live?.session?.status;
+			return status === "running" || status === "awaiting_input";
+		},
+		run: () => switchNatively(),
+	});
 	if (!sourcePreset) return null;
 	const sourceLabel =
 		configs.find(
@@ -295,13 +321,15 @@ export function ForkChatSwitchDialog({
 		onClose();
 	};
 
-	const switchNatively = async () => {
-		if (accountMissing) return;
+	/** Resolves to false when the user has to choose again. */
+	async function switchNatively(): Promise<boolean> {
+		if (accountMissing) return false;
 		if (sameAgent && accountSwitcher && pickedSelection !== undefined) {
-			if (await accountSwitcher.onSwitch(pickedSelection)) onClose();
-			return;
+			const moved = await accountSwitcher.onSwitch(pickedSelection);
+			if (moved) onClose();
+			return moved;
 		}
-		if (!target || !sourceSessionId || !nativeAvailable) return;
+		if (!target || !sourceSessionId || !nativeAvailable) return false;
 		const accountSelection = managed ? pickedSelection : undefined;
 		if (
 			placement === "this-chat" &&
@@ -313,7 +341,7 @@ export function ForkChatSwitchDialog({
 				selection: accountSelection,
 			}))
 		)
-			return;
+			return false;
 		if (placement === "this-chat") {
 			const run = ++runSequence.current;
 			setStage("converting");
@@ -328,7 +356,7 @@ export function ForkChatSwitchDialog({
 				configId: target.id,
 				...(accountSelection !== undefined ? { accountSelection } : {}),
 			});
-			if (run !== runSequence.current) return;
+			if (run !== runSequence.current) return true;
 			setStage(null);
 			setTransferId(crypto.randomUUID());
 			if (switched) {
@@ -336,7 +364,7 @@ export function ForkChatSwitchDialog({
 				rememberPreviousChat(data, sourceLabel, false);
 				onClose();
 			} else setFailed(true);
-			return;
+			return switched;
 		}
 		const run = ++runSequence.current;
 		setFailed(false);
@@ -365,7 +393,7 @@ export function ForkChatSwitchDialog({
 					: {}),
 				targetTerminalId,
 			});
-			if (run !== runSequence.current) return;
+			if (run !== runSequence.current) return true;
 			setStage("launching");
 			rememberEffort(targetTerminalId);
 			const opened = await onOpenAgentChat({
@@ -378,7 +406,7 @@ export function ForkChatSwitchDialog({
 			});
 			if (!opened) {
 				setFailed(true);
-				return;
+				return false;
 			}
 			onClose();
 			toast.success(t({ message: "Native handoff complete" }), {
@@ -402,16 +430,18 @@ export function ForkChatSwitchDialog({
 					</div>
 				),
 			});
+			return true;
 		} catch (error) {
 			console.error("[acp-chat] handoff failed", error);
 			if (run === runSequence.current) setFailed(true);
+			return false;
 		} finally {
 			if (run === runSequence.current) {
 				setStage(null);
 				setTransferId(crypto.randomUUID());
 			}
 		}
-	};
+	}
 
 	const switchWithContext = async () => {
 		if (!target || !chatSessionId || busy || stage || accountMissing) return;
@@ -555,6 +585,14 @@ export function ForkChatSwitchDialog({
 		.filter(Boolean)
 		.join(" · ");
 
+	if (direct)
+		return (
+			<Dialog open onOpenChange={(next) => !next && close()}>
+				<DialogContent className="sm:max-w-sm" showCloseButton={false}>
+					<ForkDirectSwitchProgress summary={summary} onCancel={close} />
+				</DialogContent>
+			</Dialog>
+		);
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && close()}>
 			<DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
@@ -711,7 +749,9 @@ export function ForkChatSwitchDialog({
 						stage={stage}
 						onSwitch={() =>
 							void runForkTransfer(transferPolicy, {
-								native: switchNatively,
+								native: async () => {
+									await switchNatively();
+								},
 								context: switchWithContext,
 							})
 						}

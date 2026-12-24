@@ -46,3 +46,53 @@ test("creation offers and launches the agent's discovered models instead of the 
 	await flush();
 	expect(onModelChange).toHaveBeenCalledWith("gemini-4-argon");
 });
+
+test("creation offers ultracode only when the picked model lists it", async () => {
+	const onChange = mock();
+	const catalog = (offered: boolean) => ({
+		models: [{ id: "opus", label: "Opus" }],
+		efforts: [],
+		configOptions: offered
+			? [
+					{
+						id: "ultracode",
+						label: "Ultracode",
+						currentValue: "off",
+						options: [
+							{ id: "on", label: "On" },
+							{ id: "off", label: "Off" },
+						],
+					},
+				]
+			: [],
+		isFetching: false,
+		isError: false,
+	});
+	const picker = (offered: boolean) => (
+		<ForkCreationModelPicker
+			agents={[{ id: "claude", label: "Claude", presetId: "claude" }]}
+			selectedAgent="claude"
+			onSelectAgent={() => {}}
+			selection={forkCatalogSelection({
+				presetId: "claude",
+				catalog: catalog(offered),
+				model: "opus",
+				effort: null,
+			})}
+			onModelChange={() => {}}
+			onEffortChange={() => {}}
+			catalog={catalog(offered)}
+			ultracode={{ on: false, onChange }}
+		/>
+	);
+	const view = render(picker(true));
+	fireEvent.keyDown(view.getByRole("button", { name: /Opus/ }), {
+		key: "ArrowDown",
+		code: "ArrowDown",
+	});
+	await flush();
+	fireEvent.click(view.getByRole("switch", { name: /Ultracode/ }));
+	expect(onChange).toHaveBeenCalledWith(true);
+	view.rerender(picker(false));
+	expect(view.queryByRole("switch")).toBeNull();
+});

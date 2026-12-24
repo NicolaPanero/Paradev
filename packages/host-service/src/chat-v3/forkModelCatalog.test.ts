@@ -164,6 +164,30 @@ test("a saved catalog answers at once after a restart and a stale one refreshes 
 	expect(refreshed.configOptions[0]?.currentValue).toBe("fresh-model");
 });
 
+test("a catalog saved before the list grew answers at once, marked for a new read", async () => {
+	const memory = memoryStore();
+	const input = { agent: "cursor" };
+	const factory: typeof acpHarnessFactory = () => () => fake("complete-list");
+	await getForkModelCatalog(cursorDb(), input, factory, memory.store);
+	const [key] = memory.writes;
+	if (!key) throw new Error("catalog not saved");
+	memory.entries.set(key, {
+		configOptions: options("shorter-list"),
+		fetchedAt: Date.now(),
+		cliVersion: "1.0.0",
+	});
+	const db = cursorDb();
+	const read = () =>
+		getForkModelCatalog(db, input, factory, memory.store, async () => "1.0.0");
+	const saved = await read();
+	expect(saved.configOptions[0]?.currentValue).toBe("shorter-list");
+	expect(saved.outdated).toBe(true);
+	await settle(() => memory.writes.length === 2);
+	const complete = await read();
+	expect(complete.configOptions[0]?.currentValue).toBe("complete-list");
+	expect(complete.outdated).toBeUndefined();
+});
+
 test("a failed refresh keeps the last catalog", async () => {
 	const factory: typeof acpHarnessFactory = () => () => {
 		throw new Error("agent unavailable");

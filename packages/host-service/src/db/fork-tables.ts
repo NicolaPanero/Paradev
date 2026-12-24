@@ -183,6 +183,7 @@ const FORK_ADDED_COLUMNS = [
 	"ALTER TABLE fork_automation_attempts ADD COLUMN flow_task text",
 	"ALTER TABLE fork_automation_attempts ADD COLUMN continue_terminal_id text",
 	"ALTER TABLE fork_automation_rule_options ADD COLUMN flow text",
+	"ALTER TABLE fork_jira_automation_launches ADD COLUMN ultracode integer",
 ];
 
 export function ensureForkTables(sqlite: { exec(sql: string): unknown }): void {

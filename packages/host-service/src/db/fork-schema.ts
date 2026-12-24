@@ -36,6 +36,7 @@ export const forkJiraAutomationLaunches = sqliteTable(
 		model: text(),
 		accountSelection: text("account_selection"),
 		effort: text(),
+		ultracode: integer({ mode: "boolean" }),
 	},
 );
 
