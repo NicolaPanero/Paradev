@@ -8,13 +8,16 @@ import { reactivateWorkspace } from "../trpc/router/agents/agents";
 import { workspacesRouter } from "../trpc/router/workspaces/workspaces";
 import type { HostServiceContext } from "../types";
 import { isTombstoned } from "../workspaces/archive-state";
-import { getLocalWorkspace } from "../workspaces/local-workspace-store";
+import {
+	archiveLocalWorkspace,
+	getLocalWorkspace,
+} from "../workspaces/local-workspace-store";
 import {
 	FORK_BOT_MEMORY,
 	type ForkBotProject,
 	forkBotIdentity,
 } from "./fork-bot-prompts";
-import { type ForkBotRow, forkSaveBot } from "./fork-bot-store";
+import { type ForkBotRow, forkBotRow, forkSaveBot } from "./fork-bot-store";
 
 const START =
 	"<!-- Paradev writes this part from the settings of the bot. Put your own text below the end mark. -->";
@@ -118,12 +121,23 @@ export async function forkBotHome(
 			terminalId: null,
 		});
 	}
+	const now = forkBotRow(ctx, bot.id) ?? bot;
 	forkWriteBotFiles(
 		home.worktreePath,
-		bot,
-		forkBotProjects(ctx, bot.projectIds),
+		now,
+		forkBotProjects(ctx, now.projectIds),
 	);
 	return { workspaceId: home.id, path: home.worktreePath };
+}
+
+/** Puts the folder of a deleted bot in the archive, with nothing that runs in it. */
+export async function forkLeaveBotHome(
+	ctx: HostServiceContext,
+	workspaceId: string,
+): Promise<void> {
+	if (getLocalWorkspace(ctx.db, workspaceId))
+		archiveLocalWorkspace(ctx, workspaceId, "tools");
+	await ctx.runtime.chat?.().commands.closeScope(workspaceId);
 }
 
 const revisionOf = (text: string) =>

@@ -1,12 +1,15 @@
+import { randomUUID } from "node:crypto";
 import {
 	type ForkBotChatEnd,
 	type ForkBotChatState,
+	forkAwaitsOwnWork,
 	forkChatMode,
 	forkChatTail,
 	forkCloseChat,
 	forkOpenBotChat,
 	forkReadBotChat,
 	forkReadChatEnd,
+	forkReadFirstAnswer,
 	forkResumeAtReset,
 } from "./fork-bot-chat";
 import type { ForkBotDeps, ForkBotEngineCtx } from "./fork-bot-deps";
@@ -20,8 +23,10 @@ import {
 	ROLLOVER_TOKENS,
 } from "./fork-bot-limits";
 import {
+	FORK_BOT_GREETING,
 	FORK_BOT_HANDOVER,
 	forkBotBatch,
+	forkBotIdentityKey,
 	forkBotNote,
 	forkBotOpening,
 	forkBotWake,
@@ -31,12 +36,16 @@ import {
 	type ForkBotEventRow,
 	type ForkBotRow,
 	type ForkBotWorkRow,
+	forkBotCanWake,
 	forkBotEventsIn,
+	forkBotIsAsked,
 	forkBotRow,
 	forkBotRows,
-	forkBotWakesToday,
+	forkCountBotWake,
 	forkSaveBot,
 	forkSaveBotEvents,
+	forkStoppedRules,
+	forkWritesNote,
 } from "./fork-bot-store";
 import { type ForkBotTurnEnd, forkBotTurnEnd } from "./fork-bot-turn";
 import {
@@ -79,6 +88,9 @@ const NEW_CHAT = {
 const messageOf = (error: unknown) =>
 	error instanceof Error ? error.message : String(error);
 
+const isBusy = ({ status }: ForkBotChatState) =>
+	status === "starting" || status === "working" || status === "needs_input";
+
 const delayAfter = (failures: number) =>
 	RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length) - 1] ?? 0;
 
@@ -102,15 +114,38 @@ export function createForkBots(
 		return result;
 	};
 
-	const isFull = (bot: ForkBotRow, chat: ForkBotChatState) => {
-		const used = chat.context?.used ?? bot.contextUsed ?? 0;
-		const size = chat.context?.size ?? bot.contextSize;
-		return !!size && used >= Math.min(ROLLOVER_TOKENS, size * ROLLOVER_SHARE);
-	};
+	/** Whether the note tells all that happened in the chat. */
+	const isNoted = (bot: ForkBotRow, turn: ForkBotChatEnd["turn"]) =>
+		bot.handover !== null && (turn?.endedAt ?? 0) <= (bot.handoverAt ?? 0);
 
 	const tailOf = (chat: ForkBotChatState | null) =>
 		forkBotNote(chat && forkChatTail(ctx, chat.sessionId)) ??
 		"The last chat has no text.";
+
+	/** The chat the bot works in. The size of another chat does not count for it. */
+	const placeOf = (
+		bot: ForkBotRow,
+		chat: Pick<ForkBotChatState, "sessionId" | "terminalId"> &
+			Partial<Pick<ForkBotChatState, "context">>,
+	) => ({
+		sessionId: chat.sessionId,
+		terminalId: chat.terminalId,
+		...(chat.context || chat.sessionId !== bot.sessionId
+			? {
+					contextUsed: chat.context?.used ?? null,
+					contextSize: chat.context?.size ?? null,
+				}
+			: {}),
+	});
+
+	const isFull = (bot: ForkBotRow, chat: ForkBotChatState) => {
+		const { contextUsed, contextSize } = { ...bot, ...placeOf(bot, chat) };
+		return (
+			!!contextUsed &&
+			!!contextSize &&
+			contextUsed >= Math.min(ROLLOVER_TOKENS, contextSize * ROLLOVER_SHARE)
+		);
+	};
 
 	/** Keeps what the bot said last, also in a turn that the user started. */
 	const keep = (
@@ -119,14 +154,10 @@ export function createForkBots(
 		{ turn, reply }: Pick<ForkBotChatEnd, "turn" | "reply">,
 	) => {
 		forkSaveBot(ctx, bot.id, {
-			sessionId: chat.sessionId,
-			terminalId: chat.terminalId,
+			...placeOf(bot, chat),
 			lastActiveAt: Math.max(turn?.endedAt ?? 0, chat.turnEndedAt ?? 0),
 			...(reply && !forkSaysNothing(reply)
 				? { lastReply: reply.slice(0, REPORT_CHARS) }
-				: {}),
-			...(chat.context
-				? { contextUsed: chat.context.used, contextSize: chat.context.size }
 				: {}),
 		});
 		deps.keepMemory(bot);
@@ -180,35 +211,38 @@ export function createForkBots(
 			block(bot, end.error ?? "The agent cannot start.");
 			return;
 		}
-		const tries = Math.max(...events.map((event) => event.tries)) + 1;
-		if (end.kind === "failed" || tries >= MAX_TRIES) {
-			forkSaveBotEvents(
-				ctx,
-				events,
-				{ state: "failed", error: end.error },
-				now,
-			);
-			return;
-		}
-		requeue(events, end.error, tries);
+		const isLast = (event: ForkBotEventRow) =>
+			end.kind === "failed" || event.tries + 1 >= MAX_TRIES;
+		forkSaveBotEvents(
+			ctx,
+			events.filter(isLast),
+			{ state: "failed", error: end.error },
+			now,
+		);
+		const left = events.filter((event) => !isLast(event));
+		for (const event of left) requeue([event], end.error, event.tries + 1);
 		if (end.cause === "context_too_long")
 			forkSaveBot(ctx, bot.id, {
 				freshChat: true,
 				handover: tailOf(chat),
 				handoverAt: now,
 			});
-		else if (end.kind === "passing")
-			forkSaveBot(ctx, bot.id, { retryAt: now + delayAfter(tries) });
+		else if (end.kind === "passing" && left.length > 0)
+			forkSaveBot(ctx, bot.id, {
+				retryAt:
+					now + delayAfter(Math.max(...left.map((event) => event.tries)) + 1),
+			});
 	};
 
 	const due = (bot: ForkBotRow): ForkBotEventRow[] => {
 		const now = deps.now();
 		if (bot.retryAt !== null && bot.retryAt > now) return [];
-		const automatic =
-			!bot.paused && forkBotWakesToday(ctx, bot.id, now) < bot.maxWakes;
+		const canWake = forkBotCanWake(bot, now);
+		const stopped = forkStoppedRules(ctx);
 		return forkBotBatch(
 			forkBotEventsIn(ctx, bot.id, "queued").filter(
-				(event) => event.manual || automatic,
+				({ manual, ruleId }) =>
+					manual || (canWake && !(ruleId && stopped.has(ruleId))),
 			),
 		);
 	};
@@ -223,12 +257,58 @@ export function createForkBots(
 						.catch(
 							(error) => `Paradev could not read more: ${messageOf(error)}`,
 						);
-					return details
-						? { ...event, text: `${event.text}\n\n${details}` }
-						: event;
+					const data = [event.data, details].filter(Boolean).join("\n\n");
+					return data ? { ...event, data } : event;
 				}),
 			),
 		);
+
+	/** Marks the events that still wait as sent. */
+	const take = (
+		botId: string,
+		events: ForkBotEventRow[],
+	): ForkBotEventRow[] => {
+		const waiting = new Set(
+			forkBotEventsIn(ctx, botId, "queued").map((event) => event.id),
+		);
+		const taken = events.filter((event) => waiting.has(event.id));
+		const now = deps.now();
+		forkSaveBotEvents(
+			ctx,
+			taken,
+			{ state: "delivered", deliveredAt: now, error: null },
+			now,
+		);
+		return taken;
+	};
+
+	/** Starts a chat that takes the place of `old`. */
+	const start = async (
+		bot: ForkBotRow,
+		workspaceId: string,
+		old: ForkBotChatState | null,
+		prompt: string,
+	) => {
+		const started = await deps.launch({
+			workspaceId,
+			agent: bot.agent,
+			mode: old && forkChatMode(ctx, old.sessionId),
+			prompt,
+		});
+		if (!forkBotRow(ctx, bot.id)) await deps.leave(workspaceId);
+		const now = forkRequiredBot(ctx, bot.id);
+		forkSaveBot(ctx, bot.id, {
+			...started,
+			...NEW_CHAT,
+			freshChat: forkBotIdentityKey(now) !== forkBotIdentityKey(bot),
+			retryAt: null,
+		});
+		if (old)
+			await forkCloseChat(ctx, old.sessionId).catch((error) =>
+				console.warn("[fork-bots] could not close the old chat", error),
+			);
+		return started;
+	};
 
 	/** Asks for a note about this chat, before a new chat takes its place. */
 	const askNote = async (
@@ -250,50 +330,39 @@ export function createForkBots(
 
 	/** Sends events to a bot: in its chat, or in a new one that takes its place. */
 	const deliver = async (
-		bot: ForkBotRow,
+		botId: string,
 		waiting: ForkBotEventRow[],
 		chat: ForkBotChatState | null,
 		replace: boolean,
 	) => {
 		const events = await complete(waiting);
-		const text = forkBotWake(events);
-		const mark = () => {
-			const now = deps.now();
-			forkSaveBotEvents(
-				ctx,
-				events,
-				{ state: "delivered", deliveredAt: now, error: null },
-				now,
-			);
-		};
+		// The user can change or delete the bot at each `await`.
+		const bot = forkBotRow(ctx, botId);
+		if (!bot) return;
 		try {
 			const { workspaceId } = await deps.home(bot);
-			const open = chat && !replace ? await forkOpenBotChat(ctx, chat) : null;
-			if (open) {
-				mark();
-				open.send(text);
-				forkSaveBot(ctx, bot.id, {
-					sessionId: open.sessionId,
-					terminalId: open.terminalId,
-					retryAt: null,
-				});
+			const open =
+				chat && !replace && workspaceId === bot.workspaceId
+					? await forkOpenBotChat(ctx, chat)
+					: null;
+			const taken = take(botId, events);
+			if (taken.length === 0) {
+				if (!forkBotRow(ctx, botId)) await deps.leave(workspaceId);
 				return;
 			}
-			const handover =
-				bot.handover ??
-				(chat && forkBotNote(forkChatTail(ctx, chat.sessionId)));
-			mark();
-			const started = await deps.launch({
-				workspaceId,
-				agent: bot.agent,
-				mode: chat && forkChatMode(ctx, chat.sessionId),
-				prompt: `${forkBotOpening({ ...bot, handover })}\n\n${text}`,
-			});
-			forkSaveBot(ctx, bot.id, { ...started, ...NEW_CHAT, retryAt: null });
-			if (chat)
-				await forkCloseChat(ctx, chat.sessionId).catch((error) =>
-					console.warn("[fork-bots] could not close the old chat", error),
-				);
+			const text = forkBotWake(taken, randomUUID().slice(0, 8));
+			if (open) {
+				open.send(text);
+				forkSaveBot(ctx, botId, { ...placeOf(bot, open), retryAt: null });
+			} else {
+				const handover =
+					bot.handover ??
+					(chat && forkBotNote(forkChatTail(ctx, chat.sessionId)));
+				const opening = forkBotOpening({ ...bot, handover });
+				await start(bot, workspaceId, chat, `${opening}\n\n${text}`);
+			}
+			if (taken.some((event) => !event.manual))
+				forkCountBotWake(ctx, botId, deps.now());
 		} catch (error) {
 			requeue(events, messageOf(error));
 			block(bot, messageOf(error));
@@ -301,33 +370,37 @@ export function createForkBots(
 	};
 
 	const step = async (bot: ForkBotRow, settled: boolean): Promise<Step> => {
-		const chat = forkReadBotChat(ctx, bot);
+		const chat = forkReadBotChat(ctx, bot, forkBotIsAsked(ctx, bot));
 		if (chat?.status === "limited") forkResumeAtReset(ctx, chat.sessionId);
 
 		const delivered = forkBotEventsIn(ctx, bot.id, "delivered");
 		if (delivered.length > 0) {
 			// The user gave the bot another agent while its account waits.
 			if (chat?.status === "limited" && bot.freshChat) {
-				requeue(delivered, null, 1);
+				for (const event of delivered) requeue([event], null, event.tries + 1);
 				return "again";
 			}
 			const since = Math.max(
 				...delivered.map((event) => event.deliveredAt ?? 0),
 			);
-			const end = forkBotTurnEnd(ctx, deps, chat, since);
+			// What the user writes after the answer is no longer about the events.
+			const answer = chat && forkReadFirstAnswer(ctx, chat.sessionId, since);
+			const end: ForkBotTurnEnd | null = answer
+				? { ...answer, kind: "done", cause: null, error: null }
+				: forkBotTurnEnd(ctx, deps, chat, since);
 			if (!end) return "wait";
 			settle(bot, chat, delivered, end);
 			return "settled";
 		}
 
-		if (bot.handoverAt !== null && bot.handover === null) {
-			const end = forkBotTurnEnd(ctx, deps, chat, bot.handoverAt);
-			if (!end && deps.now() - bot.handoverAt < HANDOVER_MS) return "wait";
+		if (forkWritesNote(bot)) {
+			const askedAt = bot.handoverAt ?? 0;
+			const answer = chat && forkReadFirstAnswer(ctx, chat.sessionId, askedAt);
+			const end = answer ?? forkBotTurnEnd(ctx, deps, chat, askedAt);
+			if (!end && deps.now() - askedAt < HANDOVER_MS) return "wait";
 			const endedAt = end?.turn?.endedAt ?? deps.now();
 			forkSaveBot(ctx, bot.id, {
-				handover:
-					(end?.kind === "done" ? forkBotNote(end.reply) : null) ??
-					tailOf(chat),
+				handover: forkBotNote(answer?.reply) ?? tailOf(chat),
 				handoverAt: endedAt,
 				lastActiveAt: endedAt,
 			});
@@ -345,19 +418,18 @@ export function createForkBots(
 		}
 
 		const events = due(bot);
-		const replace = !!chat && (bot.freshChat || isFull(bot, chat));
+		const replace =
+			!!chat &&
+			(bot.freshChat || isFull(bot, chat)) &&
+			!forkAwaitsOwnWork(chat, deps.now());
 		if (events.length === 0 && !(settled && replace)) return "wait";
-		if (chat && ["starting", "working", "needs_input"].includes(chat.status))
-			return "wait";
+		if (chat && isBusy(chat)) return "wait";
 		if (chat?.status === "limited" && !bot.freshChat) return "wait";
 		if (chat && replace) {
 			const { turn } = forkReadChatEnd(ctx, chat.sessionId);
-			const isNoted =
-				bot.handover !== null &&
-				(turn?.startedAt ?? 0) <= (bot.handoverAt ?? 0);
-			if (turn && !isNoted) return askNote(bot, chat);
+			if (turn && !isNoted(bot, turn)) return askNote(bot, chat);
 		}
-		if (events.length > 0) await deliver(bot, events, chat, replace);
+		if (events.length > 0) await deliver(bot.id, events, chat, replace);
 		return "wait";
 	};
 
@@ -407,16 +479,30 @@ export function createForkBots(
 			inTurn(botId, async () => {
 				const bot = forkRequiredBot(ctx, botId);
 				const { workspaceId } = await deps.home(bot);
-				const chat = forkReadBotChat(ctx, { ...bot, workspaceId });
-				const open = chat && (await forkOpenBotChat(ctx, chat));
-				const { sessionId, terminalId } =
-					open ??
-					(await deps.launch({ workspaceId, agent: bot.agent, prompt: "" }));
-				forkSaveBot(ctx, botId, {
-					sessionId,
-					terminalId,
-					...(open ? {} : NEW_CHAT),
-				});
+				const isAsked = forkBotIsAsked(ctx, bot);
+				const chat = forkReadBotChat(ctx, bot, isAsked);
+				const replace =
+					workspaceId !== bot.workspaceId ||
+					(bot.freshChat &&
+						!isAsked &&
+						!!chat &&
+						!isBusy(chat) &&
+						!forkAwaitsOwnWork(chat, deps.now()));
+				const open = chat && !replace && (await forkOpenBotChat(ctx, chat));
+				if (open) {
+					forkSaveBot(ctx, botId, placeOf(bot, open));
+					return { workspaceId, terminalId: open.terminalId };
+				}
+				const turn = chat && forkReadChatEnd(ctx, chat.sessionId).turn;
+				const handover = isNoted(bot, turn) ? bot.handover : tailOf(chat);
+				const { terminalId } = await start(
+					bot,
+					workspaceId,
+					chat,
+					turn || bot.handover
+						? `${forkBotOpening({ ...bot, handover })}\n\n${FORK_BOT_GREETING}`
+						: "",
+				);
 				return { workspaceId, terminalId };
 			}),
 		delegate: (botId, request) =>

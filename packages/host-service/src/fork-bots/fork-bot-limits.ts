@@ -22,3 +22,5 @@ export const PAUSE_AFTER_FAILURES = 3;
 export const NEW_TURN_MS = MINUTE;
 /** Time the app has to start stopped chats again after it opens. */
 export const AFTER_START_MS = 2 * MINUTE;
+/** How long a command in the background keeps a turn open: it can be a server. */
+export const BACKGROUND_MS = 10 * MINUTE;

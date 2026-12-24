@@ -106,6 +106,12 @@ export function forkBotFixture(
 		launched: [] as Parameters<ForkBotDeps["launch"]>[0][],
 		details: "",
 		fail: null as string | null,
+		home: "home",
+		left: [] as string[],
+		/** Runs while the bot waits for the details of its events. */
+		onDetails: null as (() => void) | null,
+		/** Runs while a new chat starts. */
+		onLaunch: null as (() => void) | null,
 	};
 	const chat = createTestRuntime({
 		observer: { started() {}, published() {}, stopped() {} },
@@ -150,13 +156,27 @@ export function forkBotFixture(
 			startedAt,
 			home: async (bot) => {
 				if (world.fail) throw new Error(world.fail);
-				if (!bot.workspaceId) forkSaveBot(ctx, bot.id, { workspaceId: "home" });
-				return { workspaceId: "home" };
+				const workspaceId = world.home;
+				if (bot.workspaceId !== workspaceId)
+					forkSaveBot(ctx, bot.id, {
+						workspaceId,
+						sessionId: null,
+						terminalId: null,
+					});
+				return { workspaceId };
+			},
+			leave: async (workspaceId) => {
+				world.left.push(workspaceId);
+				await chat.commands.closeScope(workspaceId);
 			},
 			keepMemory: () => {},
 			project: (id) => (id === "p" ? { id, name: "app", path: "/repo" } : null),
-			details: async () => world.details,
+			details: async () => {
+				world.onDetails?.();
+				return world.details;
+			},
 			launch: async (input) => {
+				world.onLaunch?.();
 				world.launched.push(input);
 				const { sessionId } = chat.commands.createSession({
 					commandId: crypto.randomUUID(),
@@ -194,8 +214,7 @@ export function forkBotFixture(
 		if (!last) throw new Error("no agent runs");
 		return last;
 	};
-	const settled = (sessionId: string) =>
-		waitFor(() => chat.live.get(sessionId)?.busy !== true);
+	const turnOf = (sessionId: string) => chat.live.get(sessionId)?.turn;
 	return {
 		...base,
 		chat,
@@ -224,9 +243,15 @@ export function forkBotFixture(
 			} = {},
 		) => {
 			const which = options.agent ?? agent();
+			const { sessionId } = which;
+			const turnId = turnOf(sessionId)?.id;
 			world.now += 1000;
 			which.end(text, options.status ?? "completed", options.error);
-			await settled(which.sessionId);
+			await waitFor(
+				() =>
+					turnOf(sessionId)?.id !== turnId ||
+					turnOf(sessionId)?.status !== "running",
+			);
 			await look();
 		},
 		say: async (state: Record<string, unknown>) => {
@@ -240,6 +265,29 @@ export function forkBotFixture(
 						) === JSON.stringify(value),
 				),
 			);
+		},
+		/** The user writes in a chat, not through Paradev. */
+		write: (text: string, { sessionId } = agent()) => {
+			world.now += 1000;
+			chat.commands.prompt({
+				commandId: crypto.randomUUID(),
+				sessionId,
+				clientId: "user",
+				content: [{ type: "text", text }],
+			});
+		},
+		/** The user opens another chat in the folder of the bot. */
+		openOther: async () => {
+			world.now += 1000;
+			const { sessionId } = chat.commands.createSession({
+				commandId: crypto.randomUUID(),
+				scopeId: "home",
+				cwd: "/tmp",
+				harness: "claude-acp",
+				terminalId: "of-the-user",
+			});
+			await waitFor(() => chat.live.get(sessionId)?.state.status === "idle");
+			return agent();
 		},
 		queue: (
 			text: string,

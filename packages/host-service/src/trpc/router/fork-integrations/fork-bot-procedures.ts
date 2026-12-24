@@ -14,12 +14,16 @@ import {
 import {
 	forkBotHome,
 	forkBotProjects,
+	forkLeaveBotHome,
 	forkReadBotMemory,
 	forkRefreshBotHome,
 	forkWriteBotMemory,
 } from "../../../fork-bots/fork-bot-home";
 import { forkBotsOfHost } from "../../../fork-bots/fork-bot-host";
-import { forkBotAnswer } from "../../../fork-bots/fork-bot-prompts";
+import {
+	forkBotAnswer,
+	forkBotIdentityKey,
+} from "../../../fork-bots/fork-bot-prompts";
 import {
 	type ForkBotRow,
 	forkBotOfHome,
@@ -39,13 +43,8 @@ import {
 	forkBotWorkViews,
 } from "../../../fork-bots/fork-bot-view";
 import { forkSaveAutomationOptions } from "../../../fork-integrations/fork-automation-engine";
-import { forkInterruptFlowChat } from "../../../fork-integrations/fork-flow-chat";
 import type { HostServiceContext } from "../../../types";
-import {
-	archiveLocalWorkspace,
-	getLocalWorkspace,
-	updateLocalWorkspace,
-} from "../../../workspaces/local-workspace-store";
+import { updateLocalWorkspace } from "../../../workspaces/local-workspace-store";
 import {
 	forkCheckChatAgents,
 	forkFlowAgentSchema,
@@ -124,16 +123,6 @@ function tell(
 const firstLine = (text: string) =>
 	text.trim().split("\n", 1)[0]?.slice(0, TITLE_CHARS) ?? "";
 
-/** What the bot reads in `AGENTS.md`. Its running chat knows only the old text. */
-const identity = (bot: ForkBotSettings) =>
-	JSON.stringify([
-		bot.name,
-		bot.role,
-		bot.agent,
-		[...bot.projectIds].sort(),
-		bot.language,
-	]);
-
 export const forkBotProcedures = {
 	botList: local.query(({ ctx }) => forkBotViews(ctx, forkBotRows(ctx))),
 	botGet: local
@@ -169,7 +158,9 @@ export const forkBotProcedures = {
 			await forkCheckChatAgents(ctx, [input.agent, input.worker]);
 			forkSaveBot(ctx, botId, {
 				...input,
-				...(identity(bot) === identity(input) ? {} : { freshChat: true }),
+				...(forkBotIdentityKey(bot) === forkBotIdentityKey(input)
+					? {}
+					: { freshChat: true }),
 			});
 			forkRefreshBotHome(ctx, ownBot(ctx, botId));
 			if (bot.workspaceId && bot.name !== input.name)
@@ -178,7 +169,7 @@ export const forkBotProcedures = {
 			return { ok: true };
 		}),
 	/** Its folder goes to the archive. The agents that work for it go on. */
-	botDelete: local.input(id).mutation(({ ctx, input }) => {
+	botDelete: local.input(id).mutation(async ({ ctx, input }) => {
 		const bot = ownBot(ctx, input.id);
 		for (const rule of forkBotRules(ctx))
 			if (rule.botId === bot.id)
@@ -186,9 +177,7 @@ export const forkBotProcedures = {
 					pausedReason: `${bot.name} was deleted. Choose another bot.`,
 				});
 		ctx.db.delete(forkBots).where(eq(forkBots.id, bot.id)).run();
-		if (bot.terminalId) forkInterruptFlowChat(ctx, bot.terminalId);
-		if (bot.workspaceId && getLocalWorkspace(ctx.db, bot.workspaceId))
-			archiveLocalWorkspace(ctx, bot.workspaceId, "tools");
+		if (bot.workspaceId) await forkLeaveBotHome(ctx, bot.workspaceId);
 		return { ok: true };
 	}),
 	/** `backlog` says what to do with the events that came while it was paused. */
@@ -227,7 +216,9 @@ export const forkBotProcedures = {
 		.mutation(({ ctx, input }) => hostBots().open(ownBot(ctx, input.id).id)),
 	/** The next event starts a new chat, with a note about this one. */
 	botNewChat: local.input(id).mutation(({ ctx, input }) => {
-		forkSaveBot(ctx, ownBot(ctx, input.id).id, { freshChat: true });
+		const bot = ownBot(ctx, input.id);
+		forkSaveBot(ctx, bot.id, { freshChat: true });
+		forkBotsOfHost()?.advance(bot.id);
 		return { ok: true };
 	}),
 	/** Null closes the question without an answer. */

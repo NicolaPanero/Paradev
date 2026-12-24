@@ -11,10 +11,6 @@ import {
 import { hostAgentConfigs } from "../../src/db/schema";
 import type { forkFetch } from "../../src/fork-integrations/fork-http";
 import { ForkConnectionStore } from "../../src/fork-integrations/fork-store";
-import {
-	initTerminalBaseEnv,
-	resetTerminalBaseEnvForTests,
-} from "../../src/terminal/env";
 import { getWorkspaceTags } from "../../src/workspaces/local-workspace-store";
 import { createBasicScenario } from "../helpers/scenarios";
 
@@ -306,7 +302,7 @@ test("an edit that leaves out the model and the effort goes back to the defaults
 		projectId,
 		name: "By hand",
 		jql: "",
-		agent: "codex",
+		agent: "opencode",
 		prompt: "Do it",
 		options: { sourceKind: "manual" as const },
 	};
@@ -324,16 +320,14 @@ test("an edit that leaves out the model and the effort goes back to the defaults
 	host.db
 		.insert(hostAgentConfigs)
 		.values({
-			id: "codex",
-			presetId: "codex",
-			command: "codex",
+			id: "opencode",
+			presetId: "opencode",
+			command: "opencode",
 			promptTransport: "argv",
-			label: "Codex",
+			label: "OpenCode",
 			displayOrder: 0,
 		})
 		.run();
-	initTerminalBaseEnv({ PATH: "/usr/bin" });
-	cleanups.push(async () => resetTerminalBaseEnvForTests());
 	await api.automationUpdate.mutate({
 		...fields,
 		id,

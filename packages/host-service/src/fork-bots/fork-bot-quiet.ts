@@ -1,9 +1,11 @@
 import type { HostServiceContext } from "../types";
 import {
+	forkBotCanWake,
 	forkBotOfHome,
 	forkBotRows,
 	forkBotWorkRows,
 	forkOpenBotQuestions,
+	forkWritesNote,
 } from "./fork-bot-store";
 
 /** The line with which a bot ends a turn that the user does not need to hear about. */
@@ -23,26 +25,30 @@ export interface ForkEndedChat {
 /**
  * Whether the end of a turn needs no notification: a bot has nothing to say or
  * asked a question that notifies by itself, or its agents report to the bot.
+ * They report to the user while the bot cannot wake up.
  */
 export function forkEndsQuietly(
 	ctx: Pick<HostServiceContext, "db" | "organizationId">,
 	chat: ForkEndedChat,
+	now = Date.now(),
 ): boolean {
 	const bot = forkBotOfHome(ctx, chat.workspaceId);
 	if (bot)
 		return (
 			forkSaysNothing(chat.lastReply) ||
-			(bot.handoverAt !== null && bot.handover === null) ||
+			forkWritesNote(bot) ||
 			forkOpenBotQuestions(ctx, bot.id).some(
 				(question) => question.createdAt > (bot.lastActiveAt ?? 0),
 			)
 		);
-	return forkBotRows(ctx).some(({ id }) =>
-		forkBotWorkRows(ctx, id, { open: true }).some(
-			(work) =>
-				work.workspaceId === chat.workspaceId &&
-				work.terminalId === chat.terminalId,
-		),
+	return forkBotRows(ctx).some(
+		(bot) =>
+			forkBotCanWake(bot, now) &&
+			forkBotWorkRows(ctx, bot.id, { open: true }).some(
+				(work) =>
+					work.workspaceId === chat.workspaceId &&
+					work.terminalId === chat.terminalId,
+			),
 	);
 }
 

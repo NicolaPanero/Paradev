@@ -17,6 +17,7 @@ import {
 	forkBotHome,
 	forkBotProjects,
 	forkKeepBotMemory,
+	forkLeaveBotHome,
 } from "./fork-bot-home";
 import { forkEndsQuietly, forkSetQuietTurns } from "./fork-bot-quiet";
 import type { ForkBotEventRow } from "./fork-bot-store";
@@ -89,6 +90,7 @@ export function startForkBots(ctx: HostServiceContext): () => Promise<void> {
 		stopped: () => stopped,
 		startedAt: Date.now(),
 		home: (bot) => forkBotHome(ctx, bot),
+		leave: (workspaceId) => forkLeaveBotHome(ctx, workspaceId),
 		keepMemory: (bot) => forkKeepBotMemory(ctx, bot),
 		project: (id) => forkBotProjects(ctx, [id])[0] ?? null,
 		details: (event) => details(ctx, event),

@@ -15,9 +15,9 @@ export default middleware(async (opts) => {
 		options.apiKey,
 		{
 			useHostToken: !COMMANDS_NEEDING_OWN_LOGIN.has(opts.commandPath[0] ?? ""),
-			allowSignedOut: COMMANDS_RUNNING_SIGNED_OUT.has(
-				opts.commandPath.join(" "),
-			),
+			allowSignedOut:
+				opts.commandPath[0] === "fork-bots" ||
+				COMMANDS_RUNNING_SIGNED_OUT.has(opts.commandPath.join(" ")),
 		},
 	);
 

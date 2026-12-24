@@ -11,6 +11,7 @@ import {
 	forkSaysNothing,
 	forkSetQuietTurns,
 } from "./fork-bot-quiet";
+import { forkSaveBot } from "./fork-bot-store";
 
 const open: ReturnType<typeof forkBotFixture>[] = [];
 afterEach(async () => {
@@ -70,6 +71,9 @@ test("a bot is quiet when it says so or asks, and its agents report to it", asyn
 	expect(forkEndsQuietly(ctx, { ...place, terminalId: "of-the-user" })).toBe(
 		false,
 	);
+	// A paused bot does not hear about its work, so the user does.
+	forkSaveBot(ctx, "bot", { paused: true });
+	expect(forkEndsQuietly(ctx, place)).toBe(false);
 });
 
 test("the quiet end of a turn frees the chat and notifies nobody", () => {

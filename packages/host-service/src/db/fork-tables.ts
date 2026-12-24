@@ -89,13 +89,14 @@ CREATE TABLE IF NOT EXISTS fork_bots (
  fresh_chat integer NOT NULL DEFAULT 0, handover text, handover_at integer, memory text,
  failures integer NOT NULL DEFAULT 0, retry_at integer,
  last_reply text, last_active_at integer, context_used integer, context_size integer,
+ wakes integer NOT NULL DEFAULT 0, wakes_on text,
  created_at integer NOT NULL, updated_at integer NOT NULL
 );
 CREATE TABLE IF NOT EXISTS fork_bot_events (
  id text PRIMARY KEY NOT NULL,
  bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
  source text NOT NULL, rule_id text, target text, title text NOT NULL, url text,
- text text NOT NULL, state text NOT NULL, manual integer NOT NULL DEFAULT 0,
+ text text NOT NULL, data text, state text NOT NULL, manual integer NOT NULL DEFAULT 0,
  tries integer NOT NULL DEFAULT 0, error text,
  created_at integer NOT NULL, delivered_at integer, updated_at integer NOT NULL
 );

@@ -269,6 +269,9 @@ export const forkBots = sqliteTable("fork_bots", {
 	lastActiveAt: integer("last_active_at"),
 	contextUsed: integer("context_used"),
 	contextSize: integer("context_size"),
+	/** Times that events woke the bot on the day of `wakesOn`. */
+	wakes: integer().notNull().default(0),
+	wakesOn: text("wakes_on"),
 	createdAt: integer("created_at").notNull(),
 	updatedAt: integer("updated_at").notNull(),
 });
@@ -285,6 +288,8 @@ export const forkBotEvents = sqliteTable("fork_bot_events", {
 	title: text().notNull(),
 	url: text(),
 	text: text().notNull(),
+	/** Text from other people, services and agents. The bot reads it as such. */
+	data: text(),
 	state: text()
 		.notNull()
 		.$type<import("@superset/shared/fork-integrations").ForkBotEventState>(),

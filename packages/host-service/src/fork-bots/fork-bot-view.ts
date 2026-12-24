@@ -6,7 +6,7 @@ import type {
 	ForkBotState,
 	ForkBotWork,
 } from "@superset/shared/fork-integrations";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { forkBotEvents } from "../db/fork-schema";
 import { projects } from "../db/schema";
 import type { HostServiceContext } from "../types";
@@ -20,6 +20,7 @@ import {
 	type ForkBotRow,
 	type ForkBotWorkRow,
 	forkBotEventsIn,
+	forkBotIsAsked,
 	forkBotRules,
 	forkBotWakesToday,
 	forkBotWorkRows,
@@ -28,6 +29,7 @@ import {
 
 type Ctx = ForkBotCtx & ForkBotChatCtx & Pick<HostServiceContext, "db">;
 
+/** Closed events. Those that still need something show in any case. */
 const SHOWN_EVENTS = 50;
 const SHOWN_WORK = 20;
 
@@ -86,10 +88,10 @@ function botView(
 		now: number;
 	},
 ): ForkBot {
-	const chat = forkReadBotChat(ctx, bot);
 	const queued = forkBotEventsIn(ctx, bot.id, "queued");
 	const delivered = forkBotEventsIn(ctx, bot.id, "delivered");
-	const wakesToday = forkBotWakesToday(ctx, bot.id, shared.now);
+	const chat = forkReadBotChat(ctx, bot, forkBotIsAsked(ctx, bot));
+	const wakesToday = forkBotWakesToday(bot, shared.now);
 	return {
 		id: bot.id,
 		name: bot.name,
@@ -166,13 +168,22 @@ export function forkBotDetail(
 ): ForkBotDetail {
 	const rules = forkBotRules(ctx);
 	const names = projectNames(ctx);
-	const events = ctx.db
+	const closed = ctx.db
 		.select()
 		.from(forkBotEvents)
-		.where(eq(forkBotEvents.botId, bot.id))
+		.where(
+			and(
+				eq(forkBotEvents.botId, bot.id),
+				inArray(forkBotEvents.state, ["done", "cancelled"]),
+			),
+		)
 		.orderBy(desc(forkBotEvents.createdAt))
 		.limit(SHOWN_EVENTS)
-		.all()
+		.all();
+	const events = (["failed", "delivered", "queued"] as const)
+		.flatMap((state) => forkBotEventsIn(ctx, bot.id, state))
+		.concat(closed)
+		.sort((a, b) => b.createdAt - a.createdAt)
 		.map(
 			({
 				id,

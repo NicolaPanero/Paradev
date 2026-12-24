@@ -213,16 +213,21 @@ function legacyClaim(
 		.run();
 }
 
+function eventDetails(
+	{ context }: ForkAutomationEvent,
+	items: ForkAutomationEvent["items"],
+): string {
+	return [context, ...items.map((item) => item.text)]
+		.filter(Boolean)
+		.join("\n\n");
+}
+
 export function forkAutomationPrompt(
 	rule: Pick<ForkAutomationRule, "prompt">,
 	event: ForkAutomationEvent,
 	items = event.items,
 ): string {
-	const details = items
-		.map((item) => item.text)
-		.filter(Boolean)
-		.join("\n\n");
-	return [rule.prompt, FORK_EXTERNAL_DATA_NOTE, event.context, details]
+	return [rule.prompt, FORK_EXTERNAL_DATA_NOTE, eventDetails(event, items)]
 		.filter(Boolean)
 		.join("\n\n");
 }
@@ -283,6 +288,8 @@ export function forkQueueBotAutomationEvent(
 ): string {
 	const { botId, sourceKind } = rule.options;
 	if (!botId || !forkBotRow(ctx, botId)) throw new Error(FORK_BOT_GONE);
+	const details = eventDetails(event, options.items ?? event.items);
+	const isOutside = sourceKind !== "manual" && sourceKind !== "schedule";
 	return forkQueueBotEvent(
 		ctx,
 		botId,
@@ -292,7 +299,10 @@ export function forkQueueBotAutomationEvent(
 			target: event.target,
 			title: event.title,
 			url: event.url,
-			text: forkAutomationPrompt(rule, event, options.items),
+			text: isOutside
+				? rule.prompt
+				: [rule.prompt, details].filter(Boolean).join("\n\n"),
+			data: isOutside ? details : null,
 			manual: options.manual,
 		},
 		options.now,

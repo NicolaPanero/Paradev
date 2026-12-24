@@ -13,7 +13,11 @@ import {
 } from "../../../db/fork-schema";
 import { projects } from "../../../db/schema";
 import { forkBotsOfHost } from "../../../fork-bots/fork-bot-host";
-import { forkBotRow } from "../../../fork-bots/fork-bot-store";
+import {
+	forkBotRow,
+	forkDropBotEvents,
+	forkMoveBotEvents,
+} from "../../../fork-bots/fork-bot-store";
 import {
 	FORK_AUTOMATION_ACTIVE_STATES,
 	forkAutomationLimits,
@@ -159,6 +163,15 @@ function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
 		targetLimit: options.targetLimit,
 	};
 }
+
+/** Names every choice, so that an edit also clears one. */
+const launchRow = (launch: z.infer<typeof forkJiraLaunchSchema>) => ({
+	surface: launch.surface,
+	model: launch.model ?? null,
+	effort: launch.effort ?? null,
+	ultracode: launch.ultracode ?? null,
+	accountSelection: launch.accountSelection ?? null,
+});
 
 function forkSentrySearch(config: Record<string, unknown> | undefined) {
 	const parsed = forkSentrySearchSchema.safeParse(config?.sentry);
@@ -489,6 +502,9 @@ export const forkJiraAutomationProcedures = {
 			checkOptions(ctx, input, rule);
 			const connectionId = input.connectionId ?? rule.connectionId;
 			const row = optionsRow(input.options, rule);
+			const { botId } = rule.options;
+			const isNewHandler = !!botId && row.botId !== botId;
+			const wasStranded = isNewHandler && !forkBotRow(ctx, botId);
 			const sourceChanged =
 				connectionId !== rule.connectionId ||
 				input.jql !== rule.jql ||
@@ -524,18 +540,19 @@ export const forkJiraAutomationProcedures = {
 						.values({ ruleId: rule.id, ...input.launch })
 						.onConflictDoUpdate({
 							target: forkJiraAutomationLaunches.ruleId,
-							set: {
-								model: null,
-								effort: null,
-								ultracode: null,
-								accountSelection: null,
-								...input.launch,
-							},
+							set: launchRow(input.launch),
 						})
 						.run();
 			});
-			forkSaveAutomationOptions(ctx, rule.id, row);
+			forkSaveAutomationOptions(ctx, rule.id, {
+				...row,
+				...(wasStranded ? { pausedReason: null, failures: 0 } : {}),
+			});
+			if (isNewHandler && row.botId)
+				forkMoveBotEvents(ctx, rule.id, row.botId, Date.now());
+			if (row.botId) forkBotsOfHost()?.advance(row.botId);
 			forkFlowsOfHost()?.advance();
+			if (wasStranded) forkKickAutomations();
 			return { ok: true, baseline: sourceChanged };
 		}),
 	/**
@@ -577,10 +594,13 @@ export const forkJiraAutomationProcedures = {
 					failures: 0,
 				});
 				forkKickAutomations();
+				if (rule.options.botId) forkBotsOfHost()?.advance(rule.options.botId);
 			}
 			return { ok: true };
 		}),
 	automationDelete: local.input(id).mutation(({ ctx, input }) => {
+		if (forkAutomationRule(ctx, input.id))
+			forkDropBotEvents(ctx, { ruleId: input.id }, Date.now());
 		ctx.db
 			.delete(forkJiraAutomations)
 			.where(

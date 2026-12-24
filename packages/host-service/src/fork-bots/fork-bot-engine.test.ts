@@ -157,7 +157,7 @@ test("a long chat goes on in a new one, with a note of the bot", async () => {
 });
 
 test("what the user says in the old chat is in the note of the new one", async () => {
-	const { agent, chat, end, look, prompted, queue, say, world } = fixture();
+	const { agent, end, look, prompted, queue, say, write } = fixture();
 	queue("Read all the tickets");
 	await look();
 	await prompted(1);
@@ -165,13 +165,7 @@ test("what the user says in the old chat is in the note of the new one", async (
 	await end("I read them.");
 	await prompted(2);
 	await end("First note");
-	world.now += 1000;
-	chat.commands.prompt({
-		commandId: crypto.randomUUID(),
-		sessionId: agent().sessionId,
-		clientId: "user",
-		content: [{ type: "text", text: "Marta answered" }],
-	});
+	write("Marta answered");
 	await prompted(3);
 	await end("Good.");
 	queue("Any news?");

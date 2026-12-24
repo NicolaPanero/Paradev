@@ -3,7 +3,18 @@ import {
 	FORK_BOT_OPEN_WORK,
 	type ForkBotEventSource,
 } from "@superset/shared/fork-integrations";
-import { and, asc, desc, eq, gte, inArray, notInArray } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	inArray,
+	isNotNull,
+	isNull,
+	ne,
+	notInArray,
+	or,
+} from "drizzle-orm";
 import {
 	forkAutomationRuleOptions,
 	forkBotEvents,
@@ -12,6 +23,7 @@ import {
 	forkBotWork,
 	forkJiraAutomations,
 } from "../db/fork-schema";
+import { projects } from "../db/schema";
 import type { HostServiceContext } from "../types";
 
 export type ForkBotCtx = Pick<HostServiceContext, "db" | "organizationId">;
@@ -19,7 +31,7 @@ export type ForkBotRow = typeof forkBots.$inferSelect;
 export type ForkBotEventRow = typeof forkBotEvents.$inferSelect;
 export type ForkBotWorkRow = typeof forkBotWork.$inferSelect;
 
-/** Closed events kept for the history of a bot. */
+/** Closed events whose text a bot keeps. */
 const KEPT_EVENTS = 200;
 
 export function forkBotRows(ctx: ForkBotCtx): ForkBotRow[] {
@@ -64,7 +76,7 @@ export function forkSaveBot(
 }
 
 export function forkBotEventsIn(
-	ctx: ForkBotCtx,
+	ctx: Pick<ForkBotCtx, "db">,
 	botId: string,
 	state: ForkBotEventRow["state"],
 ): ForkBotEventRow[] {
@@ -76,22 +88,66 @@ export function forkBotEventsIn(
 		.all();
 }
 
+/**
+ * Changes events of one bot. Those that the user cancelled in the meantime, or
+ * that another bot has now, stay as they are.
+ */
 export function forkSaveBotEvents(
 	ctx: ForkBotCtx,
-	events: Pick<ForkBotEventRow, "id">[],
+	events: Pick<ForkBotEventRow, "id" | "botId">[],
 	patch: Partial<typeof forkBotEvents.$inferInsert>,
 	now: number,
 ): void {
-	if (events.length === 0) return;
+	const [first] = events;
+	if (!first) return;
 	ctx.db
 		.update(forkBotEvents)
 		.set({ ...patch, updatedAt: now })
 		.where(
-			inArray(
-				forkBotEvents.id,
-				events.map((event) => event.id),
+			and(
+				inArray(
+					forkBotEvents.id,
+					events.map((event) => event.id),
+				),
+				eq(forkBotEvents.botId, first.botId),
+				ne(forkBotEvents.state, "cancelled"),
 			),
 		)
+		.run();
+}
+
+/** Old events go away. Those that a limit per target counts only lose their text. */
+function forgetOldEvents(ctx: ForkBotCtx, botId: string): void {
+	const old = ctx.db
+		.select({ id: forkBotEvents.id, counted: forkJiraAutomations.id })
+		.from(forkBotEvents)
+		.leftJoin(
+			forkJiraAutomations,
+			and(
+				eq(forkJiraAutomations.id, forkBotEvents.ruleId),
+				isNotNull(forkBotEvents.target),
+			),
+		)
+		.where(
+			and(
+				eq(forkBotEvents.botId, botId),
+				inArray(forkBotEvents.state, ["done", "cancelled"]),
+				ne(forkBotEvents.text, ""),
+			),
+		)
+		.orderBy(desc(forkBotEvents.createdAt))
+		.all()
+		.slice(KEPT_EVENTS);
+	const ids = (counted: boolean) =>
+		old.filter((row) => !!row.counted === counted).map((row) => row.id);
+	ctx.db
+		.update(forkBotEvents)
+		.set({ text: "", data: null })
+		.where(inArray(forkBotEvents.id, ids(true)))
+		.run();
+	ctx.db
+		.delete(forkBotEvents)
+		.where(inArray(forkBotEvents.id, ids(false)))
 		.run();
 }
 
@@ -102,6 +158,7 @@ export function forkQueueBotEvent(
 		source: ForkBotEventSource;
 		title: string;
 		text: string;
+		data?: string | null;
 		url?: string | null;
 		ruleId?: string;
 		target?: string | null;
@@ -116,71 +173,144 @@ export function forkQueueBotEvent(
 			id,
 			botId,
 			...event,
-			title: event.title.slice(0, 300),
+			title: event.title.replace(/\s+/g, " ").trim().slice(0, 300),
 			state: "queued",
 			createdAt: now,
 			updatedAt: now,
 		})
 		.run();
-	const old = ctx.db
-		.select({ id: forkBotEvents.id })
-		.from(forkBotEvents)
-		.where(
-			and(
-				eq(forkBotEvents.botId, botId),
-				inArray(forkBotEvents.state, ["done", "cancelled"]),
-			),
-		)
-		.orderBy(desc(forkBotEvents.createdAt))
-		.all()
-		.slice(KEPT_EVENTS)
-		.map((row) => row.id);
-	if (old.length > 0)
-		ctx.db.delete(forkBotEvents).where(inArray(forkBotEvents.id, old)).run();
+	forgetOldEvents(ctx, botId);
 	return id;
 }
 
-/** Cancels events that wait, of one automation or of one bot. Those of the user stay. */
+/** Events that wait. Those of the user stay in any case. */
+const waiting = and(
+	eq(forkBotEvents.state, "queued"),
+	eq(forkBotEvents.manual, false),
+);
+
+/** Cancels what waits of one automation, or of all the automations of a bot. */
 export function forkDropBotEvents(
 	ctx: ForkBotCtx,
 	from: { ruleId: string } | { botId: string },
 	now: number,
 ): void {
+	const own =
+		"ruleId" in from
+			? eq(forkBotEvents.ruleId, from.ruleId)
+			: and(
+					eq(forkBotEvents.botId, from.botId),
+					isNotNull(forkBotEvents.ruleId),
+				);
 	ctx.db
 		.update(forkBotEvents)
 		.set({ state: "cancelled", updatedAt: now })
-		.where(
-			and(
-				"ruleId" in from
-					? eq(forkBotEvents.ruleId, from.ruleId)
-					: eq(forkBotEvents.botId, from.botId),
-				eq(forkBotEvents.state, "queued"),
-				eq(forkBotEvents.manual, false),
-			),
-		)
+		.where(and(own, waiting))
 		.run();
 }
 
-/** Times that events woke the bot since midnight. Messages of the user do not count. */
-export function forkBotWakesToday(
+/** Gives what waits of an automation to the bot that handles it from now on. */
+export function forkMoveBotEvents(
 	ctx: ForkBotCtx,
+	ruleId: string,
 	botId: string,
 	now: number,
-): number {
-	const midnight = new Date(now);
-	midnight.setHours(0, 0, 0, 0);
-	const wakes = ctx.db
-		.selectDistinct({ deliveredAt: forkBotEvents.deliveredAt })
-		.from(forkBotEvents)
+): void {
+	ctx.db
+		.update(forkBotEvents)
+		.set({ botId, updatedAt: now })
+		.where(and(eq(forkBotEvents.ruleId, ruleId), waiting))
+		.run();
+}
+
+/** The automations that the user or a problem stopped. Their events wait. */
+export function forkStoppedRules(ctx: ForkBotCtx): Set<string> {
+	const rules = ctx.db
+		.select({ id: forkJiraAutomations.id })
+		.from(forkJiraAutomations)
+		.leftJoin(
+			forkAutomationRuleOptions,
+			eq(forkAutomationRuleOptions.ruleId, forkJiraAutomations.id),
+		)
 		.where(
 			and(
-				eq(forkBotEvents.botId, botId),
-				eq(forkBotEvents.manual, false),
-				gte(forkBotEvents.deliveredAt, midnight.getTime()),
+				eq(forkJiraAutomations.scope, ctx.organizationId),
+				or(
+					eq(forkJiraAutomations.enabled, false),
+					isNotNull(forkAutomationRuleOptions.pausedReason),
+				),
 			),
 		)
 		.all();
-	return wakes.length;
+	return new Set(rules.map((rule) => rule.id));
+}
+
+const dayOf = (now: number) => new Date(now).toDateString();
+
+/** Times that events woke the bot since midnight. Messages of the user do not count. */
+export function forkBotWakesToday(
+	bot: Pick<ForkBotRow, "wakes" | "wakesOn">,
+	now: number,
+): number {
+	return bot.wakesOn === dayOf(now) ? bot.wakes : 0;
+}
+
+export function forkCountBotWake(
+	ctx: ForkBotCtx,
+	botId: string,
+	now: number,
+): void {
+	const bot = forkBotRow(ctx, botId);
+	if (bot)
+		forkSaveBot(ctx, botId, {
+			wakes: forkBotWakesToday(bot, now) + 1,
+			wakesOn: dayOf(now),
+		});
+}
+
+/** Whether events can wake the bot now. The user always can. */
+export function forkBotCanWake(bot: ForkBotRow, now: number): boolean {
+	return !bot.paused && forkBotWakesToday(bot, now) < bot.maxWakes;
+}
+
+/** Whether the bot is writing the note for its next chat. */
+export function forkWritesNote(
+	bot: Pick<ForkBotRow, "handover" | "handoverAt">,
+): boolean {
+	return bot.handoverAt !== null && bot.handover === null;
+}
+
+/** Whether Paradev waits for an answer of the bot. */
+export function forkBotIsAsked(
+	ctx: Pick<ForkBotCtx, "db">,
+	bot: ForkBotRow,
+): boolean {
+	return (
+		forkWritesNote(bot) || forkBotEventsIn(ctx, bot.id, "delivered").length > 0
+	);
+}
+
+/**
+ * Leaves out the cut-off chats that a bot starts again by itself. A chat with
+ * messages of the user stays: only the user knows if they still count.
+ */
+export function forkWithoutBotTurns<
+	T extends {
+		sessionId: string;
+		scopeId: string;
+		prompts: unknown[];
+		pausedPrompts: unknown[];
+	},
+>(db: ForkBotCtx["db"], chats: T[]): T[] {
+	const bots = chats.length > 0 ? db.select().from(forkBots).all() : [];
+	return chats.filter((chat) => {
+		if (chat.prompts.length > 0 || chat.pausedPrompts.length > 0) return true;
+		const bot = bots.find(
+			(row) =>
+				row.workspaceId === chat.scopeId && row.sessionId === chat.sessionId,
+		);
+		return !bot || !forkBotIsAsked({ db }, bot);
+	});
 }
 
 /** How often an automation already woke its bot for one issue or pull request. */
@@ -248,6 +378,49 @@ export function forkSaveBotWork(
 		.update(forkBotWork)
 		.set({ ...patch, updatedAt: now })
 		.where(eq(forkBotWork.id, id))
+		.run();
+}
+
+/**
+ * An automation of a bot has a project only because each one needs it. When
+ * that project goes away for good, the automation goes on with another.
+ */
+export function forkKeepBotAutomations(
+	db: ForkBotCtx["db"],
+	projectId: string,
+): void {
+	const other = db
+		.select({ id: projects.id })
+		.from(projects)
+		.where(and(ne(projects.id, projectId), isNull(projects.deletedAt)))
+		.get();
+	if (!other) return;
+	const kept = db
+		.select({ id: forkJiraAutomations.id })
+		.from(forkJiraAutomations)
+		.innerJoin(
+			forkAutomationRuleOptions,
+			eq(forkAutomationRuleOptions.ruleId, forkJiraAutomations.id),
+		)
+		.where(
+			and(
+				eq(forkJiraAutomations.projectId, projectId),
+				isNotNull(forkAutomationRuleOptions.botId),
+				notInArray(forkAutomationRuleOptions.sourceKind, [
+					"pr_comments",
+					"ci_failure",
+				]),
+			),
+		)
+		.all();
+	db.update(forkJiraAutomations)
+		.set({ projectId: other.id })
+		.where(
+			inArray(
+				forkJiraAutomations.id,
+				kept.map((rule) => rule.id),
+			),
+		)
 		.run();
 }
 

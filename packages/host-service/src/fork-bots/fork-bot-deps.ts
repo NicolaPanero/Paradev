@@ -12,6 +12,8 @@ export interface ForkBotDeps {
 	startedAt: number;
 	/** The folder of the bot, made when it is not there. */
 	home: (bot: ForkBotRow) => Promise<{ workspaceId: string }>;
+	/** Stops what runs in the folder of a deleted bot and puts it away. */
+	leave: (workspaceId: string) => Promise<void>;
 	keepMemory: (bot: ForkBotRow) => void;
 	project: (id: string) => ForkBotProject | null;
 	/** What an event points to, such as the text of an issue. */

@@ -6,12 +6,14 @@ import { forkBotWork } from "../db/fork-schema";
 import { forkAutomationSlug } from "../fork-integrations/fork-automation-workspace";
 import { getLocalWorkspace } from "../workspaces/local-workspace-store";
 import {
+	type ForkBotChatState,
+	forkAwaitsOwnWork,
 	forkOpenBotChat,
 	forkReadWorkChat,
 	forkResumeAtReset,
 } from "./fork-bot-chat";
 import type { ForkBotDeps, ForkBotEngineCtx } from "./fork-bot-deps";
-import { REPORT_CHARS } from "./fork-bot-limits";
+import { NEW_TURN_MS, REPORT_CHARS } from "./fork-bot-limits";
 import {
 	type ForkBotWorkEnd,
 	forkBotWorkNews,
@@ -25,7 +27,7 @@ import {
 	forkQueueBotEvent,
 	forkSaveBotWork,
 } from "./fork-bot-store";
-import { forkBotTurnEnd } from "./fork-bot-turn";
+import { type ForkBotTurnEnd, forkBotTurnEnd } from "./fork-bot-turn";
 
 export interface ForkBotWorkRequest {
 	projectId: string;
@@ -53,6 +55,9 @@ export function forkRequiredBot(
 
 /** The work that bots give to other agents, each in a workspace of its own. */
 export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
+	/** When an agent was last seen waiting for something it started, by work. */
+	const waited = new Map<string, number>();
+
 	const workOf = (botId: string, workId: string): ForkBotWorkRow =>
 		forkBotWorkRows(ctx, botId).find((work) => work.id === workId) ??
 		refuse("NOT_FOUND", "This work is not there");
@@ -87,7 +92,7 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 			{
 				source: "work",
 				title: work.title,
-				text: forkBotWorkNews(
+				...forkBotWorkNews(
 					work,
 					deps.project(work.projectId)?.name ?? work.projectId,
 					end,
@@ -96,6 +101,25 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 			},
 			now,
 		);
+	};
+
+	/** The agent can still write: it goes on when what it started ends. */
+	const goesOn = (
+		work: ForkBotWorkRow,
+		chat: ForkBotChatState | null,
+		{ kind, turn }: ForkBotTurnEnd,
+	): boolean => {
+		if (!chat || kind !== "done") return false;
+		const now = deps.now();
+		if (forkAwaitsOwnWork(chat, now)) {
+			waited.set(work.id, now);
+			return true;
+		}
+		const at = waited.get(work.id);
+		if (at !== undefined && (turn?.endedAt ?? 0) < at && now - at < NEW_TURN_MS)
+			return true;
+		waited.delete(work.id);
+		return false;
 	};
 
 	const followOne = (bot: ForkBotRow, work: ForkBotWorkRow) => {
@@ -109,7 +133,7 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 		const chat = forkReadWorkChat(ctx, work);
 		if (chat?.status === "limited") forkResumeAtReset(ctx, chat.sessionId);
 		const end = forkBotTurnEnd(ctx, deps, chat, work.askedAt);
-		if (!end) {
+		if (!end || goesOn(work, chat, end)) {
 			const state =
 				chat?.status === "needs_input" || chat?.status === "limited"
 					? chat.status
@@ -221,12 +245,19 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 					"The agent of this work is gone. Give the work away again.",
 				);
 			const { sessionId, terminalId } = open;
-			const askedAt = deps.now();
+			const now = deps.now();
+			// The message waits for a turn that runs: when the user stops it, the work stops.
+			const isWaiting = chat.status !== "idle" && chat.status !== "stopped";
 			forkSaveBotWork(
 				ctx,
 				workId,
-				{ state: "working", askedAt, sessionId, terminalId },
-				askedAt,
+				{
+					state: "working",
+					askedAt: isWaiting ? work.askedAt : now,
+					sessionId,
+					terminalId,
+				},
+				now,
 			);
 			open.send(prompt);
 			return workOf(botId, workId);

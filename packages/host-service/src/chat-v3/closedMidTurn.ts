@@ -17,6 +17,7 @@ export function createClosedMidTurn(options: {
 	resolveCwd: (scopeId: string) => string;
 	/** The set of chats waiting for an answer changed. */
 	onChange?: () => void;
+	forkResumeReopened?: (chat: ClosedChat) => boolean;
 }) {
 	const chats = new Map<string, ClosedChat>();
 	let resuming: Promise<number> | null = null;
@@ -47,6 +48,7 @@ export function createClosedMidTurn(options: {
 	};
 
 	const resumeOne = async (chat: ClosedChat, paused: Paused) => {
+		if (!paused.replaced && options.forkResumeReopened?.(chat)) return;
 		const runtime = options.runtime();
 		const continued = [
 			...(chat.interrupted ? [CONTINUE] : []),
