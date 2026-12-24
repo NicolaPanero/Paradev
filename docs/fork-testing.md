@@ -28,8 +28,12 @@ bun run test:fork
 Il comando compila prima i cataloghi Lingui, anche su un checkout pulito, poi
 esegue separatamente i test desktop, unitari/runtime e di integrazione host.
 Ogni gruppo usa un solo processo, un DOM condiviso ripulito tra i test,
-il preload che assegna una cartella Superset temporanea e
-fixture senza credenziali reali. Al primo fallimento termina con un errore.
+il preload che assegna una cartella Superset temporanea, una cartella personale
+vuota e fixture senza credenziali reali. Al primo fallimento termina con un errore.
+
+Senza cartella personale vuota il codice in prova trova gli account veri degli
+agenti e ne sposta le sessioni. Per lanciare `bun test` a mano su host-service o
+agent-setup imposta `HOME` su una cartella temporanea; non basta `CODEX_HOME`.
 
 Per vedere i file selezionati:
 

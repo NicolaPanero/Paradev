@@ -1,5 +1,12 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	rmSync,
+	statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "../..");
 const suiteRoots = [
@@ -113,6 +120,10 @@ if (process.argv.includes("--list")) {
 		const catalogCode = await catalogBuild.exited;
 		if (catalogCode !== 0) process.exit(catalogCode);
 	}
+	// Code under test moves the sessions of the agent accounts that it finds.
+	const home = mkdtempSync(join(tmpdir(), "fork-test-home-"));
+	process.on("exit", () => rmSync(home, { recursive: true, force: true }));
+	const { CLAUDE_CONFIG_DIR, CODEX_HOME, ...inherited } = process.env;
 	for (const group of groups) {
 		if (!group.files.length)
 			throw new Error(`Empty fork test group: ${group.name}`);
@@ -137,7 +148,12 @@ if (process.argv.includes("--list")) {
 			cwd,
 			stdout: "inherit",
 			stderr: "inherit",
-			env: { ...process.env, NODE_ENV: "test", SKIP_ENV_VALIDATION: "1" },
+			env: {
+				...inherited,
+				HOME: home,
+				NODE_ENV: "test",
+				SKIP_ENV_VALIDATION: "1",
+			},
 		});
 		const code = await child.exited;
 		if (code !== 0) process.exit(code);
