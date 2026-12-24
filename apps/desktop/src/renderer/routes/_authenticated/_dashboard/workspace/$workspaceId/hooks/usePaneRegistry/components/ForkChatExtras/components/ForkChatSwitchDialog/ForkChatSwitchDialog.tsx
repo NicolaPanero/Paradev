@@ -77,6 +77,8 @@ export interface ForkSwitchRequest {
 	accountSelection?: string | null;
 	model?: { id: string; label: string } | null;
 	effort?: { id: string; label: string } | null;
+	/** What the chat's own agent offers. The converted chat can name one of them. */
+	sourceModels?: string[];
 	/** Moves the whole conversation at once; the dialog asks only when it has to. */
 	direct?: boolean;
 }
@@ -318,7 +320,7 @@ export function ForkChatSwitchDialog({
 	};
 	const rememberEffort = (terminalId: string) => {
 		if (effort) setPendingEffort(terminalId, effort.id);
-		if (!model) setPendingModelReset(terminalId);
+		if (!model) setPendingModelReset(terminalId, request?.sourceModels);
 	};
 
 	const close = () => {

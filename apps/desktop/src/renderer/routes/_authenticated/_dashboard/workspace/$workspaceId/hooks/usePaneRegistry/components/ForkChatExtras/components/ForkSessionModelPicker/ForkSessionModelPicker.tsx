@@ -213,6 +213,9 @@ export function ForkSessionModelPicker({
 					? { id: draft.launchModel, label: draft.model.label }
 					: null,
 			effort: draft.launchEffort ? draft.effort : null,
+			sourceModels: configOptions
+				.find((option) => option.category === "model")
+				?.options.map((option) => option.id),
 			direct,
 		};
 		menuDialog.afterClose(() => onRequestSwitch(request));

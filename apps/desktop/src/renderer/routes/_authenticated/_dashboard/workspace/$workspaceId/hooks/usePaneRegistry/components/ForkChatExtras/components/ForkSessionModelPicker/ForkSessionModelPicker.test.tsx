@@ -126,6 +126,7 @@ test("another agent's model stays a draft until Switch moves the chat", async ()
 		configId: "codex",
 		model: { id: codexModel.id, label: codexModel.label },
 		effort: null,
+		sourceModels: ["opus", "sonnet"],
 		direct: true,
 	});
 });
@@ -193,6 +194,7 @@ test("a browsed Grok tab offers the efforts of the picked model", async () => {
 		configId: "grok",
 		model: { id: "grok-4.7", label: "Grok 4.7" },
 		effort: { id: "xhigh", label: "xHigh" },
+		sourceModels: ["opus", "sonnet"],
 		direct: true,
 	});
 });

@@ -5,41 +5,63 @@ import { getAgentModelSupport } from "@superset/shared/agent-models";
 const RUNTIME_DEFAULT_ALIAS = "default";
 
 /**
- * A chat switched without a picked model. A resumed transcript can carry the
- * source agent's model, which the new agent cannot select.
+ * Chats switched without a picked model, with the models of the source agent. A
+ * resumed transcript can carry one of them, which the new agent cannot run.
  */
-const pending = new Set<string>();
+const pending = new Map<string, readonly string[]>();
 
-export function setPendingModelReset(terminalId: string): void {
-	pending.add(terminalId);
+export function setPendingModelReset(
+	terminalId: string,
+	sourceModels: readonly string[] = [],
+): void {
+	pending.set(terminalId, sourceModels);
 }
 
-export function hasPendingModelReset(terminalId: string): boolean {
-	return pending.has(terminalId);
+export function peekPendingModelReset(
+	terminalId: string,
+): readonly string[] | undefined {
+	return pending.get(terminalId);
 }
 
 export function clearPendingModelReset(terminalId: string): void {
 	pending.delete(terminalId);
 }
 
-/** The default model to set when the session reports a model it cannot select. */
+function needsReset(
+	option: SessionConfigOption,
+	presetId: string | null,
+	sourceModels: readonly string[] | undefined,
+): boolean {
+	const current = option.options.find(
+		(entry) => entry.id === option.currentValue,
+	);
+	const switchedToClaude = presetId === "claude" && sourceModels !== undefined;
+	if (option.currentValue === RUNTIME_DEFAULT_ALIAS) return switchedToClaude;
+	if (!current) return true;
+	// Claude also lists the model of a resumed transcript, under its bare id.
+	return (
+		switchedToClaude &&
+		current.label === current.id &&
+		sourceModels.includes(current.id)
+	);
+}
+
+/** The model to set when the session reports one that it cannot run or name. */
 export function pendingModelResetChange(
 	configOptions: SessionConfigOption[],
 	presetId: string | null = null,
+	sourceModels?: readonly string[],
 ): { configId: string; value: string } | null {
 	const option = configOptions.find(
 		(entry) => entry.category === "model" && entry.options.length > 0,
 	);
-	if (
-		!option ||
-		option.currentValue === RUNTIME_DEFAULT_ALIAS ||
-		option.options.some((entry) => entry.id === option.currentValue)
-	)
-		return null;
+	if (!option || !needsReset(option, presetId, sourceModels)) return null;
 	const preferred = presetId
 		? getAgentModelSupport(presetId)?.defaultModel
 		: undefined;
-	const fallback =
-		option.options.find((entry) => entry.id === preferred) ?? option.options[0];
+	const own = option.options.filter(
+		(entry) => entry.id !== option.currentValue,
+	);
+	const fallback = own.find((entry) => entry.id === preferred) ?? own[0];
 	return fallback ? { configId: option.id, value: fallback.id } : null;
 }
