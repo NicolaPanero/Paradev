@@ -156,6 +156,14 @@ msgstr "{0, plural, one {#件のコメント} other {#件のコメント}}"
 msgid "{0, plural, one {# Commit} other {# Commits}}"
 msgstr "{0, plural, one {#件のコミット} other {#件のコミット}}"
 
+#. placeholder {0}: counts.failed
+msgid "{0, plural, one {# could not finish.} other {# could not finish.}}"
+msgstr "{0, plural, other {# 件は完了できませんでした。}}"
+
+#. placeholder {0}: counts.total
+msgid "{0, plural, one {# event came in: {sources}.} other {# events came in: {sources}.}}"
+msgstr "{0, plural, other {# 件のイベントが届きました: {sources}。}}"
+
 #. placeholder {0}: issue.count
 msgid "{0, plural, one {# event} other {# events}}"
 msgstr "{0, plural, other {# 件のイベント}}"
@@ -203,6 +211,10 @@ msgstr "{0, plural, other {# 個のラベル}}"
 #. placeholder {0}: result.imported
 msgid "{0, plural, one {# login} other {# logins}}"
 msgstr "{0, plural, one {#件のログイン情報} other {#件のログイン情報}}"
+
+#. placeholder {0}: counts.skipped
+msgid "{0, plural, one {# needed nothing.} other {# needed nothing.}}"
+msgstr "{0, plural, other {# 件は対応不要でした。}}"
 
 #. placeholder {0}: save.data.deleted
 msgid "{0, plural, one {# old attachment deleted.} other {# old attachments deleted.}}"
@@ -275,6 +287,10 @@ msgstr "{0, plural, one {#件のセッションが実行中} other {#件のセ�
 msgid "{0, plural, one {# skipped} other {# skipped}}"
 msgstr "{0, plural, one {#件スキップ} other {#件スキップ}}"
 
+#. placeholder {0}: counts.working
+msgid "{0, plural, one {# still running.} other {# still running.}}"
+msgstr "{0, plural, other {# 件はまだ実行中です。}}"
+
 #. placeholder {0}: subagents.length
 msgid "{0, plural, one {# subagent} other {# subagents}}"
 msgstr "{0, plural, other {サブエージェント # 件}}"
@@ -346,6 +362,10 @@ msgstr "{0, plural, one {#件のワークスペースを削除できませんで
 msgid "{0, plural, one {Creating # workspace...} other {Creating # workspaces...}}"
 msgstr "{0, plural, one {#件のワークスペースを作成中...} other {#件のワークスペースを作成中...}}"
 
+#. placeholder {0}: pending?.expiredCount ?? 0
+msgid "{0, plural, one {Delete # archived workspace now?} other {Delete # archived workspaces now?}}"
+msgstr "{0, plural, one {アーカイブ済みのワークスペース#件を今すぐ削除しますか？} other {アーカイブ済みのワークスペース#件を今すぐ削除しますか？}}"
+
 #. placeholder {0}: targets.length
 msgid "{0, plural, one {Delete # automation permanently?} other {Delete # automations permanently?}}"
 msgstr "{0, plural, one {#件のオートメーションを完全に削除しますか？} other {#件のオートメーションを完全に削除しますか？}}"
@@ -377,6 +397,10 @@ msgstr "{0, plural, one {差分は省略されています — ホストには�
 #. placeholder {0}: failed.length
 msgid "{0, plural, one {Failed to close # port} other {Failed to close # ports}}"
 msgstr "{0, plural, one {#個のポートを閉じられませんでした} other {#個のポートを閉じられませんでした}}"
+
+#. placeholder {0}: counts.did
+msgid "{0, plural, one {Handled # on its own.} other {Handled # on its own.}}"
+msgstr "{0, plural, other {# 件を自分で対応しました。}}"
 
 #. placeholder {0}: pendingGroupDelete?.ids.length ?? 0
 msgid "{0, plural, one {Its # automation moves to No group. The automation itself is kept.} other {Its # automations move to No group. The automations themselves are kept.}}"
@@ -423,6 +447,10 @@ msgstr "{0, plural, one {#件のワークスペースで実行} other {#件の�
 #. placeholder {0}: lines.length - MAX_VISIBLE_LINES
 msgid "{0, plural, one {Show # more line} other {Show # more lines}}"
 msgstr "{0, plural, one {さらに#行を表示} other {さらに#行を表示}}"
+
+#. placeholder {0}: counts.total
+msgid "{0, plural, one {Show all # events} other {Show all # events}}"
+msgstr "{0, plural, other {# 件のイベントをすべて表示}}"
 
 #. placeholder {0}: move.chats.total - move.chats.ready
 msgid "{0, plural, one {This workspace moved. Its # chat stayed here.} other {This workspace moved. Its # chats stayed here.}}"
@@ -575,6 +603,11 @@ msgstr "{0} はこのマシンには設定されていますが、アカウン�
 msgid "{0} is working on it"
 msgstr "{0} が作業中です"
 
+#. Time until an archived workspace is deleted. The placeholder is a short duration such as '21h'
+#. placeholder {0}: formatAge(2 * now - pendingDeleteAt, now)
+msgid "{0} left"
+msgstr "残り{0}"
+
 #. placeholder {0}: matches.length - VISIBLE_LIMIT
 msgid "{0} more. Refine your search"
 msgstr "他{0}件。検索条件を絞ってください"
@@ -697,14 +730,6 @@ msgstr "{0}：デバイスがオフライン"
 msgid "{0}. Try the Paradev tray menu > Host Service > Restart."
 msgstr "{0}。Paradevのトレイメニュー > ホストサービス > 再起動をお試しください。"
 
-#. placeholder {0}: agent.name
-msgid "{0}'s memory"
-msgstr "{0} の記憶"
-
-#. placeholder {0}: agent.name
-msgid "{0}'s plugins"
-msgstr "{0} のプラグイン"
-
 #. placeholder {0}: String(met)
 #. placeholder {1}: String(gaps.length)
 msgid "{0}/{1}"
@@ -737,6 +762,9 @@ msgstr "総コストの{0}% · {1}トークン · * API定価換算"
 
 msgid "{account} no longer accepts the saved sign-in. Reconnect it so the agent can keep going."
 msgstr "{account} は保存済みのサインインを受け付けなくなりました。エージェントが続行できるよう再接続してください。"
+
+msgid "{activeTriggers, plural, one {# active} other {# active}}"
+msgstr "{activeTriggers, plural, other {有効 #}}"
 
 msgid "{actor} added the label {label}"
 msgstr "{actor}がラベル {label} を追加しました"
@@ -1067,6 +1095,9 @@ msgstr "{count}台のホストがこのアプリより古いホストサービ�
 msgid "{count} selected"
 msgstr "{count}件を選択中"
 
+msgid "{count} today"
+msgstr "今日 {count} 件"
+
 msgid "{count} variables can't be saved. See the highlighted rows"
 msgstr "{count} 個の変数を保存できません。強調表示された行を確認してください"
 
@@ -1085,12 +1116,6 @@ msgstr "{total}+ 件中 {current} 件目"
 msgid "{currentPage} of {totalBranches}"
 msgstr "{currentPage}/{totalBranches}"
 
-msgid "{days, plural, one {Deleted # day after archiving} other {Deleted # days after archiving}}"
-msgstr "{days, plural, one {アーカイブから#日後に削除されます} other {アーカイブから#日後に削除されます}}"
-
-msgid "{days, plural, one {Workspaces on your devices are deleted # day after archiving} other {Workspaces on your devices are deleted # days after archiving}}"
-msgstr "{days, plural, one {お使いのデバイス上のワークスペースはアーカイブから#日後に削除されます} other {お使いのデバイス上のワークスペースはアーカイブから#日後に削除されます}}"
-
 msgid "{days} at {time}"
 msgstr "{days} {time}"
 
@@ -1106,6 +1131,12 @@ msgstr "{daysLeft, plural, other {残り # 日}}"
 msgid "{daysRemaining, plural, one {Your account is deactivated and will be permanently deleted in # day. Reactivate to restore it exactly as you left it.} other {Your account is deactivated and will be permanently deleted in # days. Reactivate to restore it exactly as you left it.}}"
 msgstr "{daysRemaining, plural, one {アカウントは無効化されており、#日後に完全に削除されます。再有効化すると元の状態に戻ります。} other {アカウントは無効化されており、#日後に完全に削除されます。再有効化すると元の状態に戻ります。}}"
 
+msgid "{dev} couldn't finish"
+msgstr "{dev} は完了できませんでした"
+
+msgid "{dev} is working…"
+msgstr "{dev} が作業中…"
+
 msgid "{developerCount}+"
 msgstr "{developerCount}+"
 
@@ -1114,6 +1145,9 @@ msgstr "{devName} は今すぐ開始し、その時刻にリマインドしま�
 
 msgid "{devName} starts then"
 msgstr "{devName} はその時刻に開始します"
+
+msgid "{devs, plural, one {# Dev} other {# Devs}}"
+msgstr "{devs, plural, other {# Devs}}"
 
 msgid "{displayName} is connected"
 msgstr "{displayName} に接続済み"
@@ -1199,12 +1233,6 @@ msgstr "{hostName}はオフラインです"
 
 msgid "{hotkeyText} to hide"
 msgstr "{hotkeyText}で隠す"
-
-msgid "{hours, plural, one {Deleted # hour after archiving} other {Deleted # hours after archiving}}"
-msgstr "{hours, plural, one {アーカイブから#時間後に削除されます} other {アーカイブから#時間後に削除されます}}"
-
-msgid "{hours, plural, one {Workspaces on your devices are deleted # hour after archiving} other {Workspaces on your devices are deleted # hours after archiving}}"
-msgstr "{hours, plural, one {お使いのデバイス上のワークスペースはアーカイブから#時間後に削除されます} other {お使いのデバイス上のワークスペースはアーカイブから#時間後に削除されます}}"
 
 msgid "{hours} hours per seat each month"
 msgstr "1席あたり毎月 {hours} 時間"
@@ -1298,8 +1326,14 @@ msgstr "{minutes}分"
 msgid "{minutes}m {rest}s"
 msgstr "{minutes}分{rest}秒"
 
+msgid "{more, plural, one {# more} other {# more}}"
+msgstr "{more, plural, other {ほか # 件}}"
+
 msgid "{myFailedCount} of your automations failed their last run"
 msgstr "自分のオートメーションのうち{myFailedCount}件が前回の実行に失敗しました"
+
+msgid "{n} from {from}"
+msgstr "{from} から {n} 件"
 
 msgid "{name} {version} is too old for chat"
 msgstr "{name} {version} はチャットには古すぎます"
@@ -1309,6 +1343,9 @@ msgstr "{name} のアカウント"
 
 msgid "{name} asks"
 msgstr "{name} が確認を求めています"
+
+msgid "{name} belongs to the group and uses no one's plugins."
+msgstr "{name} はグループの Dev なので、誰のプラグインも使いません。"
 
 msgid "{name} can't take messages now."
 msgstr "{name} は現在メッセージを受け取れません。"
@@ -1382,6 +1419,9 @@ msgstr "{name} は停止したため、メッセージを受け取れません�
 msgid "{name} unreachable"
 msgstr "{name}に接続できません"
 
+msgid "{name} uses no plugins yet."
+msgstr "{name} はまだプラグインを使っていません。"
+
 msgid "{name} wants more access"
 msgstr "{name} がより多くのアクセスを求めています"
 
@@ -1423,6 +1463,9 @@ msgstr "{openCount}件通過"
 
 msgid "{openTaskCount, plural, one {# task} other {# tasks}}"
 msgstr "{openTaskCount, plural, other {# 件のタスク}}"
+
+msgid "{openTasks, plural, one {# open} other {# open}}"
+msgstr "{openTasks, plural, other {未完了 #}}"
 
 msgid "{OTHER_SEND_KEYS} does the opposite."
 msgstr "{OTHER_SEND_KEYS} はその逆の動作をします。"
@@ -1467,6 +1510,9 @@ msgstr "{total}件中{pending}件のチェックが実行中"
 msgid "{pending} of {total} checks running"
 msgstr "{total}件中{pending}件のチェックが実行中"
 
+msgid "{people, plural, one {# person} other {# people}}"
+msgstr "{people, plural, other {# 人}}"
+
 msgid "{percent} used"
 msgstr "{percent} 使用済み"
 
@@ -1484,6 +1530,9 @@ msgstr "{plugin} の OAuth クライアントはこのデプロイにまだ設�
 
 msgid "{plugin} is no longer installed."
 msgstr "{plugin} はインストールされていません。"
+
+msgid "{plugins, plural, one {# in use} other {# in use}}"
+msgstr "{plugins, plural, other {# 個使用中}}"
 
 #. placeholder {0}: Number(previewLineHeight.toFixed(2))
 msgid "{previewSize}px · {0} line height"
@@ -1647,6 +1696,9 @@ msgstr "{title}（コピー）"
 
 msgid "{title}: {used} used"
 msgstr "{title}: {used} 使用済み"
+
+msgid "{toldCount, plural, one {Told you about #: {toldTitles}.} other {Told you about #: {toldTitles}.}}"
+msgstr "{toldCount, plural, other {# 件をお知らせしました: {toldTitles}。}}"
 
 msgid "{toolName} interrupted"
 msgstr "{toolName}が中断されました"
@@ -1834,6 +1886,9 @@ msgstr "+{hiddenCount}"
 
 msgid "+{hiddenCount} earlier"
 msgstr "以前の{hiddenCount}件"
+
+msgid "+{more} more"
+msgstr "他 {more} 件"
 
 #. placeholder {0}: remoteHost.name
 msgid "<0>{0}</0> isn't connected to the Paradev relay, so its runs will be skipped. Check its <1>host settings</1>, and make sure relay access is on in Settings > Remote Access on that device."
@@ -2040,9 +2095,6 @@ msgstr "エージェントの変更をレビューするための、より速く
 
 msgid "A file named '{firstName}' already exists in {where}. Do you want to replace it?"
 msgstr "{where}には「{firstName}」という名前のファイルがすでに存在します。置き換えますか?"
-
-msgid "A flow shows the cause, the change, the checks and the risks before you merge."
-msgstr "フローは、マージする前に原因、変更、チェック、リスクを示します。"
 
 msgid "A flow that waits for you uses no agent. The flows run on this computer and check for news every minute."
 msgstr "あなたを待っているフローはエージェントを使いません。フローはこのコンピューターで実行され、1分ごとに新着を確認します。"
@@ -2272,6 +2324,9 @@ msgstr "アクション"
 msgid "Actions for {0}"
 msgstr "{0}の操作"
 
+msgid "Actions for {title}"
+msgstr "{title} の操作"
+
 msgid "Active"
 msgstr "有効"
 
@@ -2369,9 +2424,6 @@ msgstr "既製の Dev を追加"
 
 msgid "Add a short summary…"
 msgstr "短い概要を追加…"
-
-msgid "Add a task to this chat"
-msgstr "このチャットにタスクを追加"
 
 msgid "Add account"
 msgstr "アカウントを追加"
@@ -2645,6 +2697,9 @@ msgstr "1件のファイルを{where}に追加しました"
 
 msgid "Added only when launching with a prompt, e.g. <0>--</0>, <1>--prompt</1>, <2>-i</2>."
 msgstr "プロンプト付きで起動するときのみ追加されます、例: <0>--</0>、<1>--prompt</1>、<2>-i</2>。"
+
+msgid "Added the trigger “{name}”"
+msgstr "トリガー「{name}」を追加しました"
 
 msgid "Added to agent input"
 msgstr "エージェントの入力欄に追加しました"
@@ -2961,6 +3016,9 @@ msgstr "すべてのコミット"
 #. placeholder {0}: members.length
 msgid "All data will be permanently deleted for all {0} members. This cannot be undone."
 msgstr "{0}人のメンバー全員のデータが完全に削除されます。この操作は元に戻せません。"
+
+msgid "All Devs"
+msgstr "すべての Dev"
 
 msgid "All downloads"
 msgstr "すべてのダウンロード"
@@ -3611,7 +3669,9 @@ msgstr "アーカイブ済み · {0}"
 msgid "Archived \"{0}\""
 msgstr "「{0}」をアーカイブしました"
 
+#. The placeholder is a relative time in the past, such as '3 hours ago'
 #. placeholder {0}: formatCompactRelativeTime(workspace.deletedAt, now)
+#. placeholder {0}: formatRelativeTime(archivedAt, now)
 msgid "Archived {0}"
 msgstr "アーカイブ済み {0}"
 
@@ -3627,12 +3687,12 @@ msgctxt "Paradev tool"
 msgid "Archived page"
 msgstr "ページをアーカイブしました"
 
-msgid "Archived shown"
-msgstr "アーカイブ済みを表示中"
-
 msgctxt "Paradev tool"
 msgid "Archived workspace"
 msgstr "ワークスペースをアーカイブしました"
+
+msgid "Archived workspaces have a tab of their own. Restore them from there, or delete them forever."
+msgstr "アーカイブ済みのワークスペースに専用のタブができました。そこから復元したり、完全に削除したりできます。"
 
 msgctxt "Paradev tool"
 msgid "Archiving automation"
@@ -3695,6 +3755,18 @@ msgstr "質問"
 #. placeholder {0}: dev.name
 msgid "Ask {0} to restart"
 msgstr "{0} にやり直しを依頼"
+
+msgid "Ask {devName} in the chat to watch a Slack channel or to do something every morning, and it shows here."
+msgstr "チャットで {devName} に Slack チャンネルの見守りや毎朝の作業を頼むと、ここに表示されます。"
+
+msgid "Ask {devName} in the chat, and it adds them here."
+msgstr "チャットで {devName} に頼むと、ここに追加されます。"
+
+msgid "Ask a Dev in the chat to watch a Slack channel or to do something every morning, and it shows here."
+msgstr "チャットで Dev に Slack チャンネルの見守りや毎朝の作業を頼むと、ここに表示されます。"
+
+msgid "Ask a Dev in the chat, and it adds them here."
+msgstr "チャットで Dev に頼むと、ここに追加されます。"
 
 msgid "Ask a member to add you to this channel"
 msgstr "メンバーにこのチャンネルへの追加を依頼してください"
@@ -3811,9 +3883,6 @@ msgstr "同時"
 
 msgid "Attach files"
 msgstr "ファイルを添付"
-
-msgid "Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone."
-msgstr "ワークスペース、チャット、ターミナルに最大 200 MB のファイルを添付できます。スマートフォンからも添付できます。"
 
 msgid "Attach image"
 msgstr "画像を添付"
@@ -4130,6 +4199,9 @@ msgstr "ページ"
 
 msgid "Back to the leaderboard"
 msgstr "リーダーボードに戻る"
+
+msgid "Back to triggers"
+msgstr "トリガーに戻る"
 
 msgid "Backed by"
 msgstr "支援者"
@@ -4902,6 +4974,9 @@ msgctxt "Paradev tool"
 msgid "Changed environment config"
 msgstr "環境設定を変更しました"
 
+msgid "Changed the trigger “{name}”"
+msgstr "トリガー「{name}」を変更しました"
+
 msgid "Changelog"
 msgstr "Changelog"
 
@@ -5273,6 +5348,9 @@ msgstr "アプリを選択"
 
 msgid "Choose base branch"
 msgstr "ベースブランチを選択"
+
+msgid "Choose Fast or Ultrafast for Codex in the model menu."
+msgstr "モデルメニューでCodexの「高速」または「超高速」を選べます。"
 
 msgid "Choose how the Changes view opens from the top bar"
 msgstr "トップバーから変更ビューをどのように開くかを選択します"
@@ -5999,6 +6077,9 @@ msgstr "コメント"
 msgid "Comments could not be loaded"
 msgstr "コメントを読み込めませんでした"
 
+msgid "Comments on tasks"
+msgstr "タスクへのコメント"
+
 msgid "Commit"
 msgstr "コミット"
 
@@ -6297,9 +6378,6 @@ msgstr "リポジトリを接続し、プルリクエストを同期します。
 msgid "Connect Sentry"
 msgstr "Sentryを接続"
 
-msgid "Connect Sentry and pick the projects, environments and searches that start a flow."
-msgstr "Sentryを接続し、フローを開始するプロジェクト、環境、検索を選びます。"
-
 msgid "Connect Slack"
 msgstr "Slackを接続"
 
@@ -6518,9 +6596,6 @@ msgstr "続行"
 msgctxt "automation session mode"
 msgid "Continue"
 msgstr "続ける"
-
-msgid "Continue an automation run that already ended as a flow, from its analysis."
-msgstr "すでに終了したオートメーションの実行を、その分析からフローとして続行します。"
 
 msgid "Continue as a flow"
 msgstr "フローとして続行"
@@ -6932,6 +7007,9 @@ msgstr "テンプレートをダウンロードできませんでした。イン
 msgid "Could not duplicate this page"
 msgstr "このページを複製できませんでした"
 
+msgid "Could not finish"
+msgstr "完了できませんでした"
+
 msgid "Could not finish account setup. Try again."
 msgstr "アカウントの設定を完了できませんでした。もう一度お試しください。"
 
@@ -7268,11 +7346,17 @@ msgstr "グループの色を変更できませんでした"
 msgid "Couldn't change the machine size: {0}"
 msgstr "マシンサイズを変更できませんでした: {0}"
 
+msgid "Couldn't change the trigger"
+msgstr "トリガーを変更できませんでした"
+
 msgid "Couldn't check"
 msgstr "確認できませんでした"
 
 msgid "Couldn't check the move"
 msgstr "移動を確認できませんでした"
+
+msgid "Couldn't check this device's archived workspaces. The setting was not changed."
+msgstr "このデバイスのアーカイブ済みワークスペースを確認できませんでした。設定は変更されていません。"
 
 msgid "Couldn't check what removing this member affects"
 msgstr "このメンバーの削除による影響を確認できませんでした"
@@ -7337,6 +7421,9 @@ msgstr "移動を終了できませんでした"
 msgid "Couldn't find how this chat's move is going. If it didn't move, it is still in the workspace it came from."
 msgstr "このチャットの移動の状況がわかりません。移動していない場合は、元のワークスペースにあります。"
 
+msgid "Couldn't find the message"
+msgstr "メッセージが見つかりませんでした"
+
 msgid "Couldn’t finish deleting workspaces"
 msgstr "ワークスペースの削除を完了できませんでした"
 
@@ -7361,6 +7448,9 @@ msgstr "{filename} を読み込めませんでした"
 #. placeholder {0}: configsQuery.error instanceof Error ? configsQuery.error.message : hostServiceUnavailableMessage
 msgid "Couldn't load agent settings: {0}"
 msgstr "エージェント設定を読み込めませんでした: {0}"
+
+msgid "Couldn't load archived cloud workspaces."
+msgstr "アーカイブ済みのクラウドワークスペースを読み込めませんでした。"
 
 #. placeholder {0}: loadError.message
 msgid "Couldn't load automation: {0}"
@@ -7396,6 +7486,12 @@ msgstr "実行履歴を読み込めませんでした"
 msgid "Couldn't load the Devs."
 msgstr "Dev を読み込めませんでした。"
 
+msgid "Couldn't load the events."
+msgstr "イベントを読み込めませんでした。"
+
+msgid "Couldn't load the triggers."
+msgstr "トリガーを読み込めませんでした。"
+
 msgid "Couldn't load this chat's messages."
 msgstr "このチャットのメッセージを読み込めませんでした。"
 
@@ -7419,9 +7515,6 @@ msgstr "プラグインを読み込めませんでした。"
 
 msgid "Couldn't load your profile, so editing is disabled."
 msgstr "プロフィールを読み込めなかったため、編集は無効です。"
-
-msgid "Couldn't load your tasks."
-msgstr "タスクを読み込めませんでした。"
 
 msgid "Couldn't mark ready for review"
 msgstr "レビュー準備完了にできませんでした"
@@ -7530,9 +7623,6 @@ msgstr "ワークスペースを再起動できませんでした: {0}"
 
 msgid "Couldn't restore \"{projectName}\""
 msgstr "「{projectName}」を復元できませんでした"
-
-msgid "Couldn't restore \"{workspaceName}\""
-msgstr "「{workspaceName}」を復元できませんでした"
 
 msgid "Couldn't save"
 msgstr "保存できませんでした"
@@ -8328,6 +8418,9 @@ msgstr "「それでも削除」はティアダウンスクリプトを完全に
 msgid "Delete archived workspaces"
 msgstr "アーカイブしたワークスペースを削除"
 
+msgid "Delete archived workspaces on this device"
+msgstr "このデバイスのアーカイブ済みワークスペースを削除"
+
 #. placeholder {0}: index + 1
 msgid "Delete command {0}"
 msgstr "コマンド{0}を削除"
@@ -8340,6 +8433,9 @@ msgstr "削除に失敗しました"
 
 msgid "Delete file"
 msgstr "ファイルを削除"
+
+msgid "Delete forever"
+msgstr "完全に削除"
 
 msgid "Delete group"
 msgstr "グループを削除"
@@ -8483,9 +8579,6 @@ msgstr "{deletedWhen}に削除 · {deviceNames}"
 msgid "Deleted {name}"
 msgstr "{name}を削除しました"
 
-msgid "Deleted a minute after archiving"
-msgstr "アーカイブから1分後に削除されます"
-
 msgctxt "Paradev tool"
 msgid "Deleted automation"
 msgstr "オートメーションを削除しました"
@@ -8565,6 +8658,9 @@ msgstr "組織を削除中..."
 msgctxt "Paradev tool"
 msgid "Deleting page"
 msgstr "ページを削除中"
+
+msgid "Deleting soon"
+msgstr "まもなく削除"
 
 msgctxt "Paradev tool"
 msgid "Deleting task"
@@ -8669,9 +8765,6 @@ msgstr "詳細"
 
 msgid "Details are not available here, but the link still opens."
 msgstr "ここでは詳細を表示できませんが、リンクは開けます。"
-
-msgid "Details, or @ an issue or pull request"
-msgstr "詳細、または @ で Issue やプルリクエストを指定"
 
 msgid "Detect your physical location"
 msgstr "現在地を検出する"
@@ -9324,7 +9417,7 @@ msgstr "「{name}」×{tier} を獲得"
 msgid "Edit"
 msgstr "編集"
 
-#. placeholder {0}: agent.name
+#. placeholder {0}: dev.name
 msgid "Edit {0}"
 msgstr "{0} を編集"
 
@@ -9345,6 +9438,9 @@ msgstr "環境変数を編集"
 
 msgid "Edit files without asking; ask before commands"
 msgstr "ファイルは確認なしで編集し、コマンドは事前に確認"
+
+msgid "Edit group"
+msgstr "グループを編集"
 
 msgid "Edit message"
 msgstr "メッセージを編集"
@@ -9630,6 +9726,12 @@ msgstr "イベントログ"
 msgid "Event triggered"
 msgstr "イベントトリガー"
 
+msgid "Events go to {onlyDevName}. It messages you only when someone's needed."
+msgstr "イベントは {onlyDevName} に届きます。人の対応が必要なときだけメッセージが届きます。"
+
+msgid "Events go to the Dev that owns the trigger."
+msgstr "イベントはトリガーを持つ Dev に届きます。"
+
 msgid "Every {day}"
 msgstr "毎週{day}"
 
@@ -9749,9 +9851,6 @@ msgstr "既存リポジトリのパス"
 
 msgid "Existing repo path on {hostName}"
 msgstr "{hostName}上の既存リポジトリのパス"
-
-msgid "Existing task"
-msgstr "既存のタスク"
 
 msgid "Existing workspace linked"
 msgstr "既存のワークスペースのリンク時"
@@ -9957,6 +10056,7 @@ msgstr "エージェントの追加に失敗しました"
 msgid "Failed to add member"
 msgstr "メンバーの追加に失敗しました"
 
+#. placeholder {0}: errorMessage(error, t({ message: "Unknown error" }))
 #. placeholder {0}: errorMessage(result.reason, t({ message: "Unknown error" }))
 msgid "Failed to archive \"{name}\": {0}"
 msgstr "「{name}」のアーカイブに失敗しました: {0}"
@@ -10519,6 +10619,9 @@ msgstr "@{normalizedSearch}で絞り込む"
 msgid "Filter by author: {label}"
 msgstr "作成者で絞り込み: {label}"
 
+msgid "Filter by Dev"
+msgstr "Dev で絞り込む"
+
 msgid "Filter by project: {label}"
 msgstr "プロジェクトで絞り込み: {label}"
 
@@ -10710,9 +10813,6 @@ msgstr "フロー"
 
 msgid "Flows and Jira statuses"
 msgstr "フローとJiraステータス"
-
-msgid "Flows take a problem from its analysis to the pull request. You choose how much they do by themselves."
-msgstr "フローは問題を分析からプルリクエストまで進めます。どこまで自動で行うかはあなたが選びます。"
 
 msgid "Flows that need you: {count}"
 msgstr "対応が必要なフロー: {count}"
@@ -11312,6 +11412,9 @@ msgstr "チケットなしで続行"
 msgid "Go through the first-run steps again. Your projects and settings stay as they are."
 msgstr "初回セットアップの手順をもう一度行います。プロジェクトと設定はそのまま残ります。"
 
+msgid "Go to Archived"
+msgstr "アーカイブ済みへ移動"
+
 msgid "Go to home"
 msgstr "ホームへ"
 
@@ -11366,9 +11469,6 @@ msgstr "緑/赤（2型2色覚）"
 
 msgid "Grepped"
 msgstr "検索"
-
-msgid "Group"
-msgstr "グループ"
 
 msgid "Group actions"
 msgstr "グループの操作"
@@ -11429,6 +11529,9 @@ msgstr "エージェントに引き渡しています…"
 
 msgid "Handle"
 msgstr "ハンドル"
+
+msgid "Handled"
+msgstr "対応済み"
 
 msgid "Happened"
 msgstr "実現済み"
@@ -11529,6 +11632,9 @@ msgstr "詳細を隠す"
 
 msgid "Hide emails"
 msgstr "メールを隠す"
+
+msgid "Hide events"
+msgstr "イベントを隠す"
 
 msgid "Hide file tree"
 msgstr "ファイルツリーを隠す"
@@ -12691,6 +12797,9 @@ msgstr "コメントと履歴も削除されます。"
 
 msgid "Its connected accounts were disconnected."
 msgstr "接続済みのアカウントは切断されました。"
+
+msgid "Its events no longer go to the Dev. To only stop it for a while, pause it."
+msgstr "このトリガーのイベントは Dev に届かなくなります。しばらく止めるだけなら、一時停止してください。"
 
 msgid "Its instructions"
 msgstr "この Dev への指示"
@@ -13910,6 +14019,9 @@ msgstr "アカウントを管理…"
 msgid "Manage agent accounts"
 msgstr "エージェントのアカウントを管理"
 
+msgid "Manage connected accounts"
+msgstr "接続済みアカウントを管理"
+
 msgid "Manage environment"
 msgstr "環境を管理"
 
@@ -14005,6 +14117,9 @@ msgstr "Markdownスタイル"
 
 msgid "Marked as viewed"
 msgstr "確認済み"
+
+msgid "Marked it done"
+msgstr "完了にしました"
 
 msgid "Marked ready, but couldn't refresh PR state. Try again in a moment"
 msgstr "準備完了にしましたが、PRの状態を更新できませんでした。しばらくしてからもう一度お試しください"
@@ -14562,6 +14677,9 @@ msgstr "「{name}」を {group} へ移動しました"
 msgid "Moved {name} to {destination}"
 msgstr "{name} を {destination} に移動しました"
 
+msgid "Moved it back to To do"
+msgstr "「未着手」に戻しました"
+
 msgid "Moving {name} to {destination}"
 msgstr "{name} を {destination} に移動しています"
 
@@ -14852,6 +14970,12 @@ msgstr "新しい Jira 課題"
 
 msgid "New layout"
 msgstr "新しいレイアウト"
+
+msgid "New message in {places}"
+msgstr "{places} の新しいメッセージ"
+
+msgid "New message with “{text}” in {places}"
+msgstr "{places} の「{text}」を含む新しいメッセージ"
 
 msgid "New page"
 msgstr "新しいページ"
@@ -15732,6 +15856,9 @@ msgstr "トークンが見つかりません。もう一度お試しください
 msgid "No triggers"
 msgstr "トリガーなし"
 
+msgid "No triggers yet"
+msgstr "トリガーはまだありません"
+
 msgid "No Updates"
 msgstr "アップデートはありません"
 
@@ -15819,11 +15946,14 @@ msgstr "それによってレビューのやり方が変わることはない。
 msgid "None"
 msgstr "なし"
 
+msgid "None active"
+msgstr "有効なものなし"
+
 msgid "None of this turn's files have changes here"
 msgstr "このターンのファイルにはここで変更がありません"
 
-msgid "None yet. Give it GitHub, Linear, Gmail or others to work with your accounts."
-msgstr "まだありません。GitHub、Linear、Gmail などを渡すと、あなたのアカウントで作業できます。"
+msgid "None yet"
+msgstr "まだありません"
 
 msgid "None. This is the floor."
 msgstr "なし。ここが出発点です。"
@@ -15974,6 +16104,12 @@ msgstr "メモ"
 msgid "Notes"
 msgstr "ノート"
 
+msgid "Nothing archived"
+msgstr "アーカイブはありません"
+
+msgid "Nothing came in yet."
+msgstr "まだ何も届いていません。"
+
 msgid "Nothing finished yet."
 msgstr "完了したものはまだありません。"
 
@@ -15995,6 +16131,9 @@ msgstr "{pathname}には何もありません。"
 msgid "Nothing matches right now."
 msgstr "現在一致するものはありません。"
 
+msgid "Nothing needed"
+msgstr "対応不要"
+
 msgid "Nothing needs a retry"
 msgstr "再実行が必要なものはありません"
 
@@ -16003,6 +16142,9 @@ msgstr "現在、対応が必要なものはありません。フローを開始
 
 msgid "Nothing on this host yet. Use + to add a project or a session."
 msgstr "このホストにはまだ何もありません。+ でプロジェクトかセッションを追加します。"
+
+msgid "Nothing open"
+msgstr "未完了なし"
 
 msgid "Nothing published in the last 30 days yet. Your rank appears once usage from this machine syncs, publishing as <0>{handle}</0>."
 msgstr "直近30日に公開された実績はまだありません。このマシンの利用状況が同期されるとランクが表示されます(<0>{handle}</0>として公開)。"
@@ -16015,9 +16157,6 @@ msgstr "クリーンアップするものはありません。"
 
 msgid "Nothing to connect: it works on its own."
 msgstr "接続するものはありません。単独で動作します。"
-
-msgid "Nothing to do in this chat yet."
-msgstr "このチャットにはまだやることがありません。"
 
 msgid "Nothing to do. Add a task from any chat's plus menu."
 msgstr "やることはありません。任意のチャットのプラスメニューからタスクを追加できます。"
@@ -16249,8 +16388,17 @@ msgstr "オンライン"
 msgid "Online Now"
 msgstr "現在オンライン"
 
+msgid "Only {name}'s owner can change these."
+msgstr "これを変更できるのは {name} のオーナーだけです。"
+
+msgid "Only {name}'s owner can see and change what it uses."
+msgstr "{name} が使うものを確認・変更できるのは、そのオーナーだけです。"
+
 msgid "Only {organizationName} admins can invite new people"
 msgstr "新しいユーザーを招待できるのは{organizationName}の管理者のみです"
+
+msgid "Only a Dev's owner can read what it remembers."
+msgstr "Dev が覚えていることを読めるのは、その Dev のオーナーだけです。"
 
 msgid "Only an organization owner can change the plan."
 msgstr "プランを変更できるのは組織のオーナーのみです。"
@@ -17697,6 +17845,9 @@ msgctxt "Paradev tool"
 msgid "Paused automation"
 msgstr "オートメーションを一時停止しました"
 
+msgid "Paused the trigger “{name}”"
+msgstr "トリガー「{name}」を一時停止しました"
+
 msgid "Paused when Paradev closed"
 msgstr "Paradev の終了時に一時停止しました"
 
@@ -18028,10 +18179,6 @@ msgstr "プラグインマーケットプレイス"
 
 msgid "Plugins"
 msgstr "プラグイン"
-
-#. placeholder {0}: dev.name
-msgid "Plugins for {0}"
-msgstr "{0} のプラグイン"
 
 msgid "Plugins it can use as you"
 msgstr "あなたとして使えるプラグイン"
@@ -19386,6 +19533,9 @@ msgstr "{name} を削除しますか?"
 msgid "Remove {repo}? Every plugin synced from it is removed from your organization and from every member who has it installed."
 msgstr "{repo} を削除しますか？このリポジトリから同期されたプラグインはすべて、組織からも、インストール済みのすべてのメンバーからも削除されます。"
 
+msgid "Remove {title}?"
+msgstr "{title} を削除しますか？"
+
 msgid "Remove #{prNumber} from the merge queue?"
 msgstr "#{prNumber} をマージキューから外しますか?"
 
@@ -19520,6 +19670,9 @@ msgctxt "Paradev tool"
 msgid "Removed page storage"
 msgstr "ページのストレージを削除しました"
 
+msgid "Removed the trigger “{name}”"
+msgstr "トリガー「{name}」を削除しました"
+
 msgctxt "Paradev tool"
 msgid "Removed workspace share"
 msgstr "ワークスペースの共有を解除しました"
@@ -19584,6 +19737,9 @@ msgstr "セッションの名前を変更"
 
 msgid "rename the branch"
 msgstr "ブランチ名を変更する"
+
+msgid "Rename the group, or delete it for everyone."
+msgstr "グループ名を変更するか、全員に対してグループを削除します。"
 
 msgid "Rename workspace"
 msgstr "ワークスペースの名前を変更"
@@ -20032,9 +20188,6 @@ msgstr "このバージョンを復元しますか?"
 msgid "Restore width"
 msgstr "幅を元に戻す"
 
-msgid "Restore workspace"
-msgstr "ワークスペースを復元"
-
 msgid "Restored"
 msgstr "復元済み"
 
@@ -20070,6 +20223,9 @@ msgstr "ページを復元しました"
 msgctxt "Paradev tool"
 msgid "Restored workspace"
 msgstr "ワークスペースを復元しました"
+
+msgid "Restoring \"{name}\"…"
+msgstr "「{name}」を復元中…"
 
 msgid "Restoring \"{workspaceName}\"…"
 msgstr "「{workspaceName}」を復元中…"
@@ -20137,6 +20293,9 @@ msgstr "オートメーションを再開しました"
 msgctxt "Paradev tool"
 msgid "Resumed chat session"
 msgstr "チャットセッションを再開しました"
+
+msgid "Resumed the trigger “{name}”"
+msgstr "トリガー「{name}」を再開しました"
 
 #. placeholder {0}: candidate.agentLabel
 msgid "Resuming {0}…"
@@ -21070,9 +21229,6 @@ msgstr "ワークスペースを検索…"
 msgid "Search your meeting notes"
 msgstr "会議メモを検索"
 
-msgid "Search your Paradev tasks"
-msgstr "Paradev のタスクを検索"
-
 msgid "Search your workspaces and open one, or start a new workspace"
 msgstr "ワークスペースを検索して開くか、新しいワークスペースを作成します"
 
@@ -21887,6 +22043,9 @@ msgstr "すべての変更を表示"
 msgid "Show all comments"
 msgstr "すべてのコメントを表示"
 
+msgid "Show all Devs"
+msgstr "すべての Dev を表示"
+
 msgid "Show all lines"
 msgstr "すべての行を表示"
 
@@ -21895,9 +22054,6 @@ msgstr "すべてのモデルを表示"
 
 msgid "Show Apple's installer"
 msgstr "Apple のインストーラを表示"
-
-msgid "Show archived"
-msgstr "アーカイブ済みを表示"
 
 msgid "Show Borders"
 msgstr "境界線を表示"
@@ -21992,6 +22148,9 @@ msgstr "もっと見る"
 msgid "Show older"
 msgstr "以前のものを表示"
 
+msgid "Show older events"
+msgstr "以前のイベントを表示"
+
 msgid "Show on Sidebar"
 msgstr "サイドバーに表示"
 
@@ -22057,6 +22216,9 @@ msgstr "ワークスペースのアクティビティを表示"
 
 msgid "showArrow opt-in"
 msgstr "showArrowで有効化"
+
+msgid "Showing {pickedName}, filter by Dev"
+msgstr "{pickedName} を表示中、Dev で絞り込む"
 
 msgid "Showing the latest output."
 msgstr "{'cs': 'Zobrazuje se nejnovější výstup.', 'de': 'Die neueste Ausgabe wird angezeigt.', 'es': 'Se muestra la salida más reciente.', 'fr': 'Affichage de la sortie la plus récente.', 'id': 'Menampilkan output terbaru.', 'it': 'Viene mostrato l’output più recente.', 'ja': '最新の出力を表示しています。', 'ko': '최신 출력을 표시합니다.', 'nl': 'De nieuwste uitvoer wordt getoond.', 'pl': 'Wyświetlane jest najnowsze wyjście.', 'pt-BR': 'Mostrando a saída mais recente.', 'ru': 'Показан последний вывод.', 'tr': 'En son çıktı gösteriliyor.', 'vi': 'Đang hiển thị đầu ra mới nhất.', 'zh-CN': '显示最新输出。', 'zh-TW': '顯示最新輸出。'}"
@@ -22942,6 +23104,9 @@ msgctxt "Paradev tool"
 msgid "Started chat session"
 msgstr "チャットセッションを開始しました"
 
+msgid "Started it"
+msgstr "着手しました"
+
 msgid "starting"
 msgstr "起動中"
 
@@ -23559,6 +23724,9 @@ msgstr "新しいチャットに適用されます。"
 msgid "Taking longer than usual. It keeps going if you leave."
 msgstr "いつもより時間がかかっています。画面を離れても処理は続きます。"
 
+msgid "Talk about this"
+msgstr "これについて話す"
+
 msgid "Talk to Paradev"
 msgstr "Paradevに相談する"
 
@@ -23616,6 +23784,9 @@ msgstr "タスクのタイトル"
 
 msgid "Task tracker updated"
 msgstr "タスクの管理先を更新しました"
+
+msgid "Task updates"
+msgstr "タスクの更新"
 
 msgid "Tasks"
 msgstr "タスク"
@@ -24642,6 +24813,9 @@ msgstr "これらのポートはまだ使用中です"
 msgid "These referenced paths are already missing and cannot be included:"
 msgstr "次の参照先はすでに存在せず、バックアップに含められません："
 
+msgid "They are older than the new limit, so this device deletes their folders in the next few minutes. Branches are kept and uncommitted changes are saved. Files that git ignores are lost."
+msgstr "新しい期限を過ぎているため、このデバイスは数分以内にフォルダを削除します。ブランチは残り、未コミットの変更は保存されます。git が無視するファイルは失われます。"
+
 msgid "They run on the subscriptions and keys you already have."
 msgstr "お持ちのサブスクリプションとキーでそのまま動きます。"
 
@@ -25151,6 +25325,9 @@ msgstr "このユーザーはこのデバイスのホストサービスを実行
 msgid "This uses one reset for this account, across its chats. It cannot be undone."
 msgstr "このアカウントのすべてのチャットに適用されるリセットを1回使用します。取り消しはできません。"
 
+msgid "This version includes everything from Paradev 2.0.24."
+msgstr "このバージョンにはParadev 2.0.24のすべての内容が含まれます。"
+
 msgid "This view hit an error"
 msgstr "このビューでエラーが発生しました"
 
@@ -25435,6 +25612,9 @@ msgstr "直近30日のセッションあたりトークン"
 msgid "Tokens stay off your machine"
 msgstr "トークンはマシンに残らない"
 
+msgid "Told the chat"
+msgstr "チャットで知らせました"
+
 msgid "Tomorrow"
 msgstr "明日"
 
@@ -25603,11 +25783,14 @@ msgstr "Gmail から自動化をトリガーします。"
 msgid "Trigger automations from Teams channel messages."
 msgstr "Teamsのチャンネルメッセージからオートメーションを起動します。"
 
-msgid "Trigger not found"
-msgstr "トリガーが見つかりません"
-
 msgid "Triggers"
 msgstr "トリガー"
+
+msgid "Triggers require the Pro plan."
+msgstr "トリガーにはProプランが必要です。"
+
+msgid "Triggers run on accounts you connect."
+msgstr "トリガーは接続したアカウントで動作します。"
 
 msgid "True for routine work, not yet for gnarly refactors."
 msgstr "定型作業では成立しますが、厄介なリファクタリングではまだです。"
@@ -25659,9 +25842,6 @@ msgstr "トンネル確立"
 
 msgid "Turn Fast mode on or off"
 msgstr "高速モードのオン/オフを切り替え"
-
-msgid "Turn into task"
-msgstr "タスクにする"
 
 msgid "Turn it back on in Settings → General."
 msgstr "「設定 → 全般」から再び表示できます。"
@@ -25751,6 +25931,9 @@ msgstr "V2ターミナルパネルで使用するタイポグラフィとカー�
 
 msgid "Typography used in V2 editors and diff views."
 msgstr "V2エディタと差分ビューで使用するタイポグラフィ。"
+
+msgid "Ultrafast"
+msgstr "超高速"
 
 msgid "Unable to check for updates. Please check your internet connection."
 msgstr "アップデートを確認できません。インターネット接続を確認してください。"
@@ -26865,6 +27048,9 @@ msgstr "ウェブ取得"
 msgid "Web Search"
 msgstr "ウェブ検索"
 
+msgid "Webhook"
+msgstr "Webhook"
+
 msgid "Webhook trigger not found"
 msgstr "Webhookトリガーが見つかりません"
 
@@ -26947,9 +27133,6 @@ msgstr "{0}とは何か、誰が作っていて、誰のためのものか。コ
 msgid "What {name} did"
 msgstr "{name} が行ったこと"
 
-msgid "What {name} remembers"
-msgstr "{name} が覚えていること"
-
 msgid "What are the benefits?"
 msgstr "福利厚生は?"
 
@@ -27001,9 +27184,6 @@ msgstr "何が問題ですか？"
 msgid "What is wrong?"
 msgstr "何が問題ですか？"
 
-msgid "What it can use as you."
-msgstr "あなたとして使えるもの。"
-
 msgid "What it can use as you. It uses your accounts, also when someone else asks it in a group."
 msgstr "あなたとして使えるもの。グループで他の人に頼まれた場合も、あなたのアカウントを使います。"
 
@@ -27013,17 +27193,14 @@ msgstr "役割"
 msgid "What it does, and how you want it to work"
 msgstr "何をするか、どのように動いてほしいか"
 
-msgid "What it has written down to remember."
-msgstr "覚えておくために書き留めた内容。"
-
 msgid "What it is for and how to work. It follows these in every chat."
 msgstr "役割と作業の進め方。すべてのチャットでこれに従います。"
 
+msgid "What it keeps"
+msgstr "覚えていること"
+
 msgid "What must change?"
 msgstr "何を変更する必要がありますか？"
-
-msgid "What needs doing"
-msgstr "やること"
 
 msgid "What platforms does Paradev run on?"
 msgstr "Paradevはどのプラットフォームで動きますか?"
@@ -27271,6 +27448,9 @@ msgstr "作業時間 {0}分{1}秒"
 msgid "Working for {seconds}s"
 msgstr "作業時間 {seconds}秒"
 
+msgid "Working on it"
+msgstr "対応中"
+
 msgid "Working…"
 msgstr "処理中…"
 
@@ -27380,14 +27560,11 @@ msgstr "ワークスペースのworktreeを利用できません"
 msgid "Workspaces"
 msgstr "ワークスペース"
 
-msgid "Workspaces on your devices are deleted a minute after archiving"
-msgstr "お使いのデバイス上のワークスペースはアーカイブから1分後に削除されます"
-
-msgid "Workspaces on your devices are deleted some time after archiving"
-msgstr "お使いのデバイス上のワークスペースはアーカイブからしばらくすると削除されます"
-
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "この環境から起動したワークスペースはこれを受け取らなくなります。"
+
+msgid "Workspaces you archive stay here until they are deleted."
+msgstr "アーカイブしたワークスペースは、削除されるまでここに残ります。"
 
 msgid "Workspaces you can open will show up here."
 msgstr "開けるワークスペースがここに表示されます。"

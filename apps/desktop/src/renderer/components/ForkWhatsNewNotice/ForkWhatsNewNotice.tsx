@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-flows-1";
+export const FORK_WHATS_NEW_ID = "paradev-2.0.24-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,23 +33,13 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Flows take a problem from its analysis to the pull request. You choose how much they do by themselves.",
+				"Archived workspaces have a tab of their own. Restore them from there, or delete them forever.",
 		}),
 		t({
-			message:
-				"Connect Sentry and pick the projects, environments and searches that start a flow.",
+			message: "Choose Fast or Ultrafast for Codex in the model menu.",
 		}),
 		t({
-			message:
-				"A flow shows the cause, the change, the checks and the risks before you merge.",
-		}),
-		t({
-			message:
-				"Continue an automation run that already ended as a flow, from its analysis.",
-		}),
-		t({
-			message:
-				"Attach files of up to 200 MB to workspaces, chats and terminals, also from your phone.",
+			message: "This version includes everything from Paradev 2.0.24.",
 		}),
 	];
 	const notice: DesktopNotice = {

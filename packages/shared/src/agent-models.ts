@@ -439,19 +439,6 @@ export const AGENT_MODEL_SUPPORT: readonly AgentModelSupport[] = [
 			{ id: "devstral-small", label: "Devstral Small" },
 		],
 	},
-	{
-		// Polygraph's picker selects the harness it launches, not a model: the
-		// selection rides `polygraph session start --agent <id>`. The launch
-		// plumbing is flag-agnostic, so it reuses this catalog.
-		presetId: "polygraph",
-		defaultModel: "claude",
-		modelFlag: "--agent",
-		models: [
-			{ id: "claude", label: "Claude" },
-			{ id: "codex", label: "Codex" },
-			{ id: "opencode", label: "OpenCode" },
-		],
-	},
 	...FORK_AGENT_MODEL_SUPPORT,
 ];
 
@@ -813,6 +800,14 @@ export function getAgentModelSupport(
 	return AGENT_MODEL_SUPPORT.find((entry) => entry.presetId === presetId);
 }
 
+export function getAgentLaunchModelSupport(
+	presetId: string,
+): Pick<AgentModelSupport, "modelFlag" | "modelEnv"> | undefined {
+	// Released clients send the harness as a model for saved Polygraph rows.
+	if (presetId === "polygraph") return { modelFlag: "--agent" };
+	return getAgentModelSupport(presetId);
+}
+
 export function getAgentEffortSupport(
 	presetId: string,
 ): AgentEffortSupport | undefined {
@@ -941,7 +936,7 @@ export function buildAgentModelArgs(
 	reported?: readonly CatalogEffort[],
 ): string[] {
 	if (!model || !isWellFormedOptionId(model)) return [];
-	const support = getAgentModelSupport(presetId);
+	const support = getAgentLaunchModelSupport(presetId);
 	if (!support?.modelFlag) return [];
 	const { modelId } = resolveModel(presetId, model);
 	const variant = !effort
@@ -958,7 +953,7 @@ export function buildAgentModelEnv(
 	model: string | undefined,
 ): Record<string, string> {
 	if (!model || !isWellFormedOptionId(model)) return {};
-	const support = getAgentModelSupport(presetId);
+	const support = getAgentLaunchModelSupport(presetId);
 	if (!support?.modelEnv) return {};
 	return { [support.modelEnv]: resolveModel(presetId, model).modelId };
 }

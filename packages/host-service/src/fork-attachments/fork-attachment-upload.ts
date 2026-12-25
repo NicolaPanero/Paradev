@@ -25,11 +25,11 @@ import type { AttachmentUploadResult } from "../trpc/router/attachments";
 import { claimFileName } from "../trpc/router/attachments";
 import {
 	type AttachmentMetadata,
-	deleteAttachment,
 	getAttachmentsRoot,
 	prepareAttachmentTarget,
 	writeAttachmentMetadata,
 } from "../trpc/router/attachments/storage";
+import { forkDeleteAttachment } from "./fork-delete-attachment";
 
 export const FORK_UPLOAD_CHUNK_BYTES = 4 * 1024 * 1024;
 const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000;
@@ -170,7 +170,7 @@ async function addToStore(
 	try {
 		await place(target);
 	} catch (error) {
-		deleteAttachment(metadata.attachmentId);
+		forkDeleteAttachment(metadata.attachmentId);
 		throw error;
 	}
 	writeAttachmentMetadata(metadata);
