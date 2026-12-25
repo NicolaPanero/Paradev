@@ -3,6 +3,7 @@ import {
 	FORK_INTEGRATIONS_VERSION,
 	FORK_JIRA_KEEP,
 	FORK_SENTRY_DEFAULT_SEARCH,
+	type ForkBot,
 	type ForkFlowRunView,
 } from "@superset/shared/fork-integrations";
 import { QueryClient } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ const options: Options = {
 	pausedReason: null,
 	catchupMinutes: 120,
 	failures: 0,
+	botId: null,
 	flow: null,
 };
 
@@ -85,13 +87,28 @@ export const flowRule: ForkListedRule = {
 	},
 };
 
-/** A host with the given automations and runs, for stories. */
+export const botRule: ForkListedRule = {
+	...flowRule,
+	id: "bot-errors",
+	name: "New errors",
+	prompt: "Handle this event as your role says.",
+	options: flowRule.options && {
+		...flowRule.options,
+		ruleId: "bot-errors",
+		flow: null,
+		botId: "ada",
+	},
+};
+
+/** A host with the given automations, runs and bots, for stories. */
 export function forkAutomationStoryClient({
 	rules = [rule],
 	runs = [],
+	bots = [],
 }: {
 	rules?: ForkListedRule[];
 	runs?: ForkFlowRunView[];
+	bots?: ForkBot[];
 } = {}) {
 	const client = new QueryClient();
 	const base = ["fork-integrations", null];
@@ -106,6 +123,7 @@ export function forkAutomationStoryClient({
 	});
 	client.setQueryData([...base, "automations"], rules);
 	client.setQueryData([...base, "flow-runs"], runs);
+	client.setQueryData([...base, "bots"], bots);
 	client.setQueryData(
 		[...base, "sentry-projects", "sentry"],
 		[

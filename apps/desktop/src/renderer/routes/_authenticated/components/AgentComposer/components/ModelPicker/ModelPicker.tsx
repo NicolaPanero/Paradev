@@ -256,6 +256,7 @@ export function ModelPicker({
 							<span className="sr-only">{t({ message: "Thinking" })}</span>
 						</span>
 					) : null}
+					{fork.pillExtra}
 					<LuChevronDown
 						className={cn(PILL_CHEVRON_CLASS, fork.fullWidth && "ml-auto")}
 					/>

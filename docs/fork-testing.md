@@ -28,8 +28,12 @@ bun run test:fork
 Il comando compila prima i cataloghi Lingui, anche su un checkout pulito, poi
 esegue separatamente i test desktop, unitari/runtime e di integrazione host.
 Ogni gruppo usa un solo processo, un DOM condiviso ripulito tra i test,
-il preload che assegna una cartella Superset temporanea e
-fixture senza credenziali reali. Al primo fallimento termina con un errore.
+il preload che assegna una cartella Superset temporanea, una cartella personale
+vuota e fixture senza credenziali reali. Al primo fallimento termina con un errore.
+
+Senza cartella personale vuota il codice in prova trova gli account veri degli
+agenti e ne sposta le sessioni. Per lanciare `bun test` a mano su host-service o
+agent-setup imposta `HOME` su una cartella temporanea; non basta `CODEX_HOME`.
 
 Per vedere i file selezionati:
 
@@ -61,6 +65,8 @@ salvata dei trasferimenti e alla selezione dell’account prima del primo prompt
 | Interfaccia | Chiusura menu prima del dialogo, ripristino focus, caselle salvate subito, rimontaggio, errori, host privi delle procedure | React + React Query + trasporto tRPC simulato; nessuna chiamata a un agente reale |
 | Chat in background | Conservazione account, modello e sessione nativa; limite per workspace | Parcheggio, riapertura, isolamento workspace, autenticazione e cancellazione dei dati collegati |
 | Trasferimenti e CLI/CHAT | Configurazione/account salvati, contesto esplicito e troncato, provenienza, annullamento, helper e ponte Cursor | Lineage persistita, store selezionati e motore nativo fissato alla release |
+| Bot | Ordine degli eventi, limite giornaliero, tentativi e pausa automatica, turni interrotti, cambio di chat con la nota, lavoro delegato, domande, turni silenziosi, avvisi, memoria modificata due volte | Runtime reale delle chat con un agente finto, procedure e comandi CLI, automazioni che svegliano un bot, archiviazione della cartella |
+| Ultracode e cambio diretto di agente | Scelta visibile solo se l’agente la offre, attesa del modello, annullamento, lavoro in background, messaggi in coda | Opzione inviata all’agente ACP, ripresa dopo il riavvio, finestra di cambio con un host simulato |
 | Cancellazione workspace | Provenienza esatta, rinomina/copia dei riferimenti, branch condivisi | Repository Git temporanei: local checkout, file non committati, batch misti, controlli ripetuti dopo l’anteprima, `force` e riferimenti remoti conservati |
 | Installazione aggiornamenti | Download/errore/annullamento prima del riavvio, tag e checksum fissati, destinazione del bundle | Script su cartelle temporanee: sostituzione e rollback, mancata uscita, bundle errato e riavvio; comandi macOS e rete simulati in CI |
 | Distribuzione | Identità fork/ufficiale, copia dati senza sovrascrivere quelli in uso, release e aggiornamenti rimandati | Compilazione e packaging nel workflow di release |

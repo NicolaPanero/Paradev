@@ -1,14 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { flowRule, forkAutomationStoryClient, rule } from "../../fixtures";
+import { freeBot } from "../../../ForkBots/fixtures";
+import {
+	botRule,
+	flowRule,
+	forkAutomationStoryClient,
+	rule,
+} from "../../fixtures";
 import { ForkAutomationRuleCard } from "./ForkAutomationRuleCard";
 
 const meta = {
 	component: ForkAutomationRuleCard,
 	decorators: [
 		(Story) => (
-			<QueryClientProvider client={forkAutomationStoryClient()}>
+			<QueryClientProvider
+				client={forkAutomationStoryClient({ bots: [freeBot] })}
+			>
 				<div className="max-w-3xl">
 					<Story />
 				</div>
@@ -33,6 +41,15 @@ export const Flow: Story = {
 			...flowRule,
 			flows: { working: 1, waiting: 2, stopped: 0, ready: 1 },
 		},
+	},
+};
+export const WakesABot: Story = {
+	args: { rule: botRule },
+	play: async ({ canvasElement, args }) => {
+		const card = within(canvasElement);
+		await expect(card.getByText(/Wakes up Ada/)).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "Open the bot" }));
+		await expect(args.onRuns).toHaveBeenCalledOnce();
 	},
 };
 export const Paused: Story = {

@@ -11,6 +11,7 @@ import { Textarea } from "@superset/ui/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useId, useState } from "react";
+import { useForkBots } from "../../../../hooks/useForkBots";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
 import { required } from "../../../../utils/required";
 import { ForkJiraStatusMapping } from "../../../ForkConnectionCard/components/ForkJiraStatusMapping";
@@ -27,12 +28,15 @@ import {
 	FORK_FLOW_STARTS,
 	type ForkFlowDraft,
 	forkDraftOfRule,
+	forkFilledDraft,
 	forkFlowGap,
 	forkFlowName,
 	forkFlowRequest,
 	forkFlowUsesTicket,
+	forkNeedsProject,
 	forkNewDraft,
 	forkReviewerFor,
+	forkWithBot,
 	forkWithSteps,
 } from "../../utils/forkFlowDraft";
 import { forkFlowErrorText } from "../../utils/forkFlowErrorText";
@@ -41,6 +45,7 @@ import { ForkAutomationWorkflow } from "../ForkAutomationWorkflow";
 import { ForkField } from "./components/ForkField";
 import { ForkFlowAutonomy } from "./components/ForkFlowAutonomy";
 import { ForkFlowCustomize } from "./components/ForkFlowCustomize";
+import { ForkFlowHandler } from "./components/ForkFlowHandler";
 import { ForkFlowSource } from "./components/ForkFlowSource";
 import { ForkFlowStarts } from "./components/ForkFlowStarts";
 import { FORK_FLOW_GAPS, FORK_SELECT } from "./constants";
@@ -57,11 +62,14 @@ export interface ForkFlowOrigin {
 export function ForkFlowEditor({
 	rule,
 	origin,
+	botId = null,
 	onClose,
 	onSaved,
 }: {
 	rule?: ForkListedRule;
 	origin?: ForkFlowOrigin;
+	/** The bot that a new automation wakes up, when the user comes from its page. */
+	botId?: string | null;
 	onClose: () => void;
 	onSaved: (id: string, kind: ForkAutomationSourceKind) => void;
 }) {
@@ -71,6 +79,7 @@ export function ForkFlowEditor({
 	const cache = useQueryClient();
 	const { agents, preferred } = useForkFlowAgents();
 	const language = useForkFlowLanguage();
+	const bots = useForkBots().data ?? [];
 	const accountsOf = (provider: ForkProviderId) =>
 		connections.filter((item) => item.provider === provider && item.enabled);
 	const hasJira = accountsOf("jira").length > 0;
@@ -78,6 +87,7 @@ export function ForkFlowEditor({
 		forkNewDraft(kind, {
 			hasJira,
 			projectId,
+			botId,
 			...(origin?.kind === kind
 				? { connectionId: origin.connectionId ?? "", jql: origin.jql ?? "" }
 				: {}),
@@ -100,24 +110,15 @@ export function ForkFlowEditor({
 	});
 	const kind = saved?.kind;
 	const accounts = kind === "sentry" || kind === "jira" ? accountsOf(kind) : [];
-	const [onlyProject, ...moreProjects] = projects.data ?? [];
-	const author = saved?.agent.agent || preferred;
-	const draft: ForkFlowDraft | null = saved && {
-		...saved,
-		connectionId: accounts.some((item) => item.id === saved.connectionId)
-			? saved.connectionId
-			: saved.connectionId
-				? ""
-				: ((accounts.find((item) => item.isDefault) ?? accounts[0])?.id ?? ""),
-		projectId:
-			saved.projectId ||
-			(onlyProject && moreProjects.length === 0 ? onlyProject.id : ""),
-		agent: { ...saved.agent, agent: author },
-		reviewAgent:
-			saved.reviewAgent === undefined
-				? forkReviewerFor(agents, author)
-				: saved.reviewAgent,
-	};
+	const draft =
+		saved &&
+		forkFilledDraft(saved, {
+			bots,
+			accounts,
+			projects: projects.data ?? [],
+			agents,
+			preferred,
+		});
 	const source = FORK_AUTOMATION_SOURCES.find((item) => item.kind === kind);
 	const name = draft
 		? forkFlowName(draft, {
@@ -162,6 +163,9 @@ export function ForkFlowEditor({
 	});
 	const gap = draft && forkFlowGap(draft);
 	const canFlow = !!kind && FORK_FLOW_STARTS.includes(kind);
+	const forBot = !!draft && draft.botId !== null;
+	const asksProject =
+		!forBot || forkNeedsProject(draft.kind) || projects.data?.length === 0;
 	const usesTicket = !!draft && forkFlowUsesTicket(draft);
 	const jira =
 		kind === "jira"
@@ -213,27 +217,44 @@ export function ForkFlowEditor({
 						{kind === "schedule" && (
 							<ForkFlowSource draft={draft} accounts={[]} onChange={change} />
 						)}
-						<ForkField
-							id={`${id}-project`}
-							label={<Trans>Project</Trans>}
-							hint={<Trans>Each problem gets its own workspace here.</Trans>}
-						>
-							<select
+						{(bots.length > 0 || forBot) && (
+							<ForkFlowHandler
+								bots={bots}
+								value={draft.botId}
+								onChange={(next) =>
+									setSaved((current) => current && forkWithBot(current, next))
+								}
+							/>
+						)}
+						{asksProject && (
+							<ForkField
 								id={`${id}-project`}
-								required
-								className={FORK_SELECT}
-								value={draft.projectId}
-								onChange={(event) => change({ projectId: event.target.value })}
+								label={<Trans>Project</Trans>}
+								hint={
+									!forBot && (
+										<Trans>Each problem gets its own workspace here.</Trans>
+									)
+								}
 							>
-								<option value="">{t({ message: "Select a project" })}</option>
-								{projects.data?.map((project) => (
-									<option key={project.id} value={project.id}>
-										{project.name}
-									</option>
-								))}
-							</select>
-						</ForkField>
-						{canFlow && (
+								<select
+									id={`${id}-project`}
+									required
+									className={FORK_SELECT}
+									value={draft.projectId}
+									onChange={(event) =>
+										change({ projectId: event.target.value })
+									}
+								>
+									<option value="">{t({ message: "Select a project" })}</option>
+									{projects.data?.map((project) => (
+										<option key={project.id} value={project.id}>
+											{project.name}
+										</option>
+									))}
+								</select>
+							</ForkField>
+						)}
+						{canFlow && !forBot && (
 							<ForkFlowAutonomy
 								steps={draft.steps}
 								hasTicket={kind !== "jira" && hasJira}
@@ -260,7 +281,13 @@ export function ForkFlowEditor({
 								id={`${id}-prompt`}
 								label={<Trans>Instructions</Trans>}
 								hint={
-									<Trans>Paradev adds the event that started the run.</Trans>
+									forBot ? (
+										<Trans>
+											The bot reads them with each event, after its role.
+										</Trans>
+									) : (
+										<Trans>Paradev adds the event that started the run.</Trans>
+									)
 								}
 							>
 								<Textarea
@@ -283,7 +310,11 @@ export function ForkFlowEditor({
 								/>
 								<Trans>Customize</Trans>
 								<span className="min-w-0 truncate text-xs font-normal text-muted-foreground">
-									<Trans>Agents, instructions, checks, folder</Trans>
+									{forBot ? (
+										<Trans>Name and limits</Trans>
+									) : (
+										<Trans>Agents, instructions, checks, folder</Trans>
+									)}
 								</span>
 							</summary>
 							<div className="border-t border-border/60 p-4">
@@ -291,10 +322,13 @@ export function ForkFlowEditor({
 									draft={draft}
 									name={name}
 									others={
-										forkReviewerFor(agents, author) ?? { agent: preferred }
+										forkReviewerFor(agents, draft.agent.agent) ?? {
+											agent: preferred,
+										}
 									}
 									onChange={change}
 									status={
+										!forBot &&
 										jira?.connectionId && (
 											<ForkAutomationWorkflow
 												connectionId={jira.connectionId}

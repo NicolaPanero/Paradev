@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-2.0.24-1";
+export const FORK_WHATS_NEW_ID = "paradev-bots-1";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,13 +33,23 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Archived workspaces have a tab of their own. Restore them from there, or delete them forever.",
+				"Create bots: agents with a name, a role and a memory that work on this computer.",
 		}),
 		t({
-			message: "Choose Fast or Ultrafast for Codex in the model menu.",
+			message:
+				"A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision.",
 		}),
 		t({
-			message: "This version includes everything from Paradev 2.0.24.",
+			message:
+				"Switch agent in the same chat with one click and keep the whole conversation.",
+		}),
+		t({
+			message:
+				"Turn on Ultracode for Claude in the model menu, also for flows and bots.",
+		}),
+		t({
+			message:
+				"Archived workspaces have a tab of their own, and Codex can run at Fast or Ultrafast speed.",
 		}),
 	];
 	const notice: DesktopNotice = {

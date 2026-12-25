@@ -1,6 +1,6 @@
 export {
 	clearPendingModelReset,
-	hasPendingModelReset,
+	peekPendingModelReset,
 	pendingModelResetChange,
 	setPendingModelReset,
 } from "./pendingModelReset";

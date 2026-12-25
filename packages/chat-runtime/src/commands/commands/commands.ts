@@ -380,6 +380,7 @@ function explicitSelections(input: ChatSelections): ChatSelections {
 		...(input.effortId ? { effortId: input.effortId } : {}),
 		...(input.modeId ? { modeId: input.modeId } : {}),
 		...(input.fast ? { fast: input.fast } : {}),
+		...(input.ultracode ? { ultracode: input.ultracode } : {}),
 	};
 }
 

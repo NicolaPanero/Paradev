@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { acpHarnessForPreset } from "@superset/chat/core";
+import { acpHarnessForPreset, ultracodeOption } from "@superset/chat/core";
 import type { SessionConfigOption } from "@superset/chat/protocol";
 import { resolveAgentLaunchPresetId } from "@superset/shared/agent-models";
 import {
@@ -11,6 +11,10 @@ import { useMemo, useState } from "react";
 import { useIsDarkTheme } from "renderer/assets/app-icons/preset-icons";
 import { ForkAutoCompactMenu } from "renderer/components/ForkAutoCompactMenu";
 import { ForkModelCatalogStatus } from "renderer/components/ForkModelCatalogStatus";
+import {
+	ForkUltracodeMark,
+	ForkUltracodeToggle,
+} from "renderer/components/ForkUltracodeToggle";
 import { useForkCatalogAccount } from "renderer/hooks/useForkCatalogAccount";
 import { useForkMenuDialog } from "renderer/hooks/useForkMenuDialog";
 import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
@@ -35,7 +39,7 @@ import type { ForkSwitchRequest } from "../ForkChatSwitchDialog";
 /**
  * The chat's model picker with every agent as a tab. The chat's own agent
  * applies at once; another agent's model and effort stay a draft until
- * Switch opens the confirmation, and closing the picker drops the draft.
+ * Switch moves the chat, and closing the picker drops the draft.
  */
 export interface ForkSessionAgentConfig {
 	id: string;
@@ -51,7 +55,7 @@ export function ForkSessionModelPicker({
 	accountSelection,
 	configs,
 	data,
-	configOptions,
+	configOptions: reported,
 	onSelect,
 	onRequestSwitch,
 }: {
@@ -67,6 +71,11 @@ export function ForkSessionModelPicker({
 	const { t } = useLingui();
 	const isDark = useIsDarkTheme();
 	const menuDialog = useForkMenuDialog();
+	const ultracode = ultracodeOption(reported);
+	const configOptions = useMemo(
+		() => reported.filter((option) => option !== ultracode),
+		[reported, ultracode],
+	);
 	const chatConfigs = useMemo(
 		() =>
 			configs.filter((config) =>
@@ -168,7 +177,7 @@ export function ForkSessionModelPicker({
 	if (!realId)
 		return onSelect && configOptions.length > 0 ? (
 			<ModelPicker
-				configOptions={configOptions}
+				configOptions={reported}
 				onOpenChange={setOpen}
 				onSelect={onSelect}
 				open={open}
@@ -192,9 +201,24 @@ export function ForkSessionModelPicker({
 			} else if (browsing) browse(id, model.id);
 			else
 				menuDialog.afterClose(() =>
-					onRequestSwitch({ configId: id, model, effort: null }),
+					onRequestSwitch({ configId: id, model, effort: null, direct: true }),
 				);
 		},
+	};
+	const requestSwitch = (configId: string, direct: boolean) => {
+		const request: ForkSwitchRequest = {
+			configId,
+			model:
+				draft.launchModel && draft.model
+					? { id: draft.launchModel, label: draft.model.label }
+					: null,
+			effort: draft.launchEffort ? draft.effort : null,
+			sourceModels: configOptions
+				.find((option) => option.category === "model")
+				?.options.map((option) => option.id),
+			direct,
+		};
+		menuDialog.afterClose(() => onRequestSwitch(request));
 	};
 	const summary = [
 		viewedConfig?.label,
@@ -224,17 +248,36 @@ export function ForkSessionModelPicker({
 			}}
 			open={open}
 			settingsExtra={
-				open && hostUrl && shown ? (
-					<ForkAutoCompactMenu
-						key={shown}
-						target={{
-							hostUrl,
-							agent: shown,
-							accountSelection: browsing
-								? catalogAccount.selection
-								: accountSelection,
-						}}
-					/>
+				open && ((ultracode && !browsing) || (hostUrl && shown)) ? (
+					<>
+						{ultracode && !browsing && (
+							<ForkUltracodeToggle
+								label={ultracode.label}
+								on={ultracode.currentValue === "on"}
+								onChange={
+									onSelect &&
+									((on) => onSelect(ultracode.id, on ? "on" : "off"))
+								}
+							/>
+						)}
+						{hostUrl && shown && (
+							<ForkAutoCompactMenu
+								key={shown}
+								target={{
+									hostUrl,
+									agent: shown,
+									accountSelection: browsing
+										? catalogAccount.selection
+										: accountSelection,
+								}}
+							/>
+						)}
+					</>
+				) : undefined
+			}
+			pillExtra={
+				ultracode?.currentValue === "on" && !browsing ? (
+					<ForkUltracodeMark label={ultracode.label} />
 				) : undefined
 			}
 			onSelect={(configId, value) => {
@@ -267,20 +310,16 @@ export function ForkSessionModelPicker({
 								{summary}
 							</span>
 							<DropdownMenuItem
-								className="shrink-0 cursor-pointer rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background focus:bg-foreground/90 focus:text-background"
-								onSelect={() => {
-									const request = {
-										configId: viewedConfig.id,
-										model:
-											draft.launchModel && draft.model
-												? { id: draft.launchModel, label: draft.model.label }
-												: null,
-										effort: draft.launchEffort ? draft.effort : null,
-									};
-									menuDialog.afterClose(() => onRequestSwitch(request));
-								}}
+								className="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs text-muted-foreground"
+								onSelect={() => requestSwitch(viewedConfig.id, false)}
 							>
-								<Trans>Switch…</Trans>
+								<Trans>Options</Trans>
+							</DropdownMenuItem>
+							<DropdownMenuItem
+								className="shrink-0 cursor-pointer rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background focus:bg-foreground/90 focus:text-background"
+								onSelect={() => requestSwitch(viewedConfig.id, true)}
+							>
+								<Trans>Switch</Trans>
 							</DropdownMenuItem>
 						</div>
 					</div>

@@ -8,9 +8,15 @@ import { useCallback } from "react";
 import { useTerminalAgentBinding } from "renderer/hooks/host-service/useTerminalAgentBindings";
 import { useWorkspaceHostUrl } from "renderer/hooks/host-service/useWorkspaceHostUrl";
 import { useAgentConfigs } from "renderer/hooks/useAgentConfigs";
-import type { PaneViewerData, TerminalPaneData } from "../../../../../../types";
+import type {
+	ChatPaneData,
+	PaneViewerData,
+	TerminalPaneData,
+} from "../../../../../../types";
 import { markChatSessionClosed } from "../../../../../../utils/closedChatSessions";
+import { prependChatPrompts } from "../../../ChatPane/utils/pendingChatPrompts";
 import { useChatWiring } from "../../../ChatSession/hooks/useSessionClient";
+import { forkWaitingPrompts } from "../../../ForkChatExtras/utils/forkWaitingPrompts";
 
 export interface AgentSwitchTarget {
 	presetId: string;
@@ -22,6 +28,8 @@ export interface AgentSwitchTarget {
 	configId?: string;
 	transferId?: string;
 	accountSelection?: string | null;
+	/** False once the user cancelled; the source then stays as it is. */
+	isCurrent?: () => boolean;
 }
 
 /** Converts an explicit handoff in the current pane; failure leaves the source running. */
@@ -110,13 +118,18 @@ export function useForkAgentSwitch(
 						: {}),
 					targetTerminalId: data.terminalId,
 				});
+				const waiting = await forkWaitingPrompts(
+					wiring.transport,
+					data.acpSessionId,
+				);
+				if (target.isCurrent?.() === false) return false;
 				// The source closes only once the target exists, and after the pane
 				// moved to it: waiting for the close would show a stopped chat.
 				if (data.acpSessionId) {
 					restoreRecovery = markChatSessionClosed(data.acpSessionId);
 				}
 				const modelId = target.model?.id ?? launch.defaultModelId;
-				ctx.actions.updateData({
+				const next = {
 					...rest,
 					agent: { id: target.presetId, sessionId: transfer.targetSessionId },
 					acpAgentConfigId: launch.agentConfigId,
@@ -124,7 +137,12 @@ export function useForkAgentSwitch(
 					...(modelId ? { chatModelId: modelId } : {}),
 					...(target.model ? { chatModelLabel: target.model.label } : {}),
 					...(target.modeId ? { chatModeId: target.modeId } : {}),
-				});
+				};
+				ctx.actions.updateData(
+					waiting.length > 0
+						? prependChatPrompts(next as unknown as ChatPaneData, waiting)
+						: next,
+				);
 				ctx.actions.setTitle(target.label);
 				if (data.acpSessionId)
 					void wiring.transport

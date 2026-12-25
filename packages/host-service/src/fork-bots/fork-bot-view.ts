@@ -1,0 +1,217 @@
+import { basename } from "node:path";
+import type {
+	ForkBot,
+	ForkBotDetail,
+	ForkBotEvent,
+	ForkBotState,
+	ForkBotWork,
+} from "@superset/shared/fork-integrations";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { forkBotEvents } from "../db/fork-schema";
+import { projects } from "../db/schema";
+import type { HostServiceContext } from "../types";
+import {
+	type ForkBotChatCtx,
+	type ForkBotChatState,
+	forkReadBotChat,
+} from "./fork-bot-chat";
+import {
+	type ForkBotCtx,
+	type ForkBotRow,
+	type ForkBotWorkRow,
+	forkBotEventsIn,
+	forkBotIsAsked,
+	forkBotRules,
+	forkBotWakesToday,
+	forkBotWorkRows,
+	forkOpenBotQuestions,
+} from "./fork-bot-store";
+
+type Ctx = ForkBotCtx & ForkBotChatCtx & Pick<HostServiceContext, "db">;
+
+/** Closed events. Those that still need something show in any case. */
+const SHOWN_EVENTS = 50;
+const SHOWN_WORK = 20;
+
+function stateOf(
+	bot: ForkBotRow,
+	chat: ForkBotChatState | null,
+	waiting: { automatic: number; delivered: number; atLimit: boolean },
+): ForkBotState {
+	if (chat?.status === "needs_input") return "needs_input";
+	if (chat?.status === "limited") return "limited";
+	if (chat?.status === "starting") return "starting";
+	if (chat?.status === "working" || waiting.delivered > 0) return "working";
+	if (bot.paused) return "paused";
+	return waiting.automatic > 0 && waiting.atLimit ? "daily_limit" : "idle";
+}
+
+function projectNames(ctx: Ctx): Map<string, string> {
+	return new Map(
+		ctx.db
+			.select()
+			.from(projects)
+			.all()
+			.map((project) => [
+				project.id,
+				project.name || basename(project.repoPath),
+			]),
+	);
+}
+
+function workView(
+	{
+		botId: _bot,
+		sessionId: _session,
+		askedAt: _asked,
+		...work
+	}: ForkBotWorkRow,
+	names: Map<string, string>,
+): ForkBotWork {
+	return { ...work, projectName: names.get(work.projectId) ?? null };
+}
+
+export function forkBotWorkViews(
+	ctx: Ctx,
+	rows: ForkBotWorkRow[],
+): ForkBotWork[] {
+	const names = projectNames(ctx);
+	return rows.map((row) => workView(row, names));
+}
+
+function botView(
+	ctx: Ctx,
+	bot: ForkBotRow,
+	shared: {
+		rules: ReturnType<typeof forkBotRules>;
+		names: Map<string, string>;
+		now: number;
+	},
+): ForkBot {
+	const queued = forkBotEventsIn(ctx, bot.id, "queued");
+	const delivered = forkBotEventsIn(ctx, bot.id, "delivered");
+	const chat = forkReadBotChat(ctx, bot, forkBotIsAsked(ctx, bot));
+	const wakesToday = forkBotWakesToday(bot, shared.now);
+	return {
+		id: bot.id,
+		name: bot.name,
+		face: bot.face,
+		role: bot.role,
+		agent: bot.agent,
+		worker: bot.worker,
+		projectIds: bot.projectIds,
+		language: bot.language,
+		maxWakes: bot.maxWakes,
+		maxWork: bot.maxWork,
+		state: stateOf(bot, chat, {
+			automatic: queued.filter((event) => !event.manual).length,
+			delivered: delivered.length,
+			atLimit: wakesToday >= bot.maxWakes,
+		}),
+		paused: bot.paused,
+		pausedReason: bot.pausedReason,
+		workingOn: delivered.map((event) => event.title).join(" · ") || null,
+		limitResetsAt: chat?.limitResetsAt ?? null,
+		workspaceId: bot.workspaceId,
+		terminalId: chat?.terminalId ?? bot.terminalId,
+		lastReply: bot.lastReply,
+		lastActiveAt: bot.lastActiveAt,
+		context:
+			chat?.context ??
+			(bot.contextUsed !== null && bot.contextSize
+				? { used: bot.contextUsed, size: bot.contextSize }
+				: null),
+		freshChat: bot.freshChat,
+		wakesToday,
+		queued: queued.length,
+		retryAt:
+			queued.length > 0 && bot.retryAt !== null && bot.retryAt > shared.now
+				? bot.retryAt
+				: null,
+		failed: forkBotEventsIn(ctx, bot.id, "failed").length,
+		questions: forkOpenBotQuestions(ctx, bot.id).map(
+			({ id, question, options, createdAt }) => ({
+				id,
+				question,
+				options,
+				createdAt,
+			}),
+		),
+		work: forkBotWorkRows(ctx, bot.id, { open: true }).map((work) =>
+			workView(work, shared.names),
+		),
+		automations: shared.rules
+			.filter((rule) => rule.botId === bot.id)
+			.map((rule) => ({
+				id: rule.id,
+				name: rule.name,
+				sourceKind: rule.sourceKind,
+				enabled: rule.enabled && !rule.pausedReason,
+			})),
+		createdAt: bot.createdAt,
+	};
+}
+
+export function forkBotViews(
+	ctx: Ctx,
+	bots: ForkBotRow[],
+	now = Date.now(),
+): ForkBot[] {
+	const shared = { rules: forkBotRules(ctx), names: projectNames(ctx), now };
+	return bots.map((bot) => botView(ctx, bot, shared));
+}
+
+export function forkBotDetail(
+	ctx: Ctx,
+	bot: ForkBotRow,
+	now = Date.now(),
+): ForkBotDetail {
+	const rules = forkBotRules(ctx);
+	const names = projectNames(ctx);
+	const closed = ctx.db
+		.select()
+		.from(forkBotEvents)
+		.where(
+			and(
+				eq(forkBotEvents.botId, bot.id),
+				inArray(forkBotEvents.state, ["done", "cancelled"]),
+			),
+		)
+		.orderBy(desc(forkBotEvents.createdAt))
+		.limit(SHOWN_EVENTS)
+		.all();
+	const events = (["failed", "delivered", "queued"] as const)
+		.flatMap((state) => forkBotEventsIn(ctx, bot.id, state))
+		.concat(closed)
+		.sort((a, b) => b.createdAt - a.createdAt)
+		.map(
+			({
+				id,
+				source,
+				title,
+				url,
+				state,
+				manual,
+				error,
+				...event
+			}): ForkBotEvent => ({
+				id,
+				source,
+				title,
+				url,
+				state,
+				manual,
+				ruleName: rules.find((rule) => rule.id === event.ruleId)?.name ?? null,
+				error,
+				createdAt: event.createdAt,
+				updatedAt: event.updatedAt,
+			}),
+		);
+	return {
+		...botView(ctx, bot, { rules, names, now }),
+		events,
+		pastWork: forkBotWorkRows(ctx, bot.id, { open: false })
+			.slice(0, SHOWN_WORK)
+			.map((work) => workView(work, names)),
+	};
+}

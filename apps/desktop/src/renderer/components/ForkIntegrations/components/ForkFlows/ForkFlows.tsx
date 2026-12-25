@@ -47,8 +47,14 @@ export function ForkFlows({ search }: { search: ForkFlowsSearch }) {
 	};
 	const waiting = (runs.data ?? []).filter(forkFlowNeedsUser).length;
 	const error = connections.error ?? rules.error ?? runs.error;
+	/** Goes to the page of the bot, where its runs are. False without a bot. */
+	const openBot = (bot: string | null | undefined): boolean => {
+		if (bot) void navigate({ to: "/bots", search: { bot } });
+		return !!bot;
+	};
 	const showRuns = (id: string) => {
 		const rule = list.find((item) => item.id === id);
+		if (openBot(rule?.options?.botId)) return;
 		const open = runs.data?.find(
 			(run) =>
 				run.ruleId === id && run.state !== "done" && run.state !== "discarded",
@@ -116,10 +122,17 @@ export function ForkFlows({ search }: { search: ForkFlowsSearch }) {
 						key={editing === "new" ? `new:${search.start}` : editing.id}
 						rule={editing === "new" ? undefined : editing}
 						origin={origin}
-						onClose={() => go({ tab: "flows" })}
-						onSaved={(id, kind) =>
-							go({ tab: "flows", ...(kind === "manual" ? { rule: id } : {}) })
-						}
+						botId={search.bot}
+						onClose={() => {
+							if (!openBot(search.bot)) go({ tab: "flows" });
+						}}
+						onSaved={(id, kind) => {
+							if (!openBot(search.bot))
+								go({
+									tab: "flows",
+									...(kind === "manual" ? { rule: id } : {}),
+								});
+						}}
 					/>
 				) : (
 					<Tabs
@@ -161,9 +174,10 @@ export function ForkFlows({ search }: { search: ForkFlowsSearch }) {
 										initialPanel={search.rule === rule.id ? "run" : null}
 										onEdit={() => go({ edit: rule.id })}
 										onRuns={() => showRuns(rule.id)}
-										onStarted={(run) =>
-											go(run ? { run } : { tab: "history", rule: rule.id })
-										}
+										onStarted={(run) => {
+											if (!openBot(rule.options?.botId))
+												go(run ? { run } : { tab: "history", rule: rule.id });
+										}}
 									/>
 								))}
 								{rules.isSuccess && list.length === 0 && (

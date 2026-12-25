@@ -22,6 +22,7 @@ export const forkJiraLaunchSchema = z.object({
 	model: z.string().min(1).optional(),
 	accountSelection: z.string().min(1).optional(),
 	effort: z.string().min(1).optional(),
+	ultracode: z.boolean().optional(),
 });
 
 export async function prepareForkJiraLaunch(

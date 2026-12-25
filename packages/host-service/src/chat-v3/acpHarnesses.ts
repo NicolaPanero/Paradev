@@ -1,4 +1,4 @@
-import { presetForAcpHarness } from "@superset/chat/core";
+import { presetForAcpHarness, ULTRACODE_OPTION_ID } from "@superset/chat/core";
 import type { HarnessFactory, ResolveAttachment } from "@superset/chat-runtime";
 import { createAcpAdapter } from "@superset/chat-runtime";
 import {
@@ -52,6 +52,8 @@ export function acpHarnessFactory(
 					forkAtMessage: entry.forkAtMessage === true,
 					forkCursorModelSelection: harness === "cursor-acp",
 					forkGrokContextUsage: harness === "grok-acp",
+					forkBooleanConfigIds:
+						harness === "claude-acp" ? [ULTRACODE_OPTION_ID] : [],
 					get authMethodId() {
 						return authMethodId;
 					},

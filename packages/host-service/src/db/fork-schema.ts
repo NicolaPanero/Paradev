@@ -36,6 +36,7 @@ export const forkJiraAutomationLaunches = sqliteTable(
 		model: text(),
 		accountSelection: text("account_selection"),
 		effort: text(),
+		ultracode: integer({ mode: "boolean" }),
 	},
 );
 
@@ -139,6 +140,8 @@ export const forkAutomationRuleOptions = sqliteTable(
 		flow: text({ mode: "json" }).$type<
 			import("@superset/shared/fork-integrations").ForkFlowConfig
 		>(),
+		/** The bot this automation wakes instead of starting an agent. */
+		botId: text("bot_id"),
 	},
 );
 export const forkAutomationSettings = sqliteTable("fork_automation_settings", {
@@ -225,6 +228,107 @@ export const forkFlowRuns = sqliteTable("fork_flow_runs", {
 	reason:
 		text().$type<import("@superset/shared/fork-integrations").ForkFlowReason>(),
 	detail: text(),
+	createdAt: integer("created_at").notNull(),
+	updatedAt: integer("updated_at").notNull(),
+});
+
+export const forkBots = sqliteTable("fork_bots", {
+	id: text().primaryKey(),
+	scope: text().notNull(),
+	name: text().notNull(),
+	face: text().notNull(),
+	role: text().notNull(),
+	agent: text({ mode: "json" })
+		.notNull()
+		.$type<import("@superset/shared/fork-integrations").ForkFlowAgent>(),
+	worker: text({ mode: "json" }).$type<
+		import("@superset/shared/fork-integrations").ForkFlowAgent
+	>(),
+	projectIds: text("project_ids", { mode: "json" }).notNull().$type<string[]>(),
+	language: text(),
+	maxWakes: integer("max_wakes").notNull(),
+	maxWork: integer("max_work").notNull(),
+	paused: integer({ mode: "boolean" }).notNull().default(false),
+	pausedReason: text("paused_reason"),
+	workspaceId: text("workspace_id"),
+	sessionId: text("session_id"),
+	terminalId: text("terminal_id"),
+	/** The next event starts a new chat, with a note of the old one. */
+	freshChat: integer("fresh_chat", { mode: "boolean" })
+		.notNull()
+		.default(false),
+	/** The note the bot left for its next chat. */
+	handover: text(),
+	/** Since when the bot writes that note. */
+	handoverAt: integer("handover_at"),
+	/** What the bot remembered last, in case its folder is deleted. */
+	memory: text(),
+	failures: integer().notNull().default(0),
+	retryAt: integer("retry_at"),
+	lastReply: text("last_reply"),
+	lastActiveAt: integer("last_active_at"),
+	contextUsed: integer("context_used"),
+	contextSize: integer("context_size"),
+	/** Times that events woke the bot on the day of `wakesOn`. */
+	wakes: integer().notNull().default(0),
+	wakesOn: text("wakes_on"),
+	createdAt: integer("created_at").notNull(),
+	updatedAt: integer("updated_at").notNull(),
+});
+export const forkBotEvents = sqliteTable("fork_bot_events", {
+	id: text().primaryKey(),
+	botId: text("bot_id")
+		.notNull()
+		.references(() => forkBots.id, { onDelete: "cascade" }),
+	source: text()
+		.notNull()
+		.$type<import("@superset/shared/fork-integrations").ForkBotEventSource>(),
+	ruleId: text("rule_id"),
+	target: text(),
+	title: text().notNull(),
+	url: text(),
+	text: text().notNull(),
+	/** Text from other people, services and agents. The bot reads it as such. */
+	data: text(),
+	state: text()
+		.notNull()
+		.$type<import("@superset/shared/fork-integrations").ForkBotEventState>(),
+	manual: integer({ mode: "boolean" }).notNull().default(false),
+	tries: integer().notNull().default(0),
+	error: text(),
+	createdAt: integer("created_at").notNull(),
+	deliveredAt: integer("delivered_at"),
+	updatedAt: integer("updated_at").notNull(),
+});
+export const forkBotQuestions = sqliteTable("fork_bot_questions", {
+	id: text().primaryKey(),
+	botId: text("bot_id")
+		.notNull()
+		.references(() => forkBots.id, { onDelete: "cascade" }),
+	question: text().notNull(),
+	options: text({ mode: "json" }).notNull().$type<string[]>(),
+	state: text().notNull().$type<"open" | "answered" | "closed">(),
+	answer: text(),
+	createdAt: integer("created_at").notNull(),
+	updatedAt: integer("updated_at").notNull(),
+});
+export const forkBotWork = sqliteTable("fork_bot_work", {
+	id: text().primaryKey(),
+	botId: text("bot_id")
+		.notNull()
+		.references(() => forkBots.id, { onDelete: "cascade" }),
+	title: text().notNull(),
+	projectId: text("project_id").notNull(),
+	branch: text(),
+	workspaceId: text("workspace_id"),
+	sessionId: text("session_id"),
+	terminalId: text("terminal_id"),
+	state: text()
+		.notNull()
+		.$type<import("@superset/shared/fork-integrations").ForkBotWorkState>(),
+	summary: text(),
+	/** When the bot last asked the agent for something. */
+	askedAt: integer("asked_at").notNull(),
 	createdAt: integer("created_at").notNull(),
 	updatedAt: integer("updated_at").notNull(),
 });

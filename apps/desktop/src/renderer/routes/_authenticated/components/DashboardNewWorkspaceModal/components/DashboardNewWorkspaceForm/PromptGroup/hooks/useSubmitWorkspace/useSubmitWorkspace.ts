@@ -52,6 +52,7 @@ export function useSubmitWorkspace(
 	isSession = false,
 	accountLaunch?: {
 		selection?: string | null;
+		ultracode?: boolean;
 		confirm: () => Promise<boolean>;
 	},
 	folderBaseBranches?: Record<string, string>,
@@ -344,6 +345,7 @@ export function useSubmitWorkspace(
 							}),
 							modelCatalog: "agent" as const,
 							accountSelection: accountLaunch?.selection,
+							ultracode: accountLaunch?.ultracode || undefined,
 							mode: selectedMode ?? undefined,
 							...(openAsChat ? { surface: "chat" as const } : {}),
 						},

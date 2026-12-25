@@ -92,6 +92,7 @@ import {
 	type ForkCheckpointSchedule,
 	ForkTextCheckpoint,
 } from "./forkTextCheckpoint";
+import { forkApplyUltracode, forkListsBoolean } from "./forkUltracode";
 import { type AcpImageSource, imageSourceOf } from "./imageBlocks";
 import { imageDimensions } from "./imageDimensions";
 import { mapToolBody } from "./itemMapping";
@@ -344,6 +345,7 @@ export type AcpAdapterOptions = SpawnAcpOptions & {
 	authMethodId?: string;
 	forkCursorModelSelection?: boolean;
 	forkGrokContextUsage?: boolean;
+	forkBooleanConfigIds?: readonly string[];
 	/** Cursor replay emits a complete user prompt when notifications carry no message id. */
 	wholeUserMessageReplay?: boolean;
 	forkTextCheckpointSchedule?: ForkCheckpointSchedule;
@@ -2903,7 +2905,10 @@ export class AcpAdapter implements HarnessAdapter {
 			const id = option.configId ?? option.id;
 			if (!id || id === AGENT_PERSONA_CONFIG_ID) return [];
 			if (option.type === "boolean") {
-				if (id !== FAST_CONFIG_ID && option.category !== SPEED_CATEGORY)
+				if (
+					!forkListsBoolean(id, FAST_CONFIG_ID, this.options) &&
+					option.category !== SPEED_CATEGORY
+				)
 					return [];
 				this.booleanConfigIds.add(id);
 				return [
@@ -3204,6 +3209,12 @@ export class AcpAdapter implements HarnessAdapter {
 					await this.requestConfigOption(id, value);
 				},
 			),
+		);
+		this.trackSelection(
+			forkApplyUltracode(startOptions.ultracode, this.selectionsInFlight, {
+				options: () => this.configOptions,
+				change: (id, value) => this.requestConfigOption(id, value),
+			}),
 		);
 		void Promise.all([confirmed, sessionMode]).then(([taken, takenMode]) => {
 			if (wanted.effortId && !taken.effortId)

@@ -206,6 +206,7 @@ export class LiveSessionRegistry {
 				modelId: options.modelId,
 				effortId: options.effortId,
 				...(options.fast ? { fast: options.fast } : {}),
+				...(options.ultracode ? { ultracode: options.ultracode } : {}),
 				forkEffort: options.forkEffort,
 				resume: options.resume,
 				strictResume: options.strictResume,

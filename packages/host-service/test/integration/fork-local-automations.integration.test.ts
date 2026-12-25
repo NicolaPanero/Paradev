@@ -4,7 +4,11 @@ import {
 	FORK_JIRA_KEEP,
 } from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
-import { forkAutomationAttempts } from "../../src/db/fork-schema";
+import {
+	forkAutomationAttempts,
+	forkJiraAutomationLaunches,
+} from "../../src/db/fork-schema";
+import { hostAgentConfigs } from "../../src/db/schema";
 import type { forkFetch } from "../../src/fork-integrations/fork-http";
 import { ForkConnectionStore } from "../../src/fork-integrations/fork-store";
 import { getWorkspaceTags } from "../../src/workspaces/local-workspace-store";
@@ -103,9 +107,9 @@ async function setup() {
 
 test("the host advertises the integration version the new desktop screens check", async () => {
 	const { host } = await setup();
-	expect(FORK_INTEGRATIONS_VERSION).toBe(12);
+	expect(FORK_INTEGRATIONS_VERSION).toBe(13);
 	const list = await host.trpc.forkConnections.list.query();
-	expect(list.version).toBe(12);
+	expect(list.version).toBe(13);
 });
 
 test("worklogs: capability, one post per operation id, history and today's time", async () => {
@@ -289,6 +293,52 @@ test("automation rules: preview, baseline scan, manual run through the live engi
 	).toBe(3);
 	await host.trpc.forkTasks.automationDelete.mutate({ id: created.id });
 	expect(await host.trpc.forkTasks.automationAttempts.query({})).toEqual([]);
+});
+
+test("an edit that leaves out the model and the effort goes back to the defaults", async () => {
+	const { host, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const fields = {
+		projectId,
+		name: "By hand",
+		jql: "",
+		agent: "opencode",
+		prompt: "Do it",
+		options: { sourceKind: "manual" as const },
+	};
+	const { id } = await api.automationCreate.mutate(fields);
+	host.db
+		.insert(forkJiraAutomationLaunches)
+		.values({
+			ruleId: id,
+			surface: "terminal",
+			model: "old",
+			effort: "high",
+			ultracode: true,
+		})
+		.run();
+	host.db
+		.insert(hostAgentConfigs)
+		.values({
+			id: "opencode",
+			presetId: "opencode",
+			command: "opencode",
+			promptTransport: "argv",
+			label: "OpenCode",
+			displayOrder: 0,
+		})
+		.run();
+	await api.automationUpdate.mutate({
+		...fields,
+		id,
+		launch: { surface: "terminal" },
+	});
+	expect((await api.automationList.query({}))[0]?.launch).toMatchObject({
+		surface: "terminal",
+		model: null,
+		effort: null,
+		ultracode: null,
+	});
 });
 
 test("a schedule rule needs days and a time, and a Jira rule needs a query", async () => {

@@ -2,17 +2,21 @@ import { expect, test } from "bun:test";
 import {
 	FORK_FLOW_PRESETS,
 	FORK_FLOW_PROMPTS,
+	type ForkBot,
 	type ForkFlowTicketTarget,
 } from "@superset/shared/fork-integrations";
 import type { ForkListedRule } from "../../types";
+import { FORK_BOT_PROMPT } from "../forkAutomationTemplates";
 import {
 	forkDraftOfRule,
+	forkFilledDraft,
 	forkFlowConfigOf,
 	forkFlowGap,
 	forkFlowRequest,
 	forkFlowSteps,
 	forkNewDraft,
 	forkReviewerFor,
+	forkWithBot,
 	forkWithSteps,
 } from "./forkFlowDraft";
 
@@ -115,6 +119,7 @@ test("saving an automation without changes sends what it had", () => {
 		options: {
 			sourceKind: "jira",
 			flow: null,
+			botId: null,
 			jiraStart: "keep",
 			workspaceTags: ["triage"],
 			refire: "status_change",
@@ -172,4 +177,77 @@ test("the reviewer is another agent, not a second profile of the author", () => 
 	];
 	expect(forkReviewerFor(agents, "claude")).toEqual({ agent: "codex" });
 	expect(forkReviewerFor(agents.slice(0, 2), "claude")).toBeNull();
+});
+
+test("an automation that wakes a bot starts no agent and keeps no flow", () => {
+	const draft = forkNewDraft("sentry", {
+		hasJira: true,
+		connectionId: "sentry",
+		projectId: "project",
+	});
+	const waiting = forkWithBot(draft, "");
+	expect(waiting.prompt).toBe(FORK_BOT_PROMPT);
+	expect(forkFlowGap(waiting)).toBe("bot");
+	const request = forkFlowRequest(
+		{
+			...forkWithBot(waiting, "ada"),
+			agent: { agent: "codex", surface: "chat" },
+		},
+		saved,
+	);
+	expect(request).toMatchObject({ agent: "codex", prompt: FORK_BOT_PROMPT });
+	expect(request.launch).toBeUndefined();
+	expect(request.options).toMatchObject({
+		botId: "ada",
+		flow: null,
+		verifyCommand: null,
+	});
+	expect(forkWithBot(waiting, null)).toEqual(draft);
+});
+
+test("a pull request can wake a bot more often than it starts an agent", () => {
+	const draft = forkNewDraft("pr_comments", { hasJira: false });
+	expect(draft.targetLimit).toBe(5);
+	expect(forkWithBot(draft, "ada").targetLimit).toBeNull();
+	expect(forkWithBot({ ...draft, targetLimit: 9 }, "ada").targetLimit).toBe(9);
+});
+
+const ada = {
+	id: "ada",
+	agent: { agent: "codex" },
+	projectIds: ["removed", "shop"],
+} as unknown as ForkBot;
+const known = {
+	bots: [ada],
+	accounts: [],
+	projects: [{ id: "website" }, { id: "shop" }],
+	agents: [],
+	preferred: "claude",
+};
+
+test("a bot gives its automation the first of its projects that still exists", () => {
+	const draft = forkNewDraft("schedule", { hasJira: false, botId: "ada" });
+	const filled = forkFilledDraft(draft, known);
+	expect(filled).toMatchObject({
+		projectId: "shop",
+		agent: { agent: "codex" },
+	});
+	expect(forkFlowGap(filled)).toBeNull();
+	const alone = { ...ada, projectIds: ["removed"] };
+	expect(forkFilledDraft(draft, { ...known, bots: [alone] }).projectId).toBe(
+		"website",
+	);
+});
+
+test("the pull requests that wake a bot are of a project that the user chooses", () => {
+	const draft = forkNewDraft("ci_failure", { hasJira: false, botId: "ada" });
+	expect(forkFlowGap(forkFilledDraft(draft, known))).toBe("project");
+});
+
+test("an automation that moves to a bot keeps its own agent for later", () => {
+	const draft = forkWithBot(forkDraftOfRule(rule), "ada");
+	expect(forkFilledDraft(draft, known).agent).toMatchObject({
+		agent: "grok",
+		model: "grok-4.7",
+	});
 });

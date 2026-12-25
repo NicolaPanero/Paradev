@@ -6,7 +6,10 @@ import { Input } from "@superset/ui/input";
 import { type ReactNode, useId } from "react";
 import { useHostTagFolders } from "renderer/hooks/host-projects/useHostTagFolders";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
-import type { ForkFlowDraft } from "../../../../utils/forkFlowDraft";
+import {
+	type ForkFlowDraft,
+	forkNeedsProject,
+} from "../../../../utils/forkFlowDraft";
 import { ForkField } from "../ForkField";
 import { ForkFlowAgents } from "./components/ForkFlowAgents";
 import { ForkFlowFolder } from "./components/ForkFlowFolder";
@@ -34,8 +37,9 @@ export function ForkFlowCustomize({
 	const { workspaces } = useHostWorkspaces();
 	const { tagFolders } = useHostTagFolders();
 	const { kind, projectId, steps, checkTries } = draft;
+	const forBot = draft.botId !== null;
 	const tries = formatNumber(checkTries);
-	const inWorkspace = kind === "pr_comments" || kind === "ci_failure";
+	const inWorkspace = forkNeedsProject(kind);
 	return (
 		<div className="space-y-5">
 			<ForkField id={`${id}-name`} label={<Trans>Name</Trans>}>
@@ -47,34 +51,38 @@ export function ForkFlowCustomize({
 					onChange={(event) => onChange({ name: event.target.value })}
 				/>
 			</ForkField>
-			<ForkFlowAgents draft={draft} others={others} onChange={onChange} />
+			{!forBot && (
+				<ForkFlowAgents draft={draft} others={others} onChange={onChange} />
+			)}
 			{steps && <ForkFlowInstructions draft={draft} onChange={onChange} />}
-			<ForkField
-				id={`${id}-check`}
-				label={<Trans>Check command (optional)</Trans>}
-				hint={
-					steps ? (
-						<Trans>
-							It runs in the workspace after the change. When it fails, the
-							agent repairs the code, at most {tries} times. Without it, only
-							the review checks the result.
-						</Trans>
-					) : (
-						<Trans>
-							It runs in the workspace when the agent ends. Exit code 0 marks
-							the run as verified. Without it, you mark it yourself.
-						</Trans>
-					)
-				}
-			>
-				<Input
+			{!forBot && (
+				<ForkField
 					id={`${id}-check`}
-					className="font-mono text-xs"
-					placeholder="bun test"
-					value={draft.checkCommand}
-					onChange={(event) => onChange({ checkCommand: event.target.value })}
-				/>
-			</ForkField>
+					label={<Trans>Check command (optional)</Trans>}
+					hint={
+						steps ? (
+							<Trans>
+								It runs in the workspace after the change. When it fails, the
+								agent repairs the code, at most {tries} times. Without it, only
+								the review checks the result.
+							</Trans>
+						) : (
+							<Trans>
+								It runs in the workspace when the agent ends. Exit code 0 marks
+								the run as verified. Without it, you mark it yourself.
+							</Trans>
+						)
+					}
+				>
+					<Input
+						id={`${id}-check`}
+						className="font-mono text-xs"
+						placeholder="bun test"
+						value={draft.checkCommand}
+						onChange={(event) => onChange({ checkCommand: event.target.value })}
+					/>
+				</ForkField>
+			)}
 			{steps && steps.pull_request !== "off" && (
 				<div className="space-y-2">
 					<ForkField
@@ -109,7 +117,7 @@ export function ForkFlowCustomize({
 					</div>
 				</div>
 			)}
-			{!inWorkspace && (
+			{!inWorkspace && !forBot && (
 				<ForkFlowFolder
 					value={draft.tags}
 					onChange={(tags) => onChange({ tags })}

@@ -35,6 +35,7 @@ import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { useForkCliOptions } from "renderer/stores/fork-cli-options";
 import type { PaneViewerData, TerminalPaneData } from "../../../../../../types";
 import { markChatSessionClosed } from "../../../../../../utils/closedChatSessions";
+import { collectSessionWork } from "../../../../../../utils/collectAgentWork";
 import type { OpenAgentChat } from "../../../../../useAgentSessionLauncher/useAgentSessionLauncher";
 import {
 	freshStartMode,
@@ -43,6 +44,7 @@ import {
 import { useForkAgentSwitch } from "../../../AgentTerminalPane/hooks/useForkAgentSwitch";
 import { useChatWiring } from "../../../ChatSession/hooks/useSessionClient";
 import { useForkAccountSwitch } from "../../hooks/useForkAccountSwitch";
+import { forkWaitingPrompts } from "../../utils/forkWaitingPrompts";
 import { setPendingEffort } from "../../utils/pendingEffort";
 import { setPendingModelReset } from "../../utils/pendingModelReset";
 import { rememberPreviousChat } from "../../utils/previousChat";
@@ -51,6 +53,10 @@ import {
 	structuredContextHandoff,
 } from "../../utils/structuredContextHandoff";
 import { ForkChatSwitchButton } from "./components/ForkChatSwitchButton";
+import { ForkDirectSwitchProgress } from "./components/ForkDirectSwitchProgress";
+import { ForkSwitchNotices } from "./components/ForkSwitchNotices";
+import { useForkDirectSwitch } from "./hooks/useForkDirectSwitch";
+import { forkSwitchMustAsk } from "./utils/forkSwitchMustAsk";
 import { forkSwitchTarget } from "./utils/forkSwitchTarget";
 import {
 	forkTransferPolicy,
@@ -71,6 +77,10 @@ export interface ForkSwitchRequest {
 	accountSelection?: string | null;
 	model?: { id: string; label: string } | null;
 	effort?: { id: string; label: string } | null;
+	/** What the chat's own agent offers. The converted chat can name one of them. */
+	sourceModels?: string[];
+	/** Moves the whole conversation at once; the dialog asks only when it has to. */
+	direct?: boolean;
 }
 
 function accountValue(selection: string | null | undefined) {
@@ -116,6 +126,7 @@ export function ForkChatSwitchDialog({
 	const [transferId, setTransferId] = useState(() => crypto.randomUUID());
 	const [stage, setStage] = useState<"converting" | "launching" | null>(null);
 	const [failed, setFailed] = useState(false);
+	const [prepared, setPrepared] = useState<ForkSwitchRequest | null>(null);
 	const runSequence = useRef(0);
 	useEffect(() => {
 		if (!request) return;
@@ -124,6 +135,7 @@ export function ForkChatSwitchDialog({
 		setTransfer("native");
 		setTransferId(crypto.randomUUID());
 		setFailed(false);
+		setPrepared(request);
 	}, [request]);
 	const prepareAcpLaunch = workspaceTrpc.agents.prepareAcpLaunch.useMutation();
 	const prepareFromChat =
@@ -180,6 +192,11 @@ export function ForkChatSwitchDialog({
 	});
 	const status = stored?.session?.status;
 	const busy = status === "running" || status === "awaiting_input";
+	const backgroundWork =
+		collectSessionWork(binding?.backgroundTasks, {
+			terminalId: data.terminalId,
+			sessionId: chatSessionId ?? "",
+		}).length > 0;
 	const nativeAvailable = Boolean(
 		capabilities?.nativeAvailable &&
 			sourceSessionId &&
@@ -240,6 +257,28 @@ export function ForkChatSwitchDialog({
 				pickedSelection === accountSwitcher?.current));
 	const switchingAccount = accountSwitcher?.switching === true;
 	const canStopAccount = accountSwitcher?.canStop === true;
+	const direct = useForkDirectSwitch({
+		request,
+		ready:
+			prepared === request &&
+			!checkingCapabilities &&
+			configs.length > 0 &&
+			(!managed ||
+				!hostUrl ||
+				(options.isFetched && metadata.isFetched && quota.isFetched)),
+		possible: !sameAgent && useNative && nativeAvailable && !accountMissing,
+		refresh: () =>
+			managed
+				? Promise.all([options.refetch(), metadata.refetch()])
+				: Promise.resolve(),
+		mustAsk: () =>
+			forkSwitchMustAsk({
+				transport: wiring.transport,
+				sessionId: chatSessionId,
+				backgroundWork,
+			}),
+		run: () => switchNatively(),
+	});
 	if (!sourcePreset) return null;
 	const sourceLabel =
 		configs.find(
@@ -281,13 +320,13 @@ export function ForkChatSwitchDialog({
 	};
 	const rememberEffort = (terminalId: string) => {
 		if (effort) setPendingEffort(terminalId, effort.id);
-		if (!model) setPendingModelReset(terminalId);
+		if (!model) setPendingModelReset(terminalId, request?.sourceModels);
 	};
 
 	const close = () => {
 		if (stage === "launching" || switchingAccount) return;
+		++runSequence.current;
 		if (stage === "converting") {
-			++runSequence.current;
 			cancelTransfer.mutate({ transferId });
 			setStage(null);
 			setTransferId(crypto.randomUUID());
@@ -295,13 +334,17 @@ export function ForkChatSwitchDialog({
 		onClose();
 	};
 
-	const switchNatively = async () => {
-		if (accountMissing) return;
+	/** Resolves to false when the user has to choose again. */
+	async function switchNatively(): Promise<boolean> {
+		if (accountMissing) return false;
 		if (sameAgent && accountSwitcher && pickedSelection !== undefined) {
-			if (await accountSwitcher.onSwitch(pickedSelection)) onClose();
-			return;
+			const moved = await accountSwitcher.onSwitch(pickedSelection);
+			if (moved) onClose();
+			return moved;
 		}
-		if (!target || !sourceSessionId || !nativeAvailable) return;
+		if (!target || !sourceSessionId || !nativeAvailable) return false;
+		const run = ++runSequence.current;
+		const isCurrent = () => run === runSequence.current;
 		const accountSelection = managed ? pickedSelection : undefined;
 		if (
 			placement === "this-chat" &&
@@ -311,11 +354,11 @@ export function ForkChatSwitchDialog({
 				agent: target.id,
 				provider: target.presetId,
 				selection: accountSelection,
+				isCurrent,
 			}))
 		)
-			return;
+			return !isCurrent();
 		if (placement === "this-chat") {
-			const run = ++runSequence.current;
 			setStage("converting");
 			setFailed(false);
 			const switched = await switchInPlace({
@@ -327,8 +370,9 @@ export function ForkChatSwitchDialog({
 				transferId,
 				configId: target.id,
 				...(accountSelection !== undefined ? { accountSelection } : {}),
+				isCurrent,
 			});
-			if (run !== runSequence.current) return;
+			if (!isCurrent()) return true;
 			setStage(null);
 			setTransferId(crypto.randomUUID());
 			if (switched) {
@@ -336,9 +380,8 @@ export function ForkChatSwitchDialog({
 				rememberPreviousChat(data, sourceLabel, false);
 				onClose();
 			} else setFailed(true);
-			return;
+			return switched;
 		}
-		const run = ++runSequence.current;
 		setFailed(false);
 		setStage("converting");
 		try {
@@ -365,7 +408,7 @@ export function ForkChatSwitchDialog({
 					: {}),
 				targetTerminalId,
 			});
-			if (run !== runSequence.current) return;
+			if (!isCurrent()) return true;
 			setStage("launching");
 			rememberEffort(targetTerminalId);
 			const opened = await onOpenAgentChat({
@@ -378,7 +421,7 @@ export function ForkChatSwitchDialog({
 			});
 			if (!opened) {
 				setFailed(true);
-				return;
+				return false;
 			}
 			onClose();
 			toast.success(t({ message: "Native handoff complete" }), {
@@ -402,16 +445,18 @@ export function ForkChatSwitchDialog({
 					</div>
 				),
 			});
+			return true;
 		} catch (error) {
 			console.error("[acp-chat] handoff failed", error);
-			if (run === runSequence.current) setFailed(true);
+			if (isCurrent()) setFailed(true);
+			return false;
 		} finally {
-			if (run === runSequence.current) {
+			if (isCurrent()) {
 				setStage(null);
 				setTransferId(crypto.randomUUID());
 			}
 		}
-	};
+	}
 
 	const switchWithContext = async () => {
 		if (!target || !chatSessionId || busy || stage || accountMissing) return;
@@ -467,6 +512,10 @@ export function ForkChatSwitchDialog({
 					undefined,
 					readSavedChatMode(target.presetId),
 				);
+				const waiting = await forkWaitingPrompts(
+					wiring.transport,
+					chatSessionId,
+				);
 				const startedId = await startChatBeside(wiring.transport, {
 					commandId: crypto.randomUUID(),
 					workspaceId,
@@ -492,6 +541,7 @@ export function ForkChatSwitchDialog({
 					acpAccountSelection: launch.accountSelection,
 					acpSessionId: startedId,
 					pendingPrompt: prompt,
+					...(waiting.length > 0 ? { queuedPrompts: waiting } : {}),
 					...(model
 						? { chatModelId: model.id, chatModelLabel: model.label }
 						: {}),
@@ -555,6 +605,14 @@ export function ForkChatSwitchDialog({
 		.filter(Boolean)
 		.join(" · ");
 
+	if (direct)
+		return (
+			<Dialog open onOpenChange={(next) => !next && close()}>
+				<DialogContent className="sm:max-w-sm" showCloseButton={false}>
+					<ForkDirectSwitchProgress summary={summary} onCancel={close} />
+				</DialogContent>
+			</Dialog>
+		);
 	return (
 		<Dialog open={open} onOpenChange={(next) => !next && close()}>
 			<DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
@@ -584,6 +642,12 @@ export function ForkChatSwitchDialog({
 						<p className="text-muted-foreground text-xs">
 							<Trans>Wait for the agent to finish before handing off.</Trans>
 						</p>
+					)}
+					{!sameAgent && placement === "this-chat" && (
+						<ForkSwitchNotices
+							backgroundWork={backgroundWork}
+							queuedMessages={(binding?.queuedPrompts ?? 0) > 0}
+						/>
 					)}
 					{failed && (
 						<p role="alert" className="text-destructive text-sm">
@@ -711,7 +775,9 @@ export function ForkChatSwitchDialog({
 						stage={stage}
 						onSwitch={() =>
 							void runForkTransfer(transferPolicy, {
-								native: switchNatively,
+								native: async () => {
+									await switchNatively();
+								},
 								context: switchWithContext,
 							})
 						}
