@@ -212,9 +212,12 @@ function switchToCodex(host: ReturnType<typeof computer>) {
 	return { view, updateData, onClose, hide: () => view.rerender(dialog(null)) };
 }
 
-test("Switch moves an idle chat to the new agent without a question", async () => {
+test("Switch waits for confirmation before sharing an idle chat with another provider", async () => {
 	const host = computer();
-	const { updateData, onClose } = switchToCodex(host);
+	const { view, updateData, onClose } = switchToCodex(host);
+	await view.findByText(/new provider may receive private data/);
+	expect(host.calls).toEqual([]);
+	fireEvent.click(view.getByRole("button", { name: "Switch" }));
 	await waitFor(() => expect(host.calls).toContain("close"));
 	expect(host.calls).toEqual([
 		"check account",
@@ -260,6 +263,7 @@ for (const [slow, before] of [
 	test(`Cancel during "${slow}" leaves the chat as it is`, async () => {
 		const host = computer({ slow });
 		const { view, updateData, onClose, hide } = switchToCodex(host);
+		fireEvent.click(await view.findByRole("button", { name: "Switch" }));
 		await waitFor(() => expect(host.calls).toEqual([...before, slow]));
 		fireEvent.click(view.getByRole("button", { name: "Cancel" }));
 		expect(onClose).toHaveBeenCalled();

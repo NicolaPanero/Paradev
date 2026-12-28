@@ -127,9 +127,13 @@ export function ForkChatSwitchDialog({
 	const [stage, setStage] = useState<"converting" | "launching" | null>(null);
 	const [failed, setFailed] = useState(false);
 	const [prepared, setPrepared] = useState<ForkSwitchRequest | null>(null);
+	const [quick, setQuick] = useState<ForkSwitchRequest | null>(null);
+	const [confirming, setConfirming] = useState(false);
 	const runSequence = useRef(0);
 	useEffect(() => {
 		if (!request) return;
+		setQuick(null);
+		setConfirming(false);
 		setAccount(accountValue(request.accountSelection));
 		setPlacement("this-chat");
 		setTransfer("native");
@@ -277,7 +281,10 @@ export function ForkChatSwitchDialog({
 				sessionId: chatSessionId,
 				backgroundWork,
 			}),
-		run: () => switchNatively(),
+		run: async () => {
+			setQuick(request);
+			return true;
+		},
 	});
 	if (!sourcePreset) return null;
 	const sourceLabel =
@@ -605,7 +612,21 @@ export function ForkChatSwitchDialog({
 		.filter(Boolean)
 		.join(" · ");
 
-	if (direct)
+	const notice = (
+		<Trans>
+			The new provider may receive private data from this chat. Check the
+			account and history before switching.
+		</Trans>
+	);
+	const canConfirm =
+		quick === request &&
+		!busy &&
+		!backgroundWork &&
+		!binding?.queuedPrompts &&
+		!accountMissing &&
+		nativeAvailable &&
+		!failed;
+	if (direct && (quick !== request || confirming))
 		return (
 			<Dialog open onOpenChange={(next) => !next && close()}>
 				<DialogContent className="sm:max-w-sm" showCloseButton={false}>
@@ -638,6 +659,7 @@ export function ForkChatSwitchDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-4">
+					{!sameAgent && <p className="text-sm">{notice}</p>}
 					{busy && (!sameAgent || !canStopAccount) && (
 						<p className="text-muted-foreground text-xs">
 							<Trans>Wait for the agent to finish before handing off.</Trans>
@@ -773,15 +795,30 @@ export function ForkChatSwitchDialog({
 						canStop={canStopAccount}
 						switching={switchingAccount}
 						stage={stage}
-						onSwitch={() =>
+						onSwitch={() => {
+							if (
+								direct &&
+								canConfirm &&
+								useNative &&
+								placement === "this-chat"
+							) {
+								setConfirming(true);
+								void switchNatively().finally(() => setConfirming(false));
+								return;
+							}
 							void runForkTransfer(transferPolicy, {
 								native: async () => {
 									await switchNatively();
 								},
 								context: switchWithContext,
-							})
+							});
+						}}
+						blocked={
+							prepared !== request ||
+							!target ||
+							accountMissing ||
+							!transferPolicy.allowed
 						}
-						blocked={!target || accountMissing || !transferPolicy.allowed}
 					/>
 				</DialogFooter>
 			</DialogContent>
