@@ -108,6 +108,8 @@ export function forkBotFixture(
 		fail: null as string | null,
 		home: "home",
 		left: [] as string[],
+		projects: new Set(["p", ...(values?.projectIds ?? [])]),
+		setups: [] as boolean[],
 		/** Runs while the bot waits for the details of its events. */
 		onDetails: null as (() => void) | null,
 		/** Runs while a new chat starts. */
@@ -137,6 +139,8 @@ export function forkBotFixture(
 			id: "bot",
 			scope: "org",
 			name: "Ada",
+			profile: "autonomous",
+			maxMinutes: 120,
 			face: "ada",
 			role: "Look after the bookings",
 			agent: { agent: "claude" },
@@ -170,7 +174,8 @@ export function forkBotFixture(
 				await chat.commands.closeScope(workspaceId);
 			},
 			keepMemory: () => {},
-			project: (id) => (id === "p" ? { id, name: "app", path: "/repo" } : null),
+			project: (id) =>
+				world.projects.has(id) ? { id, name: "app", path: "/repo" } : null,
 			details: async () => {
 				world.onDetails?.();
 				return world.details;
@@ -197,7 +202,8 @@ export function forkBotFixture(
 					terminalId: `terminal-${world.launched.length}`,
 				};
 			},
-			workspace: async ({ id, projectId, name, branch }) => {
+			workspace: async ({ id, projectId, name, branch, runSetup }) => {
+				world.setups.push(runSetup);
 				workspace(id, { projectId, name, branch });
 				return { id, branch };
 			},

@@ -5,9 +5,13 @@ import { useId } from "react";
 /** The projects where a bot can read and give work to other agents. */
 export function ForkBotProjects({
 	projects,
+	readOnly,
+	onReadOnly,
 	value,
 	onChange,
 }: {
+	readOnly: string[];
+	onReadOnly?: (ids: string[]) => void;
 	projects: { id: string; name: string }[];
 	value: string[];
 	onChange: (projectIds: string[]) => void;
@@ -18,12 +22,7 @@ export function ForkBotProjects({
 			<legend className="mb-1.5 text-sm font-medium">
 				<Trans>Projects</Trans>
 			</legend>
-			<p className="text-xs leading-relaxed text-muted-foreground">
-				<Trans>
-					It reads these projects and gives work to agents there. Each piece of
-					work gets its own workspace.
-				</Trans>
-			</p>
+
 			{projects.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
 					<Trans>There are no projects on this computer.</Trans>
@@ -49,6 +48,22 @@ export function ForkBotProjects({
 							>
 								{project.name}
 							</label>
+							{onReadOnly && value.includes(project.id) && (
+								<label className="flex items-center gap-2 text-xs">
+									<input
+										type="checkbox"
+										checked={readOnly.includes(project.id)}
+										onChange={(e) =>
+											onReadOnly(
+												e.target.checked
+													? [...readOnly, project.id]
+													: readOnly.filter((v) => v !== project.id),
+											)
+										}
+									/>
+									<Trans>Read only</Trans>
+								</label>
+							)}
 						</li>
 					))}
 				</ul>

@@ -128,9 +128,10 @@ export function LocalAgentAccountsView({
 			credentialKind: account.credentialKind,
 			selection: account.selection,
 			label:
-				account.selection === null
+				account.selection === null || account.localSetupToken
 					? (account.email ?? account.sourceLabel)
 					: account.sourceLabel,
+			localSetupToken: account.localSetupToken,
 		});
 		setIsDialogOpen(true);
 	};

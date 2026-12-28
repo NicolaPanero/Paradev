@@ -32,6 +32,9 @@ const FAILURES: Partial<Record<TurnFailureKind, ForkBotTurnEnd["kind"]>> = {
 	model_unavailable: "blocked",
 };
 
+/** In the error of a turn: only the user can make the next one work. */
+export const FORK_BLOCKED_TURN = { forkBlocked: true } as const;
+
 /** How the turn that was asked for at `since` ended, or null while it goes on. */
 export function forkBotTurnEnd(
 	ctx: ForkBotChatCtx,
@@ -48,7 +51,12 @@ export function forkBotTurnEnd(
 		const end = { cause, turn, reply, error: turn.error?.message ?? null };
 		if (turn.status === "completed") return { ...end, kind: "done" };
 		if (turn.status === "failed")
-			return { ...end, kind: (cause && FAILURES[cause]) ?? "failed" };
+			return {
+				...end,
+				kind: turn.error?.forkBlocked
+					? "blocked"
+					: ((cause && FAILURES[cause]) ?? "failed"),
+			};
 		if (turn.status === "interrupted" && cause !== "host_stopped")
 			return { ...end, kind: "stopped" };
 	} else if (chat?.status === "stopped" && problem && problem.at >= since)

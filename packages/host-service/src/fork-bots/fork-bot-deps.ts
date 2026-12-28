@@ -19,6 +19,9 @@ export interface ForkBotDeps {
 	/** What an event points to, such as the text of an issue. */
 	details: (event: ForkBotEventRow) => Promise<string>;
 	launch: (input: {
+		bot: ForkBotRow;
+		projectId?: string;
+		manual?: boolean;
 		workspaceId: string;
 		agent: ForkFlowAgent;
 		prompt: string;
@@ -32,5 +35,7 @@ export interface ForkBotDeps {
 		name: string;
 		branch: string;
 		tags: string[];
+		/** Runs the setup script of the project, with the permissions of the user. */
+		runSetup: boolean;
 	}) => Promise<{ id: string; branch: string }>;
 }

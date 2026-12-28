@@ -255,6 +255,20 @@ export function forkBotWakesToday(
 	return bot.wakesOn === dayOf(now) ? bot.wakes : 0;
 }
 
+export function forkBotRequestsToday(
+	bot: Pick<ForkBotRow, "requests" | "requestsOn">,
+	now: number,
+): number {
+	return bot.requestsOn === dayOf(now) ? bot.requests : 0;
+}
+
+/** Whether a protected bot made all its model requests for today. */
+export function forkBotIsSpent(bot: ForkBotRow, now: number): boolean {
+	return (
+		bot.profile !== "full" && forkBotRequestsToday(bot, now) >= bot.maxRequests
+	);
+}
+
 export function forkCountBotWake(
 	ctx: ForkBotCtx,
 	botId: string,

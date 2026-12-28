@@ -233,6 +233,21 @@ export const forkFlowRuns = sqliteTable("fork_flow_runs", {
 });
 
 export const forkBots = sqliteTable("fork_bots", {
+	profile: text()
+		.notNull()
+		.default("developer")
+		.$type<import("@superset/shared/fork-integrations").ForkBotProfile>(),
+	readOnlyProjects: text("read_only_projects", { mode: "json" })
+		.notNull()
+		.default([])
+		.$type<string[]>(),
+	maxDelegations: integer("max_delegations").notNull().default(10),
+	maxRequests: integer("max_requests").notNull().default(200),
+	requests: integer().notNull().default(0),
+	requestsOn: text("requests_on"),
+	maxMinutes: integer("max_minutes").notNull().default(60),
+	stopped: integer({ mode: "boolean" }).notNull().default(false),
+	generation: integer().notNull().default(0),
 	id: text().primaryKey(),
 	scope: text().notNull(),
 	name: text().notNull(),
@@ -275,6 +290,20 @@ export const forkBots = sqliteTable("fork_bots", {
 	createdAt: integer("created_at").notNull(),
 	updatedAt: integer("updated_at").notNull(),
 });
+export const forkBotApprovals = sqliteTable("fork_bot_approvals", {
+	id: text().primaryKey(),
+	botId: text("bot_id")
+		.notNull()
+		.references(() => forkBots.id, { onDelete: "cascade" }),
+	projectId: text("project_id").notNull(),
+	title: text().notNull(),
+	prompt: text().notNull(),
+	generation: integer().notNull(),
+	state: text().notNull(),
+	createdAt: integer("created_at").notNull(),
+	updatedAt: integer("updated_at").notNull(),
+});
+
 export const forkBotEvents = sqliteTable("fork_bot_events", {
 	id: text().primaryKey(),
 	botId: text("bot_id")
@@ -331,6 +360,11 @@ export const forkBotWork = sqliteTable("fork_bot_work", {
 	askedAt: integer("asked_at").notNull(),
 	createdAt: integer("created_at").notNull(),
 	updatedAt: integer("updated_at").notNull(),
+});
+
+/** Kept without its bot: the files that a protected agent wrote stay after it. */
+export const forkBotWorktrees = sqliteTable("fork_bot_worktrees", {
+	workspaceId: text("workspace_id").primaryKey(),
 });
 
 export const forkTimesheetSettings = sqliteTable(

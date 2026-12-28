@@ -4,6 +4,7 @@ import {
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -97,4 +98,12 @@ test("a bot that loses its folder keeps its memory", () => {
 		.where(eq(workspaces.id, "home"))
 		.run();
 	expect(forkReadBotMemory(base.ctx, bot())).toBeNull();
+});
+
+test("memory never follows a link to another file", () => {
+	const target = join(folder, "private");
+	writeFileSync(target, "private");
+	symlinkSync(target, join(folder, "MEMORY.md"));
+	expect(() => forkReadBotMemory(base.ctx, bot())).toThrow();
+	expect(text("private")).toBe("private");
 });

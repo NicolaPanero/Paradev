@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS fork_bots (
  wakes integer NOT NULL DEFAULT 0, wakes_on text,
  created_at integer NOT NULL, updated_at integer NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fork_bot_approvals (
+ id text PRIMARY KEY NOT NULL, bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
+ project_id text NOT NULL, title text NOT NULL, prompt text NOT NULL,
+ generation integer NOT NULL, state text NOT NULL, created_at integer NOT NULL, updated_at integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fork_bot_approvals_bot ON fork_bot_approvals(bot_id, state);
 CREATE TABLE IF NOT EXISTS fork_bot_events (
  id text PRIMARY KEY NOT NULL,
  bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
@@ -117,6 +123,7 @@ CREATE TABLE IF NOT EXISTS fork_bot_work (
  created_at integer NOT NULL, updated_at integer NOT NULL
 );
 CREATE INDEX IF NOT EXISTS fork_bot_work_bot ON fork_bot_work(bot_id, state);
+CREATE TABLE IF NOT EXISTS fork_bot_worktrees (workspace_id text PRIMARY KEY NOT NULL);
 CREATE TABLE IF NOT EXISTS fork_agent_cli_updates (
  agent text PRIMARY KEY NOT NULL, checked_at integer NOT NULL,
  latest text, snoozed_until integer
@@ -211,6 +218,15 @@ CREATE INDEX IF NOT EXISTS \`background_chats_workspace_idx\` ON \`background_ch
 
 /** Creates the tables in fork-schema.ts. Runs after upstream migrations. */
 const FORK_ADDED_COLUMNS = [
+	"ALTER TABLE fork_bots ADD COLUMN max_requests integer NOT NULL DEFAULT 200",
+	"ALTER TABLE fork_bots ADD COLUMN requests integer NOT NULL DEFAULT 0",
+	"ALTER TABLE fork_bots ADD COLUMN requests_on text",
+	"ALTER TABLE fork_bots ADD COLUMN profile text NOT NULL DEFAULT 'developer'",
+	"ALTER TABLE fork_bots ADD COLUMN read_only_projects text NOT NULL DEFAULT '[]'",
+	"ALTER TABLE fork_bots ADD COLUMN max_delegations integer NOT NULL DEFAULT 10",
+	"ALTER TABLE fork_bots ADD COLUMN max_minutes integer NOT NULL DEFAULT 60",
+	"ALTER TABLE fork_bots ADD COLUMN stopped integer NOT NULL DEFAULT 0",
+	"ALTER TABLE fork_bots ADD COLUMN generation integer NOT NULL DEFAULT 0",
 	"ALTER TABLE fork_jira_status_mappings ADD COLUMN events text",
 	"ALTER TABLE fork_external_task_links ADD COLUMN open_pr_url text",
 	"ALTER TABLE fork_jira_automation_launches ADD COLUMN effort text",

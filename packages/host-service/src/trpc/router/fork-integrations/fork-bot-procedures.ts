@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
 	FORK_BOT_LIMITS,
+	FORK_BOT_PROFILES,
 	type ForkBotSettings,
 } from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
@@ -12,6 +13,11 @@ import {
 	forkBots,
 } from "../../../db/fork-schema";
 import {
+	forkAllowClaude,
+	forkClaudeAccessState,
+	forkForgetClaude,
+} from "../../../fork-bots/fork-bot-claude-access";
+import {
 	forkBotHome,
 	forkBotProjects,
 	forkLeaveBotHome,
@@ -21,11 +27,19 @@ import {
 } from "../../../fork-bots/fork-bot-home";
 import { forkBotsOfHost } from "../../../fork-bots/fork-bot-host";
 import {
+	forkDecide,
+	forkReopenRequest,
+	forkResumeBotChats,
+	forkStopBot,
+} from "../../../fork-bots/fork-bot-policy";
+import {
+	FORK_BOT_DECLINED,
 	forkBotAnswer,
 	forkBotIdentityKey,
 } from "../../../fork-bots/fork-bot-prompts";
 import {
 	type ForkBotRow,
+	forkBotIsSpent,
 	forkBotOfHome,
 	forkBotRow,
 	forkBotRows,
@@ -45,6 +59,7 @@ import {
 import { forkSaveAutomationOptions } from "../../../fork-integrations/fork-automation-engine";
 import type { HostServiceContext } from "../../../types";
 import { updateLocalWorkspace } from "../../../workspaces/local-workspace-store";
+import { localClaudeTokenInput } from "../usage/local-claude-token";
 import {
 	forkCheckChatAgents,
 	forkFlowAgentSchema,
@@ -58,6 +73,12 @@ const PAST_WORK = 20;
 const { wakes, work } = FORK_BOT_LIMITS;
 const longText = z.string().trim().min(1).max(20_000);
 const settings = z.object({
+	profile: z.enum(FORK_BOT_PROFILES).optional(),
+	confirmFullAccess: z.literal(true).optional(),
+	readOnlyProjects: z.array(z.string().uuid()).max(100).optional(),
+	maxDelegations: z.number().int().min(1).max(100).optional(),
+	maxRequests: z.number().int().min(1).max(10000).optional(),
+	maxMinutes: z.number().int().min(1).max(1440).optional(),
 	name: z
 		.string()
 		.trim()
@@ -74,6 +95,8 @@ const settings = z.object({
 	maxWork: z.number().int().min(work.min).max(work.max),
 }) satisfies z.ZodType<ForkBotSettings>;
 const id = z.object({ id: z.string().uuid() });
+/** The folder of a Claude account, or null for the default one. */
+const claude = z.object({ account: z.string().min(1).max(500).nullable() });
 /** The commands of a bot know it by the workspace they run in. */
 const home = z.object({ workspaceId: z.string().min(1).max(200) });
 
@@ -109,6 +132,12 @@ function checkProjects(ctx: HostServiceContext, ids: string[]): void {
 		fail("NOT_FOUND", "Project not found");
 }
 
+/** The bot does not wait for the time of its next try. */
+function tryNow(ctx: HostServiceContext, botId: string): void {
+	forkSaveBot(ctx, botId, { retryAt: null });
+	forkBotsOfHost()?.advance(botId);
+}
+
 /** Queues something the user did. It goes to the bot at once, also when paused. */
 function tell(
 	ctx: HostServiceContext,
@@ -116,61 +145,129 @@ function tell(
 	event: { source: "message" | "answer"; title: string; text: string },
 ): void {
 	forkQueueBotEvent(ctx, botId, { ...event, manual: true }, Date.now());
-	forkSaveBot(ctx, botId, { retryAt: null });
-	forkBotsOfHost()?.advance(botId);
+	tryNow(ctx, botId);
 }
 
 const firstLine = (text: string) =>
 	text.trim().split("\n", 1)[0]?.slice(0, TITLE_CHARS) ?? "";
 
 export const forkBotProcedures = {
+	botStop: local.input(id).mutation(async ({ ctx, input }) => {
+		await forkStopBot(ctx, ownBot(ctx, input.id));
+		return { ok: true };
+	}),
+	botStopAll: local.mutation(async ({ ctx }) => {
+		await Promise.all(forkBotRows(ctx).map((bot) => forkStopBot(ctx, bot)));
+		return { ok: true };
+	}),
+	botDecision: local
+		.input(id.extend({ requestId: z.string().uuid(), approve: z.boolean() }))
+		.mutation(async ({ ctx, input }) => {
+			const bot = ownBot(ctx, input.id);
+			const engine = hostBots();
+			const proposal = forkDecide(ctx, bot, input.requestId, input.approve);
+			const { projectId, title, prompt, generation } = proposal;
+			if (input.approve)
+				await engine
+					.delegate(bot.id, {
+						projectId,
+						title,
+						prompt,
+						approvedGeneration: generation,
+					})
+					.catch((error) => {
+						const now = forkBotRow(ctx, bot.id);
+						if (now) forkReopenRequest(ctx, now, proposal.id);
+						throw error;
+					});
+			else
+				tell(ctx, bot.id, {
+					source: "answer",
+					title,
+					text: FORK_BOT_DECLINED,
+				});
+			return { ok: true };
+		}),
 	botList: local.query(({ ctx }) => forkBotViews(ctx, forkBotRows(ctx))),
 	botGet: local
 		.input(id)
 		.query(({ ctx, input }) => forkBotDetail(ctx, ownBot(ctx, input.id))),
-	botCreate: local.input(settings).mutation(async ({ ctx, input }) => {
-		if (forkBotRows(ctx).length >= FORK_BOT_LIMITS.bots)
-			fail("BAD_REQUEST", `At most ${FORK_BOT_LIMITS.bots} bots per host`);
-		checkProjects(ctx, input.projectIds);
-		await forkCheckChatAgents(ctx, [input.agent, input.worker]);
-		const now = Date.now();
-		const bot = {
-			...input,
-			id: randomUUID(),
-			scope: ctx.organizationId,
-			createdAt: now,
-			updatedAt: now,
-		};
-		ctx.db.insert(forkBots).values(bot).run();
-		try {
-			await forkBotHome(ctx, ownBot(ctx, bot.id));
-		} catch (error) {
-			ctx.db.delete(forkBots).where(eq(forkBots.id, bot.id)).run();
-			throw error;
-		}
-		return { id: bot.id };
-	}),
-	botUpdate: local
-		.input(settings.extend(id.shape))
-		.mutation(async ({ ctx, input: { id: botId, ...input } }) => {
-			const bot = ownBot(ctx, botId);
+	botCreate: local
+		.input(settings)
+		.mutation(async ({ ctx, input: { confirmFullAccess, ...input } }) => {
+			if (input.profile === "full" && !confirmFullAccess)
+				fail("BAD_REQUEST", "Confirm full access first");
+			if (forkBotRows(ctx).length >= FORK_BOT_LIMITS.bots)
+				fail("BAD_REQUEST", `At most ${FORK_BOT_LIMITS.bots} bots per host`);
 			checkProjects(ctx, input.projectIds);
 			await forkCheckChatAgents(ctx, [input.agent, input.worker]);
-			forkSaveBot(ctx, botId, {
+			const now = Date.now();
+			const bot = {
 				...input,
-				...(forkBotIdentityKey(bot) === forkBotIdentityKey(input)
-					? {}
-					: { freshChat: true }),
-			});
-			forkRefreshBotHome(ctx, ownBot(ctx, botId));
-			if (bot.workspaceId && bot.name !== input.name)
-				updateLocalWorkspace(ctx, bot.workspaceId, { name: input.name });
-			forkBotsOfHost()?.advance(botId);
-			return { ok: true };
+				id: randomUUID(),
+				scope: ctx.organizationId,
+				createdAt: now,
+				updatedAt: now,
+			};
+			ctx.db.insert(forkBots).values(bot).run();
+			try {
+				await forkBotHome(ctx, ownBot(ctx, bot.id));
+			} catch (error) {
+				ctx.db.delete(forkBots).where(eq(forkBots.id, bot.id)).run();
+				throw error;
+			}
+			return { id: bot.id };
 		}),
-	/** Its folder goes to the archive. The agents that work for it go on. */
+	botUpdate: local
+		.input(settings.extend(id.shape))
+		.mutation(
+			async ({ ctx, input: { id: botId, confirmFullAccess, ...input } }) => {
+				const bot = ownBot(ctx, botId);
+				checkProjects(ctx, input.projectIds);
+				await forkCheckChatAgents(ctx, [input.agent, input.worker]);
+				const current = ownBot(ctx, botId);
+				if ((input.profile ?? current.profile) === "full" && !confirmFullAccess)
+					fail("BAD_REQUEST", "Confirm full access first");
+				const policyChanged =
+					JSON.stringify([
+						current.profile,
+						current.projectIds,
+						current.readOnlyProjects,
+						current.agent,
+						current.worker,
+					]) !==
+					JSON.stringify([
+						input.profile ?? current.profile,
+						input.projectIds,
+						input.readOnlyProjects ?? current.readOnlyProjects,
+						input.agent,
+						input.worker,
+					]);
+				const closing = policyChanged
+					? forkStopBot(ctx, current, false)
+					: undefined;
+				forkSaveBot(ctx, botId, {
+					...input,
+					...(forkBotIdentityKey(bot) === forkBotIdentityKey(input)
+						? {}
+						: { freshChat: true }),
+				});
+				await closing;
+				const updated = ownBot(ctx, botId);
+				forkRefreshBotHome(ctx, updated);
+				const now = Date.now();
+				if (forkBotIsSpent(current, now) && !forkBotIsSpent(updated, now))
+					forkResumeBotChats(ctx, updated);
+				if (bot.workspaceId && bot.name !== input.name)
+					updateLocalWorkspace(ctx, bot.workspaceId, { name: input.name });
+				forkBotsOfHost()?.advance(botId);
+				return { ok: true };
+			},
+		),
+
 	botDelete: local.input(id).mutation(async ({ ctx, input }) => {
 		const bot = ownBot(ctx, input.id);
+		await forkStopBot(ctx, bot);
 		for (const rule of forkBotRules(ctx))
 			if (rule.botId === bot.id)
 				forkSaveAutomationOptions(ctx, rule.id, {
@@ -178,6 +275,26 @@ export const forkBotProcedures = {
 				});
 		ctx.db.delete(forkBots).where(eq(forkBots.id, bot.id)).run();
 		if (bot.workspaceId) await forkLeaveBotHome(ctx, bot.workspaceId);
+		return { ok: true };
+	}),
+	/** Whether the protected bots of this computer can use a Claude account. */
+	botClaudeAccess: local.input(claude).query(async ({ input }) => ({
+		state: await forkClaudeAccessState(input.account),
+	})),
+	botAllowClaude: local
+		.input(claude.extend({ token: localClaudeTokenInput.shape.token }))
+		.mutation(async ({ ctx, input }) => {
+			if (!(await forkAllowClaude(input.account, input.token)))
+				fail(
+					"PRECONDITION_FAILED",
+					"This Claude account is signed out. Sign in first.",
+				);
+			for (const { id, retryAt } of forkBotRows(ctx))
+				if (retryAt !== null) tryNow(ctx, id);
+			return { ok: true };
+		}),
+	botForgetClaude: local.input(claude).mutation(async ({ input }) => {
+		await forkForgetClaude(input.account);
 		return { ok: true };
 	}),
 	/** `backlog` says what to do with the events that came while it was paused. */
@@ -194,6 +311,7 @@ export const forkBotProcedures = {
 				forkDropBotEvents(ctx, { botId: bot.id }, Date.now());
 			forkSaveBot(ctx, bot.id, {
 				paused: input.paused,
+				...(!input.paused ? { stopped: false } : {}),
 				pausedReason: null,
 				failures: 0,
 				retryAt: null,
@@ -295,8 +413,7 @@ export const forkBotProcedures = {
 				},
 				Date.now(),
 			);
-			forkSaveBot(ctx, bot.id, { retryAt: null });
-			forkBotsOfHost()?.advance(bot.id);
+			tryNow(ctx, bot.id);
 			return { ok: true };
 		}),
 	/** Null while the bot has no folder. */

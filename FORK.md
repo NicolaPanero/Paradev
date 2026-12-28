@@ -126,16 +126,24 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   (issue Jira, errori Sentry, commenti e check delle PR, orari) quando in “Who
   takes care of it?” scegli **One of your bots**.
   Il ruolo si scrive a parole proprie; i pulsanti di esempio ne propongono tre.
-  Il bot legge i progetti che gli assegni ma non li modifica: affida ogni
-  modifica a un altro agente, in un workspace e in un branch separati, e viene
-  avvisato quando finisce. Se serve una decisione fa una domanda, con una
-  notifica e le risposte proposte.
+  **Developer** è il profilo predefinito. Il bot legge i progetti assegnati
+  e ti chiede di approvare ogni nuovo workspace prima di delegare le modifiche.
+  **Read only** esclude le deleghe. **Autonomous** le avvia automaticamente.
+  Puoi riservare singoli progetti alla sola lettura.
+  I tre profili protetti richiedono macOS e il client ufficiale di Claude, Codex,
+  Cursor o Grok. Usano gli account delle chat normali. Un account Claude va
+  autorizzato una sola volta, con **Authorize** nell’editor del bot: Anthropic
+  riserva l’accesso dal browser al proprio client. Dopo basta sceglierlo. Al loro
+  interno l’agente legge e modifica file, ma non può avviare Git, Node, Python,
+  build o test. Gli script di setup e di archiviazione del progetto non partono
+  nei loro workspace. **Full access** consente all’agente di operare con i tuoi
+  permessi sul computer e richiede una conferma nell’editor.
   La memoria è il file `MEMORY.md` nella cartella del bot, leggibile e
   modificabile dalla sua pagina. Oltre 120.000 token la chat continua in una
   nuova, con una nota scritta dal bot.
-  I bot lavorano solo con Paradev++ aperto e il computer acceso, senza richieste
-  di permesso, e possono fare ciò che può fare il loro agente. Limiti, sicurezza
-  e comandi: [docs/fork-bots.md](docs/fork-bots.md).
+  I bot lavorano con Paradev++ aperto e il computer acceso. Dalla pagina
+  dei bot puoi fermarne uno o tutti insieme. Consulta la
+  [guida ai bot](docs/fork-bots.md) per limiti e accesso ai dati.
 
 - **Ultracode** per Claude si attiva dal menu del modello, in una chat aperta e
   prima di crearla, e nella scelta dell’agente di automazioni, flussi e bot.
@@ -719,7 +727,7 @@ disponibili.
 | Chat ACP e CLI/CHAT | Pannelli, protocolli, ripresa e passaggio tra viste | Account/configurazione persistenti e ponte Cursor CLI/ACP |
 | Ripresa e fork dello stesso agente | Azioni ufficiali | Conservazione dei profili nelle operazioni locali |
 | Modelli e opzioni della chat | Selettore ufficiale | Solo modelli dell’agente corrente; agente/account nell’intestazione |
-| Cambio tra agenti diversi | Passaggio del contesto | Conversione dei formati nativi tramite txcript e provenienza locale, nella stessa chat e senza finestra di conferma |
+| Cambio tra agenti diversi | Passaggio del contesto | Conversione dei formati nativi tramite txcript e provenienza locale, con conferma prima del trasferimento |
 | Chat locali | Sessioni collegate all’host | Ricerca nei depositi nativi, deduplicazione per deposito e riapertura delle chat collegate |
 | Account | Identità e consumi ufficiali | Profili indipendenti, login CLI separato, scelta prima dell’avvio e cambio account Claude nella chat |
 | Quote e continuazione | Controlli nativi degli agenti | Riepilogo condiviso e continuazione opt-in delle chat Claude e Codex con cambio account o attesa del reset |
@@ -744,13 +752,13 @@ messaggio dell'assistente. Non viene convertito in un elemento `reasoning`
 OpenAI senza firma; messaggi, chiamate e risultati degli strumenti restano
 disponibili anche nei trasferimenti successivi.
 
-Dal menu del modello, scegliere un altro agente e poi **Switch** cambia agente
-nella stessa chat, senza finestra di conferma: un avviso mostra l’avanzamento e
-permette di annullare. **Options** apre la finestra completa: account, solo
-riepilogo, chat accanto o in una nuova scheda. La finestra si apre da sola quando
-serve una scelta: manca l’account, la conversione non è disponibile o non riesce,
-l’agente sta lavorando o ha lavoro in background (che con il cambio si
-interrompe), oppure ci sono messaggi in coda (che passano al nuovo agente).
+Quando scegli un altro agente dal menu del modello, prima del trasferimento
+Paradev++ ti mostra il destinatario e ti invita a controllare l’account e la
+cronologia. Il nuovo provider può ricevere dati privati della chat. Puoi scegliere
+la cronologia completa o il solo riepilogo, poi confermare con **Switch**.
+Se cambi agente nella stessa chat, il lavoro in background si interrompe e i
+messaggi in coda passano al nuovo agente. Puoi anche aprire una chat accanto
+o in una nuova scheda.
 
 Se il trasferimento nativo non è disponibile o fallisce, il pannello resta
 aperto e propone **Continua con il contesto**. Serve una scelta esplicita.
@@ -1048,12 +1056,19 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   `UsageView/index.ts` esporta la pagina del fork e lascia intatto il file ufficiale.
 - `fork-notices.ts` e `ForkProFeature` nascondono annuncio e onboarding cloud quando
   **Hide paid features** è attivo.
-- Bot: tutto è in `fork-bots/` sull’host e in `ForkIntegrations/components/ForkBots`.
+- Bot: tutto è in `fork-bots/` sull’host e in `ForkIntegrations/components/ForkBots`;
+  l’autorizzazione degli account Claude è in `ForkClaudeBotAccess`, sotto la scelta
+  dell’agente di `ForkJiraAutomationAgent`.
   Nei file ufficiali restano una o due righe ciascuno: `chatAgentBridge.ts` chiede a
   `forkIsQuietTurn` se avvisare a fine turno; `mount.ts` e `closedMidTurn.ts` lasciano
   al bot i suoi turni interrotti dalla chiusura dell’app (`forkReopenedChat.ts`);
   `project-deletion.ts` sposta le automazioni dei bot con `forkKeepBotAutomations`;
   `middleware.ts` della CLI permette i comandi `fork-bots` senza login.
+  `acpHarnesses.ts` avvia le chat protette con `forkBotSandbox`; `teardown.ts` e
+  `setup-terminal.ts` saltano gli script dove ha scritto un agente protetto
+  (`forkIsBotWorktree`); `liveSession.ts` mette nello stato della chat il segno
+  `forkGuarded`, che `SessionView` passa a `ChatPaneActionsProvider` perché
+  `HtmlPreviewBlock` e `WebsiteHoverCard` non carichino nulla da soli.
 - Ultracode: la scelta è in `chat/src/core/config/forkUltracode.ts`, l’applicazione in
   `chat-runtime/src/harness/acp/forkUltracode.ts`. `sessionSelections.ts`,
   `acpAdapter.ts`, `commands.ts` e gli avvii delle chat passano solo il valore.

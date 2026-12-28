@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { ChatMarkdown } from "@superset/chat-ui/ChatMarkdown";
 import { plainText } from "@superset/chats-core";
-import { formatCompactNumber } from "@superset/i18n/format";
+import { formatCompactNumber, formatNumber } from "@superset/i18n/format";
 import type { ForkBotDetail as Bot } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -48,13 +48,24 @@ export function ForkBotDetail({
 			api.botPause.mutate({ id, ...input }),
 		() => setResuming(false),
 	);
+	const stop = useForkBotAction((api) => api.botStop.mutate({ id }));
+	const decide = useForkBotAction(
+		(api, choice: { requestId: string; approve: boolean }) =>
+			api.botDecision.mutate({ id, ...choice }),
+	);
 	const newChat = useForkBotAction((api) => api.botNewChat.mutate({ id }));
 	const remove = useForkBotAction(
 		(api) => api.botDelete.mutate({ id }),
 		onDeleted,
 	);
 	const error =
-		openChat.error ?? pause.error ?? newChat.error ?? remove.error ?? null;
+		decide.error ??
+		stop.error ??
+		openChat.error ??
+		pause.error ??
+		newChat.error ??
+		remove.error ??
+		null;
 	const used = context && formatCompactNumber(context.used);
 	const size = context && formatCompactNumber(context.size);
 	return (
@@ -66,6 +77,18 @@ export function ForkBotDetail({
 						{name}
 					</h1>
 					<ForkBotStatus bot={bot} />
+					{bot.profile && bot.profile !== "full" && (
+						<p className="text-xs text-muted-foreground">
+							<Trans>Model requests per day</Trans> ·{" "}
+							{formatNumber(bot.requestsToday ?? 0)} /{" "}
+							{formatNumber(bot.maxRequests ?? 200)}
+						</p>
+					)}
+					{bot.profile === "full" && (
+						<span className="text-xs font-medium text-destructive">
+							<Trans>Full access</Trans>
+						</span>
+					)}
 					{bot.workingOn ? (
 						<p className="text-sm [overflow-wrap:anywhere]">{bot.workingOn}</p>
 					) : (
@@ -79,7 +102,7 @@ export function ForkBotDetail({
 						type="button"
 						size="sm"
 						variant="outline"
-						disabled={openChat.isPending}
+						disabled={bot.stopped || openChat.isPending}
 						onClick={() => openChat.mutate()}
 					>
 						<MessageSquare className="size-3.5" aria-hidden />
@@ -98,6 +121,17 @@ export function ForkBotDetail({
 					>
 						{paused ? <Trans>Resume</Trans> : <Trans>Pause</Trans>}
 					</Button>
+					{!bot.stopped && (
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							disabled={stop.isPending}
+							onClick={() => stop.mutate()}
+						>
+							<Trans>Stop</Trans>
+						</Button>
+					)}
 					<Button type="button" size="sm" variant="ghost" onClick={onEdit}>
 						<Trans>Edit</Trans>
 					</Button>
@@ -108,7 +142,6 @@ export function ForkBotDetail({
 						question={
 							<Trans>
 								Delete {name}? Its folder goes to the archive with its memory.
-								The agents that work for it go on, and its automations stop.
 							</Trans>
 						}
 						confirm={<Trans>Delete</Trans>}
@@ -153,10 +186,71 @@ export function ForkBotDetail({
 			) : (
 				<ForkBotNotice bot={bot} />
 			)}
+			{bot.approvals?.map((request) => (
+				<section key={request.id} className="space-y-3 rounded-xl border p-4">
+					<h3 className="text-sm font-semibold">
+						<Trans>Approve workspace</Trans>
+					</h3>
+					<p className="break-words text-sm">{request.title}</p>
+					<p className="text-xs text-muted-foreground">
+						<Trans>Project</Trans> · {request.projectName ?? request.projectId}
+					</p>
+					<pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-3 text-sm">
+						{request.prompt}
+					</pre>
+					<div className="flex gap-2">
+						<Button
+							size="sm"
+							disabled={paused || decide.isPending}
+							onClick={() =>
+								decide.mutate({ requestId: request.id, approve: true })
+							}
+						>
+							<Trans>Approve</Trans>
+						</Button>
+						<Button
+							size="sm"
+							variant="outline"
+							disabled={decide.isPending}
+							onClick={() =>
+								decide.mutate({ requestId: request.id, approve: false })
+							}
+						>
+							<Trans>Decline</Trans>
+						</Button>
+					</div>
+				</section>
+			))}
+			{!!bot.decisions?.length && (
+				<details className="rounded-xl border p-4 text-sm">
+					<summary className="cursor-pointer font-medium">
+						<Trans>History</Trans> · <Trans>Permissions</Trans>
+					</summary>
+					<ul className="mt-2 divide-y">
+						{bot.decisions.map((item) => (
+							<li key={item.id} className="flex flex-wrap gap-3 py-2">
+								<span className="flex-1 break-words">{item.title}</span>
+								<span>
+									{item.state === "approved" ? (
+										<Trans>Approved</Trans>
+									) : item.state === "denied" ? (
+										<Trans>Denied</Trans>
+									) : (
+										<Trans>Cancelled</Trans>
+									)}
+								</span>
+								<ForkRelativeTime
+									value={new Date(item.updatedAt).toISOString()}
+								/>
+							</li>
+						))}
+					</ul>
+				</details>
+			)}
 			{bot.questions.map((question) => (
 				<ForkBotQuestion key={question.id} question={question} />
 			))}
-			<ForkBotComposer id={id} name={name} />
+			{!bot.stopped && <ForkBotComposer id={id} name={name} />}
 			{bot.lastReply && (
 				<ForkBotSection
 					title={<Trans>Last message</Trans>}
@@ -208,11 +302,15 @@ export function ForkBotDetail({
 					<ForkBotEvents events={bot.events} />
 				</ForkBotSection>
 			)}
-			<ForkBotSection title={<Trans>Memory</Trans>}>
+			<ForkBotSection
+				title={<Trans context="What a bot remembers">Memory</Trans>}
+			>
 				<ForkBotMemory key={id} id={id} />
 				<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 					<p className="min-w-48 flex-1 leading-relaxed">
-						{bot.freshChat ? (
+						{bot.freshChat && !bot.terminalId ? (
+							<Trans>The next event starts a new chat, without a note.</Trans>
+						) : bot.freshChat ? (
 							<Trans>The next event starts a new chat, with a note.</Trans>
 						) : context ? (
 							<Trans>

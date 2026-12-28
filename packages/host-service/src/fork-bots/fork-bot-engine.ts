@@ -23,6 +23,13 @@ import {
 	ROLLOVER_TOKENS,
 } from "./fork-bot-limits";
 import {
+	forkPropose,
+	forkReplyForUser,
+	forkRequireCurrent,
+	forkStopBot,
+	forkWorkProposal,
+} from "./fork-bot-policy";
+import {
 	FORK_BOT_GREETING,
 	FORK_BOT_HANDOVER,
 	forkBotBatch,
@@ -31,7 +38,7 @@ import {
 	forkBotOpening,
 	forkBotWake,
 } from "./fork-bot-prompts";
-import { forkSaysNothing } from "./fork-bot-quiet";
+import { forkReplyToShow } from "./fork-bot-quiet";
 import {
 	type ForkBotEventRow,
 	type ForkBotRow,
@@ -152,12 +159,14 @@ export function createForkBots(
 		bot: ForkBotRow,
 		chat: ForkBotChatState,
 		{ turn, reply }: Pick<ForkBotChatEnd, "turn" | "reply">,
+		events: ForkBotEventRow[] = [],
 	) => {
+		const shown = forkReplyToShow(reply, events);
 		forkSaveBot(ctx, bot.id, {
 			...placeOf(bot, chat),
 			lastActiveAt: Math.max(turn?.endedAt ?? 0, chat.turnEndedAt ?? 0),
-			...(reply && !forkSaysNothing(reply)
-				? { lastReply: reply.slice(0, REPORT_CHARS) }
+			...(shown
+				? { lastReply: forkReplyForUser(shown).slice(0, REPORT_CHARS) }
 				: {}),
 		});
 		deps.keepMemory(bot);
@@ -200,7 +209,7 @@ export function createForkBots(
 		end: ForkBotTurnEnd,
 	) => {
 		const now = deps.now();
-		if (chat && end.turn) keep(bot, chat, end);
+		if (chat && end.turn) keep(bot, chat, end, events);
 		if (end.kind === "done" || end.kind === "stopped") {
 			forkSaveBotEvents(ctx, events, { state: "done" }, now);
 			forkSaveBot(ctx, bot.id, { failures: 0, retryAt: null });
@@ -288,15 +297,24 @@ export function createForkBots(
 		workspaceId: string,
 		old: ForkBotChatState | null,
 		prompt: string,
+		manual = false,
 	) => {
 		const started = await deps.launch({
+			bot,
+			manual,
 			workspaceId,
 			agent: bot.agent,
 			mode: old && forkChatMode(ctx, old.sessionId),
 			prompt,
 		});
 		if (!forkBotRow(ctx, bot.id)) await deps.leave(workspaceId);
-		const now = forkRequiredBot(ctx, bot.id);
+		let now: ForkBotRow;
+		try {
+			now = forkRequireCurrent(ctx, bot);
+		} catch (error) {
+			await forkCloseChat(ctx, started.sessionId);
+			throw error;
+		}
 		forkSaveBot(ctx, bot.id, {
 			...started,
 			...NEW_CHAT,
@@ -319,6 +337,8 @@ export function createForkBots(
 			chat.status === "limited"
 				? null
 				: await forkOpenBotChat(ctx, chat).catch(() => null);
+		const current = forkRequireCurrent(ctx, bot);
+		if (current.paused) return "wait";
 		forkSaveBot(ctx, bot.id, {
 			freshChat: true,
 			handover: open ? null : tailOf(chat),
@@ -330,27 +350,39 @@ export function createForkBots(
 
 	/** Sends events to a bot: in its chat, or in a new one that takes its place. */
 	const deliver = async (
-		botId: string,
+		original: ForkBotRow,
 		waiting: ForkBotEventRow[],
 		chat: ForkBotChatState | null,
 		replace: boolean,
 	) => {
+		const botId = original.id;
 		const events = await complete(waiting);
 		// The user can change or delete the bot at each `await`.
 		const bot = forkBotRow(ctx, botId);
-		if (!bot) return;
+		if (
+			!bot ||
+			bot.stopped ||
+			bot.generation !== original.generation ||
+			(bot.paused && !events.some((e) => e.manual))
+		)
+			return;
 		try {
 			const { workspaceId } = await deps.home(bot);
 			const open =
 				chat && !replace && workspaceId === bot.workspaceId
 					? await forkOpenBotChat(ctx, chat)
 					: null;
-			const taken = take(botId, events);
+			const current = forkRequireCurrent(ctx, bot);
+			const eligible = new Set(due(current).map((e) => e.id));
+			const taken = take(
+				botId,
+				events.filter((e) => eligible.has(e.id)),
+			);
 			if (taken.length === 0) {
 				if (!forkBotRow(ctx, botId)) await deps.leave(workspaceId);
 				return;
 			}
-			const text = forkBotWake(taken, randomUUID().slice(0, 8));
+			const text = forkBotWake(taken, randomUUID().replaceAll("-", ""));
 			if (open) {
 				open.send(text);
 				forkSaveBot(ctx, botId, { ...placeOf(bot, open), retryAt: null });
@@ -359,19 +391,30 @@ export function createForkBots(
 					bot.handover ??
 					(chat && forkBotNote(forkChatTail(ctx, chat.sessionId)));
 				const opening = forkBotOpening({ ...bot, handover });
-				await start(bot, workspaceId, chat, `${opening}\n\n${text}`);
+				await start(
+					bot,
+					workspaceId,
+					chat,
+					`${opening}\n\n${text}`,
+					taken.every((e) => e.manual),
+				);
 			}
 			if (taken.some((event) => !event.manual))
 				forkCountBotWake(ctx, botId, deps.now());
 		} catch (error) {
+			const latest = forkBotRow(ctx, botId);
+			if (!latest || latest.stopped || latest.generation !== bot.generation)
+				return;
 			requeue(events, messageOf(error));
+			if (latest.paused) return;
 			block(bot, messageOf(error));
 		}
 	};
 
 	const step = async (bot: ForkBotRow, settled: boolean): Promise<Step> => {
 		const chat = forkReadBotChat(ctx, bot, forkBotIsAsked(ctx, bot));
-		if (chat?.status === "limited") forkResumeAtReset(ctx, chat.sessionId);
+		if (!bot.paused && chat?.status === "limited")
+			forkResumeAtReset(ctx, chat.sessionId);
 
 		const delivered = forkBotEventsIn(ctx, bot.id, "delivered");
 		if (delivered.length > 0) {
@@ -390,6 +433,29 @@ export function createForkBots(
 				: forkBotTurnEnd(ctx, deps, chat, since);
 			if (!end) return "wait";
 			settle(bot, chat, delivered, end);
+			const proposal =
+				end.kind === "done" && end.reply && bot.profile !== "full"
+					? forkWorkProposal(end.reply)
+					: undefined;
+			if (proposal)
+				try {
+					if (bot.profile === "autonomous")
+						await inTurn(`work:${bot.id}`, () =>
+							work.delegate(bot.id, {
+								...proposal,
+								approvedGeneration: bot.generation,
+							}),
+						);
+					else forkPropose(ctx, bot, proposal, deps.now());
+				} catch (error) {
+					if (forkBotRow(ctx, bot.id)?.generation === bot.generation)
+						forkSaveBotEvents(
+							ctx,
+							delivered,
+							{ state: "failed", error: messageOf(error) },
+							deps.now(),
+						);
+				}
 			return "settled";
 		}
 
@@ -429,7 +495,7 @@ export function createForkBots(
 			const { turn } = forkReadChatEnd(ctx, chat.sessionId);
 			if (turn && !isNoted(bot, turn)) return askNote(bot, chat);
 		}
-		if (events.length > 0) await deliver(bot.id, events, chat, replace);
+		if (events.length > 0) await deliver(bot, events, chat, replace);
 		return "wait";
 	};
 
@@ -437,7 +503,21 @@ export function createForkBots(
 		let settled = false;
 		for (let move = 0; move < MOVES && !deps.stopped(); move++) {
 			const bot = forkBotRow(ctx, botId);
-			if (!bot) return;
+			if (!bot || bot.stopped) return;
+			if (bot.projectIds.some((id) => !deps.project(id))) {
+				await forkStopBot(ctx, bot);
+				return;
+			}
+			if (
+				forkBotEventsIn(ctx, bot.id, "delivered").some(
+					(e) =>
+						e.deliveredAt !== null &&
+						deps.now() - e.deliveredAt >= bot.maxMinutes * 60000,
+				)
+			) {
+				await forkStopBot(ctx, bot);
+				return;
+			}
 			work.follow(bot);
 			const next = await step(bot, settled);
 			if (next === "wait") return;
@@ -478,7 +558,9 @@ export function createForkBots(
 		open: (botId) =>
 			inTurn(botId, async () => {
 				const bot = forkRequiredBot(ctx, botId);
+				forkRequireCurrent(ctx, bot);
 				const { workspaceId } = await deps.home(bot);
+				forkRequireCurrent(ctx, bot);
 				const isAsked = forkBotIsAsked(ctx, bot);
 				const chat = forkReadBotChat(ctx, bot, isAsked);
 				const replace =
@@ -490,6 +572,7 @@ export function createForkBots(
 						!forkAwaitsOwnWork(chat, deps.now()));
 				const open = chat && !replace && (await forkOpenBotChat(ctx, chat));
 				if (open) {
+					forkRequireCurrent(ctx, bot);
 					forkSaveBot(ctx, botId, placeOf(bot, open));
 					return { workspaceId, terminalId: open.terminalId };
 				}
@@ -502,6 +585,7 @@ export function createForkBots(
 					turn || bot.handover
 						? `${forkBotOpening({ ...bot, handover })}\n\n${FORK_BOT_GREETING}`
 						: "",
+					true,
 				);
 				return { workspaceId, terminalId };
 			}),

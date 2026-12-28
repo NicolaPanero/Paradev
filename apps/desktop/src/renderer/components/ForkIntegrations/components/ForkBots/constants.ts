@@ -21,6 +21,10 @@ export const FORK_BOT_STATES: Record<
 		label: msg({ message: "Its account reached a usage limit" }),
 		dot: "bg-warning",
 	},
+	request_limit: {
+		label: msg({ message: "It used its model requests for today" }),
+		dot: "bg-warning",
+	},
 	daily_limit: {
 		label: msg({ message: "Daily wake-up limit reached" }),
 		dot: "bg-warning",

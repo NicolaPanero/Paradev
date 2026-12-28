@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { TEARDOWN_TIMEOUT_MS } from "@superset/shared/constants";
 import type { HostDb } from "../../db";
+import { forkIsBotWorktree } from "../../fork-bots/fork-bot-worktrees";
 import {
 	createTerminalSessionInternal,
 	disposeSession,
@@ -66,6 +67,7 @@ export async function runTeardown({
 	appHomeDir,
 	abortSignal,
 }: RunTeardownOptions): Promise<TeardownResult> {
+	if (forkIsBotWorktree(db, workspaceId)) return { status: "skipped" };
 	const resolved = resolveTeardownCommand({
 		repoPath,
 		projectId,

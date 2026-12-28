@@ -8,12 +8,19 @@ import { getLocalWorkspace } from "../workspaces/local-workspace-store";
 import {
 	type ForkBotChatState,
 	forkAwaitsOwnWork,
+	forkCloseChat,
 	forkOpenBotChat,
 	forkReadWorkChat,
 	forkResumeAtReset,
 } from "./fork-bot-chat";
 import type { ForkBotDeps, ForkBotEngineCtx } from "./fork-bot-deps";
 import { NEW_TURN_MS, REPORT_CHARS } from "./fork-bot-limits";
+import {
+	forkCanDelegate,
+	forkCheckDailyWork,
+	forkCheckWorkProject,
+	forkRequireCurrent,
+} from "./fork-bot-policy";
 import {
 	type ForkBotWorkEnd,
 	forkBotWorkNews,
@@ -34,6 +41,7 @@ export interface ForkBotWorkRequest {
 	title: string;
 	prompt: string;
 	branch?: string;
+	approvedGeneration?: number;
 }
 
 const messageOf = (error: unknown) =>
@@ -128,6 +136,20 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 				finish(bot, work, "failed", "cut_off", null);
 			return;
 		}
+		if (
+			!bot.projectIds.includes(work.projectId) ||
+			bot.readOnlyProjects.includes(work.projectId) ||
+			!deps.project(work.projectId) ||
+			deps.now() - work.askedAt >= bot.maxMinutes * 60000
+		) {
+			const sessionId =
+				forkReadWorkChat(ctx, work)?.sessionId ?? work.sessionId;
+			if (sessionId)
+				void forkCloseChat(ctx, sessionId).catch((error) =>
+					console.warn("[fork-bots] stop failed", error),
+				);
+			return finish(bot, work, "closed", "stopped", null);
+		}
 		if (!placeOf(work))
 			return finish(bot, work, "closed", "archived", work.summary);
 		const chat = forkReadWorkChat(ctx, work);
@@ -164,14 +186,27 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 		},
 		delegate: async (
 			botId: string,
-			{ projectId, title, prompt, branch }: ForkBotWorkRequest,
+			{
+				projectId,
+				title,
+				prompt,
+				branch,
+				approvedGeneration,
+			}: ForkBotWorkRequest,
 		): Promise<ForkBotWorkRow> => {
 			const bot = forkRequiredBot(ctx, botId);
-			if (!bot.projectIds.includes(projectId) || !deps.project(projectId))
-				refuse(
-					"BAD_REQUEST",
-					`${bot.name} cannot work in this project. The user can add it in the settings of the bot.`,
-				);
+			if (bot.profile === "developer" && approvedGeneration !== bot.generation)
+				refuse("CONFLICT", "Approval required");
+			if (
+				approvedGeneration !== undefined &&
+				approvedGeneration !== bot.generation
+			)
+				refuse("CONFLICT", "Settings changed");
+			forkCheckWorkProject(bot, projectId);
+			if (!deps.project(projectId)) refuse("NOT_FOUND", "Project not found");
+			if (!forkCanDelegate(bot, projectId))
+				refuse("CONFLICT", `${bot.name} is paused. Resume it first.`);
+			forkCheckDailyWork(ctx, bot, deps.now());
 			checkCapacity(bot);
 			const id = randomUUID();
 			const createdAt = deps.now();
@@ -196,6 +231,7 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 					branch:
 						branch ?? `bot/${forkAutomationSlug(title)}-${id.slice(0, 6)}`,
 					tags: [normalizeWorkspaceTag(bot.name) ?? "bots"],
+					runSetup: bot.profile === "full",
 				});
 				forkSaveBotWork(
 					ctx,
@@ -203,12 +239,22 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 					{ workspaceId: workspace.id, branch: workspace.branch },
 					deps.now(),
 				);
+				forkRequireCurrent(ctx, bot, projectId);
+				if (!deps.project(projectId)) refuse("NOT_FOUND", "Project not found");
 				const askedAt = deps.now();
 				const chat = await deps.launch({
+					bot,
+					projectId,
 					workspaceId: workspace.id,
 					agent: bot.worker ?? bot.agent,
 					prompt: forkBotWorkPrompt(bot, prompt),
 				});
+				try {
+					forkRequireCurrent(ctx, bot, projectId);
+				} catch (error) {
+					await forkCloseChat(ctx, chat.sessionId);
+					throw error;
+				}
 				forkSaveBotWork(
 					ctx,
 					id,
@@ -216,6 +262,7 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 					deps.now(),
 				);
 			} catch (error) {
+				if (forkBotRow(ctx, botId)?.generation !== bot.generation) throw error;
 				forkSaveBotWork(
 					ctx,
 					id,
@@ -233,6 +280,13 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 		): Promise<ForkBotWorkRow> => {
 			const bot = forkRequiredBot(ctx, botId);
 			const work = workOf(botId, workId);
+			forkRequireCurrent(ctx, bot, work.projectId);
+			if (
+				!deps.project(work.projectId) ||
+				!work.sessionId ||
+				placeOf(work)?.projectId !== work.projectId
+			)
+				refuse("CONFLICT", "This project is unavailable");
 			const isOpen = forkBotWorkRows(ctx, botId, { open: true }).some(
 				(other) => other.id === workId,
 			);
@@ -244,6 +298,12 @@ export function createForkBotWork(ctx: ForkBotEngineCtx, deps: ForkBotDeps) {
 					"CONFLICT",
 					"The agent of this work is gone. Give the work away again.",
 				);
+			forkRequireCurrent(ctx, bot, work.projectId);
+			if (
+				!deps.project(work.projectId) ||
+				placeOf(work)?.projectId !== work.projectId
+			)
+				refuse("CONFLICT", "Project changed");
 			const { sessionId, terminalId } = open;
 			const now = deps.now();
 			// The message waits for a turn that runs: when the user stops it, the work stops.

@@ -63,7 +63,7 @@ export function ForkBotMemory({ id }: { id: string }) {
 		<div className="space-y-2">
 			<Textarea
 				className="max-h-96 min-h-28 resize-y font-mono text-xs md:text-xs"
-				aria-label={t({ message: "Memory" })}
+				aria-label={t({ message: "Memory", context: "What a bot remembers" })}
 				value={edit?.text ?? saved.text}
 				onChange={(event) => change(event.target.value)}
 			/>

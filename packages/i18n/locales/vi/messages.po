@@ -2044,9 +2044,6 @@ msgstr "Trình duyệt trong ứng dụng tốt hơn: xem trước thay đổi v
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "Bot là một agent mà bạn giữ lại: có tên, vai trò và bộ nhớ, và luôn làm việc ở cùng một nơi."
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "Bot thức dậy khi có issue Jira, lỗi Sentry, pull request và check thất bại, hoặc vào giờ cố định. Bot hỏi bạn khi cần một quyết định."
-
 msgid "A breakdown by category is available for Claude."
 msgstr "Phân tích theo danh mục có sẵn cho Claude."
 
@@ -3614,6 +3611,9 @@ msgstr "Áp dụng thiết lập đề xuất"
 msgid "Approve"
 msgstr "Duyệt"
 
+msgid "Approve each workspace before work starts."
+msgstr "Phê duyệt từng không gian làm việc trước khi bắt đầu."
+
 msgid "Approve edits"
 msgstr "Duyệt chỉnh sửa"
 
@@ -3628,6 +3628,9 @@ msgstr "Duyệt hoặc thu hồi các trình duyệt có thể mở máy chủ n
 
 msgid "Approve this browser?"
 msgstr "Duyệt trình duyệt này?"
+
+msgid "Approve workspace"
+msgstr "Phê duyệt không gian làm việc"
 
 msgid "approved"
 msgstr "đã phê duyệt"
@@ -4001,11 +4004,20 @@ msgstr "Cấp quyền"
 msgid "Authorize {displayName}"
 msgstr "Cấp quyền cho {displayName}"
 
+msgid "Authorize again"
+msgstr "Cấp quyền lại"
+
+msgid "Authorize Claude for protected bots"
+msgstr "Cấp quyền Claude cho bot được bảo vệ"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "Ủy quyền cho Paradev để các plugin, tự động hóa và trình kích hoạt có thể hành động thay bạn."
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Cho phép Paradev thay mặt bạn thực hiện thao tác."
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "Cấp quyền tài khoản Claude này cho bot được bảo vệ, chỉ một lần. Trình duyệt sẽ mở và bạn đăng nhập vào cùng tài khoản."
 
 msgid "Authorized browsers"
 msgstr "Trình duyệt đã được duyệt"
@@ -5432,6 +5444,9 @@ msgstr "Chọn thư mục cha"
 
 msgid "Choose the project."
 msgstr "Chọn dự án."
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "Chọn những gì mỗi bot được làm, phê duyệt không gian làm việc của bot và dừng tất cả bot. Bot được bảo vệ hoạt động với tài khoản Claude, Codex, Cursor và Grok của bạn."
 
 msgid "Choose what starts it."
 msgstr "Chọn điều kiện khởi động."
@@ -8448,8 +8463,8 @@ msgstr "Xóa {0}?"
 msgid "Delete {name}?"
 msgstr "Xóa {name}?"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "Xóa {name}? Thư mục của bot sẽ được chuyển vào kho lưu trữ cùng với bộ nhớ. Các agent làm việc cho bot vẫn tiếp tục, còn các tự động hóa của bot sẽ dừng."
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "Xóa {name}? Thư mục và bộ nhớ sẽ được lưu trữ."
 
 msgid "Delete {projectName} from the host"
 msgstr "Xóa {projectName} khỏi máy chủ"
@@ -9806,6 +9821,9 @@ msgstr "Sự kiện được gửi đến {onlyDevName}. Bạn chỉ nhận tin 
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "Sự kiện được gửi đến Dev sở hữu trigger."
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "Các sự kiện sẽ chờ đến khi bạn cho bot tiếp tục. Sau đó bot mở một chat mới và chỉ biết những gì có trong bộ nhớ của nó."
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "Các sự kiện sẽ chờ đến khi bạn cho bot tiếp tục. Bạn vẫn có thể nhắn cho bot."
@@ -12021,6 +12039,9 @@ msgstr "Con người vẫn sửa hoặc lái mạnh phần lớn diff được m
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "Con người viết từng dòng. Công cụ biên dịch, lint và phàn nàn. Bàn phím chính là nhà máy."
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "Tôi cho phép truy cập không giới hạn vào máy tính này mà không cần phê duyệt."
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "Tôi đã dùng IDE như Cursor, Paradev có hợp với tôi không?"
 
@@ -12820,6 +12841,9 @@ msgstr "Bot không xử lý được một sự kiện."
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "Luồng đi từ vấn đề đến pull request. Bạn xem kết quả."
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "Ngày mai bot sẽ tự tiếp tục. Để tiếp tục ngay, hãy tăng số yêu cầu tới mô hình trong phần cài đặt của bot."
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "Bot sẽ tự tiếp tục khi hết giới hạn. Để tiếp tục ngay, hãy chọn tài khoản khác hoặc agent khác cho bot."
 
@@ -12862,9 +12886,6 @@ msgstr "Bot đã tự tạm dừng vì hiện không thể làm việc. Hãy kh�
 msgid "It paused itself: {reason}"
 msgstr "Bot đã tự tạm dừng: {reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "Bot đọc các dự án này và giao việc cho các agent ở đó. Mỗi việc có workspace riêng."
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "Chạy trong workspace sau khi thay đổi. Nếu thất bại, agent sẽ sửa mã, tối đa {tries} lần. Nếu không có, chỉ bước review kiểm tra kết quả."
 
@@ -12880,6 +12901,9 @@ msgstr "Chỉ mất vài phút, và bạn có thể giữ T3 Code đã cài tron
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "Chỉ mất vài phút. Đang dùng Conductor Cloud? Hãy bắt đầu với <0>hướng dẫn cho cloud</0>."
 
+msgid "It used its model requests for today"
+msgstr "Bot đã dùng hết số yêu cầu tới mô hình của hôm nay"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "Đang chờ agent rảnh: máy tính này đã đạt giới hạn."
 
@@ -12891,9 +12915,6 @@ msgstr "Trang sẽ mở khi có kết nối trở lại."
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "Nó sẽ tự kết nối lại khi máy hoạt động trở lại. Kéo để kiểm tra lại."
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "Bot làm việc trên máy tính này, với các công cụ và tài khoản của agent này, và không hỏi xin quyền."
 
 msgid "Italic"
 msgstr "Nghiêng"
@@ -14373,6 +14394,10 @@ msgstr "Thành viên không thể thay đổi vai trò"
 msgid "Memory"
 msgstr "Bộ nhớ"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "Bộ nhớ"
+
 msgid "Memory files"
 msgstr "Tệp bộ nhớ"
 
@@ -14554,6 +14579,9 @@ msgstr "Độ tương phản tối thiểu"
 msgid "Minimum events"
 msgstr "Số sự kiện tối thiểu"
 
+msgid "Minutes per task"
+msgstr "Số phút mỗi nhiệm vụ"
+
 msgid "missed"
 msgstr "bị bỏ lỡ"
 
@@ -14602,6 +14630,9 @@ msgstr "Mô hình"
 
 msgid "Model context usage"
 msgstr "Mức dùng ngữ cảnh của mô hình"
+
+msgid "Model requests per day"
+msgstr "Số yêu cầu tới mô hình mỗi ngày"
 
 msgid "Model trends"
 msgstr "Xu hướng mô hình"
@@ -18801,6 +18832,15 @@ msgstr "Thuộc tính"
 msgid "Proposed change"
 msgstr "Thay đổi đề xuất"
 
+msgid "Protected bots can use this Claude account."
+msgstr "Bot được bảo vệ có thể dùng tài khoản Claude này."
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "Bot được bảo vệ không thể dùng tài khoản Claude thanh toán qua API. Hãy chọn tài khoản khác hoặc đặt ANTHROPIC_API_KEY cho agent."
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "Bot được bảo vệ hoạt động với Claude, Codex, Cursor và Grok. Hãy chọn một trong số đó."
+
 msgid "Provide either id or slug"
 msgstr "Hãy cung cấp id hoặc slug"
 
@@ -19197,6 +19237,9 @@ msgstr "Đọc trên điện thoại"
 
 msgid "Read MCP servers again"
 msgstr "Đọc lại các server MCP"
+
+msgid "Read only"
+msgstr "Chỉ đọc"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "Hủy phê duyệt"
 msgid "Remove attachment"
 msgstr "Xóa tệp đính kèm"
 
+msgid "Remove authorization"
+msgstr "Gỡ quyền"
+
 msgid "Remove filter"
 msgstr "Bỏ bộ lọc"
 
@@ -20107,6 +20153,9 @@ msgstr "Bắt buộc"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "Phiên bản yêu cầu: {minimumVersion}+"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "Cần macOS. Hoạt động với Claude, Codex, Cursor và Grok, bằng tài khoản của các cuộc trò chuyện thông thường. Chỉ các agent do bot khởi chạy mới có thể sửa mã, trong không gian làm việc riêng. Chúng không thể chạy Git, bản dựng hoặc kiểm thử."
 
 msgid "Resend invite"
 msgstr "Gửi lại lời mời"
@@ -20595,6 +20644,9 @@ msgstr "Xem lại các lần chạy này trong Tất cả lần chạy"
 
 msgid "Review thread…"
 msgstr "Luồng review…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "Kiểm tra nội dung nhà cung cấp mới có thể đọc trước khi chuyển tác nhân."
 
 msgid "Review what this turn has changed so far"
 msgstr "Xem lượt này đã thay đổi gì đến giờ"
@@ -22448,6 +22500,9 @@ msgstr "Đăng nhập một lần. Paradev giữ kết nối."
 msgid "Sign in to {0}"
 msgstr "Đăng nhập vào {0}"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "Đăng nhập vào {account} trong trình duyệt. Claude tạo một token cho bot, có hiệu lực một năm. Các đăng nhập khác của bạn không thay đổi."
+
 msgid "Sign in to {label}"
 msgstr "Đăng nhập vào {label}"
 
@@ -23412,6 +23467,9 @@ msgstr "Dừng {name}"
 msgid "Stop all agent background processes"
 msgstr "Dừng tất cả tiến trình nền của tác tử"
 
+msgid "Stop all bots"
+msgstr "Dừng tất cả bot"
+
 msgid "Stop and switch account"
 msgstr "Dừng và đổi tài khoản"
 
@@ -23655,9 +23713,6 @@ msgstr "Chuyển tài khoản"
 
 msgid "Switch account?"
 msgstr "Chuyển tài khoản?"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "Đổi agent ngay trong cùng chat chỉ với một cú nhấp và giữ nguyên toàn bộ cuộc trò chuyện."
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Chuyển từ Orca sang {companyName}"
@@ -24718,8 +24773,14 @@ msgstr "Tác nhân mới có thể đọc các tin nhắn bị lược bỏ khi 
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "Tác tử mới tiếp tục toàn bộ cuộc trò chuyện, kể cả công cụ."
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "Nhà cung cấp mới có thể nhận dữ liệu riêng tư từ cuộc trò chuyện này. Hãy kiểm tra tài khoản và lịch sử trước khi chuyển."
+
 msgid "The next event starts a new chat, with a note."
 msgstr "Sự kiện tiếp theo sẽ mở một chat mới, kèm một ghi chú."
+
+msgid "The next event starts a new chat, without a note."
+msgstr "Sự kiện tiếp theo sẽ mở một chat mới, không kèm ghi chú."
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Workspace mã nguồn mở cho Claude Code, Codex và mọi agent. Trên máy của bạn hoặc trên đám mây."
@@ -25161,6 +25222,9 @@ msgstr "Cuộc trò chuyện này đã bị dừng."
 
 msgid "This chat's rules"
 msgstr "Quy tắc của cuộc trò chuyện này"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "Tài khoản Claude này đã đăng xuất. Hãy đăng nhập hoặc chọn tài khoản khác."
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "Thao tác này đóng mọi phiên terminal của tổ chức bạn{runningCountSuffix} và khởi động một daemon mới."
@@ -27788,6 +27852,12 @@ msgstr "Worktree của workspace không khả dụng"
 
 msgid "Workspaces"
 msgstr "Workspace"
+
+msgid "Workspaces per day"
+msgstr "Không gian làm việc mỗi ngày"
+
+msgid "Workspaces start automatically."
+msgstr "Không gian làm việc tự động khởi động."
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "Các workspace khởi động từ môi trường này sẽ không còn nhận được nó."

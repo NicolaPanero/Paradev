@@ -21,5 +21,6 @@ export function forkReconnectTarget(
 			usage?.credentialKind === "api_key" ? "api_key" : "subscription",
 		selection: option.selection,
 		label: option.alias ?? usage?.email ?? option.label,
+		localSetupToken: usage?.localSetupToken,
 	};
 }

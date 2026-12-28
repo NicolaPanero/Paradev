@@ -1,6 +1,8 @@
 import type { HostServiceContext } from "../types";
 import {
+	type ForkBotEventRow,
 	forkBotCanWake,
+	forkBotEventsIn,
 	forkBotOfHome,
 	forkBotRows,
 	forkBotWorkRows,
@@ -14,6 +16,18 @@ export const FORK_BOT_QUIET = "Nothing to report.";
 export function forkSaysNothing(reply: string | null | undefined): boolean {
 	const last = reply?.trim().split("\n").at(-1) ?? "";
 	return last.replace(/[^a-z]/gi, "").toLowerCase() === "nothingtoreport";
+}
+
+/** What the page of the bot shows of a reply: a message of the user always gets its answer. */
+export function forkReplyToShow(
+	reply: string | null | undefined,
+	events: ForkBotEventRow[],
+): string {
+	const text = reply?.trim() ?? "";
+	if (!forkSaysNothing(text)) return text;
+	return events.some(({ source }) => source === "message")
+		? text.split("\n").slice(0, -1).join("\n").trim()
+		: "";
 }
 
 export interface ForkEndedChat {
@@ -35,7 +49,11 @@ export function forkEndsQuietly(
 	const bot = forkBotOfHome(ctx, chat.workspaceId);
 	if (bot)
 		return (
-			forkSaysNothing(chat.lastReply) ||
+			(forkSaysNothing(chat.lastReply) &&
+				!forkReplyToShow(
+					chat.lastReply,
+					forkBotEventsIn(ctx, bot.id, "delivered"),
+				)) ||
 			forkWritesNote(bot) ||
 			forkOpenBotQuestions(ctx, bot.id).some(
 				(question) => question.createdAt > (bot.lastActiveAt ?? 0),

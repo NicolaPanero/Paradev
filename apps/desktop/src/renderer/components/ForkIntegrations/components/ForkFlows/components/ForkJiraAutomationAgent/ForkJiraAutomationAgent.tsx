@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { acpHarnessForPreset } from "@superset/chat/core";
 import { resolveAgentLaunchPresetId } from "@superset/shared/agent-models";
+import { FORK_BOT_AGENTS } from "@superset/shared/fork-integrations";
 import { Label } from "@superset/ui/label";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
@@ -19,6 +20,9 @@ import { useForkNewAgentAccount } from "renderer/routes/_authenticated/_dashboar
 import { ForkCreationModelPicker } from "renderer/routes/_authenticated/components/DashboardNewWorkspaceModal/components/NewWorkspaceScreen/components/ForkCreationModelPicker";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
 import { required } from "../../../../utils/required";
+import { ForkClaudeBotAccess } from "./components/ForkClaudeBotAccess";
+
+const PROTECTED = new Set<string | null | undefined>(FORK_BOT_AGENTS);
 
 export interface ForkJiraAgentChoice {
 	agent: string;
@@ -33,12 +37,15 @@ export function ForkJiraAutomationAgent({
 	value,
 	onChange,
 	chatOnly = false,
+	sandboxed = false,
 	projectId,
 }: {
 	value: ForkJiraAgentChoice;
 	onChange: (value: ForkJiraAgentChoice) => void;
 	/** Leaves out the agents that only work in a terminal. */
 	chatOnly?: boolean;
+	/** The agent of a protected bot, which cannot use every agent and account. */
+	sandboxed?: boolean;
 	projectId?: string;
 }) {
 	const { t } = useLingui();
@@ -61,12 +68,12 @@ export function ForkJiraAutomationAgent({
 		retry: false,
 	});
 	const { agents: all } = useAgentChoices(hostUrl);
-	const choices = chatOnly
-		? all.filter(
-				({ launchPresetId }) =>
-					!!launchPresetId && !!acpHarnessForPreset(launchPresetId),
-			)
-		: all;
+	const choices = all.filter(({ launchPresetId }) =>
+		sandboxed
+			? PROTECTED.has(launchPresetId)
+			: !chatOnly ||
+				(!!launchPresetId && !!acpHarnessForPreset(launchPresetId)),
+	);
 	const catalog = useForkModelCatalog({
 		hostUrl,
 		agent: value.agent,
@@ -130,6 +137,17 @@ export function ForkJiraAutomationAgent({
 					compact
 				/>
 			</div>
+			{sandboxed && preset === "claude" && (
+				<ForkClaudeBotAccess account={account} />
+			)}
+			{sandboxed && preset && !PROTECTED.has(preset) && (
+				<p role="alert" className="col-span-2 text-xs text-destructive">
+					<Trans>
+						Protected bots work with Claude, Codex, Cursor and Grok. Choose one
+						of them.
+					</Trans>
+				</p>
+			)}
 			{!chatOnly && (
 				<div className="space-y-1.5">
 					<Label htmlFor={id}>

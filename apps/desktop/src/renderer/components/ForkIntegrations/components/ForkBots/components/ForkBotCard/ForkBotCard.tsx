@@ -42,6 +42,12 @@ export function ForkBotCard({
 					{stopped ?? bot.workingOn ?? plainText(bot.lastReply ?? bot.role)}
 				</span>
 				<span className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground empty:hidden">
+					{!!bot.approvals?.length && (
+						<span className="font-medium text-primary">
+							<Trans>Approve workspace</Trans> ·{" "}
+							{formatNumber(bot.approvals.length)}
+						</span>
+					)}
 					{bot.questions.length > 0 && (
 						<span className="font-medium text-primary">
 							<Trans>Questions for you: {questions}</Trans>

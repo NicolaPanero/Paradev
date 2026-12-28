@@ -2044,9 +2044,6 @@ msgstr "Browser dalam aplikasi yang lebih baik: lihat pratinjau perubahan Anda d
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "Bot adalah agen yang Anda simpan: ia punya nama, peran, dan memori, serta selalu bekerja di tempat yang sama."
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "Bot bangun saat ada isu Jira, error Sentry, pull request, dan check yang gagal, atau pada waktu yang ditentukan. Bot bertanya kepada Anda saat perlu keputusan."
-
 msgid "A breakdown by category is available for Claude."
 msgstr "Rincian per kategori tersedia untuk Claude."
 
@@ -3614,6 +3611,9 @@ msgstr "Terapkan pengaturan yang disarankan"
 msgid "Approve"
 msgstr "Setujui"
 
+msgid "Approve each workspace before work starts."
+msgstr "Setujui setiap ruang kerja sebelum pekerjaan dimulai."
+
 msgid "Approve edits"
 msgstr "Setujui suntingan"
 
@@ -3628,6 +3628,9 @@ msgstr "Setujui atau cabut browser yang dapat membuka host ini. Bandingkan koden
 
 msgid "Approve this browser?"
 msgstr "Setujui browser ini?"
+
+msgid "Approve workspace"
+msgstr "Setujui ruang kerja"
 
 msgid "approved"
 msgstr "menyetujui"
@@ -4001,11 +4004,20 @@ msgstr "Otorisasi"
 msgid "Authorize {displayName}"
 msgstr "Otorisasi {displayName}"
 
+msgid "Authorize again"
+msgstr "Otorisasi ulang"
+
+msgid "Authorize Claude for protected bots"
+msgstr "Otorisasi Claude untuk bot yang dilindungi"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "Izinkan Paradev agar plugin, otomatisasi, dan pemicu Anda dapat bertindak atas nama Anda."
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Izinkan Paradev bertindak atas nama Anda."
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "Otorisasi akun Claude ini untuk bot yang dilindungi, cukup sekali. Browser Anda terbuka dan Anda login ke akun yang sama."
 
 msgid "Authorized browsers"
 msgstr "Browser yang diizinkan"
@@ -5432,6 +5444,9 @@ msgstr "Pilih folder induk"
 
 msgid "Choose the project."
 msgstr "Pilih proyeknya."
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "Tentukan apa yang dapat dilakukan setiap bot, setujui ruang kerjanya, dan hentikan semua bot. Bot yang dilindungi berfungsi dengan akun Claude, Codex, Cursor, dan Grok Anda."
 
 msgid "Choose what starts it."
 msgstr "Pilih apa yang memulainya."
@@ -8448,8 +8463,8 @@ msgstr "Hapus {0}?"
 msgid "Delete {name}?"
 msgstr "Hapus {name}?"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "Hapus {name}? Foldernya dipindahkan ke arsip beserta memorinya. Agen yang bekerja untuknya tetap berjalan, dan otomatisasinya berhenti."
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "Hapus {name}? Folder dan memorinya akan diarsipkan."
 
 msgid "Delete {projectName} from the host"
 msgstr "Hapus {projectName} dari host"
@@ -9806,6 +9821,9 @@ msgstr "Peristiwa dikirim ke {onlyDevName}. Anda hanya dikirimi pesan saat seseo
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "Peristiwa dikirim ke Dev pemilik pemicu."
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "Peristiwa menunggu sampai Anda melanjutkan bot. Setelah itu, bot memulai chat baru dan hanya mengetahui isi memorinya."
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "Peristiwa menunggu sampai Anda melanjutkan bot. Anda tetap bisa menulis kepadanya."
@@ -12021,6 +12039,9 @@ msgstr "Manusia masih menyunting atau banyak mengarahkan sebagian besar diff yan
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "Manusia menulis tiap baris. Alat mengompilasi, menge-lint, dan mengeluh. Keyboard adalah pabriknya."
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "Saya mengizinkan akses tanpa batas ke komputer ini tanpa persetujuan."
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "Saya sudah pakai IDE seperti Cursor, apakah ini untuk saya?"
 
@@ -12820,6 +12841,9 @@ msgstr "Bot tidak dapat menangani sebuah peristiwa."
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "Berjalan dari masalah sampai pull request. Anda melihat hasilnya."
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "Bot akan lanjut sendiri besok. Untuk melanjutkan sekarang, naikkan jumlah permintaan model di pengaturannya."
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "Bot lanjut sendiri saat batasnya berakhir. Untuk melanjutkan sekarang, beri bot akun lain atau agen lain."
 
@@ -12862,9 +12886,6 @@ msgstr "Bot menjeda dirinya karena tidak bisa bekerja sekarang. Atasi masalahnya
 msgid "It paused itself: {reason}"
 msgstr "Bot menjeda dirinya: {reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "Bot membaca proyek-proyek ini dan memberi pekerjaan kepada agen di sana. Setiap pekerjaan mendapat workspace sendiri."
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "Berjalan di workspace setelah perubahan. Jika gagal, agen memperbaiki kode, maksimal {tries} kali. Tanpa ini, hanya review yang memeriksa hasilnya."
 
@@ -12880,6 +12901,9 @@ msgstr "Hanya butuh beberapa menit, dan Anda bisa tetap memasang T3 Code selama 
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "Hanya butuh beberapa menit. Memakai Conductor Cloud? Mulai dengan <0>panduan cloud</0>."
 
+msgid "It used its model requests for today"
+msgstr "Jatah permintaan model hari ini sudah habis"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "Menunggu agen yang tersedia: komputer ini sudah mencapai batas."
 
@@ -12891,9 +12915,6 @@ msgstr "Akan terbuka saat koneksi kembali."
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "Host akan tersambung sendiri begitu mesinnya kembali. Tarik untuk memeriksa lagi."
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "Bot bekerja di komputer ini, dengan alat dan akun milik agen ini, dan tanpa meminta izin."
 
 msgid "Italic"
 msgstr "Miring"
@@ -14373,6 +14394,10 @@ msgstr "Anggota tidak bisa mengubah peran"
 msgid "Memory"
 msgstr "Memori"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "Memori"
+
 msgid "Memory files"
 msgstr "File memori"
 
@@ -14554,6 +14579,9 @@ msgstr "Kontras minimum"
 msgid "Minimum events"
 msgstr "Jumlah peristiwa minimum"
 
+msgid "Minutes per task"
+msgstr "Menit per tugas"
+
 msgid "missed"
 msgstr "terlewat"
 
@@ -14602,6 +14630,9 @@ msgstr "Model"
 
 msgid "Model context usage"
 msgstr "Penggunaan konteks model"
+
+msgid "Model requests per day"
+msgstr "Permintaan model per hari"
 
 msgid "Model trends"
 msgstr "Tren model"
@@ -18801,6 +18832,15 @@ msgstr "Properti"
 msgid "Proposed change"
 msgstr "Perubahan yang diusulkan"
 
+msgid "Protected bots can use this Claude account."
+msgstr "Bot yang dilindungi dapat memakai akun Claude ini."
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "Bot yang dilindungi tidak dapat memakai akun Claude dengan penagihan API. Pilih akun lain atau atur ANTHROPIC_API_KEY untuk agen."
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "Bot yang dilindungi berfungsi dengan Claude, Codex, Cursor, dan Grok. Pilih salah satunya."
+
 msgid "Provide either id or slug"
 msgstr "Berikan id atau slug"
 
@@ -19197,6 +19237,9 @@ msgstr "Baca di ponsel Anda"
 
 msgid "Read MCP servers again"
 msgstr "Baca ulang server MCP"
+
+msgid "Read only"
+msgstr "Hanya baca"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "Cabut persetujuan"
 msgid "Remove attachment"
 msgstr "Hapus lampiran"
 
+msgid "Remove authorization"
+msgstr "Hapus otorisasi"
+
 msgid "Remove filter"
 msgstr "Hapus filter"
 
@@ -20107,6 +20153,9 @@ msgstr "Wajib"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "Versi yang diperlukan: {minimumVersion}+"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "Memerlukan macOS. Berfungsi dengan Claude, Codex, Cursor, dan Grok, dengan akun dari chat biasa Anda. Hanya agen yang dijalankan bot yang dapat mengedit kode, di ruang kerja terpisah. Agen itu tidak dapat menjalankan Git, build, atau pengujian."
 
 msgid "Resend invite"
 msgstr "Kirim ulang undangan"
@@ -20595,6 +20644,9 @@ msgstr "Tinjau run ini di Semua run"
 
 msgid "Review thread…"
 msgstr "Thread review…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "Periksa apa yang dapat dibaca penyedia baru sebelum beralih agen."
 
 msgid "Review what this turn has changed so far"
 msgstr "Tinjau apa yang sudah diubah giliran ini"
@@ -22448,6 +22500,9 @@ msgstr "Masuk sekali. Paradev menjaga koneksinya."
 msgid "Sign in to {0}"
 msgstr "Masuk ke {0}"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "Login ke {account} di browser. Claude membuat token untuk bot yang berlaku selama satu tahun. Login Anda yang lain tidak berubah."
+
 msgid "Sign in to {label}"
 msgstr "Masuk ke {label}"
 
@@ -23412,6 +23467,9 @@ msgstr "Hentikan {name}"
 msgid "Stop all agent background processes"
 msgstr "Hentikan semua proses latar belakang agen"
 
+msgid "Stop all bots"
+msgstr "Hentikan semua bot"
+
 msgid "Stop and switch account"
 msgstr "Hentikan dan ganti akun"
 
@@ -23655,9 +23713,6 @@ msgstr "Ganti akun"
 
 msgid "Switch account?"
 msgstr "Ganti akun?"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "Ganti agen di chat yang sama dengan satu klik dan pertahankan seluruh percakapan."
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Beralih dari Orca ke {companyName}"
@@ -24718,8 +24773,14 @@ msgstr "Agen baru dapat membaca pesan yang dihilangkan saat diperlukan."
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "Agen baru melanjutkan seluruh percakapan, termasuk alat."
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "Penyedia baru mungkin menerima data pribadi dari percakapan ini. Periksa akun dan riwayat sebelum beralih."
+
 msgid "The next event starts a new chat, with a note."
 msgstr "Peristiwa berikutnya memulai chat baru, dengan sebuah catatan."
+
+msgid "The next event starts a new chat, without a note."
+msgstr "Peristiwa berikutnya memulai chat baru, tanpa catatan."
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Workspace open source untuk Claude Code, Codex, dan agen apa pun. Secara lokal atau di cloud."
@@ -25161,6 +25222,9 @@ msgstr "Chat ini telah dihentikan."
 
 msgid "This chat's rules"
 msgstr "Aturan chat ini"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "Akun Claude ini sudah logout. Login atau pilih akun lain."
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "Ini menutup setiap sesi terminal untuk organisasi Anda{runningCountSuffix} dan menjalankan daemon yang baru."
@@ -27788,6 +27852,12 @@ msgstr "Worktree workspace tidak tersedia"
 
 msgid "Workspaces"
 msgstr "Workspace"
+
+msgid "Workspaces per day"
+msgstr "Ruang kerja per hari"
+
+msgid "Workspaces start automatically."
+msgstr "Ruang kerja dimulai secara otomatis."
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "Workspace yang dimulai dari environment ini tidak akan menerimanya lagi."

@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
 	FORK_BOT_LIMITS,
+	FORK_BOT_PROFILES,
 	type ForkBot,
 } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
@@ -62,10 +63,15 @@ export function ForkBotEditor({
 	});
 	const save = useForkBotAction(
 		async (api) => {
-			const settings = forkBotSettings(draft, {
-				language,
-				projects: required(projects.data).map((project) => project.id),
-			});
+			const settings = {
+				...forkBotSettings(draft, {
+					language,
+					projects: required(projects.data).map((project) => project.id),
+				}),
+				...(draft.profile === "full"
+					? { confirmFullAccess: true as const }
+					: {}),
+			};
 			if (!bot) return (await api.botCreate.mutate(settings)).id;
 			await api.botUpdate.mutate({ id: bot.id, ...settings });
 			return bot.id;
@@ -109,19 +115,78 @@ export function ForkBotEditor({
 				</h3>
 				<ForkJiraAutomationAgent
 					chatOnly
+					sandboxed={draft.profile !== "full"}
 					value={{ ...draft.agent, surface: "chat" }}
 					onChange={({ surface: _surface, ...agent }) => change({ agent })}
 				/>
-				<p className="text-xs leading-relaxed text-muted-foreground">
-					<Trans>
-						It works on this computer, with the tools and the accounts of this
-						agent and without asking for permissions.
-					</Trans>
-				</p>
 			</section>
+			<fieldset className="space-y-2">
+				<legend className="text-sm font-medium">
+					<Trans>Permissions</Trans>
+				</legend>
+				<div className="grid gap-2 sm:grid-cols-2">
+					{FORK_BOT_PROFILES.map((profile) => (
+						<label
+							key={profile}
+							className="flex items-center gap-2 cursor-pointer rounded-lg border p-3 text-sm has-checked:border-primary has-checked:bg-primary/5"
+						>
+							<input
+								type="radio"
+								name={`${id}-profile`}
+								checked={draft.profile === profile}
+								onChange={() => change({ profile })}
+							/>
+							{profile === "developer" ? (
+								<Trans>Developer</Trans>
+							) : profile === "autonomous" ? (
+								<Trans>Autonomous</Trans>
+							) : profile === "observer" ? (
+								<Trans>Read only</Trans>
+							) : (
+								<Trans>Full access</Trans>
+							)}
+						</label>
+					))}
+				</div>
+				{draft.profile === "full" ? (
+					<label className="flex items-start gap-2 text-sm text-destructive">
+						<input type="checkbox" required className="mt-1" />
+						<Trans>
+							I allow unrestricted access to this computer without approval.
+						</Trans>
+					</label>
+				) : (
+					<>
+						<p className="text-xs leading-relaxed text-muted-foreground">
+							<Trans>
+								Requires macOS. Works with Claude, Codex, Cursor and Grok, with
+								the accounts of your normal chats. Only the agents that the bot
+								starts can edit code, in separate workspaces. They cannot run
+								Git, builds or tests.
+							</Trans>
+						</p>
+						{draft.profile === "developer" && (
+							<p className="text-xs">
+								<Trans>Approve each workspace before work starts.</Trans>
+							</p>
+						)}
+						{draft.profile === "autonomous" && (
+							<p className="text-xs">
+								<Trans>Workspaces start automatically.</Trans>
+							</p>
+						)}
+					</>
+				)}
+			</fieldset>
 			<ForkBotProjects
 				projects={projects.data ?? []}
 				value={draft.projectIds}
+				readOnly={draft.readOnlyProjects ?? []}
+				onReadOnly={
+					draft.profile === "observer" || draft.profile === "full"
+						? undefined
+						: (readOnlyProjects) => change({ readOnlyProjects })
+				}
 				onChange={(projectIds) => change({ projectIds })}
 			/>
 			<details className="group/customize rounded-xl border border-border/70">
@@ -136,11 +201,61 @@ export function ForkBotEditor({
 					</span>
 				</summary>
 				<div className="space-y-5 border-t border-border/60 p-4">
+					<div className="flex flex-wrap gap-5">
+						<label htmlFor={`${id}-workspaces`} className="space-y-2 text-sm">
+							<Trans>Workspaces per day</Trans>
+							<Input
+								id={`${id}-workspaces`}
+								type="number"
+								className="w-28"
+								required
+								min={1}
+								max={100}
+								value={draft.maxDelegations || ""}
+								onChange={(event) =>
+									change({ maxDelegations: Number(event.target.value) })
+								}
+							/>
+						</label>
+						{draft.profile !== "full" && (
+							<label htmlFor={`${id}-requests`} className="space-y-2 text-sm">
+								<Trans>Model requests per day</Trans>
+								<Input
+									id={`${id}-requests`}
+									type="number"
+									min={1}
+									max={10000}
+									required
+									className="w-28"
+									value={draft.maxRequests || ""}
+									onChange={(event) =>
+										change({ maxRequests: Number(event.target.value) })
+									}
+								/>
+							</label>
+						)}
+						<label htmlFor={`${id}-minutes`} className="space-y-2 text-sm">
+							<Trans>Minutes per task</Trans>
+							<Input
+								id={`${id}-minutes`}
+								type="number"
+								className="w-28"
+								required
+								min={1}
+								max={1440}
+								value={draft.maxMinutes || ""}
+								onChange={(event) =>
+									change({ maxMinutes: Number(event.target.value) })
+								}
+							/>
+						</label>
+					</div>
 					<ForkFlowAgentRow
 						title={<Trans>Agent for delegated work</Trans>}
 						same={<Trans>The same as the bot</Trans>}
 						value={draft.worker}
 						proposal={{ agent: preferred }}
+						sandboxed={draft.profile !== "full"}
 						onChange={(worker) => change({ worker })}
 					/>
 					<ForkField

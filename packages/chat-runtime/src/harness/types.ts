@@ -108,4 +108,6 @@ export interface HarnessAdapter {
 		input: DiscoverNativeSessionsInput,
 	): Promise<DiscoverSessionsResult>;
 	dispose(): Promise<void>;
+	/** What the state of a session says from its start. */
+	forkState?: Partial<SessionState>;
 }

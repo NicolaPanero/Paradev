@@ -9,8 +9,30 @@ export const FORK_BOT_LIMITS = {
 	options: 4,
 } as const;
 
+export const FORK_BOT_PROFILES = [
+	"observer",
+	"developer",
+	"autonomous",
+	"full",
+] as const;
+export type ForkBotProfile = (typeof FORK_BOT_PROFILES)[number];
+
+/** The agents that a protected bot can use, by the name of their program. */
+export const FORK_BOT_AGENTS = [
+	"claude",
+	"codex",
+	"cursor-agent",
+	"grok",
+] as const;
+export type ForkBotAgent = (typeof FORK_BOT_AGENTS)[number];
+
 /** What the user chooses for a bot. */
 export interface ForkBotSettings {
+	profile?: ForkBotProfile;
+	readOnlyProjects?: string[];
+	maxDelegations?: number;
+	maxMinutes?: number;
+	maxRequests?: number;
 	name: string;
 	/** Any text: the same text always gives the same face. */
 	face: string;
@@ -26,9 +48,19 @@ export interface ForkBotSettings {
 	maxWork: number;
 }
 
+/** What the state of a chat says when its agent runs in the bot sandbox. */
+export const FORK_GUARDED_CHAT = { forkGuarded: true } as const;
+
+export function forkIsGuardedChat(
+	state: Record<string, unknown> | null,
+): boolean {
+	return state?.forkGuarded === FORK_GUARDED_CHAT.forkGuarded;
+}
+
 /**
  * `needs_input`: its chat waits for an answer. `limited`: the account of its
- * chat reached a usage limit. `daily_limit`: events wait until tomorrow.
+ * chat reached a usage limit. `request_limit`: the bot made its model requests
+ * for today. `daily_limit`: events wait until tomorrow.
  */
 export type ForkBotState =
 	| "idle"
@@ -36,6 +68,7 @@ export type ForkBotState =
 	| "working"
 	| "needs_input"
 	| "limited"
+	| "request_limit"
 	| "daily_limit"
 	| "paused";
 
@@ -116,6 +149,16 @@ export interface ForkBotWork {
 }
 
 export interface ForkBot extends ForkBotSettings {
+	stopped?: boolean;
+	requestsToday?: number;
+	approvals?: {
+		projectName?: string;
+		id: string;
+		projectId: string;
+		title: string;
+		prompt: string;
+		createdAt: number;
+	}[];
 	id: string;
 	state: ForkBotState;
 	/** Events wait. It can still work, on what the user sent or what it already had. */
@@ -158,6 +201,13 @@ export interface ForkBot extends ForkBotSettings {
 
 /** One bot with its latest activity. */
 export interface ForkBotDetail extends ForkBot {
+	decisions?: {
+		id: string;
+		title: string;
+		projectId: string;
+		updatedAt: number;
+		state: string;
+	}[];
 	events: ForkBotEvent[];
 	/** Work that ended, the latest first. */
 	pastWork: ForkBotWork[];
@@ -172,11 +222,15 @@ export interface ForkBotMemory {
 
 /** Whether a bot waits for the user. */
 export function forkBotNeedsUser(
-	bot: Pick<ForkBot, "state" | "questions" | "failed" | "pausedReason"> & {
+	bot: Pick<
+		ForkBot,
+		"approvals" | "state" | "questions" | "failed" | "pausedReason"
+	> & {
 		work: Pick<ForkBotWork, "state">[];
 	},
 ): boolean {
 	return (
+		!!bot.approvals?.length ||
 		bot.questions.length > 0 ||
 		bot.failed > 0 ||
 		bot.state === "needs_input" ||

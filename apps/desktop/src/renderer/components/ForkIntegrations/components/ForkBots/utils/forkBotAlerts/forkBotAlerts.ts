@@ -4,7 +4,7 @@ import type { ForkBot } from "@superset/shared/fork-integrations";
 export interface ForkBotAlert {
 	key: string;
 	bot: ForkBot;
-	kind: "question" | "paused" | "failed";
+	kind: "approval" | "question" | "paused" | "failed";
 	/** The question, or why the bot paused itself. */
 	text: string | null;
 }
@@ -17,6 +17,7 @@ function alertsOf(bot: ForkBot): ForkBotAlert[] {
 		text: string | null,
 	): ForkBotAlert => ({ key: `${bot.id}:${kind}:${detail}`, bot, kind, text });
 	return [
+		...(bot.approvals ?? []).map(({ id }) => alert("approval", id, null)),
 		...bot.questions.map(({ id, question }) =>
 			alert("question", id, plainText(question)),
 		),

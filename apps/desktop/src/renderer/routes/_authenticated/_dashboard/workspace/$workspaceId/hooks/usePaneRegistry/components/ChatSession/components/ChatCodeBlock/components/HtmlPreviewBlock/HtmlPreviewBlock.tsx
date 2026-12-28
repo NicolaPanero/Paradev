@@ -12,6 +12,7 @@ import { cn } from "@superset/ui/utils";
 import { Maximize2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useIsCodeFenceIncomplete } from "streamdown";
+import { useChatPaneActions } from "../../../../providers/ChatPaneActionsProvider";
 import { CopyButton } from "../../../CopyButton";
 import { CODE_CARD_CLASSNAME, FENCE_BUTTON_CLASSNAME } from "../../constants";
 import type { Fence } from "../../utils/fencedCode";
@@ -35,7 +36,9 @@ export function HtmlPreviewBlock({
 }) {
 	const { t } = useLingui();
 	const incomplete = useIsCodeFenceIncomplete();
-	const [view, setView] = useState<View>("preview");
+	const { forkGuarded } = useChatPaneActions();
+	const [chosen, setView] = useState<View>();
+	const view = chosen ?? (forkGuarded ? "code" : "preview");
 	const [zoom, setZoom] = useState<PreviewZoom>("fit");
 	const [wrap, setWrap] = useState(false);
 	const [fullScreen, setFullScreen] = useState(false);

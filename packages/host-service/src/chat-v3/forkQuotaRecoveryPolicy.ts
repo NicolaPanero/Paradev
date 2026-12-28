@@ -115,12 +115,13 @@ export function suggestedRecoveryAccount(...args: CandidateArguments) {
 		)[0];
 }
 
-/** Another account could have quota, but its last read failed or is old. */
+/** Another account could have quota, but its last read failed or is old. A token never shows its quota. */
 export function hasUnreadRecoveryAccount(...args: CandidateArguments) {
 	const [accounts, , model, , now = Date.now()] = args;
 	if (!accounts.length) return true;
 	return otherAccounts(...args).some((account) => {
-		if (account.status === "signed_out") return false;
+		if (account.status === "signed_out" || account.localSetupToken)
+			return false;
 		const { reason } = accountQuotaState(account, model, now);
 		return reason === "stale" || reason === "unknown";
 	});

@@ -43,11 +43,13 @@ export function ForkBotAlerts() {
 				body:
 					others.length > 0
 						? t({ message: `Things that need you: ${count}` })
-						: first.kind === "question"
-							? reason
-							: first.kind === "paused"
-								? t({ message: `It paused itself: ${reason}` })
-								: t({ message: "It could not handle an event." }),
+						: first.kind === "approval"
+							? t({ message: "Approve workspace" })
+							: first.kind === "question"
+								? reason
+								: first.kind === "paused"
+									? t({ message: `It paused itself: ${reason}` })
+									: t({ message: "It could not handle an event." }),
 				clickPath: `/bots?bot=${encodeURIComponent(bot.id)}`,
 				id: `fork-bot-${bot.id}`,
 			}).catch((error) =>

@@ -13,7 +13,8 @@ export function ForkBotStatus({
 	const { i18n } = useLingui();
 	const { label, dot } = FORK_BOT_STATES[bot.state];
 	const until =
-		bot.state === "limited" && bot.limitResetsAt
+		(bot.state === "limited" || bot.state === "request_limit") &&
+		bot.limitResetsAt
 			? formatDateTime(bot.limitResetsAt)
 			: null;
 	const retry =

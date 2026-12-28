@@ -10,6 +10,11 @@ export type ForkBotDraft = Omit<ForkBotSettings, "language">;
 export function forkNewBot(face: string): ForkBotDraft {
 	return {
 		name: "",
+		profile: "developer",
+		maxMinutes: 60,
+		maxRequests: 200,
+		maxDelegations: 10,
+		readOnlyProjects: [],
 		face,
 		role: "",
 		agent: { agent: "" },
@@ -23,7 +28,21 @@ export function forkNewBot(face: string): ForkBotDraft {
 export function forkDraftOfBot(bot: ForkBot): ForkBotDraft {
 	const { name, face, role, agent, worker, projectIds, maxWakes, maxWork } =
 		bot;
-	return { name, face, role, agent, worker, projectIds, maxWakes, maxWork };
+	return {
+		name,
+		face,
+		role,
+		agent,
+		worker,
+		projectIds,
+		maxWakes,
+		maxWork,
+		profile: bot.profile ?? "developer",
+		readOnlyProjects: bot.readOnlyProjects ?? [],
+		maxMinutes: bot.maxMinutes ?? 60,
+		maxRequests: bot.maxRequests ?? 200,
+		maxDelegations: bot.maxDelegations ?? 10,
+	};
 }
 
 export type ForkBotGap = "name" | "role" | "agent";
@@ -44,6 +63,9 @@ export function forkBotSettings(
 ): ForkBotSettings {
 	return {
 		...draft,
+		readOnlyProjects: draft.readOnlyProjects?.filter(
+			(id) => draft.projectIds.includes(id) && projects.includes(id),
+		),
 		name: draft.name.trim(),
 		role: draft.role.trim(),
 		// A project that is gone would make the host refuse the bot.

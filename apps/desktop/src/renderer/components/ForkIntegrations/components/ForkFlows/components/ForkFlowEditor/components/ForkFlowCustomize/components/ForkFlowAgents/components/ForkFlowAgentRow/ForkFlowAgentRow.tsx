@@ -11,6 +11,7 @@ export function ForkFlowAgentRow({
 	value,
 	proposal,
 	projectId,
+	sandboxed,
 	onChange,
 }: {
 	title: ReactNode;
@@ -18,6 +19,8 @@ export function ForkFlowAgentRow({
 	value: ForkFlowAgent | null;
 	proposal: ForkFlowAgent;
 	projectId?: string;
+	/** For the work of a protected bot. */
+	sandboxed?: boolean;
 	onChange: (agent: ForkFlowAgent | null) => void;
 }) {
 	const id = useId();
@@ -43,6 +46,7 @@ export function ForkFlowAgentRow({
 						value={{ ...value, surface: "chat" }}
 						onChange={({ surface: _surface, ...agent }) => onChange(agent)}
 						projectId={projectId}
+						sandboxed={sandboxed}
 					/>
 					{!value.agent && (
 						<p className="text-xs text-muted-foreground">

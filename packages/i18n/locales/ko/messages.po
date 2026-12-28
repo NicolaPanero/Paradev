@@ -2044,9 +2044,6 @@ msgstr "더 나은 인앱 브라우저입니다. 변경 사항을 미리 보고,
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "봇은 계속 곁에 두고 쓰는 에이전트입니다. 이름과 역할, 메모리가 있고 항상 같은 곳에서 작업합니다."
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "봇은 Jira 이슈, Sentry 오류, 풀 리퀘스트, 실패한 검사가 있을 때 또는 정해진 시간에 깨어납니다. 결정이 필요하면 사용자에게 물어봅니다."
-
 msgid "A breakdown by category is available for Claude."
 msgstr "카테고리별 분석은 Claude에서 사용할 수 있습니다."
 
@@ -3614,6 +3611,9 @@ msgstr "권장 설정 적용"
 msgid "Approve"
 msgstr "승인"
 
+msgid "Approve each workspace before work starts."
+msgstr "작업을 시작하기 전에 각 작업 공간을 승인하세요."
+
 msgid "Approve edits"
 msgstr "편집 승인"
 
@@ -3628,6 +3628,9 @@ msgstr "이 호스트를 열 수 있는 브라우저를 승인하거나 해지�
 
 msgid "Approve this browser?"
 msgstr "이 브라우저를 승인할까요?"
+
+msgid "Approve workspace"
+msgstr "작업 공간 승인"
 
 msgid "approved"
 msgstr "승인함"
@@ -4001,11 +4004,20 @@ msgstr "승인"
 msgid "Authorize {displayName}"
 msgstr "{displayName} 승인"
 
+msgid "Authorize again"
+msgstr "다시 승인"
+
+msgid "Authorize Claude for protected bots"
+msgstr "보호된 봇에 Claude 승인"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "플러그인, 자동화, 트리거가 사용자를 대신해 작동할 수 있도록 Paradev를 승인합니다."
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Paradev가 사용자를 대신해 작업하도록 승인하세요."
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "보호된 봇이 이 Claude 계정을 사용하도록 한 번만 승인하세요. 브라우저가 열리면 같은 계정으로 로그인합니다."
 
 msgid "Authorized browsers"
 msgstr "승인된 브라우저"
@@ -5432,6 +5444,9 @@ msgstr "상위 폴더 선택"
 
 msgid "Choose the project."
 msgstr "프로젝트를 선택하세요."
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "각 봇이 할 수 있는 일을 정하고, 작업 공간을 승인하고, 모든 봇을 중지할 수 있습니다. 보호된 봇은 Claude, Codex, Cursor, Grok 계정으로 작동합니다."
 
 msgid "Choose what starts it."
 msgstr "무엇으로 시작할지 선택하세요."
@@ -8448,8 +8463,8 @@ msgstr "{0}을(를) 삭제할까요?"
 msgid "Delete {name}?"
 msgstr "{name}을(를) 삭제할까요?"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "{name}을(를) 삭제할까요? 폴더는 메모리와 함께 보관됩니다. 이 봇을 위해 작업하는 에이전트는 계속 작업하고, 봇의 자동화는 중지됩니다."
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "{name}을(를) 삭제할까요? 폴더와 메모리가 보관됩니다."
 
 msgid "Delete {projectName} from the host"
 msgstr "호스트에서 {projectName} 삭제"
@@ -9806,6 +9821,9 @@ msgstr "이벤트는 {onlyDevName}에게 전달됩니다. 사람이 필요할 �
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "이벤트는 트리거를 소유한 Dev에게 전달됩니다."
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "재개할 때까지 이벤트가 대기합니다. 재개하면 새 채팅에서 시작하며 봇은 메모리에 있는 내용만 압니다."
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "재개할 때까지 이벤트가 대기합니다. 봇에게 메시지는 계속 보낼 수 있습니다."
@@ -12021,6 +12039,9 @@ msgstr "아직은 사람이 머지된 차이 대부분을 수정하거나 크게
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "사람이 모든 줄을 씁니다. 도구는 컴파일하고, 린트하고, 불평합니다. 키보드가 곧 공장입니다."
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "승인 없이 이 컴퓨터에 무제한으로 접근하도록 허용합니다."
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "이미 Cursor 같은 IDE를 쓰고 있는데, 저에게 맞나요?"
 
@@ -12820,6 +12841,9 @@ msgstr "이벤트를 처리하지 못했습니다."
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "문제에서 풀 리퀘스트까지 진행합니다. 결과만 확인하면 됩니다."
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "내일 자동으로 다시 시작합니다. 지금 계속하려면 봇 설정에서 모델 요청 수를 늘리세요."
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "한도가 풀리면 자동으로 이어서 작업합니다. 지금 계속하려면 다른 계정이나 다른 에이전트를 지정하세요."
 
@@ -12862,9 +12886,6 @@ msgstr "지금은 작업할 수 없어 봇이 스스로 일시 중지했습니�
 msgid "It paused itself: {reason}"
 msgstr "스스로 일시 중지했습니다: {reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "봇은 이 프로젝트들을 읽고 그곳에서 에이전트에게 작업을 맡깁니다. 작업마다 전용 워크스페이스가 생깁니다."
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "변경 후 워크스페이스에서 실행됩니다. 실패하면 에이전트가 최대 {tries}회까지 코드를 수리합니다. 없으면 리뷰만으로 결과를 확인합니다."
 
@@ -12880,6 +12901,9 @@ msgstr "몇 분이면 되고, 써 보는 동안 T3 Code를 설치된 채로 둘 
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "몇 분이면 됩니다. Conductor Cloud를 사용 중이라면 <0>클라우드 가이드</0>부터 시작하세요."
 
+msgid "It used its model requests for today"
+msgstr "오늘의 모델 요청을 모두 사용했습니다"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "사용 가능한 에이전트를 기다리는 중입니다. 이 컴퓨터가 한도에 도달했습니다."
 
@@ -12891,9 +12915,6 @@ msgstr "연결이 복구되면 열립니다."
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "컴퓨터가 돌아오면 자동으로 다시 연결됩니다. 당겨서 다시 확인하세요."
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "봇은 이 컴퓨터에서 이 에이전트의 도구와 계정을 사용하며, 권한을 묻지 않고 작업합니다."
 
 msgid "Italic"
 msgstr "기울임꼴"
@@ -14373,6 +14394,10 @@ msgstr "멤버는 역할을 변경할 수 없습니다"
 msgid "Memory"
 msgstr "메모리"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "메모리"
+
 msgid "Memory files"
 msgstr "메모리 파일"
 
@@ -14554,6 +14579,9 @@ msgstr "최소 대비"
 msgid "Minimum events"
 msgstr "최소 이벤트 수"
 
+msgid "Minutes per task"
+msgstr "작업당 시간(분)"
+
 msgid "missed"
 msgstr "놓침"
 
@@ -14602,6 +14630,9 @@ msgstr "모델"
 
 msgid "Model context usage"
 msgstr "모델 컨텍스트 사용량"
+
+msgid "Model requests per day"
+msgstr "일일 모델 요청 수"
 
 msgid "Model trends"
 msgstr "모델 추이"
@@ -18801,6 +18832,15 @@ msgstr "속성"
 msgid "Proposed change"
 msgstr "제안된 변경"
 
+msgid "Protected bots can use this Claude account."
+msgstr "보호된 봇이 이 Claude 계정을 사용할 수 있습니다."
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "보호된 봇은 API 과금을 사용하는 Claude 계정을 쓸 수 없습니다. 다른 계정을 선택하거나 에이전트에 ANTHROPIC_API_KEY를 설정하세요."
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "보호된 봇은 Claude, Codex, Cursor, Grok에서 작동합니다. 이 중 하나를 선택하세요."
+
 msgid "Provide either id or slug"
 msgstr "id 또는 슬러그 중 하나를 제공하세요"
 
@@ -19197,6 +19237,9 @@ msgstr "휴대폰으로 읽기"
 
 msgid "Read MCP servers again"
 msgstr "MCP 서버 다시 읽기"
+
+msgid "Read only"
+msgstr "읽기 전용"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "승인 취소"
 msgid "Remove attachment"
 msgstr "첨부 파일 제거"
 
+msgid "Remove authorization"
+msgstr "승인 제거"
+
 msgid "Remove filter"
 msgstr "필터 제거"
 
@@ -20107,6 +20153,9 @@ msgstr "필수"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "필요한 버전: {minimumVersion} 이상"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "macOS가 필요합니다. Claude, Codex, Cursor, Grok에서 작동하며 일반 채팅의 계정을 사용합니다. 봇이 시작한 에이전트만 별도의 작업 공간에서 코드를 편집할 수 있습니다. Git, 빌드, 테스트는 실행할 수 없습니다."
 
 msgid "Resend invite"
 msgstr "초대 다시 보내기"
@@ -20595,6 +20644,9 @@ msgstr "'모든 실행'에서 이 실행들을 검토"
 
 msgid "Review thread…"
 msgstr "리뷰 스레드…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "에이전트를 전환하기 전에 새 제공업체가 읽을 수 있는 내용을 확인하세요."
 
 msgid "Review what this turn has changed so far"
 msgstr "이 턴이 지금까지 변경한 내용 검토"
@@ -22448,6 +22500,9 @@ msgstr "한 번만 로그인하세요. 연결은 Paradev가 유지합니다."
 msgid "Sign in to {0}"
 msgstr "{0}에 로그인"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "브라우저에서 {account}에 로그인하세요. Claude가 봇용 토큰을 만들며, 1년 동안 유효합니다. 다른 로그인은 그대로 유지됩니다."
+
 msgid "Sign in to {label}"
 msgstr "{label}에 로그인"
 
@@ -23412,6 +23467,9 @@ msgstr "{name} 중지"
 msgid "Stop all agent background processes"
 msgstr "모든 에이전트 백그라운드 프로세스 중지"
 
+msgid "Stop all bots"
+msgstr "모든 봇 중지"
+
 msgid "Stop and switch account"
 msgstr "중지하고 계정 전환"
 
@@ -23655,9 +23713,6 @@ msgstr "계정 전환"
 
 msgid "Switch account?"
 msgstr "계정을 전환할까요?"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "같은 채팅에서 클릭 한 번으로 에이전트를 전환하고 대화 전체를 그대로 유지하세요."
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Orca에서 {companyName}(으)로 전환"
@@ -24718,8 +24773,14 @@ msgstr "새 에이전트는 필요할 때 생략된 메시지를 읽을 수 있�
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "새 에이전트가 도구를 포함한 전체 대화를 이어갑니다."
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "새 제공업체가 이 채팅의 비공개 데이터를 받을 수 있습니다. 전환하기 전에 계정과 기록을 확인하세요."
+
 msgid "The next event starts a new chat, with a note."
 msgstr "다음 이벤트부터 메모를 가지고 새 채팅에서 시작합니다."
+
+msgid "The next event starts a new chat, without a note."
+msgstr "다음 이벤트부터 메모 없이 새 채팅에서 시작합니다."
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Claude Code, Codex, 그리고 모든 에이전트를 위한 오픈 소스 워크스페이스. 로컬에서도 클라우드에서도."
@@ -25161,6 +25222,9 @@ msgstr "이 채팅이 중지되었습니다."
 
 msgid "This chat's rules"
 msgstr "이 채팅의 규칙"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "이 Claude 계정은 로그아웃되었습니다. 로그인하거나 다른 계정을 선택하세요."
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "조직의 모든 터미널 세션{runningCountSuffix}이 닫히고 새 데몬이 시작됩니다."
@@ -27788,6 +27852,12 @@ msgstr "워크스페이스 worktree를 사용할 수 없습니다"
 
 msgid "Workspaces"
 msgstr "워크스페이스"
+
+msgid "Workspaces per day"
+msgstr "일일 작업 공간 수"
+
+msgid "Workspaces start automatically."
+msgstr "작업 공간이 자동으로 시작됩니다."
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "이 환경에서 시작한 워크스페이스는 더 이상 이 값을 받지 않습니다."

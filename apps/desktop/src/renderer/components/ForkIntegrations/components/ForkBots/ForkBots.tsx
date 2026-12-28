@@ -8,6 +8,7 @@ import { useForkConnections } from "../../hooks/useForkConnections";
 import { ForkBotEditor } from "./components/ForkBotEditor";
 import { ForkBotList } from "./components/ForkBotList";
 import { ForkBotPage } from "./components/ForkBotPage";
+import { useForkBotAction } from "./hooks/useForkBotAction";
 import type { ForkBotsSearch } from "./utils/forkBotsSearch";
 
 /** The page of the bots: all of them, one of them, or the form of one. */
@@ -22,7 +23,8 @@ export function ForkBots({ search }: { search: ForkBotsSearch }) {
 			? "new"
 			: bots.data?.find((bot) => bot.id === search.edit);
 	const inside = !!editing || !!search.bot;
-	const error = connections.error ?? bots.error;
+	const stop = useForkBotAction((api) => api.botStopAll.mutate());
+	const error = stop.error ?? connections.error ?? bots.error;
 	const content = () => {
 		if (connections.data && !bots.supported)
 			return (
@@ -105,10 +107,20 @@ export function ForkBots({ search }: { search: ForkBotsSearch }) {
 							</p>
 						</div>
 						{!!bots.data?.length && (
-							<Button size="sm" onClick={() => go({ edit: "new" })}>
-								<Plus className="size-4" aria-hidden />
-								<Trans>New bot</Trans>
-							</Button>
+							<>
+								<Button
+									size="sm"
+									variant="outline"
+									disabled={stop.isPending}
+									onClick={() => stop.mutate()}
+								>
+									<Trans>Stop all bots</Trans>
+								</Button>
+								<Button size="sm" onClick={() => go({ edit: "new" })}>
+									<Plus className="size-4" aria-hidden />
+									<Trans>New bot</Trans>
+								</Button>
+							</>
 						)}
 					</header>
 				)}

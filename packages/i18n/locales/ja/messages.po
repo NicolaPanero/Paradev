@@ -2044,9 +2044,6 @@ msgstr "アプリ内ブラウザを改良します。変更をプレビューし
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "ボットは、継続して使うエージェントです。名前と役割と記憶を持ち、いつも同じ場所で作業します。"
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "ボットは、Jira 課題、Sentryエラー、プルリクエスト、チェックの失敗をきっかけに、または決まった時刻に起動します。判断が必要なときは、あなたに質問します。"
-
 msgid "A breakdown by category is available for Claude."
 msgstr "カテゴリ別の内訳は Claude で利用できます。"
 
@@ -3614,6 +3611,9 @@ msgstr "推奨設定を適用"
 msgid "Approve"
 msgstr "承認"
 
+msgid "Approve each workspace before work starts."
+msgstr "作業を始める前に各ワークスペースを承認します。"
+
 msgid "Approve edits"
 msgstr "編集を承認"
 
@@ -3628,6 +3628,9 @@ msgstr "このホストを開けるブラウザを承認または取り消しま
 
 msgid "Approve this browser?"
 msgstr "このブラウザを承認しますか？"
+
+msgid "Approve workspace"
+msgstr "ワークスペースを承認"
 
 msgid "approved"
 msgstr "が承認しました"
@@ -4001,11 +4004,20 @@ msgstr "許可"
 msgid "Authorize {displayName}"
 msgstr "{displayName}を許可"
 
+msgid "Authorize again"
+msgstr "再度承認する"
+
+msgid "Authorize Claude for protected bots"
+msgstr "保護されたボットに Claude を承認"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "プラグイン、オートメーション、トリガーがあなたに代わって操作できるよう、Paradev を承認します。"
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Paradev があなたに代わって操作することを承認します。"
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "この Claude アカウントを保護されたボットに承認してください。必要なのは 1 回だけです。ブラウザが開くので、同じアカウントにサインインします。"
 
 msgid "Authorized browsers"
 msgstr "承認済みのブラウザ"
@@ -5432,6 +5444,9 @@ msgstr "親フォルダーを選択"
 
 msgid "Choose the project."
 msgstr "プロジェクトを選択してください。"
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "各ボットにできることを選び、ワークスペースを承認し、すべてのボットを停止できます。保護されたボットは、Claude、Codex、Cursor、Grok のアカウントで動作します。"
 
 msgid "Choose what starts it."
 msgstr "何で開始するかを選択してください。"
@@ -8448,8 +8463,8 @@ msgstr "{0}を削除しますか?"
 msgid "Delete {name}?"
 msgstr "{name}を削除しますか?"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "{name} を削除しますか？フォルダは記憶ごとアーカイブに移動します。このボットのために作業しているエージェントはそのまま続行し、ボットのオートメーションは停止します。"
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "{name} を削除しますか？フォルダとメモリはアーカイブされます。"
 
 msgid "Delete {projectName} from the host"
 msgstr "{projectName} をホストから削除"
@@ -9806,6 +9821,9 @@ msgstr "イベントは {onlyDevName} に届きます。人の対応が必要な
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "イベントはトリガーを持つ Dev に届きます。"
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "再開するまでイベントは待機します。再開後は新しいチャットで始まり、ボットが覚えているのはメモリの内容だけです。"
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "再開するまでイベントは待機します。ボットには引き続きメッセージを送れます。"
@@ -12021,6 +12039,9 @@ msgstr "マージされる差分の大半は、いまも人間が編集するか
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "人間が全行を書きます。ツールはコンパイルし、lintし、文句を言うだけ。キーボードが工場です。"
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "承認なしでこのコンピュータへの無制限のアクセスを許可します。"
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "すでにCursorのようなIDEを使っています。それでも役に立ちますか?"
 
@@ -12820,6 +12841,9 @@ msgstr "イベントを処理できませんでした。"
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "問題からプルリクエストまで進みます。あなたは結果を確認します。"
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "明日になると自動で再開します。今すぐ続けるには、ボットの設定でモデルリクエスト数を増やしてください。"
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "上限が解除されると自動で再開します。今すぐ続けるには、別のアカウントか別のエージェントを設定してください。"
 
@@ -12862,9 +12886,6 @@ msgstr "今は作業できないため、ボットが自動で一時停止しま
 msgid "It paused itself: {reason}"
 msgstr "自動で一時停止しました: {reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "ボットはこれらのプロジェクトを読み取り、そこでエージェントに作業を任せます。作業ごとに専用のワークスペースが用意されます。"
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "変更後にワークスペースで実行されます。失敗した場合、エージェントがコードを最大 {tries} 回修復します。指定しないと、結果はレビューだけで確認されます。"
 
@@ -12880,6 +12901,9 @@ msgstr "数分で完了します。試している間、T3 Code はインスト�
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "数分で完了します。Conductor Cloud をお使いの場合は、まず<0>クラウドガイド</0>をご覧ください。"
 
+msgid "It used its model requests for today"
+msgstr "今日のモデルリクエストを使い切りました"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "空いているエージェントを待っています。このコンピューターは上限に達しています。"
 
@@ -12891,9 +12915,6 @@ msgstr "接続が戻ると開きます。"
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "マシンが復帰すれば自動的に再接続します。引っ張って再確認できます。"
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "ボットはこのコンピューターで、このエージェントのツールとアカウントを使い、許可を求めずに作業します。"
 
 msgid "Italic"
 msgstr "斜体"
@@ -14373,6 +14394,10 @@ msgstr "メンバーはロールを変更できません"
 msgid "Memory"
 msgstr "メモリ"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "メモリ"
+
 msgid "Memory files"
 msgstr "メモリファイル"
 
@@ -14554,6 +14579,9 @@ msgstr "最小コントラスト"
 msgid "Minimum events"
 msgstr "最小イベント数"
 
+msgid "Minutes per task"
+msgstr "タスクごとの時間（分）"
+
 msgid "missed"
 msgstr "未実行"
 
@@ -14602,6 +14630,9 @@ msgstr "モデル"
 
 msgid "Model context usage"
 msgstr "モデルのコンテキスト使用量"
+
+msgid "Model requests per day"
+msgstr "1 日のモデルリクエスト数"
 
 msgid "Model trends"
 msgstr "モデルの推移"
@@ -18801,6 +18832,15 @@ msgstr "プロパティ"
 msgid "Proposed change"
 msgstr "変更案"
 
+msgid "Protected bots can use this Claude account."
+msgstr "保護されたボットはこの Claude アカウントを使えます。"
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "保護されたボットは、API 課金の Claude アカウントを使えません。別のアカウントを選ぶか、エージェントに ANTHROPIC_API_KEY を設定してください。"
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "保護されたボットは Claude、Codex、Cursor、Grok で動作します。いずれかを選んでください。"
+
 msgid "Provide either id or slug"
 msgstr "idまたはslugのいずれかを指定してください"
 
@@ -19197,6 +19237,9 @@ msgstr "スマートフォンで読める"
 
 msgid "Read MCP servers again"
 msgstr "MCPサーバーを再読み込み"
+
+msgid "Read only"
+msgstr "読み取り専用"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "承認を取り消す"
 msgid "Remove attachment"
 msgstr "添付ファイルを削除"
 
+msgid "Remove authorization"
+msgstr "承認を取り消す"
+
 msgid "Remove filter"
 msgstr "フィルターを削除"
 
@@ -20107,6 +20153,9 @@ msgstr "必須"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "必要バージョン: {minimumVersion}+"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "macOS が必要です。Claude、Codex、Cursor、Grok で動作し、通常のチャットのアカウントを使います。コードを編集できるのは、ボットが起動したエージェントだけで、別のワークスペースで作業します。Git、ビルド、テストは実行できません。"
 
 msgid "Resend invite"
 msgstr "招待を再送信"
@@ -20595,6 +20644,9 @@ msgstr "「すべての実行」でこれらの実行を確認"
 
 msgid "Review thread…"
 msgstr "レビュースレッド…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "エージェントの切り替え前に、新しいプロバイダーが読める内容を確認できます。"
 
 msgid "Review what this turn has changed so far"
 msgstr "このターンでこれまでに変更された内容を確認"
@@ -22448,6 +22500,9 @@ msgstr "サインインは一度だけ。接続はParadevが保ちます。"
 msgid "Sign in to {0}"
 msgstr "{0}にサインイン"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "ブラウザで {account} にサインインしてください。Claude がボット用のトークンを作成します。有効期間は 1 年です。ほかのサインインは変わりません。"
+
 msgid "Sign in to {label}"
 msgstr "{label}にサインイン"
 
@@ -23412,6 +23467,9 @@ msgstr "{name} を停止"
 msgid "Stop all agent background processes"
 msgstr "エージェントのバックグラウンドプロセスをすべて停止"
 
+msgid "Stop all bots"
+msgstr "すべてのボットを停止"
+
 msgid "Stop and switch account"
 msgstr "停止してアカウントを切り替え"
 
@@ -23655,9 +23713,6 @@ msgstr "アカウントを切り替え"
 
 msgid "Switch account?"
 msgstr "アカウントを切り替えますか？"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "同じチャットのまま、ワンクリックでエージェントを切り替えられます。会話はすべて残ります。"
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Orca から {companyName} に乗り換える"
@@ -24718,8 +24773,14 @@ msgstr "新しいエージェントは、必要に応じて省略されたメッ
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "新しいエージェントがツールを含む会話全体を再開します。"
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "このチャットの個人情報が新しいプロバイダーに送信される可能性があります。切り替える前にアカウントと履歴を確認してください。"
+
 msgid "The next event starts a new chat, with a note."
 msgstr "次のイベントは、メモを引き継いだ新しいチャットで始まります。"
+
+msgid "The next event starts a new chat, without a note."
+msgstr "次のイベントは、メモを引き継がない新しいチャットで始まります。"
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Claude Code、Codex、そしてあらゆるエージェントのための、オープンソースのワークスペース。ローカルでもクラウドでも。"
@@ -25161,6 +25222,9 @@ msgstr "このチャットは停止されました。"
 
 msgid "This chat's rules"
 msgstr "このチャットのルール"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "この Claude アカウントはサインアウトしています。サインインするか、別のアカウントを選んでください。"
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "組織のすべてのターミナルセッション{runningCountSuffix}を閉じ、新しいデーモンを起動します。"
@@ -27788,6 +27852,12 @@ msgstr "ワークスペースのworktreeを利用できません"
 
 msgid "Workspaces"
 msgstr "ワークスペース"
+
+msgid "Workspaces per day"
+msgstr "1 日のワークスペース数"
+
+msgid "Workspaces start automatically."
+msgstr "ワークスペースは自動的に起動します。"
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "この環境から起動したワークスペースはこれを受け取らなくなります。"

@@ -81,6 +81,53 @@ export const PausedItself: Story = {
 		).toBeVisible();
 	},
 };
+export const NoRequestsLeft: Story = {
+	args: { search: { bot: freeBot.id } },
+	parameters: {
+		client: () =>
+			forkBotStoryClient([
+				{
+					...freeBot,
+					state: "request_limit",
+					requestsToday: 200,
+					maxRequests: 200,
+					limitResetsAt: FORK_BOTS_NOW + 3_600_000,
+				},
+			]),
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await expect(
+			(await page.findAllByText(/used its model requests for today/))[0],
+		).toBeVisible();
+		await expect(page.getByText(/raise the number of model/)).toBeVisible();
+		await expect(page.queryByText(/another account/)).toBeNull();
+	},
+};
+export const Stopped: Story = {
+	args: { search: { bot: freeBot.id } },
+	parameters: {
+		client: () =>
+			forkBotStoryClient([
+				{
+					...freeBot,
+					state: "paused",
+					paused: true,
+					stopped: true,
+					freshChat: true,
+					terminalId: null,
+				},
+			]),
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await expect(
+			await page.findByText(/knows only what is in its memory/),
+		).toBeVisible();
+		await expect(page.getByText(/without a note/)).toBeVisible();
+		await expect(page.queryByText(/still write to it/)).toBeNull();
+	},
+};
 export const NewBot: Story = {
 	args: { search: { edit: "new" } },
 	play: async ({ canvasElement }) => {
@@ -93,7 +140,31 @@ export const NewBot: Story = {
 		);
 		await userEvent.click(page.getByLabelText("Customer portal"));
 		await expect(create).toBeEnabled();
+		await expect(page.getByRole("radio", { name: "Developer" })).toBeChecked();
+		await userEvent.click(page.getByRole("radio", { name: "Full access" }));
+		await expect(page.getByLabelText(/I allow unrestricted/)).toBeRequired();
 	},
+};
+export const Approval: Story = {
+	args: { search: { bot: freeBot.id } },
+	parameters: {
+		client: () =>
+			forkBotStoryClient([
+				{
+					...freeBot,
+					approvals: [
+						{
+							id: "pending",
+							projectId: "Customer portal",
+							title: "Fix the date",
+							prompt: "Show the booking date in local time.",
+							createdAt: FORK_BOTS_NOW,
+						},
+					],
+				},
+			]),
+	},
+	play: shows(/Approve workspace/),
 };
 export const EditABot: Story = {
 	args: { search: { bot: freeBot.id, edit: freeBot.id } },

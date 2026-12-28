@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-bots-1";
+export const FORK_WHATS_NEW_ID = "paradev-bots-2";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -37,11 +37,10 @@ export function ForkWhatsNewNotice() {
 		}),
 		t({
 			message:
-				"A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision.",
+				"Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok.",
 		}),
 		t({
-			message:
-				"Switch agent in the same chat with one click and keep the whole conversation.",
+			message: "Review what the new provider can read before switching agents.",
 		}),
 		t({
 			message:

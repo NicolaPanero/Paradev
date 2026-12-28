@@ -13,10 +13,20 @@ export function ForkBotNotice({ bot }: { bot: ForkBot }) {
 				It goes on by itself when the limit ends. To go on now, give it another
 				account or another agent.
 			</Trans>
+		) : bot.state === "request_limit" ? (
+			<Trans>
+				It goes on by itself tomorrow. To go on now, raise the number of model
+				requests in its settings.
+			</Trans>
 		) : bot.state === "daily_limit" ? (
 			<Trans>
 				Events already woke it up {limit} times today. The next ones wait until
 				tomorrow. You can still write to it, or raise the limit.
+			</Trans>
+		) : bot.stopped ? (
+			<Trans>
+				Events wait until you resume it. Then it starts a new chat and knows
+				only what is in its memory.
 			</Trans>
 		) : bot.paused ? (
 			<Trans>Events wait until you resume it. You can still write to it.</Trans>

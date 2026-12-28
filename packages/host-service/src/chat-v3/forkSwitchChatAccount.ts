@@ -3,12 +3,13 @@ import { CONTINUE_PROMPT } from "@superset/chat/core";
 import type { UserContent } from "@superset/chat/protocol";
 import type { ChatRuntime } from "@superset/chat-runtime";
 import { TRPCError } from "@trpc/server";
+import { forkAssertBotAccount } from "../fork-bots/fork-bot-sandbox";
 import { agentAccountOptions } from "../trpc/router/agents/account-selection";
 import { assertIsolatedAccount } from "../trpc/router/usage/fork-isolated-accounts";
 import type { HostServiceContext } from "../types";
 import { chatAccountKey } from "./forkChatKeepsAccount";
 import {
-	forkMoveChatSession,
+	forkMoveWorkspaceChat,
 	type SwitchableAgent,
 } from "./forkMoveChatSession";
 import { readRecovery, writeRecovery } from "./forkQuotaRecoveryStore";
@@ -258,9 +259,15 @@ export async function switchChatAccount(
 					code: "BAD_REQUEST",
 					message: "account_selection_unavailable",
 				});
+			await forkAssertBotAccount(
+				ctx.db,
+				input.workspaceId,
+				agent,
+				input.targetSelection,
+			);
 		},
 		move: () =>
-			forkMoveChatSession({
+			forkMoveWorkspaceChat(ctx.db, input.workspaceId, {
 				agent,
 				sessionId: input.sessionId,
 				current: [

@@ -3,6 +3,7 @@ import { forkBotFixture } from "../../test/helpers/fork-bot-fixture";
 import { forkReadBotChat } from "./fork-bot-chat";
 import { FORK_BOT_HANDOVER } from "./fork-bot-prompts";
 import { forkSaveBot } from "./fork-bot-store";
+import { FORK_BLOCKED_TURN } from "./fork-bot-turn";
 
 const open: ReturnType<typeof forkBotFixture>[] = [];
 function fixture(...args: Parameters<typeof forkBotFixture>) {
@@ -109,7 +110,12 @@ test("an agent that is not signed in keeps the events and pauses the bot", async
 	await look();
 	for (const count of [1, 2, 3]) {
 		await prompted(count);
-		await end(null, failed("auth", "Sign in again" as never));
+		const { status, error } = failed("auth", "Sign in again" as never);
+		await end(null, {
+			status,
+			error:
+				count < 3 ? error : { ...FORK_BLOCKED_TURN, ...error, kind: "unknown" },
+		});
 		await look(20);
 	}
 	expect(bot()).toMatchObject({ paused: true, pausedReason: "Sign in again" });

@@ -1,5 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	closeSync,
+	constants,
+	existsSync,
+	fstatSync,
+	openSync,
+	readFileSync,
+	renameSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
 import type { ForkBotMemory } from "@superset/shared/fork-integrations";
 import { and, inArray, isNull } from "drizzle-orm";
@@ -43,11 +52,26 @@ export function forkBotProjects(
 }
 
 function read(path: string): string | null {
-	return existsSync(path) ? readFileSync(path, "utf8") : null;
+	if (!existsSync(path)) return null;
+	const descriptor = openSync(
+		path,
+		constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+	);
+	try {
+		const info = fstatSync(descriptor);
+		if (!info.isFile() || info.nlink !== 1 || info.size > 1024 * 1024)
+			throw new Error("Invalid bot file");
+		return readFileSync(descriptor, "utf8");
+	} finally {
+		closeSync(descriptor);
+	}
 }
 
 function write(path: string, text: string): void {
-	if (read(path) !== text) writeFileSync(path, text);
+	if (read(path) === text) return;
+	const temporary = `${path}.${randomUUID()}`;
+	writeFileSync(temporary, text, { flag: "wx", mode: 0o600 });
+	renameSync(temporary, path);
 }
 
 /** Puts the identity in its own part of `AGENTS.md`. The rest is of the user. */
@@ -74,9 +98,9 @@ export function forkWriteBotFiles(
 		forkWithBotIdentity(read(agents), forkBotIdentity(bot, allowed)),
 	);
 	const claude = join(folder, "CLAUDE.md");
-	if (!existsSync(claude)) writeFileSync(claude, "@AGENTS.md\n");
+	if (!existsSync(claude)) write(claude, "@AGENTS.md\n");
 	const memory = join(folder, "MEMORY.md");
-	if (!existsSync(memory)) writeFileSync(memory, bot.memory ?? FORK_BOT_MEMORY);
+	if (!existsSync(memory)) write(memory, bot.memory ?? FORK_BOT_MEMORY);
 }
 
 function homeOf(ctx: HostServiceContext, bot: ForkBotRow) {
@@ -163,7 +187,7 @@ export function forkWriteBotMemory(
 ): ForkBotMemory | null {
 	const memory = forkReadBotMemory(ctx, bot);
 	if (!memory || memory.revision !== revision) return null;
-	writeFileSync(memory.path, text);
+	write(memory.path, text);
 	return { path: memory.path, text, revision: revisionOf(text) };
 }
 

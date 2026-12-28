@@ -176,6 +176,7 @@ export class LiveSession {
 
 	constructor(private readonly options: LiveSessionOptions) {
 		this.sessionState = { status: "starting", harness: options.harness };
+		Object.assign(this.sessionState, options.adapter.forkState);
 		this.started = new Promise((resolve) => {
 			this.settleStarted = resolve;
 		});

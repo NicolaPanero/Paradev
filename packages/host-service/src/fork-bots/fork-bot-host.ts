@@ -19,7 +19,9 @@ import {
 	forkKeepBotMemory,
 	forkLeaveBotHome,
 } from "./fork-bot-home";
+import { forkRequireCurrent } from "./fork-bot-policy";
 import { forkEndsQuietly, forkSetQuietTurns } from "./fork-bot-quiet";
+import { forkCanProtect } from "./fork-bot-sandbox";
 import type { ForkBotEventRow } from "./fork-bot-store";
 
 const LOOK_MS = 60_000;
@@ -31,6 +33,9 @@ async function launch(
 	{
 		workspaceId,
 		agent: chosen,
+		bot,
+		projectId,
+		manual,
 		prompt,
 		mode,
 	}: Parameters<ForkBotDeps["launch"]>[0],
@@ -42,19 +47,34 @@ async function launch(
 	});
 	const workspace = getLocalWorkspace(ctx.db, workspaceId);
 	const config = resolveHostAgentConfig(ctx.db, agent);
-	if (workspace && config)
+	if (workspace && config && bot.profile === "full")
 		await seedWorkspaceAgentTrust(ctx.db, workspace, config);
 	const harness =
 		config &&
 		acpHarnessForPreset(
 			resolveAgentLaunchPresetId(config.presetId, config.command),
 		);
+	const current = forkRequireCurrent(ctx, bot, projectId);
+	if (
+		!workspace ||
+		(projectId
+			? workspace.projectId !== projectId ||
+				!forkBotProjects(ctx, [projectId]).length
+			: current.workspaceId !== workspaceId) ||
+		(current.paused && !manual)
+	)
+		throw new Error("Bot stopped or project unavailable");
+	const restricted = bot.profile !== "full";
+	if (restricted && !forkCanProtect(harness))
+		throw new Error("Protected bots need Claude, Codex, Cursor or Grok");
 	const started = await launchForkJiraAgent(ctx, {
 		...input,
 		workspaceId,
 		agent,
 		prompt,
-		...(mode && mode.harness === harness ? { mode: mode.mode } : {}),
+		...(!restricted && mode && mode.harness === harness
+			? { mode: mode.mode }
+			: {}),
 	});
 	if (!started.chatSessionId)
 		throw new Error("This agent cannot chat on this computer");

@@ -2044,9 +2044,6 @@ msgstr "更好用的應用程式內瀏覽器：預覽改動，點選任意元素
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "機器人是你長期保留的代理程式：它有名字、角色和記憶，並且始終在同一個地方工作。"
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "Jira 議題、Sentry 錯誤、拉取請求和失敗的檢查都能喚醒機器人，也可以在固定時間喚醒它。需要你做決定時，它會詢問你。"
-
 msgid "A breakdown by category is available for Claude."
 msgstr "依類別細分適用於 Claude。"
 
@@ -3614,6 +3611,9 @@ msgstr "套用建議設定"
 msgid "Approve"
 msgstr "批准"
 
+msgid "Approve each workspace before work starts."
+msgstr "工作開始前需逐一核准工作區。"
+
 msgid "Approve edits"
 msgstr "批准編輯"
 
@@ -3628,6 +3628,9 @@ msgstr "批准或吊銷可開啟此主機的瀏覽器。批准前請核對代碼
 
 msgid "Approve this browser?"
 msgstr "批准此瀏覽器？"
+
+msgid "Approve workspace"
+msgstr "核准工作區"
 
 msgid "approved"
 msgstr "已核准"
@@ -4001,11 +4004,20 @@ msgstr "授權"
 msgid "Authorize {displayName}"
 msgstr "授權{displayName}"
 
+msgid "Authorize again"
+msgstr "重新授權"
+
+msgid "Authorize Claude for protected bots"
+msgstr "為受保護的機器人授權 Claude"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "授權 Paradev，讓您的外掛、自動化與觸發器能代表您執行操作。"
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "授權 Paradev 代表你執行操作。"
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "為受保護的機器人授權此 Claude 帳戶，只需一次。瀏覽器會開啟，請登入同一帳戶。"
 
 msgid "Authorized browsers"
 msgstr "已授權的瀏覽器"
@@ -5432,6 +5444,9 @@ msgstr "選擇父資料夾"
 
 msgid "Choose the project."
 msgstr "選擇專案。"
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "設定每個機器人可以做什麼、核准其工作區，並可停止所有機器人。受保護的機器人可使用你的 Claude、Codex、Cursor 和 Grok 帳戶。"
 
 msgid "Choose what starts it."
 msgstr "選擇由什麼啟動它。"
@@ -8448,8 +8463,8 @@ msgstr "刪除{0}？"
 msgid "Delete {name}?"
 msgstr "刪除{name}？"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "刪除 {name}？它的資料夾會連同記憶一起歸檔。為它工作的代理程式會繼續執行，它的自動化會停止。"
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "刪除 {name}？其資料夾和記憶將一併封存。"
 
 msgid "Delete {projectName} from the host"
 msgstr "從主機刪除 {projectName}"
@@ -9806,6 +9821,9 @@ msgstr "事件會傳送給 {onlyDevName}。只有需要有人處理時，它才�
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "事件會傳送給觸發器所屬的 Dev。"
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "在你恢復它之前，事件會一直等待。恢復後，它會開啟一個新聊天，只知道記憶中的內容。"
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "在你恢復它之前，事件會一直等待。你仍然可以傳訊息給它。"
@@ -12021,6 +12039,9 @@ msgstr "多數合併的差異仍需人類修改或大量引導。"
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "每一行都由人寫。工具負責編譯、檢查、報錯。鍵盤就是工廠。"
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "我允許無需核准即可無限制地存取這部電腦。"
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "我已經在用Cursor這樣的IDE，這適合我嗎？"
 
@@ -12820,6 +12841,9 @@ msgstr "它未能處理一個事件。"
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "它從問題一路推進到拉取請求。你只需查看結果。"
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "它明天會自動繼續。要立即繼續，請在它的設定中提高模型請求數。"
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "上限解除後，它會自動繼續。若要立即繼續，請為它換一個帳號或代理程式。"
 
@@ -12862,9 +12886,6 @@ msgstr "它現在無法工作，因此已自行暫停。請先解決問題，再
 msgid "It paused itself: {reason}"
 msgstr "它已自行暫停：{reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "它會讀取這些專案，並把工作交給其中的代理程式。每項工作都有自己的工作區。"
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "變更後在工作區中執行。失敗時，代理程式會修復程式碼，最多 {tries} 次。若沒有它，只有審查會檢驗結果。"
 
@@ -12880,6 +12901,9 @@ msgstr "只需幾分鐘，試用期間可以保留已安裝的 T3 Code。"
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "只需幾分鐘。在用 Conductor Cloud？請先看<0>雲端指南</0>。"
 
+msgid "It used its model requests for today"
+msgstr "今天的模型請求已用完"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "正在等待閒置的代理程式：這台電腦已達上限。"
 
@@ -12891,9 +12915,6 @@ msgstr "網路恢復後會自動開啟。"
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "機器恢復後它會自動重新連線。下拉可再次檢查。"
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "它在這台電腦上工作，使用此代理程式的工具和帳號，並且不會請求權限。"
 
 msgid "Italic"
 msgstr "斜體"
@@ -14373,6 +14394,10 @@ msgstr "成員不能修改角色"
 msgid "Memory"
 msgstr "記憶體"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "記憶"
+
 msgid "Memory files"
 msgstr "記憶檔案"
 
@@ -14554,6 +14579,9 @@ msgstr "最小對比度"
 msgid "Minimum events"
 msgstr "最少事件數"
 
+msgid "Minutes per task"
+msgstr "每項工作的分鐘數"
+
 msgid "missed"
 msgstr "已錯過"
 
@@ -14602,6 +14630,9 @@ msgstr "模型"
 
 msgid "Model context usage"
 msgstr "模型上下文用量"
+
+msgid "Model requests per day"
+msgstr "每天的模型請求數"
 
 msgid "Model trends"
 msgstr "模型趨勢"
@@ -18801,6 +18832,15 @@ msgstr "屬性"
 msgid "Proposed change"
 msgstr "建議的變更"
 
+msgid "Protected bots can use this Claude account."
+msgstr "受保護的機器人可以使用此 Claude 帳戶。"
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "受保護的機器人不能使用 API 計費的 Claude 帳戶。請選擇其他帳戶，或為代理程式設定 ANTHROPIC_API_KEY。"
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "受保護的機器人支援 Claude、Codex、Cursor 和 Grok。請選擇其中一個。"
+
 msgid "Provide either id or slug"
 msgstr "請提供id或slug"
 
@@ -19197,6 +19237,9 @@ msgstr "在手機上閱讀"
 
 msgid "Read MCP servers again"
 msgstr "重新讀取MCP伺服器"
+
+msgid "Read only"
+msgstr "唯讀"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "撤銷核准"
 msgid "Remove attachment"
 msgstr "移除附件"
 
+msgid "Remove authorization"
+msgstr "移除授權"
+
 msgid "Remove filter"
 msgstr "移除篩選條件"
 
@@ -20107,6 +20153,9 @@ msgstr "必填"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "所需版本：{minimumVersion}+"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "需要 macOS。支援 Claude、Codex、Cursor 和 Grok，使用你一般聊天的帳戶。只有機器人啟動的代理程式可以在獨立的工作區中編輯程式碼。它們無法執行 Git、建置或測試。"
 
 msgid "Resend invite"
 msgstr "重新傳送邀請"
@@ -20595,6 +20644,9 @@ msgstr "在「所有執行」中檢視這些執行"
 
 msgid "Review thread…"
 msgstr "審查討論…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "切換代理程式前，請查看新供應商能讀取的內容。"
 
 msgid "Review what this turn has changed so far"
 msgstr "查看本輪到目前為止的更改"
@@ -22448,6 +22500,9 @@ msgstr "登入一次，Paradev 會保持連線。"
 msgid "Sign in to {0}"
 msgstr "登入{0}"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "在瀏覽器中登入 {account}。Claude 會為機器人建立一個有效期一年的 token。你的其他登入維持不變。"
+
 msgid "Sign in to {label}"
 msgstr "登入 {label}"
 
@@ -23412,6 +23467,9 @@ msgstr "停止 {name}"
 msgid "Stop all agent background processes"
 msgstr "停止所有代理程式背景處理程序"
 
+msgid "Stop all bots"
+msgstr "停止所有機器人"
+
 msgid "Stop and switch account"
 msgstr "停止並切換帳號"
 
@@ -23655,9 +23713,6 @@ msgstr "切換帳號"
 
 msgid "Switch account?"
 msgstr "切換帳號？"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "在同一聊天中一鍵切換代理程式，並保留整個對話。"
 
 msgid "Switch from Orca to {companyName}"
 msgstr "從 Orca 切換到 {companyName}"
@@ -24718,8 +24773,14 @@ msgstr "新代理可在需要時讀取被省略的訊息。"
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "新代理會接續整段對話，包括工具呼叫。"
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "新供應商可能會收到此對話中的私人資料。切換前請檢查帳號和歷史記錄。"
+
 msgid "The next event starts a new chat, with a note."
 msgstr "下一個事件會開啟一個新聊天，並附上一份筆記。"
+
+msgid "The next event starts a new chat, without a note."
+msgstr "下一個事件會開啟一個新聊天，不附帶筆記。"
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "開源工作區，容納Claude Code、Codex和任何代理程式。本機或雲端皆可執行。"
@@ -25161,6 +25222,9 @@ msgstr "此聊天已停止。"
 
 msgid "This chat's rules"
 msgstr "這個聊天的規則"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "此 Claude 帳戶已登出。請登入或選擇其他帳戶。"
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "這會關閉你組織的所有終端會話{runningCountSuffix}並啟動全新的守護程式。"
@@ -27788,6 +27852,12 @@ msgstr "工作區worktree不可用"
 
 msgid "Workspaces"
 msgstr "工作區"
+
+msgid "Workspaces per day"
+msgstr "每天的工作區數"
+
+msgid "Workspaces start automatically."
+msgstr "工作區會自動啟動。"
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "從此環境啟動的工作區將不再收到它。"

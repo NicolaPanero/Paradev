@@ -6,8 +6,8 @@ import type {
 	ForkBotState,
 	ForkBotWork,
 } from "@superset/shared/fork-integrations";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { forkBotEvents } from "../db/fork-schema";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { forkBotApprovals, forkBotEvents } from "../db/fork-schema";
 import { projects } from "../db/schema";
 import type { HostServiceContext } from "../types";
 import {
@@ -15,12 +15,15 @@ import {
 	type ForkBotChatState,
 	forkReadBotChat,
 } from "./fork-bot-chat";
+import { forkPending } from "./fork-bot-policy";
 import {
 	type ForkBotCtx,
 	type ForkBotRow,
 	type ForkBotWorkRow,
 	forkBotEventsIn,
 	forkBotIsAsked,
+	forkBotIsSpent,
+	forkBotRequestsToday,
 	forkBotRules,
 	forkBotWakesToday,
 	forkBotWorkRows,
@@ -36,10 +39,16 @@ const SHOWN_WORK = 20;
 function stateOf(
 	bot: ForkBotRow,
 	chat: ForkBotChatState | null,
-	waiting: { automatic: number; delivered: number; atLimit: boolean },
+	waiting: {
+		automatic: number;
+		delivered: number;
+		atLimit: boolean;
+		isSpent: boolean;
+	},
 ): ForkBotState {
 	if (chat?.status === "needs_input") return "needs_input";
-	if (chat?.status === "limited") return "limited";
+	if (chat?.status === "limited")
+		return waiting.isSpent ? "request_limit" : "limited";
 	if (chat?.status === "starting") return "starting";
 	if (chat?.status === "working" || waiting.delivered > 0) return "working";
 	if (bot.paused) return "paused";
@@ -94,6 +103,23 @@ function botView(
 	const wakesToday = forkBotWakesToday(bot, shared.now);
 	return {
 		id: bot.id,
+		profile: bot.profile,
+		stopped: bot.stopped,
+		readOnlyProjects: bot.readOnlyProjects,
+		maxMinutes: bot.maxMinutes,
+		maxRequests: bot.maxRequests,
+		requestsToday: forkBotRequestsToday(bot, shared.now),
+		maxDelegations: bot.maxDelegations,
+		approvals: forkPending(ctx, bot).map(
+			({ id, projectId, title, prompt, createdAt }) => ({
+				projectName: shared.names.get(projectId),
+				id,
+				projectId,
+				title,
+				prompt,
+				createdAt,
+			}),
+		),
 		name: bot.name,
 		face: bot.face,
 		role: bot.role,
@@ -107,6 +133,7 @@ function botView(
 			automatic: queued.filter((event) => !event.manual).length,
 			delivered: delivered.length,
 			atLimit: wakesToday >= bot.maxWakes,
+			isSpent: forkBotIsSpent(bot, shared.now),
 		}),
 		paused: bot.paused,
 		pausedReason: bot.pausedReason,
@@ -209,6 +236,24 @@ export function forkBotDetail(
 		);
 	return {
 		...botView(ctx, bot, { rules, names, now }),
+		decisions: ctx.db
+			.select({
+				id: forkBotApprovals.id,
+				title: forkBotApprovals.title,
+				projectId: forkBotApprovals.projectId,
+				state: forkBotApprovals.state,
+				updatedAt: forkBotApprovals.updatedAt,
+			})
+			.from(forkBotApprovals)
+			.where(
+				and(
+					eq(forkBotApprovals.botId, bot.id),
+					ne(forkBotApprovals.state, "pending"),
+				),
+			)
+			.orderBy(desc(forkBotApprovals.updatedAt))
+			.limit(SHOWN_WORK)
+			.all(),
 		events,
 		pastWork: forkBotWorkRows(ctx, bot.id, { open: false })
 			.slice(0, SHOWN_WORK)

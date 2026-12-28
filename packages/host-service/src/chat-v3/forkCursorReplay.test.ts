@@ -3,6 +3,7 @@ import type {
 	HarnessAdapter,
 	HarnessFactoryOptions,
 } from "@superset/chat-runtime";
+import { forkAutomationFixture } from "../../test/helpers/fork-automation-fixture";
 import type { HostDb } from "../db";
 
 const launches: Array<Record<string, unknown>> = [];
@@ -12,9 +13,10 @@ test.each([
 	"grok-acp",
 	"gemini-acp",
 ])("%s applies its replay contract at the real factory boundary", (harness) => {
+	const { db, sqlite } = forkAutomationFixture();
 	const factory = acpHarnessFactory(
 		harness,
-		{} as HostDb,
+		db,
 		async () => null,
 		undefined,
 		undefined,
@@ -30,6 +32,7 @@ test.each([
 		terminalId: "pane",
 		cwd: "/work",
 	} as HarnessFactoryOptions);
+	sqlite.close();
 	const options = launches.at(-1);
 	expect(options?.wholeUserMessageReplay).toBe(
 		harness === "cursor-acp" ? true : undefined,

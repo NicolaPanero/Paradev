@@ -2044,9 +2044,6 @@ msgstr "Lepší vestavěný prohlížeč: prohlédněte si své změny a kliknut
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "Bot je agent, kterého si ponecháte: má jméno, roli a paměť a pracuje vždy na stejném místě."
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "Bot se probouzí kvůli úkolům Jira, chybám ze Sentry, pull requestům a neúspěšným kontrolám, nebo v pevně daných časech. Když potřebuje rozhodnutí, zeptá se vás."
-
 msgid "A breakdown by category is available for Claude."
 msgstr "Rozpis podle kategorií je dostupný pro Claude."
 
@@ -3614,6 +3611,9 @@ msgstr "Použít doporučená nastavení"
 msgid "Approve"
 msgstr "Schválit"
 
+msgid "Approve each workspace before work starts."
+msgstr "Před zahájením práce schvalte každý pracovní prostor."
+
 msgid "Approve edits"
 msgstr "Schvalovat úpravy"
 
@@ -3628,6 +3628,9 @@ msgstr "Schvalujte nebo zneplatněte prohlížeče, které mohou otevřít tohot
 
 msgid "Approve this browser?"
 msgstr "Schválit tento prohlížeč?"
+
+msgid "Approve workspace"
+msgstr "Schválit pracovní prostor"
 
 msgid "approved"
 msgstr "schválil(a)"
@@ -4001,11 +4004,20 @@ msgstr "Autorizovat"
 msgid "Authorize {displayName}"
 msgstr "Autorizovat {displayName}"
 
+msgid "Authorize again"
+msgstr "Autorizovat znovu"
+
+msgid "Authorize Claude for protected bots"
+msgstr "Autorizovat Claude pro chráněné boty"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "Autorizujte Paradev, aby vaše pluginy, automatizace a spouštěče mohly jednat vaším jménem."
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Autorizujte Paradev, aby jednal vaším jménem."
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "Autorizujte tento účet Claude pro chráněné boty, stačí jednou. Otevře se prohlížeč a přihlásíte se ke stejnému účtu."
 
 msgid "Authorized browsers"
 msgstr "Schválené prohlížeče"
@@ -5432,6 +5444,9 @@ msgstr "Vybrat nadřazenou složku"
 
 msgid "Choose the project."
 msgstr "Vyberte projekt."
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "Určete, co může každý bot dělat, schvalujte jeho pracovní prostory a zastavte všechny boty. Chránění boti fungují s vašimi účty Claude, Codex, Cursor a Grok."
 
 msgid "Choose what starts it."
 msgstr "Vyberte, co ho spouští."
@@ -8448,8 +8463,8 @@ msgstr "Smazat {0}?"
 msgid "Delete {name}?"
 msgstr "Smazat {name}?"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "Smazat bota {name}? Jeho složka se i s pamětí přesune do archivu. Agenti, kteří pro něj pracují, budou pokračovat a jeho automatizace se zastaví."
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "Odstranit {name}? Složka i paměť se archivují."
 
 msgid "Delete {projectName} from the host"
 msgstr "Odstranit {projectName} z hostitele"
@@ -9806,6 +9821,9 @@ msgstr "Události dostává {onlyDevName}. Napíše vám, jen když je potřeba 
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "Události dostává Dev, kterému spouštěč patří."
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "Události počkají, dokud pozastavení nezrušíte. Potom bot zahájí nový chat a ví jen to, co má v paměti."
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "Události počkají, dokud pozastavení nezrušíte. Psát mu můžete i teď."
@@ -12021,6 +12039,9 @@ msgstr "Lidé většinu sloučených diffů pořád upravují nebo výrazně ved
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "Lidé píší každý řádek. Nástroje kompilují, lintují a stěžují si. Továrnou je klávesnice."
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "Povoluji neomezený přístup k tomuto počítači bez schválení."
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "Už používám IDE jako Cursor, je to pro mě?"
 
@@ -12820,6 +12841,9 @@ msgstr "Nepodařilo se mu zpracovat událost."
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "Dojde od problému až po pull request. Vy se podíváte na výsledek."
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "Zítra bude pokračovat sám. Chcete-li pokračovat hned, zvyšte počet požadavků na model v jeho nastavení."
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "Až limit skončí, bude sám pokračovat. Pokud má pokračovat hned, dejte mu jiný účet nebo jiného agenta."
 
@@ -12862,9 +12886,6 @@ msgstr "Sám se pozastavil, protože teď nemůže pracovat. Vyřešte problém 
 msgid "It paused itself: {reason}"
 msgstr "Bot se sám pozastavil: {reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "Čte tyto projekty a zadává v nich práci agentům. Každá zadaná práce dostane vlastní pracovní prostor."
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "Spustí se v pracovním prostoru po změně. Když selže, agent opraví kód, nejvýše {tries}krát. Bez něj výsledek zkontroluje jen revize."
 
@@ -12880,6 +12901,9 @@ msgstr "Zabere to pár minut a T3 Code si můžete nechat nainstalovaný, dokud 
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "Zabere to pár minut. Používáte Conductor Cloud? Začněte <0>průvodcem pro cloud</0>."
 
+msgid "It used its model requests for today"
+msgstr "Vyčerpal dnešní požadavky na model"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "Čeká na volného agenta: tento počítač je na svém limitu."
 
@@ -12891,9 +12915,6 @@ msgstr "Otevře se, jakmile se připojení vrátí."
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "Připojí se sám, jakmile bude počítač zpět. Zkontrolujte znovu stažením dolů."
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "Pracuje na tomto počítači s nástroji a účty tohoto agenta a nežádá o oprávnění."
 
 msgid "Italic"
 msgstr "Kurzíva"
@@ -14373,6 +14394,10 @@ msgstr "Členové nemohou měnit role"
 msgid "Memory"
 msgstr "Paměť"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "Paměť"
+
 msgid "Memory files"
 msgstr "Soubory paměti"
 
@@ -14554,6 +14579,9 @@ msgstr "Minimální kontrast"
 msgid "Minimum events"
 msgstr "Minimální počet událostí"
 
+msgid "Minutes per task"
+msgstr "Minuty na úkol"
+
 msgid "missed"
 msgstr "zmeškáno"
 
@@ -14602,6 +14630,9 @@ msgstr "Model"
 
 msgid "Model context usage"
 msgstr "Využití kontextu modelu"
+
+msgid "Model requests per day"
+msgstr "Požadavky na model za den"
 
 msgid "Model trends"
 msgstr "Trendy modelů"
@@ -18801,6 +18832,15 @@ msgstr "Vlastnosti"
 msgid "Proposed change"
 msgstr "Navrhovaná změna"
 
+msgid "Protected bots can use this Claude account."
+msgstr "Chránění boti mohou používat tento účet Claude."
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "Chránění boti nemohou používat účet Claude s fakturací API. Vyberte jiný účet nebo agentovi nastavte ANTHROPIC_API_KEY."
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "Chránění boti fungují s Claude, Codex, Cursor a Grok. Vyberte jednoho z nich."
+
 msgid "Provide either id or slug"
 msgstr "Zadejte buď id, nebo slug"
 
@@ -19197,6 +19237,9 @@ msgstr "Čtěte na telefonu"
 
 msgid "Read MCP servers again"
 msgstr "Znovu načíst MCP servery"
+
+msgid "Read only"
+msgstr "Pouze čtení"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "Zrušit schválení"
 msgid "Remove attachment"
 msgstr "Odebrat přílohu"
 
+msgid "Remove authorization"
+msgstr "Odebrat autorizaci"
+
 msgid "Remove filter"
 msgstr "Odebrat filtr"
 
@@ -20107,6 +20153,9 @@ msgstr "Povinné"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "Vyžadovaná verze: {minimumVersion}+"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "Vyžaduje macOS. Funguje s Claude, Codex, Cursor a Grok, s účty z vašich běžných chatů. Kód mohou upravovat jen agenti, které bot spustí, a to v oddělených pracovních prostorech. Nemohou spouštět Git, sestavení ani testy."
 
 msgid "Resend invite"
 msgstr "Znovu odeslat pozvánku"
@@ -20595,6 +20644,9 @@ msgstr "Zkontrolovat tyto běhy v sekci Všechny běhy"
 
 msgid "Review thread…"
 msgstr "Vlákno revize…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "Před změnou agenta zkontrolujte, co si může nový poskytovatel přečíst."
 
 msgid "Review what this turn has changed so far"
 msgstr "Zkontrolovat, co tento tah zatím změnil"
@@ -22448,6 +22500,9 @@ msgstr "Přihlaste se jednou. Paradev udržuje připojení."
 msgid "Sign in to {0}"
 msgstr "Přihlaste se do {0}"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "Přihlaste se v prohlížeči k účtu {account}. Claude vytvoří pro boty token, který platí jeden rok. Vaše ostatní přihlášení zůstanou beze změny."
+
 msgid "Sign in to {label}"
 msgstr "Přihlásit se do {label}"
 
@@ -23412,6 +23467,9 @@ msgstr "Zastavit {name}"
 msgid "Stop all agent background processes"
 msgstr "Zastavit všechny procesy agentů na pozadí"
 
+msgid "Stop all bots"
+msgstr "Zastavit všechny boty"
+
 msgid "Stop and switch account"
 msgstr "Zastavit a přepnout účet"
 
@@ -23655,9 +23713,6 @@ msgstr "Přepnout účet"
 
 msgid "Switch account?"
 msgstr "Přepnout účet?"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "Přepněte agenta ve stejném chatu jedním kliknutím a zachovejte celou konverzaci."
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Přejděte z Orca na {companyName}"
@@ -24718,8 +24773,14 @@ msgstr "Nový agent si může vynechané zprávy přečíst, když je potřebuje
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "Nový agent naváže na celou konverzaci včetně nástrojů."
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "Nový poskytovatel může získat soukromé údaje z tohoto chatu. Před změnou zkontrolujte účet a historii."
+
 msgid "The next event starts a new chat, with a note."
 msgstr "Další událost zahájí nový chat s poznámkou."
+
+msgid "The next event starts a new chat, without a note."
+msgstr "Další událost zahájí nový chat bez poznámky."
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "Open-source pracovní prostor pro Claude Code, Codex a jakéhokoli agenta. Lokálně nebo v cloudu."
@@ -25161,6 +25222,9 @@ msgstr "Tento chat byl zastaven."
 
 msgid "This chat's rules"
 msgstr "Pravidla tohoto chatu"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "Tento účet Claude je odhlášený. Přihlaste se nebo vyberte jiný účet."
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "Tímto se zavře každá relace terminálu vaší organizace{runningCountSuffix} a spustí se čerstvý démon."
@@ -27788,6 +27852,12 @@ msgstr "Worktree pracovního prostoru není k dispozici"
 
 msgid "Workspaces"
 msgstr "Pracovní prostory"
+
+msgid "Workspaces per day"
+msgstr "Pracovní prostory za den"
+
+msgid "Workspaces start automatically."
+msgstr "Pracovní prostory se spouštějí automaticky."
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "Workspacy spuštěné z tohoto prostředí ji přestanou dostávat."

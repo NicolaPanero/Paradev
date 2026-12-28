@@ -76,6 +76,25 @@ test("a bot is quiet when it says so or asks, and its agents report to it", asyn
 	expect(forkEndsQuietly(ctx, place)).toBe(false);
 });
 
+test("a message of the user always gets its answer", async () => {
+	const fixture = forkBotFixture();
+	open.push(fixture);
+	const { bot, ctx, end, look, prompted, queue } = fixture;
+	const lastReply = "I cannot search the web.\n\nNothing to report.";
+	queue("Search the web", { source: "message" });
+	await look();
+	await prompted(1);
+	expect(
+		forkEndsQuietly(ctx, {
+			workspaceId: "home",
+			terminalId: "terminal-1",
+			lastReply,
+		}),
+	).toBe(false);
+	await end(lastReply);
+	expect(bot().lastReply).toBe("I cannot search the web.");
+});
+
 test("the quiet end of a turn frees the chat and notifies nobody", () => {
 	const events: string[] = [];
 	const terminalAgentStore = new TerminalAgentStore();

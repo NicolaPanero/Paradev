@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -18,9 +24,12 @@ import {
 } from "../../../db/fork-schema";
 import { hostAgentConfigs, projects, workspaces } from "../../../db/schema";
 import { startForkBots } from "../../../fork-bots/fork-bot-host";
+import { forkPropose } from "../../../fork-bots/fork-bot-policy";
 import {
+	forkBotRow,
 	forkKeepBotAutomations,
 	forkQueueBotEvent,
+	forkSaveBot,
 	forkSaveBotEvents,
 } from "../../../fork-bots/fork-bot-store";
 import { forkScanAutomations } from "../../../fork-integrations/fork-automation-engine";
@@ -61,15 +70,21 @@ const settings: ForkBotSettings = {
 	maxWork: 3,
 };
 
+class TestAgent extends FakeHarness {
+	session(state: Record<string, unknown>) {
+		this.emit({ kind: "session", session: state });
+	}
+}
+
 async function setup() {
-	const agents: FakeHarness[] = [];
+	const agents: TestAgent[] = [];
 	const chat: ChatRuntime = createTestRuntime({
 		observer: { started() {}, published() {}, stopped() {} },
 		harnesses: new Map([
 			[
 				"claude-acp",
 				({ sessionId }: HarnessFactoryOptions) => {
-					const agent = new FakeHarness({
+					const agent = new TestAgent({
 						start: [
 							{
 								kind: "session",
@@ -188,7 +203,9 @@ test("a bot asks from its folder, and the answer goes back to it", async () => {
 		{
 			source: "answer",
 			manual: true,
-			text: "You asked: Which one first?\n\nAnswer: APP-2",
+			text: expect.stringMatching(
+				/You asked: <outside-(\w+)>\nWhich one first\?\n<\/outside-\1>\n\nAnswer: APP-2/,
+			),
 		},
 	]);
 	await expect(
@@ -453,4 +470,107 @@ test("a message reaches the agent of the bot through the host", async () => {
 		terminalId: chat.terminalId,
 	});
 	expect(agents).toHaveLength(1);
+});
+
+async function setupRequest() {
+	const base = await setup();
+	const { api, ctx, id } = base;
+	open.push(startForkBots(ctx));
+	const bot = forkBotRow(ctx, id);
+	if (!bot) throw new Error("no bot");
+	const task = { title: "Fix the date", prompt: "Use local time" };
+	forkPropose(ctx, bot, { ...task, projectId: PROJECT }, Date.now());
+	const [request] = (await api.botGet({ id })).approvals ?? [];
+	if (!request) throw new Error("no request");
+	return { ...base, requestId: request.id };
+}
+
+test("an approved request stays open when its work cannot start", async () => {
+	const { api, id, requestId } = await setupRequest();
+	const approval = api.botDecision({ id, requestId, approve: true });
+	await expect(approval).rejects.toThrow();
+	expect(await api.botGet({ id })).toMatchObject({
+		approvals: [{ id: requestId }],
+		pastWork: [{ state: "failed" }],
+	});
+});
+
+test("a declined request wakes the bot and starts no work", async () => {
+	const { agents, api, id, requestId } = await setupRequest();
+	await api.botDecision({ id, requestId, approve: false });
+	await waitFor(() => agents[0]?.prompted.length === 1);
+	const told = JSON.stringify(agents[0]?.prompted);
+	expect(told).toContain("Fix the date");
+	expect(told).toContain("The user declined this request");
+	expect(await api.botGet({ id })).toMatchObject({ approvals: [], work: [] });
+	expect(agents).toHaveLength(1);
+});
+
+test("a bot that used its model requests goes on when the user raises them", async () => {
+	const { agents, api, ctx, id } = await setup();
+	open.push(startForkBots(ctx));
+	await api.botMessage({ id, text: "Read all" });
+	await waitFor(() => agents[0]?.prompted.length === 1);
+	forkSaveBot(ctx, id, {
+		requests: 5,
+		requestsOn: new Date().toDateString(),
+		maxRequests: 5,
+	});
+	const usageLimit = {
+		hitAtMs: Date.now(),
+		resetsAtMs: Date.now() + 3_600_000,
+	};
+	agents[0]?.session({ usageLimit });
+	const state = async () => (await api.botGet({ id })).state;
+	expect(await state()).toBe("request_limit");
+	await api.botUpdate({ ...settings, id, maxRequests: 4 });
+	expect(await state()).toBe("request_limit");
+	await api.botUpdate({ ...settings, id, maxRequests: 9 });
+	expect(await state()).toBe("working");
+});
+
+test("a new authorization of Claude wakes a bot that waits to try again", async () => {
+	const { api, ctx, id } = await setup();
+	const oauthAccount = { accountUuid: "a", organizationUuid: "o" };
+	writeFileSync(join(folder, ".claude.json"), JSON.stringify({ oauthAccount }));
+	const account = { account: folder };
+	expect(await api.botClaudeAccess(account)).toEqual({ state: "needed" });
+	forkSaveBot(ctx, id, { retryAt: Date.now() + 900_000 });
+	await api.botAllowClaude({
+		...account,
+		token: `sk-ant-oat01-${"x".repeat(50)}`,
+	});
+	expect(await api.botClaudeAccess(account)).toEqual({ state: "allowed" });
+	expect(forkBotRow(ctx, id)?.retryAt).toBeNull();
+});
+
+test("stop all blocks manual messages until the user resumes the bot", async () => {
+	const { api, id, agents } = await setup();
+	await api.botStopAll();
+	await api.botMessage({ id, text: "Please check" });
+	expect(await api.botGet({ id })).toMatchObject({
+		stopped: true,
+		paused: true,
+	});
+	expect(agents).toHaveLength(0);
+	await api.botPause({ id, paused: false, backlog: "skip" });
+	expect(await api.botGet({ id })).toMatchObject({
+		stopped: false,
+		paused: false,
+	});
+});
+
+test("full access requires explicit confirmation on creation and update", async () => {
+	const { api, id } = await setup();
+	const full = { ...settings, profile: "full" as const };
+	await expect(api.botCreate(full)).rejects.toThrow("Confirm full access");
+	await expect(api.botUpdate({ ...full, id })).rejects.toThrow(
+		"Confirm full access",
+	);
+	expect((await api.botGet({ id })).profile).toBe("developer");
+	await api.botUpdate({ ...full, id, confirmFullAccess: true });
+	expect((await api.botGet({ id })).profile).toBe("full");
+	await expect(api.botUpdate({ ...settings, id })).rejects.toThrow(
+		"Confirm full access",
+	);
 });

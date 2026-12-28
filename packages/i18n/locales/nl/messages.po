@@ -2044,9 +2044,6 @@ msgstr "Een betere ingebouwde browser: bekijk je wijzigingen en klik op elk elem
 msgid "A bot is an agent that you keep: it has a name, a role and a memory, and it always works in the same place."
 msgstr "Een bot is een agent die je houdt: hij heeft een naam, een rol en een geheugen, en hij werkt altijd op dezelfde plek."
 
-msgid "A bot wakes up for Jira issues, Sentry errors, pull requests and failed checks, or at fixed times. It asks you when it needs a decision."
-msgstr "Een bot wordt wakker voor Jira-issues, Sentry-fouten, pull requests en mislukte checks, of op vaste tijden. Hij vraagt het je als hij een beslissing nodig heeft."
-
 msgid "A breakdown by category is available for Claude."
 msgstr "Een uitsplitsing per categorie is beschikbaar voor Claude."
 
@@ -3614,6 +3611,9 @@ msgstr "Aanbevolen instellingen toepassen"
 msgid "Approve"
 msgstr "Goedkeuren"
 
+msgid "Approve each workspace before work starts."
+msgstr "Keur elke werkruimte goed voordat het werk begint."
+
 msgid "Approve edits"
 msgstr "Bewerkingen goedkeuren"
 
@@ -3628,6 +3628,9 @@ msgstr "Keur browsers die deze host mogen openen goed of trek ze in. Vergelijk d
 
 msgid "Approve this browser?"
 msgstr "Deze browser goedkeuren?"
+
+msgid "Approve workspace"
+msgstr "Werkruimte goedkeuren"
 
 msgid "approved"
 msgstr "heeft goedgekeurd"
@@ -4001,11 +4004,20 @@ msgstr "Autoriseren"
 msgid "Authorize {displayName}"
 msgstr "{displayName} autoriseren"
 
+msgid "Authorize again"
+msgstr "Opnieuw autoriseren"
+
+msgid "Authorize Claude for protected bots"
+msgstr "Claude autoriseren voor beveiligde bots"
+
 msgid "Authorize Paradev so your plugins, automations and triggers can act on your behalf."
 msgstr "Autoriseer Paradev zodat je plug-ins, automatiseringen en triggers namens jou kunnen handelen."
 
 msgid "Authorize Paradev to act on your behalf."
 msgstr "Geef Paradev toestemming om namens jou te handelen."
+
+msgid "Authorize this Claude account for protected bots, only once. Your browser opens and you sign in to the same account."
+msgstr "Autoriseer dit Claude-account voor beveiligde bots, één keer is genoeg. Je browser opent en je logt in bij hetzelfde account."
 
 msgid "Authorized browsers"
 msgstr "Goedgekeurde browsers"
@@ -5432,6 +5444,9 @@ msgstr "Bovenliggende map kiezen"
 
 msgid "Choose the project."
 msgstr "Kies het project."
+
+msgid "Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok."
+msgstr "Kies wat elke bot mag doen, keur zijn werkruimten goed en stop alle bots. Beveiligde bots werken met je accounts van Claude, Codex, Cursor en Grok."
 
 msgid "Choose what starts it."
 msgstr "Kies wat hem start."
@@ -8448,8 +8463,8 @@ msgstr "{0} verwijderen?"
 msgid "Delete {name}?"
 msgstr "{name} verwijderen?"
 
-msgid "Delete {name}? Its folder goes to the archive with its memory. The agents that work for it go on, and its automations stop."
-msgstr "{name} verwijderen? De map gaat met het geheugen naar het archief. De agents die voor deze bot werken gaan door, en de automatiseringen van de bot stoppen."
+msgid "Delete {name}? Its folder goes to the archive with its memory."
+msgstr "{name} verwijderen? De map en het geheugen worden gearchiveerd."
 
 msgid "Delete {projectName} from the host"
 msgstr "{projectName} van de host verwijderen"
@@ -9806,6 +9821,9 @@ msgstr "Gebeurtenissen gaan naar {onlyDevName}. Je krijgt alleen een bericht als
 
 msgid "Events go to the Dev that owns the trigger."
 msgstr "Gebeurtenissen gaan naar de Dev van wie de trigger is."
+
+msgid "Events wait until you resume it. Then it starts a new chat and knows only what is in its memory."
+msgstr "Events wachten tot je hem hervat. Daarna start hij een nieuwe chat en weet hij alleen wat in zijn geheugen staat."
 
 msgid "Events wait until you resume it. You can still write to it."
 msgstr "Events wachten tot je hem hervat. Je kunt hem nog steeds schrijven."
@@ -12021,6 +12039,9 @@ msgstr "Mensen bewerken of sturen de meeste gemergede diffs nog stevig bij."
 msgid "Humans write every line. Tools compile, lint, and complain. The keyboard is the factory."
 msgstr "Mensen schrijven elke regel. Tools compileren, linten en klagen. Het toetsenbord is de fabriek."
 
+msgid "I allow unrestricted access to this computer without approval."
+msgstr "Ik sta onbeperkte toegang tot deze computer toe zonder goedkeuring."
+
 msgid "I already use an IDE like Cursor, is this for me?"
 msgstr "Ik gebruik al een IDE zoals Cursor, is dit iets voor mij?"
 
@@ -12820,6 +12841,9 @@ msgstr "Hij kon een event niet afhandelen."
 msgid "It goes from the problem to the pull request. You look at the result."
 msgstr "Hij gaat van het probleem tot de pull request. Jij bekijkt het resultaat."
 
+msgid "It goes on by itself tomorrow. To go on now, raise the number of model requests in its settings."
+msgstr "Hij gaat morgen vanzelf verder. Wil je nu doorgaan, verhoog dan het aantal modelverzoeken in zijn instellingen."
+
 msgid "It goes on by itself when the limit ends. To go on now, give it another account or another agent."
 msgstr "Hij gaat vanzelf verder als de limiet afloopt. Wil je nu verder, geef hem dan een ander account of een andere agent."
 
@@ -12862,9 +12886,6 @@ msgstr "Hij heeft zichzelf gepauzeerd omdat hij nu niet kan werken. Los het prob
 msgid "It paused itself: {reason}"
 msgstr "Hij heeft zichzelf gepauzeerd: {reason}"
 
-msgid "It reads these projects and gives work to agents there. Each piece of work gets its own workspace."
-msgstr "Hij leest deze projecten en geeft agents daar werk. Elke klus krijgt een eigen werkruimte."
-
 msgid "It runs in the workspace after the change. When it fails, the agent repairs the code, at most {tries} times. Without it, only the review checks the result."
 msgstr "Wordt na de wijziging in de werkruimte uitgevoerd. Als het mislukt, repareert de agent de code, maximaal {tries} keer. Zonder dit controleert alleen de review het resultaat."
 
@@ -12880,6 +12901,9 @@ msgstr "Het duurt een paar minuten, en je kunt T3 Code geïnstalleerd laten terw
 msgid "It takes a few minutes. On Conductor Cloud? Start with the <0>cloud guide</0>."
 msgstr "Het duurt een paar minuten. Gebruik je Conductor Cloud? Begin met de <0>cloudgids</0>."
 
+msgid "It used its model requests for today"
+msgstr "Zijn modelverzoeken voor vandaag zijn op"
+
 msgid "It waits for a free agent: this computer is at its limit."
 msgstr "Wacht op een vrije agent: deze computer zit aan zijn limiet."
 
@@ -12891,9 +12915,6 @@ msgstr "De pagina opent zodra de verbinding terug is."
 
 msgid "It will reconnect on its own once the machine is back. Pull to check again."
 msgstr "De verbinding herstelt zich vanzelf zodra de machine terug is. Trek omlaag om opnieuw te controleren."
-
-msgid "It works on this computer, with the tools and the accounts of this agent and without asking for permissions."
-msgstr "Hij werkt op deze computer, met de tools en accounts van deze agent en zonder om toestemming te vragen."
 
 msgid "Italic"
 msgstr "Cursief"
@@ -14373,6 +14394,10 @@ msgstr "Leden kunnen rollen niet wijzigen"
 msgid "Memory"
 msgstr "Geheugen"
 
+msgctxt "What a bot remembers"
+msgid "Memory"
+msgstr "Geheugen"
+
 msgid "Memory files"
 msgstr "Geheugenbestanden"
 
@@ -14554,6 +14579,9 @@ msgstr "Minimumcontrast"
 msgid "Minimum events"
 msgstr "Minimaal aantal events"
 
+msgid "Minutes per task"
+msgstr "Minuten per taak"
+
 msgid "missed"
 msgstr "gemist"
 
@@ -14602,6 +14630,9 @@ msgstr "Model"
 
 msgid "Model context usage"
 msgstr "Contextgebruik van model"
+
+msgid "Model requests per day"
+msgstr "Modelverzoeken per dag"
 
 msgid "Model trends"
 msgstr "Modeltrends"
@@ -18801,6 +18832,15 @@ msgstr "Eigenschappen"
 msgid "Proposed change"
 msgstr "Voorgestelde wijziging"
 
+msgid "Protected bots can use this Claude account."
+msgstr "Beveiligde bots kunnen dit Claude-account gebruiken."
+
+msgid "Protected bots cannot use a Claude account with API billing. Choose another account, or set ANTHROPIC_API_KEY for the agent."
+msgstr "Beveiligde bots kunnen geen Claude-account met API-facturering gebruiken. Kies een ander account of stel ANTHROPIC_API_KEY in voor de agent."
+
+msgid "Protected bots work with Claude, Codex, Cursor and Grok. Choose one of them."
+msgstr "Beveiligde bots werken met Claude, Codex, Cursor en Grok. Kies er een van."
+
 msgid "Provide either id or slug"
 msgstr "Geef een id of een slug op"
 
@@ -19197,6 +19237,9 @@ msgstr "Lees het op je telefoon"
 
 msgid "Read MCP servers again"
 msgstr "MCP-servers opnieuw lezen"
+
+msgid "Read only"
+msgstr "Alleen lezen"
 
 msgctxt "Paradev tool"
 msgid "Read page"
@@ -19708,6 +19751,9 @@ msgstr "Goedkeuring intrekken"
 msgid "Remove attachment"
 msgstr "Bijlage verwijderen"
 
+msgid "Remove authorization"
+msgstr "Autorisatie verwijderen"
+
 msgid "Remove filter"
 msgstr "Filter verwijderen"
 
@@ -20107,6 +20153,9 @@ msgstr "Verplicht"
 
 msgid "Required version: {minimumVersion}+"
 msgstr "Vereiste versie: {minimumVersion}+"
+
+msgid "Requires macOS. Works with Claude, Codex, Cursor and Grok, with the accounts of your normal chats. Only the agents that the bot starts can edit code, in separate workspaces. They cannot run Git, builds or tests."
+msgstr "Vereist macOS. Werkt met Claude, Codex, Cursor en Grok, met de accounts van je gewone chats. Alleen de agents die de bot start, kunnen code bewerken, in aparte werkruimten. Ze kunnen geen Git, builds of tests uitvoeren."
 
 msgid "Resend invite"
 msgstr "Uitnodiging opnieuw versturen"
@@ -20595,6 +20644,9 @@ msgstr "Bekijk deze runs in Alle runs"
 
 msgid "Review thread…"
 msgstr "Reviewthread…"
+
+msgid "Review what the new provider can read before switching agents."
+msgstr "Controleer wat de nieuwe provider kan lezen voordat je van agent wisselt."
 
 msgid "Review what this turn has changed so far"
 msgstr "Bekijken wat deze beurt tot nu toe heeft gewijzigd"
@@ -22448,6 +22500,9 @@ msgstr "Eén keer inloggen. Paradev houdt de verbinding."
 msgid "Sign in to {0}"
 msgstr "Log in bij {0}"
 
+msgid "Sign in to {account} in the browser. Claude makes a token for the bots, which is valid for one year. Your other sign-ins stay the same."
+msgstr "Log in de browser in bij {account}. Claude maakt een token voor de bots, dat een jaar geldig is. Je andere logins blijven ongewijzigd."
+
 msgid "Sign in to {label}"
 msgstr "Inloggen bij {label}"
 
@@ -23412,6 +23467,9 @@ msgstr "{name} stoppen"
 msgid "Stop all agent background processes"
 msgstr "Alle achtergrondprocessen van agents stoppen"
 
+msgid "Stop all bots"
+msgstr "Alle bots stoppen"
+
 msgid "Stop and switch account"
 msgstr "Stoppen en account wisselen"
 
@@ -23655,9 +23713,6 @@ msgstr "Van account wisselen"
 
 msgid "Switch account?"
 msgstr "Van account wisselen?"
-
-msgid "Switch agent in the same chat with one click and keep the whole conversation."
-msgstr "Wissel met één klik van agent in dezelfde chat en behoud het hele gesprek."
 
 msgid "Switch from Orca to {companyName}"
 msgstr "Stap over van Orca naar {companyName}"
@@ -24718,8 +24773,14 @@ msgstr "De nieuwe agent kan de weggelaten berichten lezen wanneer dat nodig is."
 msgid "The new agent resumes the whole conversation, tools included."
 msgstr "De nieuwe agent hervat het hele gesprek, inclusief tools."
 
+msgid "The new provider may receive private data from this chat. Check the account and history before switching."
+msgstr "De nieuwe provider kan privégegevens uit deze chat ontvangen. Controleer het account en de geschiedenis voordat je wisselt."
+
 msgid "The next event starts a new chat, with a note."
 msgstr "Het volgende event start een nieuwe chat, met een notitie."
+
+msgid "The next event starts a new chat, without a note."
+msgstr "Het volgende event start een nieuwe chat, zonder notitie."
 
 msgid "The open-source workspace for Claude Code, Codex, and any agent. Locally or in the cloud."
 msgstr "De open-source werkruimte voor Claude Code, Codex en elke andere agent. Lokaal of in de cloud."
@@ -25161,6 +25222,9 @@ msgstr "Deze chat is gestopt."
 
 msgid "This chat's rules"
 msgstr "Regels van deze chat"
+
+msgid "This Claude account is signed out. Sign in, or choose another account."
+msgstr "Dit Claude-account is uitgelogd. Log in of kies een ander account."
 
 msgid "This closes every terminal session for your organization{runningCountSuffix} and starts a fresh daemon."
 msgstr "Hiermee wordt elke terminalsessie van je organisatie{runningCountSuffix} gesloten en start een verse daemon."
@@ -27788,6 +27852,12 @@ msgstr "Worktree van werkruimte niet beschikbaar"
 
 msgid "Workspaces"
 msgstr "Werkruimtes"
+
+msgid "Workspaces per day"
+msgstr "Werkruimten per dag"
+
+msgid "Workspaces start automatically."
+msgstr "Werkruimten starten automatisch."
 
 msgid "Workspaces started from this environment will stop receiving it."
 msgstr "Workspaces die vanuit deze omgeving starten, ontvangen deze niet meer."
