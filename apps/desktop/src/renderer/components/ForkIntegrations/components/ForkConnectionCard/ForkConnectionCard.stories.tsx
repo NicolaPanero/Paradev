@@ -75,3 +75,22 @@ export const SentryTokenExpired: Story = {
 		],
 	},
 };
+
+const jira: ForkConnection = {
+	...account,
+	id: "jira",
+	provider: "jira",
+	label: "Jira",
+	site: "https://acme.atlassian.net",
+	identity: { id: "2", login: "sam", name: "Sam", avatarUrl: null },
+};
+
+export const JiraConnected: Story = {
+	args: { provider: "jira" },
+	parameters: { connections: [jira] },
+};
+
+export const JiraOpenToAgents: Story = {
+	args: { provider: "jira" },
+	parameters: { connections: [{ ...jira, agentAccess: true }] },
+};

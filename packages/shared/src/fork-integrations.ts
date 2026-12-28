@@ -57,6 +57,8 @@ export interface ForkConnection {
 	expiresAt: number | null;
 	brokerUrl: string | null;
 	isDefault?: boolean;
+	/** The agents of this computer can use the account too. Only for Jira. */
+	agentAccess?: boolean;
 	revision?: number;
 }
 export interface ForkRepositoryRef {
@@ -212,7 +214,7 @@ export const FORK_PROVIDER_DEFINITIONS = {
 >;
 export type { ForkJiraBoardContext, ForkJiraColumn } from "./fork-jira-board";
 
-export const FORK_INTEGRATIONS_VERSION = 14;
+export const FORK_INTEGRATIONS_VERSION = 15;
 
 export const FORK_JIRA_KEEP = "__keep__";
 

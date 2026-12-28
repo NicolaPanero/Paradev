@@ -17,7 +17,7 @@ export interface ForkTicketField {
 	schema?: { type: string; items?: string; custom?: string };
 	allowedValues?: { id?: string; name?: string; value?: string }[];
 }
-interface CreateField extends Omit<ForkTicketField, "id"> {
+export interface ForkCreateField extends Omit<ForkTicketField, "id"> {
 	fieldId: string;
 	hasDefaultValue?: boolean;
 }
@@ -32,7 +32,7 @@ const OWN_FIELDS = [
 ];
 const SUMMARY_LENGTH = 255;
 
-async function createMetadata<T>(
+export async function forkCreateMetadata<T>(
 	jira: ForkJiraProvider,
 	connectionId: string,
 	path: string,
@@ -67,7 +67,7 @@ export async function forkTicketTypes(
 	connectionId: string,
 	projectKey: string,
 ): Promise<{ id: string; name: string }[]> {
-	const types = await createMetadata<{
+	const types = await forkCreateMetadata<{
 		id: string;
 		name: string;
 		subtask?: boolean;
@@ -82,17 +82,25 @@ export async function forkTicketTypes(
 		.map(({ id, name }) => ({ id, name }));
 }
 
-function createFields(
+export function forkCreateFields(
 	jira: ForkJiraProvider,
 	connectionId: string,
 	projectKey: string,
 	issueTypeId: string,
-): Promise<CreateField[]> {
-	return createMetadata<CreateField>(
+): Promise<ForkCreateField[]> {
+	return forkCreateMetadata<ForkCreateField>(
 		jira,
 		connectionId,
 		`${encodeURIComponent(projectKey)}/issuetypes/${encodeURIComponent(issueTypeId)}`,
 		"fields",
+	);
+}
+
+export function forkIsAskedField(field: ForkCreateField): boolean {
+	return (
+		field.required &&
+		!field.hasDefaultValue &&
+		!OWN_FIELDS.includes(field.fieldId)
 	);
 }
 
@@ -103,19 +111,14 @@ export async function forkTicketFields(
 	projectKey: string,
 	issueTypeId: string,
 ): Promise<ForkTicketField[]> {
-	const fields = await createFields(
+	const fields = await forkCreateFields(
 		jira,
 		connectionId,
 		projectKey,
 		issueTypeId,
 	);
 	return fields
-		.filter(
-			(field) =>
-				field.required &&
-				!field.hasDefaultValue &&
-				!OWN_FIELDS.includes(field.fieldId),
-		)
+		.filter(forkIsAskedField)
 		.map(({ fieldId, name, required, schema, allowedValues }) => ({
 			id: fieldId,
 			name,
@@ -158,7 +161,7 @@ export async function forkCreateTicket(
 		.slice(0, SUMMARY_LENGTH);
 	const values = { ...target.fields, ...input.fields };
 	const loadFields = async () =>
-		(await createFields(jira, connectionId, projectKey, issueTypeId)).map(
+		(await forkCreateFields(jira, connectionId, projectKey, issueTypeId)).map(
 			({ fieldId, ...field }) => ({ ...field, id: fieldId }),
 		);
 	const known = Object.keys(values).length > 0 ? await loadFields() : [];
@@ -174,7 +177,9 @@ export async function forkCreateTicket(
 					project: { key: projectKey },
 					issuetype: { id: issueTypeId },
 					summary,
-					description: markdownToAdf(input.description),
+					...(input.description
+						? { description: markdownToAdf(input.description) }
+						: {}),
 				},
 			},
 		);

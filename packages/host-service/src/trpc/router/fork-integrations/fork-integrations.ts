@@ -77,6 +77,7 @@ import { machineOnlyProcedure, queryProcedure, router } from "../../index";
 import { runAgentInWorkspace } from "../agents";
 import { createFromClone } from "../project/handlers";
 import { workspacesRouter } from "../workspaces/workspaces";
+import { forkJiraAgentProcedures } from "./fork-jira-agent-procedures";
 import { forkJiraAutomationProcedures } from "./fork-jira-automations";
 import { forkJiraBoardProcedures } from "./fork-jira-board-procedures";
 import { forkSentryProcedures } from "./fork-sentry-procedures";
@@ -205,6 +206,15 @@ export const forkConnectionsRouter = router({
 			jiraConfigured: rows.some((c) => c.provider === "jira" && c.enabled),
 		};
 	}),
+	setAgentAccess: local
+		.input(z.object({ id: connectionId, enabled: z.boolean() }))
+		.mutation(({ ctx, input }) => {
+			const { store, jira } = services(ctx);
+			return store.save({
+				...jira.assert(input.id),
+				agentAccess: input.enabled,
+			});
+		}),
 	verify: local
 		.input(z.object({ id: connectionId }))
 		.mutation(({ ctx, input }) => services(ctx).api.verify(input.id)),
@@ -882,6 +892,7 @@ export const forkScmRouter = router({
 		}),
 });
 export const forkTasksRouter = router({
+	...forkJiraAgentProcedures,
 	...forkJiraAutomationProcedures,
 	...forkJiraBoardProcedures,
 	...forkSentryProcedures,

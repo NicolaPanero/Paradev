@@ -129,6 +129,17 @@ export function adfToMarkdown(
 	return blockMarkdown(node).trim();
 }
 
+const LOST_IN_MARKDOWN = /^(media|extension|bodiedExtension|inlineExtension)/;
+
+/** Images, attachments and app content, which an edit in Markdown removes. */
+export function forkAdfHasMedia(node: AdfNode | null | undefined): boolean {
+	if (!node) return false;
+	return (
+		LOST_IN_MARKDOWN.test(node.type ?? "") ||
+		(node.content ?? []).some(forkAdfHasMedia)
+	);
+}
+
 const INLINE =
 	/(`[^`]+`)|(\*\*[^*]+\*\*)|(__[^_]+__)|(~~[^~]+~~)|(\*[^*\s][^*]*\*)|(_[^_\s][^_]*_)|(\[[^\]]+\]\([^)\s]+\))/;
 

@@ -55,6 +55,11 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   board e dettaglio; un trascinamento con più stati possibili chiede quale usare.
   Il dettaglio mostra i workspace collegati con azioni compatte; **Link existing
   workspace** cerca per nome, progetto o branch e riconosce quelli già collegati.
+  **Let agents use Jira** nella scheda di Jira, spento di default, permette agli
+  agenti di questo computer di leggere e modificare le issue con l’account
+  collegato. Usano i comandi `paradev fork-jira`, spiegati dalla skill inclusa
+  `fork-jira`: non serve un server MCP e il token resta nell’app. Dettagli:
+  [Jira for agents](docs/fork-integrations.md#jira-for-agents-integration-version-15).
   **Flows** nella barra laterale (anche dal pulsante in Tasks) porta un problema
   dall’analisi alla PR. Un flusso si crea con tre scelte: da dove parte (nuovo
   errore Sentry, nuova issue Jira o a mano), il progetto e quanto fa da solo.
@@ -1063,7 +1068,7 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   `forkIsQuietTurn` se avvisare a fine turno; `mount.ts` e `closedMidTurn.ts` lasciano
   al bot i suoi turni interrotti dalla chiusura dell’app (`forkReopenedChat.ts`);
   `project-deletion.ts` sposta le automazioni dei bot con `forkKeepBotAutomations`;
-  `middleware.ts` della CLI permette i comandi `fork-bots` senza login.
+  `middleware.ts` della CLI permette i comandi `fork-bots` e `fork-jira` senza login.
   `acpHarnesses.ts` avvia le chat protette con `forkBotSandbox`; `teardown.ts` e
   `setup-terminal.ts` saltano gli script dove ha scritto un agente protetto
   (`forkIsBotWorktree`); `liveSession.ts` mette nello stato della chat il segno

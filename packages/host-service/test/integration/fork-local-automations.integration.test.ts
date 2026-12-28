@@ -107,7 +107,7 @@ async function setup() {
 
 test("the host advertises the integration version the new desktop screens check", async () => {
 	const { host } = await setup();
-	expect(FORK_INTEGRATIONS_VERSION).toBe(14);
+	expect(FORK_INTEGRATIONS_VERSION).toBe(15);
 	const list = await host.trpc.forkConnections.list.query();
 	expect(list.version).toBe(FORK_INTEGRATIONS_VERSION);
 });

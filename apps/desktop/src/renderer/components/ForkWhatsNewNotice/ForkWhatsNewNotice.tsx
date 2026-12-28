@@ -40,7 +40,8 @@ export function ForkWhatsNewNotice() {
 				"Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok.",
 		}),
 		t({
-			message: "Review what the new provider can read before switching agents.",
+			message:
+				"Let agents read and change your Jira issues. This is off until you turn it on in Settings > Fork > Connections.",
 		}),
 		t({
 			message:
