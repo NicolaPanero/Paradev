@@ -31,9 +31,12 @@ Ogni gruppo usa un solo processo, un DOM condiviso ripulito tra i test,
 il preload che assegna una cartella Superset temporanea, una cartella personale
 vuota e fixture senza credenziali reali. Al primo fallimento termina con un errore.
 
-Senza cartella personale vuota il codice in prova trova gli account veri degli
-agenti e ne sposta le sessioni. Per lanciare `bun test` a mano su host-service o
-agent-setup imposta `HOME` su una cartella temporanea; non basta `CODEX_HOME`.
+Anche `test:fork:native` assegna una cartella personale temporanea prima di
+avviare Bun. Bun può conservare il valore iniziale di `os.homedir()` dopo una
+modifica di `HOME` nel preload. Per un singolo test manuale di host-service o
+agent-setup imposta `HOME` e `USERPROFILE` su una cartella temporanea prima di
+avviare `bun test`. Senza questa precauzione i test possono spostare sessioni
+dei profili personali.
 
 Per vedere i file selezionati:
 

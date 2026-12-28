@@ -8,6 +8,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 
+import { isolateForkTestHome } from "./test-home";
+
 const root = resolve(import.meta.dir, "../..");
 const suiteRoots = [
 	"scripts/fork",
@@ -123,7 +125,6 @@ if (process.argv.includes("--list")) {
 	// Code under test moves the sessions of the agent accounts that it finds.
 	const home = mkdtempSync(join(tmpdir(), "fork-test-home-"));
 	process.on("exit", () => rmSync(home, { recursive: true, force: true }));
-	const { CLAUDE_CONFIG_DIR, CODEX_HOME, ...inherited } = process.env;
 	for (const group of groups) {
 		if (!group.files.length)
 			throw new Error(`Empty fork test group: ${group.name}`);
@@ -148,12 +149,11 @@ if (process.argv.includes("--list")) {
 			cwd,
 			stdout: "inherit",
 			stderr: "inherit",
-			env: {
-				...inherited,
-				HOME: home,
+			env: isolateForkTestHome(join(home, String(groups.indexOf(group))), {
+				...process.env,
 				NODE_ENV: "test",
 				SKIP_ENV_VALIDATION: "1",
-			},
+			}),
 		});
 		const code = await child.exited;
 		if (code !== 0) process.exit(code);
