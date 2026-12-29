@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { ForkOnboardingConnections } from "renderer/components/ForkIntegrations/components/ForkOnboardingConnections/ForkOnboardingConnections";
 import { electronTrpc } from "renderer/lib/electron-trpc";
 import {
 	GitHubCliDialog,
@@ -15,7 +16,12 @@ import { useSetupStepRows } from "./providers/SetupStepRowsProvider";
 import { gitDetectionPolling } from "./utils/gitDetectionPolling";
 
 export const Route = createFileRoute("/_authenticated/onboarding/")({
-	component: SetupStepPage,
+	component: () => (
+		<div className="flex flex-col gap-6">
+			<SetupStepPage />
+			<ForkOnboardingConnections fallback={null} />
+		</div>
+	),
 });
 
 const PREREQ_POLL_MS = 4000;

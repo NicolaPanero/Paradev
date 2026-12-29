@@ -120,6 +120,7 @@ export function agentCliUnsupported(options: {
 
 export async function resolveAgentCli(options: {
 	binary: string;
+	command?: string;
 	minVersion: string;
 	install?: string;
 	upgrade?: string;
@@ -129,8 +130,9 @@ export async function resolveAgentCli(options: {
 	await awaitSandboxCheckout();
 	const env = await options.env();
 	options.signal?.throwIfAborted();
-	const command = agentCliCommand(options.binary, env);
+	const command = options.command ?? agentCliCommand(options.binary, env);
 	const found = await probeVersion(command, env, options.signal);
+	options.signal?.throwIfAborted();
 	if (
 		!found ||
 		(options.minVersion !== UNGATED_VERSION &&

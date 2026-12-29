@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SessionClient } from "@superset/chat/client";
 import {
-	deriveQueuedPrompts,
 	runningTurnId as findRunningTurnId,
 	isBlockingApproval,
 	latestSessionUsage,
@@ -30,6 +29,7 @@ import {
 import { ComposerDropZone } from "@superset/chat-ui/ComposerDropZone";
 import { MessageScroller } from "@superset/chat-ui/MessageScroller";
 import type { ComposerDraft } from "@superset/chat-ui/PromptInput";
+import { forkIsGuardedChat } from "@superset/shared/fork-integrations";
 import { ChatHistorySidebarScroller } from "@superset/ui/chat-history-sidebar";
 import { toast } from "@superset/ui/sonner";
 import { cn } from "@superset/ui/utils";
@@ -46,6 +46,7 @@ import { authClient } from "renderer/lib/auth-client";
 import { useWorkspaceEnvironmentDetails } from "renderer/routes/_authenticated/_dashboard/hooks/useWorkspaceEnvironment";
 import { useChatTurnSnapshotsEnabled } from "renderer/stores/chat-turn-snapshots";
 import type { OpenFile } from "../../../../../../types";
+import { useEarlierMessages } from "../../hooks/useEarlierMessages";
 import {
 	ChatPaneActionsProvider,
 	type OpenDiff,
@@ -53,6 +54,8 @@ import {
 	type OpenPage,
 	type TurnChangesSource,
 } from "../../providers/ChatPaneActionsProvider";
+import { ForkContextUsageProvider } from "../../providers/ForkContextUsageProvider";
+import { ForkMessageActionsProvider } from "../../providers/ForkMessageActionsProvider";
 import { TurnFailureActionsProvider } from "../../providers/TurnFailureActionsProvider";
 import type { ChatEditRequest, ChatForkTarget } from "../../types";
 import { buildChatHandoffTranscript } from "../../utils/chatHandoffTranscript";
@@ -98,6 +101,7 @@ import { TranscriptLoadState } from "./components/TranscriptLoadState";
 import { UsageLimitNotice } from "./components/UsageLimitNotice";
 import { useAgentSignIn } from "./hooks/useAgentSignIn";
 import { useFailureRecovery } from "./hooks/useFailureRecovery";
+import { useForkPromptQueue } from "./hooks/useForkPromptQueue";
 import { useLaunchPromptDelivered } from "./hooks/useLaunchPromptDelivered";
 import { useMainSend } from "./hooks/useMainSend";
 import { useMoveToBackground } from "./hooks/useMoveToBackground";
@@ -140,6 +144,7 @@ export function SessionView({
 	onSessionGone,
 	onStartNewChat,
 	onUserPrompt,
+	onTextBranch,
 	onSessionState,
 	onStartFailed,
 	openDiff,
@@ -172,7 +177,7 @@ export function SessionView({
 	pendingPrompts: UserContent[][];
 	onPendingPromptsSent: () => void;
 	onLaunchPromptDelivered?: () => void;
-	onSessionState?: (session: SessionState | null) => void;
+	onSessionState?: (session: SessionState | null, promptTitle?: string) => void;
 	/** The agent failed to start, before it answered anything. */
 	onStartFailed?: (failure: StartFailure | null) => void;
 	/** The mode the user picked, so a resumed session can start in it again. */
@@ -184,7 +189,15 @@ export function SessionView({
 	 * built here because only this view holds the timeline; a branch into
 	 * another worktree cannot resume the session and is told it instead.
 	 */
-	onFork?: ((target: ChatForkTarget, transcript: string) => void) | undefined;
+	onFork?:
+		| ((
+				target: ChatForkTarget,
+				transcript: string,
+				fromItemId?: string,
+				draftText?: string,
+		  ) => void)
+		| undefined;
+	onTextBranch?: (transcript: string, state: SessionState | undefined) => void;
 	canForkToWorktree?: boolean;
 	onEditMessage?: (request: ChatEditRequest) => void;
 	/** Restarts the agent and sends `prompt` once it is back. */
@@ -226,6 +239,11 @@ export function SessionView({
 		snapshotWorktree,
 		hostReady,
 	});
+	const {
+		sendPrompt,
+		prompts: displayedQueue,
+		outbox: displayedOutbox,
+	} = useForkPromptQueue(session, client);
 	const composerRef = useRef<ComposerHandle>(null);
 	const drawerRef = useRef<WorkDrawerHandle>(null);
 	const transcriptRef = useRef<TranscriptHandle>(null);
@@ -295,7 +313,19 @@ export function SessionView({
 		}
 	}, [outbox]);
 	useRestoreUnsentPrompts(draftKey, outbox, draftOf);
-	const shownSnapshot = useStoredHistory(storedSnapshot, session.snapshot);
+	const mergedStoredSnapshot = useStoredHistory(
+		storedSnapshot,
+		session.snapshot,
+	);
+	const earlier = useEarlierMessages(
+		workspaceId,
+		session.snapshot.session?.harnessSessionId,
+	);
+	const { withEarlier } = earlier;
+	const shownSnapshot = useMemo(
+		() => withEarlier(mergedStoredSnapshot),
+		[withEarlier, mergedStoredSnapshot],
+	);
 	const timeline = useTimeline(shownSnapshot, { nestChildItems: true });
 	const rail = useStableList(
 		useMemo(() => railMessages(timeline), [timeline]),
@@ -317,13 +347,14 @@ export function SessionView({
 		onSent: onPendingPromptsSent,
 		prompts: pendingPrompts,
 		ready: session.status === "ready",
-		sendPrompt: session.sendPrompt,
+		sendPrompt,
 	});
 
 	const sessionState = session.snapshot.session;
+	const promptTitle = rail.find((message) => message.role === "user")?.preview;
 	useEffect(() => {
-		onSessionState?.(sessionState ?? null);
-	}, [sessionState, onSessionState]);
+		onSessionState?.(sessionState ?? null, promptTitle);
+	}, [sessionState, promptTitle, onSessionState]);
 
 	const failedStart = useMemo(
 		() => (onStartFailed ? startFailure(session.snapshot, outbox) : null),
@@ -397,12 +428,7 @@ export function SessionView({
 	} = useWorkspaceEnvironmentDetails(workspaceId);
 	const { data: authSession } = authClient.useSession();
 	useLaunchPromptDelivered(session.snapshot.turns, onLaunchPromptDelivered);
-	const queuedPrompts = useStableList(
-		useMemo(
-			() => deriveQueuedPrompts({ items: snapshotItems }),
-			[snapshotItems],
-		),
-	);
+	const queuedPrompts = useStableList(displayedQueue);
 
 	const focusComposer = useCallback(() => composerRef.current?.focus(), []);
 	const insertSetupPrompt = useCallback(
@@ -432,23 +458,76 @@ export function SessionView({
 	const timelineRef = useRef(timeline);
 	timelineRef.current = timeline;
 	const snapshotRef = useRef(session.snapshot);
-	snapshotRef.current = session.snapshot;
+	snapshotRef.current = shownSnapshot;
 	const onForkRef = useRef(onFork);
 	onForkRef.current = onFork;
 	const agentLabelRef = useRef(agentLabel);
 	agentLabelRef.current = agentLabel;
 	// Every transcript row receives this, so a new identity re-renders them all.
 	const forkWithTranscript = useCallback(
-		(target: ChatForkTarget) =>
+		(target: ChatForkTarget, fromItemId?: string) => {
+			const snapshot = snapshotRef.current;
+			const item = fromItemId
+				? snapshot.items.get(fromItemId)?.item
+				: undefined;
 			onForkRef.current?.(
 				target,
-				buildChatHandoffTranscript(
-					timelineRef.current,
-					snapshotRef.current,
-					agentLabelRef.current ?? "Agent",
-				),
-			),
+				target === "worktree"
+					? buildChatHandoffTranscript(
+							timelineRef.current,
+							snapshot,
+							agentLabelRef.current ?? "Agent",
+							fromItemId,
+						)
+					: "",
+				snapshot.session?.forkAtMessage ? fromItemId : undefined,
+				item?.kind === "user_message"
+					? userMessageText(item as UserMessage)
+					: undefined,
+			);
+		},
 		[],
+	);
+	const messageActions = useMemo(
+		() => ({
+			nativeFork: session.snapshot.session?.forkAtMessage === true,
+			busy:
+				session.snapshot.session?.status !== "idle" ||
+				!!runningTurnId ||
+				!!held ||
+				session.outbox.length > 0 ||
+				queuedPrompts.length > 0 ||
+				!!session.snapshot.session?.backgroundTasks?.length,
+			textBranch: onTextBranch
+				? (itemId: string) => {
+						try {
+							onTextBranch(
+								buildChatHandoffTranscript(
+									timelineRef.current,
+									snapshotRef.current,
+									agentLabel ?? "Agent",
+									itemId,
+								),
+								snapshotRef.current.session ?? undefined,
+							);
+						} catch {
+							toast.error(t({ message: "Couldn't branch the conversation" }));
+						}
+					}
+				: undefined,
+		}),
+		[
+			session.snapshot.session?.forkAtMessage,
+			session.snapshot.session?.status,
+			runningTurnId,
+			held,
+			session.outbox.length,
+			queuedPrompts.length,
+			session.snapshot.session?.backgroundTasks?.length,
+			onTextBranch,
+			agentLabel,
+			t,
+		],
 	);
 	const agentSwitcher = useMemo<AgentSwitcher | undefined>(
 		() =>
@@ -473,7 +552,6 @@ export function SessionView({
 		cancelTurn,
 		loadOlder,
 		respondToApproval,
-		sendPrompt,
 		setConfigOption,
 		setMode,
 		stopBackgroundTask,
@@ -561,6 +639,26 @@ export function SessionView({
 		sendPrompt: sendKeepingDraft,
 		softSteer,
 	});
+	const canCompact = sessionState?.availableCommands?.some(
+		(command) => command.name === "compact",
+	);
+	const contextUsage = useMemo(
+		() => ({
+			usage: sessionState?.contextUsage,
+			running: sessionState?.status === "running",
+			compact: canCompact
+				? () =>
+						void onSend([{ type: "text", text: "/compact" }], {
+							steer: false,
+							draft: {
+								segments: [{ type: "text", text: "/compact" }],
+								attachments: [],
+							},
+						})
+				: undefined,
+		}),
+		[sessionState?.contextUsage, sessionState?.status, canCompact, onSend],
+	);
 	const {
 		focusedId: focusedSubagentId,
 		parentTitle: subagentParentTitle,
@@ -751,9 +849,9 @@ export function SessionView({
 	const transcriptOutbox = useMemo(
 		() =>
 			heldOutbox.length > 0
-				? [...sentOutbox.transcript, ...heldOutbox]
-				: sentOutbox.transcript,
-		[sentOutbox.transcript, heldOutbox],
+				? [...displayedOutbox, ...heldOutbox]
+				: displayedOutbox,
+		[displayedOutbox, heldOutbox],
 	);
 	const booting = sessionState?.status === "starting";
 	const openModelPicker = useCallback(
@@ -814,6 +912,7 @@ export function SessionView({
 			limit={usageLimit.limit}
 			modelLabel={usageLimit.modelLabel}
 			onRespond={usageLimit.respond}
+			fork={{ workspaceId, terminalId }}
 		/>
 	);
 	const setupRunningNotice = shownSetupNotice === "running" && (
@@ -835,6 +934,7 @@ export function SessionView({
 			getOpenFilePaths={getOpenFilePaths}
 			workspaceId={workspaceId}
 			worktreePath={worktreePath}
+			forkGuarded={forkIsGuardedChat(session.snapshot.session)}
 		>
 			<ComposerDropZone
 				className="flex h-full min-h-0 w-full min-w-0 flex-col"
@@ -883,27 +983,38 @@ export function SessionView({
 											queued={subagent.queued}
 										/>
 									) : (
-										<TurnFailureActionsProvider value={failureActions}>
-											<Transcript
-												approvals={approvals}
-												canForkToWorktree={canForkToWorktree}
-												groups={timeline}
-												hasOlder={session.hasOlder}
-												isActive={isActive}
-												onCloseFind={focusComposer}
-												onFork={onFork ? forkWithTranscript : undefined}
-												onLoadOlder={loadOlder}
-												onRequestItemBodies={session.requestItemBodies}
-												onRespond={onRespond}
-												onMessageRevealed={clearRevealMessage}
-												onQuote={quoteInComposer}
-												outbox={transcriptOutbox}
-												ref={transcriptRef}
-												revealMessageId={revealMessageId}
-												sessionId={client.sessionId}
-												snapshot={shownSnapshot}
-											/>
-										</TurnFailureActionsProvider>
+										<ForkMessageActionsProvider value={messageActions}>
+											<TurnFailureActionsProvider value={failureActions}>
+												<Transcript
+													approvals={approvals}
+													canForkToWorktree={canForkToWorktree}
+													groups={timeline}
+													hasOlder={session.hasOlder}
+													isActive={isActive}
+													onCloseFind={focusComposer}
+													onFork={
+														onFork &&
+														!runningTurnId &&
+														!held &&
+														queuedPrompts.length === 0 &&
+														session.outbox.length === 0
+															? forkWithTranscript
+															: undefined
+													}
+													onLoadOlder={loadOlder}
+													onRequestItemBodies={session.requestItemBodies}
+													onQuote={quoteInComposer}
+													onRespond={onRespond}
+													onMessageRevealed={clearRevealMessage}
+													outbox={transcriptOutbox}
+													ref={transcriptRef}
+													revealMessageId={revealMessageId}
+													sessionId={client.sessionId}
+													snapshot={shownSnapshot}
+													earlier={earlier}
+												/>
+											</TurnFailureActionsProvider>
+										</ForkMessageActionsProvider>
 									)}
 								</NestedItemsProvider>
 							</TranscriptPluginsProvider>
@@ -973,51 +1084,55 @@ export function SessionView({
 					queue={drawerQueue}
 					ref={drawerRef}
 				/>
-				<Composer
-					presetId={presetId}
-					sessionId={client.sessionId}
-					agentSwitcher={agentSwitcher}
-					availableCommands={sessionState?.availableCommands ?? NO_COMMANDS}
-					configOptions={sessionState?.configOptions ?? NO_CONFIG_OPTIONS}
-					onSetConfigOption={onSetConfigOption}
-					onModelPickerOpenChange={onModelPickerOpenChange}
-					modes={sessionState?.availableModes}
-					currentModeId={sessionState?.modeId}
-					onSetMode={onSetMode}
-					draftKey={subagent.draftKey}
-					dictationSendTarget={dictationSendTarget({
-						draftKey: subagent.draftKey,
-						session: sessionState,
-						loaded,
-						held: !!holdPrompt,
-						steer: softSteer,
-						runningTurnId: subagent.target ? null : runningTurnId,
-						approvals: subagent.target ? NO_APPROVALS : sendApprovals,
-					})}
-					draftPersisted={subagent.target === undefined}
-					inputRef={composerRef}
-					history={history}
-					isActive={isActive}
-					onCancelTurn={onCancelTurn}
-					escapeGoesBack={focusedSubagentId !== null}
-					onEnterDrawer={enterDrawer}
-					onSteerQueued={subagent.target ? undefined : steerFirstQueued}
-					onSend={subagent.onSend}
-					target={subagent.target}
-					onDraftBlocked={subagent.target ? onSubagentDraftBlocked : undefined}
-					onOpenHistory={onOpenHistory}
-					sessionUsage={sessionUsage}
-					turnRunning={runningTurnId !== null}
-					promptPending={heldOutbox.length > 0}
-					awaitingBackground={awaitingBackground}
-					terminalId={terminalId}
-					agentLabel={agentLabel}
-					onNewChat={onNewChat}
-					onFork={onFork ? forkWithTranscript : undefined}
-					canForkToWorktree={canForkToWorktree}
-					onOpenFind={focusedSubagentId ? undefined : openFind}
-					workspaceId={workspaceId}
-				/>
+				<ForkContextUsageProvider value={contextUsage}>
+					<Composer
+						presetId={presetId}
+						sessionId={client.sessionId}
+						agentSwitcher={agentSwitcher}
+						availableCommands={sessionState?.availableCommands ?? NO_COMMANDS}
+						configOptions={sessionState?.configOptions ?? NO_CONFIG_OPTIONS}
+						onSetConfigOption={onSetConfigOption}
+						onModelPickerOpenChange={onModelPickerOpenChange}
+						modes={sessionState?.availableModes}
+						currentModeId={sessionState?.modeId}
+						onSetMode={onSetMode}
+						draftKey={subagent.draftKey}
+						dictationSendTarget={dictationSendTarget({
+							draftKey: subagent.draftKey,
+							session: sessionState,
+							loaded,
+							held: !!holdPrompt,
+							steer: softSteer,
+							runningTurnId: subagent.target ? null : runningTurnId,
+							approvals: subagent.target ? NO_APPROVALS : sendApprovals,
+						})}
+						draftPersisted={subagent.target === undefined}
+						inputRef={composerRef}
+						history={history}
+						isActive={isActive}
+						onCancelTurn={onCancelTurn}
+						escapeGoesBack={focusedSubagentId !== null}
+						onEnterDrawer={enterDrawer}
+						onSteerQueued={subagent.target ? undefined : steerFirstQueued}
+						onSend={subagent.onSend}
+						target={subagent.target}
+						onDraftBlocked={
+							subagent.target ? onSubagentDraftBlocked : undefined
+						}
+						onOpenHistory={onOpenHistory}
+						sessionUsage={sessionUsage}
+						turnRunning={runningTurnId !== null}
+						promptPending={heldOutbox.length > 0}
+						awaitingBackground={awaitingBackground}
+						terminalId={terminalId}
+						agentLabel={agentLabel}
+						onNewChat={onNewChat}
+						onFork={onFork ? forkWithTranscript : undefined}
+						canForkToWorktree={canForkToWorktree}
+						onOpenFind={focusedSubagentId ? undefined : openFind}
+						workspaceId={workspaceId}
+					/>
+				</ForkContextUsageProvider>
 			</ComposerDropZone>
 		</ChatPaneActionsProvider>
 	);

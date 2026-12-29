@@ -10,6 +10,7 @@ import {
 export function RowAction({
 	ref,
 	className,
+	disabled,
 	icon: Icon,
 	label,
 	showLabel = false,
@@ -19,6 +20,7 @@ export function RowAction({
 }: {
 	ref?: Ref<HTMLButtonElement>;
 	className?: string;
+	disabled?: boolean;
 	icon: ComponentType<{ className?: string }>;
 	label: string;
 	showLabel?: boolean;
@@ -38,6 +40,7 @@ export function RowAction({
 							: ROW_ICON_ACTION_CLASSNAME,
 						className,
 					)}
+					disabled={disabled}
 					onClick={onClick}
 					ref={ref}
 					size="icon"

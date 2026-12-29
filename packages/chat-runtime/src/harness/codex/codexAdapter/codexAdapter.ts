@@ -10,7 +10,7 @@ import type {
 	Usage,
 	UserContent,
 } from "@superset/chat/protocol";
-import { isKnownItem } from "@superset/chat/protocol";
+import { isKnownItem, normalizePlanEntryStatus } from "@superset/chat/protocol";
 import { attachedFilesBlock } from "../../attachedFiles";
 import { EventQueue } from "../../eventQueue";
 import { PromptQueue } from "../../promptQueue";
@@ -412,7 +412,7 @@ export class CodexAdapter implements HarnessAdapter {
 					startedAtMs: this.now(),
 					entries: update.plan.map((step) => ({
 						text: step.step,
-						status: step.status === "inProgress" ? "in_progress" : step.status,
+						status: normalizePlanEntryStatus(step.status),
 					})),
 				},
 				update.turnId,

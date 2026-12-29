@@ -6,8 +6,7 @@ import { useLocalHostService } from "renderer/routes/_authenticated/providers/Lo
 import { useSettings } from "renderer/stores/settings";
 import { pdevUsageAccount } from "renderer/utils/usage/pdevUsageAccount";
 import { QUOTA_AGENT_ORDER } from "renderer/utils/usage/quotaAgentLabels";
-import { RailUsageRing } from "./components/RailUsageRing";
-import { selectRailUsage } from "./utils/selectRailUsage";
+import { ForkRailUsage } from "./components/ForkRailUsage";
 
 export function RailUsage() {
 	const navigate = useNavigate();
@@ -18,31 +17,28 @@ export function RailUsage() {
 	const hasVisibleProvider =
 		isShown &&
 		QUOTA_AGENT_ORDER.some((agent) => !hiddenProviders.includes(agent));
-	const { accounts } = useAgentAccounts(
+	const { quotaQuery } = useAgentAccounts(
 		hasVisibleProvider ? activeHostUrl : null,
 	);
 	const showsPdev =
 		useIsAgentPresetEnabled()("pdev") && !hiddenProviders.includes("pdev");
 	const pdev = useHostPdevUsage(isShown && showsPdev ? activeHostUrl : null);
 	if (!isShown) return null;
-	const entries = selectRailUsage(
-		accounts,
-		showsPdev && pdev.data ? pdevUsageAccount(pdev.data) : null,
-		preferences,
-	);
 
-	return entries.map((entry) => (
-		<RailUsageRing
-			key={`${entry.account.agent}:${entry.account.accountKey}`}
-			entry={entry}
-			onOpen={(accountKey) =>
-				entry.account.agent === "pdev"
+	return (
+		<ForkRailUsage
+			accounts={quotaQuery.data ?? []}
+			pdev={showsPdev && pdev.data ? pdevUsageAccount(pdev.data) : null}
+			preferences={preferences}
+			hostUrl={activeHostUrl}
+			onOpen={({ agent, accountKey }) =>
+				agent === "pdev"
 					? navigate({ to: "/settings/usage", search: {} })
 					: navigate({
-							to: "/settings/agents",
-							search: accountKey ? { accountKey } : {},
+							to: "/settings/local-agent-accounts",
+							search: { agent, accountKey },
 						})
 			}
 		/>
-	));
+	);
 }

@@ -47,6 +47,7 @@ import type { GitStatusSnapshotComputation } from "../../trpc/router/git/utils/g
 import { getGitStatusSnapshot } from "../../trpc/router/git/utils/git-status.ts";
 import type { GitStatusPartial } from "../../trpc/router/git/utils/git-status-partial/index.ts";
 import { getGitStatusPartial } from "../../trpc/router/git/utils/git-status-partial/index.ts";
+import { branchDeletionEligibility } from "../../trpc/router/workspace-cleanup/fork-branch-ownership";
 import { addBranchWorktree } from "../../trpc/router/workspace-creation/shared/add-branch-worktree.ts";
 import { listWorktreeBranches } from "../../trpc/router/workspace-creation/shared/branch-search.ts";
 import { enablePushAutoSetupRemote } from "../../trpc/router/workspace-creation/shared/git-config.ts";
@@ -492,11 +493,12 @@ export const gitDeleteBranchTask = defineWorkerTask<
 		branch: string;
 		expectedHead: string;
 		gitEnv: GitTaskEnv;
+		workspaceId?: string;
 	},
 	{ deleted: boolean }
 >({
 	type: "git/deleteLocalBranch",
-	handler: async ({ repoPath, branch, expectedHead, gitEnv }) => {
+	handler: async ({ repoPath, branch, expectedHead, gitEnv, workspaceId }) => {
 		const git = createUserSimpleGit(repoPath, { env: gitEnv });
 		// `branch --list` exits 0 whether or not the branch exists (empty
 		// output when absent), so an absent ref — renamed, pruned, or never
@@ -513,6 +515,11 @@ export const gitDeleteBranchTask = defineWorkerTask<
 		if (listed.trim() !== expectedHead) {
 			throw new Error("The branch moved during workspace deletion");
 		}
+		if (
+			!workspaceId ||
+			!(await branchDeletionEligibility(git, branch, workspaceId)).eligible
+		)
+			return { deleted: false };
 		await git.raw(["branch", "-D", "--", branch]);
 		return { deleted: true };
 	},
@@ -715,6 +722,16 @@ export const gitPushTask = defineWorkerTask<
 		const upstream = await resolveUpstream(git, branch);
 		const remoteUpstream = upstream?.remote === "." ? null : upstream;
 
+		if (remoteUpstream && linkedPrHeadBranch === remoteUpstream.remoteBranch) {
+			// A push default can point to a different repository than the PR.
+			await git.raw([
+				"push",
+				remoteUpstream.remote,
+				`HEAD:refs/heads/${linkedPrHeadBranch}`,
+			]);
+			return { ok: true };
+		}
+
 		if (remoteUpstream?.remoteBranch === branch) {
 			await git.raw(["push"]);
 			return { ok: true };
@@ -726,17 +743,6 @@ export const gitPushTask = defineWorkerTask<
 			remotes.find((r) => r.name === "origin")?.name ??
 			remotes[0]?.name;
 		if (!remote) return { ok: false, reason: "no-remote" };
-
-		if (remoteUpstream && linkedPrHeadBranch === remoteUpstream.remoteBranch) {
-			// PR checkout: the upstream deliberately points at the PR's head
-			// under a different local name. Push there and keep the tracking.
-			await git.raw([
-				"push",
-				remote,
-				`HEAD:refs/heads/${remoteUpstream.remoteBranch}`,
-			]);
-			return { ok: true };
-		}
 
 		// HEAD refspec avoids resolving the branch name as a local ref —
 		// more reliable in worktrees (mirrors v1's pushWithSetUpstream).

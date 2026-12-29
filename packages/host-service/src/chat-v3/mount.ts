@@ -27,6 +27,7 @@ import { HOST_CHAT_RESUME_MARKER_FILE } from "@superset/shared/host-version";
 import type { Hono, MiddlewareHandler } from "hono";
 import { trackChatAgentLaunched } from "../agent-launch-analytics";
 import type { HostDb } from "../db";
+import { forkWithoutBotTurns } from "../fork-bots/fork-bot-store";
 import { reportAttachmentResolveFailure } from "../sentry";
 import { storedChatConfig } from "../trpc/router/agents/agents";
 import { importCloudAttachments } from "../trpc/router/attachments/attachments";
@@ -37,6 +38,12 @@ import { chatAgentCommand, resolveAgentCli } from "./agentCli";
 import { buildChatAgentEnv } from "./agentEnv";
 import type { ChatAgentBridge } from "./chatAgentBridge";
 import { type ClosedMidTurnChat, createClosedMidTurn } from "./closedMidTurn";
+import {
+	pruneSessionEventsOnce,
+	pruneToolCallsOnce,
+} from "./forkJournalCleanup";
+import { quotaRecoveryNeedsManualResume } from "./forkQuotaRecoveryStore";
+import { forkResumeReopened } from "./forkReopenedChat";
 import { createGitCheckpoints } from "./gitCheckpoints";
 import { createAttachmentResolver } from "./resolveAttachment";
 import { createResolveCwd } from "./resolveCwd";
@@ -48,6 +55,9 @@ import {
 	resumeUnfinishedChats,
 	writeClosedChats,
 } from "./resumeAfterUpdate";
+import { withForkEmptyResume } from "./withForkEmptyResume";
+import { withForkMcpServers } from "./withForkMcpServers";
+import { withProjectFolders } from "./withProjectFolders";
 
 const RECORD_DEBOUNCE_MS = 300;
 
@@ -140,7 +150,12 @@ function harnessRegistry(
 		],
 		...acpHarnessEntries(db, resolveAttachment, agents),
 	];
-	return new Map(entries);
+	return new Map(
+		entries.map(([name, factory]) => [
+			name,
+			withForkEmptyResume(withForkMcpServers(withProjectFolders(db, factory))),
+		]),
+	);
 }
 
 export type ChatV3Mount = {
@@ -235,8 +250,11 @@ export function createChatV3Mount(options: {
 			observer,
 			checkpoints: createGitCheckpoints(),
 			onSessionChanged: options.onSessionChanged,
+			forkKeepLatestSessionEvent: true,
 			onAppend: options.onAppend,
 		});
+		pruneSessionEventsOnce(built.db, dirname(options.dbPath));
+		pruneToolCallsOnce(built.db, dirname(options.dbPath));
 		return built;
 	};
 
@@ -244,6 +262,7 @@ export function createChatV3Mount(options: {
 		runtime,
 		resolveCwd: createResolveCwd(options.db),
 		onChange: recordSoon,
+		forkResumeReopened: (chat) => forkResumeReopened(runtime(), chat),
 	});
 
 	return {
@@ -271,7 +290,10 @@ export function createChatV3Mount(options: {
 					`[chat-v3] resumed ${update.resumed} chat(s) after the update`,
 				);
 			}
-			const waiting = [...restoreClosedChats(closedChatsPath), ...update.offer];
+			const waiting = forkWithoutBotTurns(options.db, [
+				...restoreClosedChats(closedChatsPath),
+				...update.offer,
+			]);
 			for (const chat of waiting) {
 				closedChats.add(chat);
 				options.agents?.closedMidTurn(chat);
@@ -287,7 +309,14 @@ export function createChatV3Mount(options: {
 		resumeClosedMidTurn: () => closedChats.resume(),
 		keepClosedMidTurnPaused: () => closedChats.keepPaused(),
 		recordUnfinished: () => {
-			if (!built || !recordUnfinishedChats(built, markerPath)) {
+			if (
+				!built ||
+				!recordUnfinishedChats(
+					built,
+					markerPath,
+					quotaRecoveryNeedsManualResume,
+				)
+			) {
 				const recorded = recordClosed();
 				console.log(
 					`[chat-v3] shutdown: ${recorded} chat(s) to offer on the next launch`,

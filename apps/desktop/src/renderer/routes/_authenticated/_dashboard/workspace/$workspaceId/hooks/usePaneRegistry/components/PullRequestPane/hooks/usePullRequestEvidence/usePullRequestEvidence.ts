@@ -26,7 +26,11 @@ export function usePullRequestEvidence(
 		slugs.map((slug) =>
 			t.page.preview(
 				{ slug },
-				{ enabled, refetchInterval: 30_000, refetchOnWindowFocus: true },
+				{
+					enabled,
+					refetchInterval: 30_000,
+					refetchOnWindowFocus: true,
+				},
 			),
 		),
 	);

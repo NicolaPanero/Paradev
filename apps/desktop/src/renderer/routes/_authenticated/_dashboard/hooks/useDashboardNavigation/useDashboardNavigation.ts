@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useForkConnections } from "renderer/components/ForkIntegrations/hooks/useForkConnections";
 import { GATED_FEATURES, usePaywall } from "renderer/components/Paywall";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
@@ -19,6 +20,7 @@ export function useDashboardNavigation() {
 	const { gateFeature, hasAccess } = usePaywall();
 	const cloudUtils = cloudTrpc.useUtils();
 	const isChatSection = useIsChatSection();
+	const { jiraConfigured } = useForkConnections();
 
 	// Automations are Pro, but an org that already has some (a downgrade) can
 	// still reach the list to pause, edit, or delete them; the page gates the
@@ -63,21 +65,23 @@ export function useDashboardNavigation() {
 
 		isTasksOpen: !!matchRoute({ to: "/tasks", fuzzy: true }),
 		openTasks: () =>
-			gateFeature(GATED_FEATURES.TASKS, () => {
-				const tasksFilters = useTasksFilterStore.getState();
-				navigate({
-					to: "/tasks",
-					search: tasksSearchFromFilters({
-						tab: tasksFilters.tab,
-						assignee: tasksFilters.assignee,
-						label: tasksFilters.label,
-						search: tasksFilters.search,
-						typeTab: tasksFilters.typeTab,
-						projectFilters: tasksFilters.projectFilters,
-						includeClosedIssues: tasksFilters.includeClosedIssues,
+			jiraConfigured
+				? navigate({ to: "/tasks", search: { forkSource: "jira" } })
+				: gateFeature(GATED_FEATURES.TASKS, () => {
+						const tasksFilters = useTasksFilterStore.getState();
+						navigate({
+							to: "/tasks",
+							search: tasksSearchFromFilters({
+								tab: tasksFilters.tab,
+								assignee: tasksFilters.assignee,
+								label: tasksFilters.label,
+								search: tasksFilters.search,
+								typeTab: tasksFilters.typeTab,
+								projectFilters: tasksFilters.projectFilters,
+								includeClosedIssues: tasksFilters.includeClosedIssues,
+							}),
+						});
 					}),
-				});
-			}),
 
 		isPullRequestsOpen: !!matchRoute({ to: "/pull-requests", fuzzy: true }),
 		openPullRequests: () => {

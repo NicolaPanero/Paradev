@@ -56,6 +56,7 @@ import { getNotificationSourcesForPane } from "renderer/stores/notifications";
 import type { StoreApi } from "zustand/vanilla";
 import { NotificationStatusIndicator } from "../../components/NotificationStatusIndicator";
 import { RightPaneNewTab } from "../../components/RightPaneNewTab";
+import { WorkspaceGitStatusProvider } from "../../providers/WorkspaceGitStatusProvider";
 import {
 	getDocument,
 	useSharedFileDocument,
@@ -65,6 +66,7 @@ import {
 	type ChatPaneData,
 	type CommentPaneData,
 	type DevtoolsPaneData,
+	type DiffPaneData,
 	type FilePaneData,
 	NEW_TAB_PANE_KIND,
 	type PagePaneData,
@@ -84,13 +86,24 @@ import {
 	focusOrAddTerminalPane,
 	focusTerminalPane,
 } from "../../utils/focusTerminalPane";
+import {
+	consumeChatStopped,
+	markChatStopped,
+} from "../../utils/forkChatCloseIntent/forkChatCloseIntent";
+import { FORK_TASK_PANE_KIND } from "../../utils/forkTaskPane";
 import { openPagePaneInStore } from "../../utils/openPagePaneInStore";
 import { openPullRequestPaneInStore } from "../../utils/openPullRequestPaneInStore";
 import { replaceNewTabPane } from "../../utils/replaceNewTabPane";
 import { useAgentSessionLauncher } from "../useAgentSessionLauncher";
+import { useForkBackgroundChats } from "../useForkBackgroundChats";
 import type { OpenReviewDiff } from "../useReviewCommentNavigation";
 import type { TerminalLauncher } from "../useTerminalLauncher";
-import { AgentTerminalPane } from "./components/AgentTerminalPane";
+import { useWorkspaceFolders } from "../useWorkspaceFolders";
+import {
+	AgentSurfaceToggle,
+	AgentTerminalPane,
+	useAgentSurfaceSwitch,
+} from "./components/AgentTerminalPane";
 import { BrowserPane, BrowserPaneToolbar } from "./components/BrowserPane";
 import { ChangesListPane } from "./components/ChangesListPane";
 import { ChatPane } from "./components/ChatPane";
@@ -109,6 +122,10 @@ import { FilePane } from "./components/FilePane";
 import { FilePaneHeaderExtras } from "./components/FilePane/components/FilePaneHeaderExtras";
 import { FilesTreePane } from "./components/FilesTreePane";
 import { FileViewLayout } from "./components/FileViewLayout";
+import { ForkChatExtras } from "./components/ForkChatExtras";
+import { ForkChatOrigin } from "./components/ForkChatOrigin";
+import { ForkDiffRepoBar } from "./components/ForkDiffRepoBar";
+import { forkTaskPaneDefinition } from "./components/ForkTaskPane";
 import { MobilePane } from "./components/MobilePane";
 import { PagePane } from "./components/PagePane";
 import { PagePaneHeaderExtras } from "./components/PagePaneHeaderExtras";
@@ -209,10 +226,14 @@ export function usePaneRegistry({
 	const { t } = useLingui();
 	const { workspace } = useWorkspace();
 	const workspaceId = workspace.id;
+	const { workspaceKeyForPath } = useWorkspaceFolders(workspaceId);
+	const agentSurface = useAgentSurfaceSwitch(workspaceId);
+	const { park: parkChat } = useForkBackgroundChats(workspaceId, store);
 	const closeChatWithUndo = useUndoableChatClose({
 		workspaceId,
 		store,
 		linkedStores,
+		onExpire: parkChat,
 	});
 	const host = useWorkspaceHostTarget(workspaceId);
 	const desktopUrl =
@@ -264,9 +285,8 @@ export function usePaneRegistry({
 		onKilled: clearWorkspaceRunTerminal,
 	});
 
-	const { createNewAgentSession, focusAgentTerminal } = useAgentSessionLauncher(
-		{ workspaceId, store },
-	);
+	const { createNewAgentSession, openAgentChat, focusAgentTerminal } =
+		useAgentSessionLauncher({ workspaceId, store });
 	const forkIntoOtherSurface = useSurfaceFork(
 		workspaceId,
 		createNewAgentSession,
@@ -329,22 +349,25 @@ export function usePaneRegistry({
 								isActive={ctx.isActive}
 								pinned={Boolean(ctx.pane.pinned)}
 								showDirty={ctx.store !== rightStore}
-								workspaceId={workspaceId}
+								workspaceId={workspaceKeyForPath(data.filePath)}
 							/>
 						);
 					},
 					renderPane: (ctx: RendererContext<PaneViewerData>) => {
 						const inRightPane = ctx.store === rightStore;
+						const fileWorkspaceId = workspaceKeyForPath(
+							(ctx.pane.data as FilePaneData).filePath,
+						);
 						return (
 							<FileViewLayout
 								context={ctx}
-								workspaceId={workspaceId}
+								workspaceId={fileWorkspaceId}
 								showTree={inRightPane}
 								onSearch={onSearch}
 							>
 								<FilePane
 									context={ctx}
-									workspaceId={workspaceId}
+									workspaceId={fileWorkspaceId}
 									inRightPane={inRightPane}
 								/>
 							</FileViewLayout>
@@ -353,7 +376,9 @@ export function usePaneRegistry({
 					renderHeaderExtras: (ctx: RendererContext<PaneViewerData>) => (
 						<FilePaneHeaderExtras
 							context={ctx}
-							workspaceId={workspaceId}
+							workspaceId={workspaceKeyForPath(
+								(ctx.pane.data as FilePaneData).filePath,
+							)}
 							inRightPane={ctx.store === rightStore}
 						/>
 					),
@@ -445,15 +470,35 @@ export function usePaneRegistry({
 							className="flex min-w-0 items-center"
 						/>
 					),
-					renderPane: (ctx: RendererContext<PaneViewerData>) => (
-						<DiffPane
-							context={ctx}
-							mainStore={store}
-							workspaceId={workspaceId}
-							onOpenFile={onOpenFile}
-							onCreateNewAgentSession={createNewAgentSession}
-						/>
-					),
+					renderPane: (ctx: RendererContext<PaneViewerData>) => {
+						const { repoKey } = ctx.pane.data as DiffPaneData;
+						const pane = (
+							<DiffPane
+								context={ctx}
+								mainStore={store}
+								workspaceId={repoKey ?? workspaceId}
+								onOpenFile={onOpenFile}
+								onCreateNewAgentSession={createNewAgentSession}
+							/>
+						);
+						return (
+							<div className="flex h-full min-h-0 w-full flex-col">
+								<ForkDiffRepoBar context={ctx} workspaceId={workspaceId} />
+								<div className="min-h-0 flex-1">
+									{repoKey ? (
+										<WorkspaceGitStatusProvider
+											key={repoKey}
+											workspaceId={repoKey}
+										>
+											{pane}
+										</WorkspaceGitStatusProvider>
+									) : (
+										pane
+									)}
+								</div>
+							</div>
+						);
+					},
 					renderHeaderExtras: (ctx: RendererContext<PaneViewerData>) => (
 						<DiffPaneHeaderSlot
 							id={diffPaneActionsSlotId(ctx.pane.id)}
@@ -482,10 +527,9 @@ export function usePaneRegistry({
 							/>
 						);
 					},
-					getTitle: () =>
-						t({
-							message: "Terminal",
-						}),
+					getTitle: (pane) =>
+						(pane.data as TerminalPaneData).cliTitle ??
+						t({ message: "Terminal" }),
 					titleSource: (pane) =>
 						createTerminalTitleSource({
 							queryClient,
@@ -494,10 +538,17 @@ export function usePaneRegistry({
 							instanceId: pane.id,
 						}),
 					onAfterClose: (pane, closedPanes) => {
-						const { terminalId } = pane.data as TerminalPaneData;
-						if (
-							(pane.data as { agentSurface?: string }).agentSurface === "acp"
-						) {
+						const {
+							acpSessionId,
+							agentSurface: surface,
+							terminalId,
+						} = pane.data as TerminalPaneData;
+						// On the ACP surface the adapter is the only process the close has
+						// left to end: the pty was either stopped by the switch or — for a
+						// chat opened from the launcher — never started, and asking the
+						// host to kill an id it has never seen only logs a failure.
+						if (surface === "acp") {
+							if (acpSessionId) void parkChat(pane);
 							return;
 						}
 						const firstClosed = closedPanes.find(
@@ -558,6 +609,13 @@ export function usePaneRegistry({
 								<TerminalPaneHeaderExtras
 									workspaceId={workspaceId}
 									terminalId={terminalId}
+									fork={{
+										ctx,
+										paneData: data,
+										switchSurface: agentSurface.switchSurface,
+										openAgentChat,
+										createNewAgentSession,
+									}}
 									terminalInstanceId={ctx.pane.id}
 									onNewShell={() => startNewShell(ctx)}
 									onOpenSubagent={onOpenSubagent}
@@ -566,13 +624,20 @@ export function usePaneRegistry({
 						);
 					},
 					renderPane: (ctx: RendererContext<PaneViewerData>) => (
-						<AgentTerminalPane
+						<ForkChatExtras
 							ctx={ctx}
-							onOpenFile={onOpenFile}
-							onRevealPath={onRevealPath}
-							onNewShell={() => startNewShell(ctx)}
 							workspaceId={workspaceId}
-						/>
+							openAgentChat={openAgentChat}
+						>
+							<AgentTerminalPane
+								onSwitchSurface={agentSurface.switchSurface}
+								ctx={ctx}
+								onOpenFile={onOpenFile}
+								onRevealPath={onRevealPath}
+								onNewShell={() => startNewShell(ctx)}
+								workspaceId={workspaceId}
+							/>
+						</ForkChatExtras>
 					),
 					contextMenuActions: (_ctx, defaults) => {
 						const copyText = (text: string) => {
@@ -969,6 +1034,14 @@ export function usePaneRegistry({
 						};
 					},
 					onAfterClose: (pane) => {
+						const { terminalId } = pane.data as ChatPaneData;
+						if (consumeChatStopped(terminalId)) return;
+						if (
+							[store, ...(linkedStores ?? [])].some((candidate) =>
+								findTerminalPaneLocation(candidate.getState(), terminalId),
+							)
+						)
+							return;
 						if (!closeHeldCloudLaunch(pane)) closeChatWithUndo(pane);
 					},
 					insetsAside: true,
@@ -983,29 +1056,62 @@ export function usePaneRegistry({
 							}
 						/>
 					),
+					renderHeaderExtras: (ctx: RendererContext<PaneViewerData>) => {
+						const data = ctx.pane.data as ChatPaneData;
+						return (
+							<div className="flex items-center gap-1">
+								<ForkChatOrigin ctx={ctx} workspaceId={workspaceId} />
+								<AgentSurfaceToggle
+									pane={{ kind: "chat", data }}
+									onChange={(surface, agent) =>
+										void agentSurface.switchSurface(ctx, surface, agent)
+									}
+									workspaceId={workspaceId}
+								/>
+							</div>
+						);
+					},
 					renderPane: (ctx: RendererContext<PaneViewerData>) => (
-						<ChatPane
+						<ForkChatExtras
 							ctx={ctx}
-							onOpenDiff={onOpenDiff}
-							onOpenFile={onOpenFile}
-							onRevealPath={onRevealPath}
 							workspaceId={workspaceId}
-						/>
+							openAgentChat={openAgentChat}
+						>
+							<ChatPane
+								ctx={ctx}
+								onOpenDiff={onOpenDiff}
+								onOpenFile={onOpenFile}
+								onRevealPath={onRevealPath}
+								workspaceId={workspaceId}
+							/>
+						</ForkChatExtras>
 					),
 					contextMenuActions: (
 						_ctx: RendererContext<PaneViewerData>,
 						defaults: ContextMenuActionConfig<PaneViewerData>[],
-					) =>
-						defaults.map((d) =>
+					) => [
+						{
+							key: "stop-chat",
+							label: t({ message: "Stop" }),
+							onSelect: async (ctx: RendererContext<PaneViewerData>) => {
+								const data = ctx.pane.data as ChatPaneData;
+								if (
+									data.sessionId &&
+									!(await agentSurface.stopChat(data.sessionId))
+								)
+									return;
+								markChatStopped(data.terminalId);
+								ctx.store
+									.getState()
+									.closePane({ tabId: ctx.tab.id, paneId: ctx.pane.id });
+							},
+						},
+						...defaults.map((d) =>
 							d.key === "close-pane"
-								? {
-										...d,
-										label: t({
-											message: "Close Chat",
-										}),
-									}
+								? { ...d, label: t({ message: "Close Chat" }) }
 								: d,
 						),
+					],
 				},
 				comment: {
 					getIcon: (ctx: RendererContext<PaneViewerData>) => {
@@ -1080,6 +1186,7 @@ export function usePaneRegistry({
 								: d,
 						),
 				},
+				[FORK_TASK_PANE_KIND]: forkTaskPaneDefinition,
 				[SUBAGENT_PANE_KIND]: {
 					getIcon: () => <LuBot className="size-3.5" />,
 					getTitle: (pane) => {
@@ -1162,6 +1269,9 @@ export function usePaneRegistry({
 			store,
 			linkedStores,
 			workspaceId,
+			workspaceKeyForPath,
+			agentSurface,
+			parkChat,
 			startNewShell,
 			forkIntoOtherSurface,
 			closeChatWithUndo,
@@ -1177,6 +1287,7 @@ export function usePaneRegistry({
 			onRevealPath,
 			onSearch,
 			createNewAgentSession,
+			openAgentChat,
 			focusAgentTerminal,
 			queryClient,
 			t,

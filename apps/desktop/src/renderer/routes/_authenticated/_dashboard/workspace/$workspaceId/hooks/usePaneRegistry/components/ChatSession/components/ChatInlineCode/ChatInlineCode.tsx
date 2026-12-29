@@ -5,6 +5,7 @@ import { FileIcon } from "renderer/lib/fileIcons";
 import { isLocalPathText, pathFileName } from "renderer/lib/pathText";
 import { useIsInsideChatLink } from "../../providers/ChatLinkProvider";
 import { useChatPaneActions } from "../../providers/ChatPaneActionsProvider";
+import { useMessageFolders } from "../../providers/ForkMessageFoldersProvider";
 import { sandboxWorkspaceSource } from "../../utils/workspaceSource";
 import { FileLinkMenu } from "../FileLinkMenu";
 
@@ -17,6 +18,7 @@ const OPENABLE_CLASSNAME =
 export function ChatInlineCode(props: ComponentProps<typeof PlainInlineCode>) {
 	const { openLink } = useChatPaneActions();
 	const insideLink = useIsInsideChatLink();
+	const folders = useMessageFolders();
 	const text = typeof props.children === "string" ? props.children.trim() : "";
 	const fileName = pathFileName(text);
 	if (!fileName) return <PlainInlineCode {...props} />;
@@ -40,13 +42,18 @@ export function ChatInlineCode(props: ComponentProps<typeof PlainInlineCode>) {
 		if (!source || (event.key !== "Enter" && event.key !== " ")) return;
 		event.preventDefault();
 		const { left, bottom } = event.currentTarget.getBoundingClientRect();
-		openLink?.(source, {
-			metaKey: event.metaKey,
-			ctrlKey: event.ctrlKey,
-			shiftKey: event.shiftKey,
-			clientX: left,
-			clientY: bottom,
-		});
+		openLink?.(
+			source,
+			{
+				metaKey: event.metaKey,
+				ctrlKey: event.ctrlKey,
+				shiftKey: event.shiftKey,
+				clientX: left,
+				clientY: bottom,
+			},
+			undefined,
+			{ folders },
+		);
 	};
 	const chip = (
 		<code
@@ -60,7 +67,7 @@ export function ChatInlineCode(props: ComponentProps<typeof PlainInlineCode>) {
 				? {
 						role: "link",
 						tabIndex: 0,
-						onClick: (event) => openLink(source, event),
+						onClick: (event) => openLink(source, event, undefined, { folders }),
 						onKeyDown,
 					}
 				: {})}

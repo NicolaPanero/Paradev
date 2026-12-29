@@ -7,6 +7,7 @@ import { memo, type ReactNode, useMemo } from "react";
 import { env } from "renderer/env.renderer";
 import { pageLinkFinder } from "../../../../utils/pageLinks";
 import { CHAT_MARKDOWN } from "../../constants";
+import { ForkMessageFoldersProvider } from "../../providers/ForkMessageFoldersProvider";
 import { CODE_CARD_CLASSNAME } from "../ChatCodeBlock";
 import { PageLinkCard } from "../PageLinkCard";
 import { pageLinksByBlock } from "./utils/pageLinksByBlock";
@@ -116,7 +117,9 @@ export function MarkdownView({
 			)}
 			data-find-item={findItemId}
 		>
-			{blocks}
+			<ForkMessageFoldersProvider text={text}>
+				{blocks}
+			</ForkMessageFoldersProvider>
 		</div>
 	);
 }

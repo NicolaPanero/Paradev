@@ -535,7 +535,7 @@ export function PullRequestActions({
 														placeholder={t({
 															message: "Commit message (optional)",
 														})}
-														className="min-h-16 resize-none rounded-[0.625rem] border-border/60 bg-background/60 text-xs shadow-none"
+														className="max-h-40 min-h-16 resize-none overflow-y-auto rounded-[0.625rem] border-border/60 bg-background/60 text-xs shadow-none"
 													/>
 												</div>
 											)}

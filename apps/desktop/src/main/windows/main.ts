@@ -7,7 +7,10 @@ import log from "electron-log/main";
 import { createWindow } from "lib/electron-app/factories/windows/create";
 import { createTrpcContext } from "lib/trpc/context";
 import { createAppRouter } from "lib/trpc/routers";
-import { getProductDisplayName } from "main/lib/app-display-name";
+import {
+	getAppDisplayName,
+	getProductDisplayName,
+} from "main/lib/app-display-name";
 import { resolveDevWorkspaceName } from "main/lib/dev-workspace-name";
 import { getIconPath } from "main/lib/dock-icon";
 import { forwardFramePresses } from "main/lib/frame-press";
@@ -25,6 +28,8 @@ import {
 } from "../lib/app-state";
 import { browserManager } from "../lib/browser/browser-manager";
 import { attachEditContextMenu } from "../lib/edit-context-menu";
+import { attachForkImageContextMenu } from "../lib/fork-image-context-menu";
+import { attachForkWindowActivity } from "../lib/fork-window-activity";
 import { createApplicationMenu } from "../lib/menu";
 import { menuEmitter } from "../lib/menu-events";
 import { notificationsApp } from "../lib/notifications/server";
@@ -272,7 +277,7 @@ export async function createPlatformWindow({
 	const displayName = getProductDisplayName();
 	const windowTitle = workspaceName
 		? `${displayName} · ${workspaceName}`
-		: displayName;
+		: getAppDisplayName();
 
 	const window = createWindow({
 		id: "main",
@@ -320,6 +325,8 @@ export async function createPlatformWindow({
 
 	attachEditContextMenu(window.webContents);
 	forwardFramePresses(window);
+	attachForkImageContextMenu(window.webContents);
+	attachForkWindowActivity(window);
 
 	if (wasEmpty) {
 		startSharedServices();

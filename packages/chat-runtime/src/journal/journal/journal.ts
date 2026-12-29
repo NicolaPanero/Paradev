@@ -27,6 +27,8 @@ import {
 	type StoppedTurn,
 	strandedEvents,
 } from "../strandedEvents";
+import { keepLatestSessionEvent } from "./fork-session-prune";
+import { keepSettledToolCall } from "./fork-tool-call-prune";
 
 export type SessionHandoff = {
 	sourceSessionId: string;
@@ -48,6 +50,8 @@ export type ChatSessionChange = {
 
 export type ChatJournalOptions = {
 	onSessionChanged?: (change: ChatSessionChange) => void | Promise<void>;
+	/** Store only the newest session event, and drop superseded snapshots of settled tool calls. */
+	forkKeepLatestSessionEvent?: boolean;
 	/** Every durable event appended on this host, once it is written. Imported events are not reported. */
 	onAppend?: (envelope: DurableEnvelope) => void;
 };
@@ -133,8 +137,16 @@ export class ChatJournal {
 					eventJson: JSON.stringify(parsed),
 				})
 				.run();
+			if (parsed.type === "session" && this.options.forkKeepLatestSessionEvent)
+				keepLatestSessionEvent(this.db, sessionId, cache.epoch, seq);
+			if (this.options.forkKeepLatestSessionEvent)
+				keepSettledToolCall(this.db, sessionId, cache.epoch, seq, parsed);
 			writeSessionProjection(this.db, sessionId, {
 				status: next.status,
+				...(parsed.type === "session" &&
+				parsed.session.harnessSessionId !== undefined
+					? { harnessSessionId: parsed.session.harnessSessionId }
+					: {}),
 				title: next.title,
 				harnessSessionId: next.harnessSessionId,
 				queuedCount: next.queuedItemIds.size,

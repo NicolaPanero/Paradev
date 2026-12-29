@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { projects, workspaces } from "../../../../db/schema";
+import { forkIsBotWorktree } from "../../../../fork-bots/fork-bot-worktrees";
 import {
 	chainPhases,
 	invalidConfigCommand,
@@ -7,7 +8,10 @@ import {
 } from "../../../../runtime/setup/config";
 import { trackConfigResolved } from "../../../../runtime/setup/track-config-resolved";
 import { isRemoteUser } from "../../../../terminal/remote-user";
-import { createTerminalSessionInternal } from "../../../../terminal/terminal";
+import {
+	createTerminalSessionInternal,
+	renameTerminalSession,
+} from "../../../../terminal/terminal";
 import type { HostServiceContext } from "../../../../types";
 import type { TerminalDescriptor } from "./types";
 
@@ -42,6 +46,8 @@ interface StartSetupTerminalResult {
 export async function startSetupTerminalIfPresent(
 	args: StartSetupTerminalArgs,
 ): Promise<StartSetupTerminalResult> {
+	if (forkIsBotWorktree(args.ctx.db, args.workspaceId))
+		return { terminal: null, warning: null, chained: false };
 	const row = args.ctx.db
 		.select({
 			worktreePath: workspaces.worktreePath,
@@ -97,6 +103,14 @@ export async function startSetupTerminalIfPresent(
 			warning: `Failed to start setup terminal: ${result.error}`,
 			chained: false,
 		};
+	}
+
+	if (!args.chainCommand) {
+		renameTerminalSession({
+			terminalId,
+			customTitle: "Workspace Setup",
+			db: args.ctx.db,
+		});
 	}
 
 	return {

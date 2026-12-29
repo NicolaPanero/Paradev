@@ -567,6 +567,27 @@ call that on iOS.
 
 **Removing:** drop the patch when upstream keeps the session after `finish`.
 
+## @agentclientprotocol/claude-agent-acp (`@agentclientprotocol%2Fclaude-agent-acp@0.107.0.patch`)
+
+**Why:** Superset++ shows a `/context`-style breakdown for Claude chats. The
+adapter calls the SDK's `getContextUsage()` only internally and offers clients
+no way to ask for it.
+
+**What it changes** (`dist/superset-context-usage.js`, `dist/v1/acp-agent.js`,
+`dist/v2/agent.js`): adds the request
+`_superset/context_usage` `{ sessionId }`, answered with
+`{ usage: SDKControlGetContextUsageResponse | null }` from
+`query.getContextUsage({ detail: "summary" })`. `summary` uses local estimates
+and makes no token-count API calls. The answer is `null` after 5 seconds, for
+an unknown session, or when the SDK throws. The client asks only when the
+popover opens and the session is idle, so the request never waits behind a
+turn or blocks chat loading. Agents without the method answer "method not
+found" and the UI shows the total only.
+
+**On upgrade:** re-create the patch with `bun patch` for the new version, or
+drop it if the adapter starts to expose context usage itself.
+
+**Guard test:** `packages/host-service/src/chat-v3/fork-claude-acp-patch.test.ts`.
 ## @better-auth/oauth-provider (`@better-auth%2Foauth-provider@<version>.patch`)
 
 **Why:** the token endpoint rotates the refresh token on every refresh. When a

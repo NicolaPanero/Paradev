@@ -3,6 +3,7 @@ import {
 	createWorkspaceStore,
 	type WorkspaceState,
 } from "@superset/panes";
+import { isForkSetupTerminal } from "renderer/lib/fork-settings-visibility";
 import type {
 	ChatPaneData,
 	PaneViewerData,
@@ -36,6 +37,7 @@ interface AppendArgs {
 	linked?: readonly (WorkspaceState<PaneViewerData> | undefined)[];
 	terminals: Array<{ terminalId: string; label?: string }>;
 	agents: AgentLaunchResult[];
+	hideSetupTerminals?: boolean;
 }
 
 interface PaneLaunch {
@@ -61,12 +63,14 @@ export function appendLaunchesToPaneLayout({
 	linked = [],
 	terminals,
 	agents,
+	hideSetupTerminals = false,
 }: AppendArgs): WorkspaceState<PaneViewerData> {
-	const terminalLabels = new Map(
-		terminals.map((entry) => [entry.terminalId, entry.label]),
+	const visibleTerminals = terminals.filter(
+		(entry) => !hideSetupTerminals || !isForkSetupTerminal(entry),
 	);
-	// A wait-for-setup chained agent reuses the setup terminal, so its result
-	// carries the same session id — it gets one tab with the setup label.
+	const terminalLabels = new Map(
+		visibleTerminals.map((entry) => [entry.terminalId, entry.label]),
+	);
 	const agentLaunches = agents.flatMap((entry): PaneLaunch[] => {
 		if (!entry.ok) return [];
 		if (!entry.chatSessionId) {
@@ -98,7 +102,9 @@ export function appendLaunchesToPaneLayout({
 	const claims = agentPaneClaims([existing, ...linked]);
 	const launches = [
 		...agentLaunches,
-		...terminals.map((entry) => terminalLaunch(entry.terminalId, entry.label)),
+		...visibleTerminals.map((entry) =>
+			terminalLaunch(entry.terminalId, entry.label),
+		),
 	].filter((launch) => {
 		const keys = {
 			terminalIds: [launch.sessionId],

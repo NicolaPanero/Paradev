@@ -173,6 +173,7 @@ export interface WorkspacePullRequestHistory {
 
 export interface PullRequestRuntimeManagerOptions {
 	onGitHubConnectivity?: (event: GitHubConnectivityEvent) => void;
+	onBranchChanged?: (workspaceId: string, branch: string) => void;
 	db: HostDb;
 	execGh: ExecGh;
 	git: GitFactory;
@@ -322,6 +323,7 @@ export class PullRequestRuntimeManager {
 		worktreePath: string,
 	) => Promise<WorkspaceRefsSnapshot>;
 	private readonly worktreeExists: (worktreePath: string) => boolean;
+	private readonly onBranchChanged?: PullRequestRuntimeManagerOptions["onBranchChanged"];
 	// Worktrees deleted out from under us (external `rm`, crashed teardown).
 	// While a workspace is listed here, sync attempts cost one existsSync and
 	// spawn no git; the probe timer re-enters the normal sync path when the
@@ -345,6 +347,7 @@ export class PullRequestRuntimeManager {
 			options.readWorkspaceRefs ??
 			(async (worktreePath) => readWorkspaceRefs(await this.git(worktreePath)));
 		this.worktreeExists = options.worktreeExists ?? existsSync;
+		this.onBranchChanged = options.onBranchChanged;
 	}
 
 	start() {
@@ -947,6 +950,9 @@ export class PullRequestRuntimeManager {
 				// read; a tombstone's branch/PR link is frozen.
 				.where(and(eq(workspaces.id, workspace.id), notTombstoned))
 				.run();
+
+			if (branch !== workspace.branch)
+				this.onBranchChanged?.(workspace.id, branch);
 
 			return workspace.projectId;
 		} catch (error) {

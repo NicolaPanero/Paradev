@@ -1,12 +1,10 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { presetForAcpHarness } from "@superset/chat/core";
 import type { HarnessFactory } from "@superset/chat-runtime";
 import type { HostDb } from "../db";
 import { ACP_HARNESSES } from "./acpCatalogue";
-import { resolveAgentCli } from "./agentCli";
-import { buildChatAgentEnv } from "./agentEnv";
 import { agentLoginCommand } from "./agentLogin";
+import { resolveForkAcpCli } from "./forkAcpLaunch";
 
 function resolveAdapterEntry(packageName: string): string {
 	const moduleRequire = createRequire(import.meta.url);
@@ -29,32 +27,15 @@ export async function resolveAcpLaunch(
 ) {
 	const entry = ACP_HARNESSES[options.harness];
 	if (!entry) throw new Error("Unsupported ACP harness");
-	const cli = await resolveAgentCli({
-		binary: entry.binary,
-		signal,
-		minVersion: entry.minVersion,
-		install: entry.install,
-		upgrade: entry.upgrade,
-		env: () =>
-			buildChatAgentEnv({
-				db,
-				cwd: options.cwd,
-				workspaceId: options.scopeId,
-				projectId,
-				terminalId: options.terminalId,
-				agentConfigId: options.agentConfigId,
-				presetId: presetForAcpHarness(options.harness) ?? entry.binary,
-			}),
-	});
+	const cli = await resolveForkAcpCli(db, entry, options, projectId, signal);
 	const env = withEnvDefaults(cli.env, entry.envDefaults);
 	const loginCommand = agentLoginCommand(entry.binary, env);
 	const identity = { command: cli.command, version: cli.version };
-	if (!entry.adapter)
-		return { ...cli, env, args: entry.args, loginCommand, identity };
+	if (!entry.adapter) return { ...cli, env, loginCommand, identity };
 	return {
 		identity,
 		command: process.execPath,
-		args: [resolveAdapterEntry(entry.adapter), ...entry.args],
+		args: [resolveAdapterEntry(entry.adapter), ...cli.args],
 		env: {
 			...env,
 			...entry.adapterEnv,

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { forkPullRequestIdentity } from "renderer/lib/fork-pull-request-ref";
 import type { OpenPullRequestPane } from "renderer/lib/github/openPullRequestLink";
 import { usePullRequestPaneIntent } from "renderer/stores/pull-request-pane-intent";
 
@@ -24,7 +25,11 @@ export function usePullRequestPaneIntentOpener({
 		const intent = usePullRequestPaneIntent.getState().consume(workspaceId);
 		if (!intent) return;
 		openPullRequestPane(
-			{ repoFullName: intent.repoFullName, number: intent.number },
+			{
+				...forkPullRequestIdentity(intent),
+				repoFullName: intent.repoFullName,
+				number: intent.number,
+			},
 			intent.placement,
 		);
 	}, [pendingIntent, workspaceId, isLayoutReady, openPullRequestPane]);

@@ -28,8 +28,13 @@ import {
 } from "react-icons/hi2";
 import { LuGitBranch, LuKeyboard, LuLink } from "react-icons/lu";
 import type { SettingsSection } from "renderer/stores/settings-state";
+import {
+	FORK_SETTINGS_SECTION_GROUPS,
+	type ForkSettingsRoute,
+} from "./fork-settings-sections";
 
 export type SettingsRoute =
+	| ForkSettingsRoute
 	| "/settings/mobile"
 	| "/settings/account"
 	| "/settings/connections"
@@ -77,6 +82,7 @@ export interface SettingsSectionGroup {
 
 /** The settings sidebar and the command palette both list these. */
 export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
+	...FORK_SETTINGS_SECTION_GROUPS,
 	{
 		label: msg({
 			message: "Personal",

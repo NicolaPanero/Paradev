@@ -35,6 +35,7 @@ export type ChatRuntimeOptions = {
 	bootstrapLimit?: number;
 	dedupeCapacity?: number;
 	onSessionChanged?: ChatJournalOptions["onSessionChanged"];
+	forkKeepLatestSessionEvent?: boolean;
 	onAppend?: ChatJournalOptions["onAppend"];
 	usageLimitGraceMs?: number;
 };
@@ -61,6 +62,7 @@ export function createChatRuntime(options: ChatRuntimeOptions): ChatRuntime {
 	});
 	const journal = new ChatJournal(db, {
 		onSessionChanged: options.onSessionChanged,
+		forkKeepLatestSessionEvent: options.forkKeepLatestSessionEvent,
 		onAppend: options.onAppend,
 	});
 	journal.settleAllStranded(Date.now());

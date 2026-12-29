@@ -53,6 +53,7 @@ export function useLaunchSelection({
 	return {
 		choices,
 		selection,
+		saved: { model: savedModel, effort: savedEffort },
 		setModel,
 		setEffort,
 		launchModel: selection.launchModel,

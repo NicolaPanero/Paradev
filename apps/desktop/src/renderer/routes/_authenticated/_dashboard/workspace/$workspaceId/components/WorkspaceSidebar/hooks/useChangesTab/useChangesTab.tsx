@@ -16,6 +16,8 @@ export interface SelectedDiffTarget {
 	path: string;
 	/** Disambiguates a path present in several sections (staged + unstaged). */
 	changeKey?: string;
+	/** Extra project folder the diff belongs to; absent means the main repo. */
+	repoKey?: string;
 }
 
 interface UseChangesTabParams {
@@ -97,6 +99,22 @@ export function useChangesTab({
 	// unstaged). Under the default scope that is the top-bar control's total;
 	// a narrower scope (uncommitted, one commit, a range) counts what the tab
 	// lists instead.
+	// Query results are new objects on every render; pass stable views so the
+	// memoized list skips renders that change nothing it shows.
+	const statusView = useMemo(
+		() => ({
+			data: status.data,
+			isFetching: status.isFetching,
+			isLoading: status.isLoading,
+		}),
+		[status.data, status.isFetching, status.isLoading],
+	);
+	const commitsView = useMemo(() => ({ data: commits.data }), [commits.data]);
+	const branchesView = useMemo(
+		() => ({ data: branches.data }),
+		[branches.data],
+	);
+
 	const changedPathCount = useMemo(
 		() => new Set(files.map((file) => file.path)).size,
 		[files],
@@ -105,9 +123,9 @@ export function useChangesTab({
 	const content = (
 		<ChangesTabContent
 			workspaceId={workspaceId}
-			status={status}
-			commits={commits}
-			branches={branches}
+			status={statusView}
+			commits={commitsView}
+			branches={branchesView}
 			filter={filter}
 			viewMode={viewMode}
 			baseBranch={baseBranch}

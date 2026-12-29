@@ -76,7 +76,9 @@ export function useUploadAttachments(workspaceId: string) {
 		}
 		const deps = createAttachmentDeps({ host, route, worktreePath });
 		uploads.sync(
-			asParts(attached.current).filter((file) => file.size <= partCap(route)),
+			asParts(attached.current).filter(
+				(file) => file.size <= partCap(route, deps),
+			),
 			{
 				route,
 				start: (file, index, signal) =>

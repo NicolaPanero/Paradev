@@ -12,7 +12,13 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { accountQuotaProviderMs } from "@superset/shared/fork-account-usage";
 import { refreshClaudeLogin } from "./claude-login-refresh";
+import {
+	quotaFetch,
+	quotaResponseTiming,
+	tightenQuotaFetch,
+} from "./fork-quota-fetch";
 import { localClaudeToken } from "./local-claude-token";
 import {
 	discoverClaudeProfiles,
@@ -356,8 +362,14 @@ async function discoverClaudeCredentials(): Promise<{
 
 	const byToken = new Map<string, ClaudeOauthCredential>();
 	for (const credential of [defaultCredential, ...explicit, ...profiled]) {
-		if (credential && !byToken.has(credential.accessToken)) {
-			byToken.set(credential.accessToken, credential);
+		if (
+			credential &&
+			!byToken.has(`${credential.selection ?? ""}:${credential.accessToken}`)
+		) {
+			byToken.set(
+				`${credential.selection ?? ""}:${credential.accessToken}`,
+				credential,
+			);
 		}
 	}
 	// Profiles with an identity but no readable credential (logged out, or a
@@ -382,6 +394,8 @@ interface ClaudeUsageResponse {
 	five_hour?: ClaudeUsageWindow;
 	seven_day?: ClaudeUsageWindow;
 	seven_day_sonnet?: ClaudeUsageWindow;
+	seven_day_opus?: ClaudeUsageWindow;
+	seven_day_haiku?: ClaudeUsageWindow;
 	limits?: Array<{
 		kind?: string;
 		percent?: number;
@@ -405,7 +419,7 @@ function toWindow(
 	return {
 		id,
 		label,
-		usedPercent: Math.max(0, Math.round(window.utilization)),
+		usedPercent: Math.max(0, window.utilization),
 		resetsAt: window.resets_at ? new Date(window.resets_at) : null,
 	};
 }
@@ -422,6 +436,13 @@ function mapWindows(usage: ClaudeUsageResponse): UsageQuotaWindow[] {
 		usage.seven_day_sonnet,
 	);
 	if (sonnet) windows.push(sonnet);
+	for (const [id, label, value] of [
+		["seven_day_opus", "Weekly · Opus", usage.seven_day_opus],
+		["seven_day_haiku", "Weekly · Haiku", usage.seven_day_haiku],
+	] as const) {
+		const window = toWindow(id, label, value);
+		if (window) windows.push(window);
+	}
 
 	for (const limit of usage.limits ?? []) {
 		if (limit.kind !== "weekly_scoped" || typeof limit.percent !== "number") {
@@ -434,7 +455,7 @@ function mapWindows(usage: ClaudeUsageResponse): UsageQuotaWindow[] {
 		windows.push({
 			id: `weekly_scoped:${modelName}`,
 			label,
-			usedPercent: Math.max(0, Math.round(limit.percent)),
+			usedPercent: Math.max(0, limit.percent),
 			resetsAt: limit.resets_at ? new Date(limit.resets_at) : null,
 		});
 	}
@@ -445,7 +466,7 @@ async function fetchClaudeProfileEmail(
 	accessToken: string,
 ): Promise<string | null> {
 	try {
-		const response = await fetch(CLAUDE_PROFILE_URL, {
+		const response = await quotaFetch(CLAUDE_PROFILE_URL, {
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
 				"anthropic-beta": CLAUDE_OAUTH_BETA_HEADER,
@@ -472,6 +493,8 @@ export interface ClaudeSubscriptionQuota {
 	statusDetail: string | null;
 	windows: UsageQuotaWindow[];
 	extraUsage: UsageAccount["extraUsage"];
+	fetchedAt?: Date;
+	retryAt?: Date;
 }
 
 /**
@@ -482,16 +505,21 @@ export interface ClaudeSubscriptionQuota {
 export async function fetchClaudeSubscriptionQuota(
 	accessToken: string,
 	setupToken = false,
+	identity?: string,
 ): Promise<ClaudeSubscriptionQuota> {
 	try {
 		const [usageResponse, apiEmail] = await Promise.all([
-			fetch(CLAUDE_USAGE_URL, {
-				headers: {
-					Authorization: `Bearer ${accessToken}`,
-					"anthropic-beta": CLAUDE_OAUTH_BETA_HEADER,
+			quotaFetch(
+				CLAUDE_USAGE_URL,
+				{
+					headers: {
+						Authorization: `Bearer ${accessToken}`,
+						"anthropic-beta": CLAUDE_OAUTH_BETA_HEADER,
+					},
+					signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 				},
-				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-			}),
+				identity,
+			),
 			fetchClaudeProfileEmail(accessToken),
 		]);
 
@@ -500,6 +528,7 @@ export async function fetchClaudeSubscriptionQuota(
 			(!setupToken && usageResponse.status === 403)
 		) {
 			return {
+				...quotaResponseTiming(usageResponse),
 				email: apiEmail,
 				status: "token_expired",
 				statusDetail: setupToken
@@ -511,6 +540,7 @@ export async function fetchClaudeSubscriptionQuota(
 		}
 		if (!usageResponse.ok) {
 			return {
+				...quotaResponseTiming(usageResponse),
 				email: apiEmail,
 				status: "unavailable",
 				statusDetail:
@@ -535,6 +565,7 @@ export async function fetchClaudeSubscriptionQuota(
 
 		if (windows.length === 0) {
 			return {
+				...quotaResponseTiming(usageResponse),
 				email: apiEmail,
 				status: "unavailable",
 				statusDetail:
@@ -544,7 +575,9 @@ export async function fetchClaudeSubscriptionQuota(
 			};
 		}
 
+		tightenQuotaFetch(usageResponse, accountQuotaProviderMs(windows));
 		return {
+			...quotaResponseTiming(usageResponse),
 			email: apiEmail,
 			status: "ok",
 			statusDetail: null,
@@ -581,6 +614,9 @@ async function fetchClaudeAccount(
 		// Decorated per-query from host settings; the quota cache outlives it.
 		isDefault: false,
 		fetchedAt: new Date(),
+		identityFingerprint: createHash("sha256")
+			.update(credential.accessToken)
+			.digest("hex"),
 	};
 
 	const lapsed = classifyLapsedToken(credential);
@@ -599,8 +635,16 @@ async function fetchClaudeAccount(
 	const quota = await fetchClaudeSubscriptionQuota(
 		credential.accessToken,
 		!!credential.setupTokenLabel,
+		`claude:${credential.selection ?? "system"}`,
 	);
-	return { ...base, ...quota, email: quota.email ?? credential.email ?? null };
+	return {
+		...base,
+		...quota,
+		identityFingerprint: createHash("sha256")
+			.update(credential.accessToken)
+			.digest("hex"),
+		email: quota.email ?? credential.email ?? null,
+	};
 }
 
 export async function fetchClaudeAccounts(): Promise<UsageAccount[]> {

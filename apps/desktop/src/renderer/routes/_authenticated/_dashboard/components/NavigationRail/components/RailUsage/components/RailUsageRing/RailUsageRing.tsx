@@ -6,6 +6,7 @@ import {
 	HoverCardTrigger,
 } from "@superset/ui/hover-card";
 import { cn } from "@superset/ui/utils";
+import type { ComponentType, ReactNode } from "react";
 import { LuChevronRight } from "react-icons/lu";
 import {
 	getPresetIcon,
@@ -34,9 +35,15 @@ const RING_STROKE_CLASS: Record<QuotaMeterTone, string> = {
 export function RailUsageRing({
 	entry,
 	onOpen,
+	Trigger = HoverCardTrigger,
+	badge,
+	triggerLabel,
 }: {
 	entry: RailUsageEntry;
-	onOpen: (accountKey?: string) => void;
+	onOpen?: (accountKey?: string) => void;
+	Trigger?: ComponentType<{ asChild: boolean; children: ReactNode }>;
+	badge?: ReactNode;
+	triggerLabel?: string;
 }) {
 	const { t } = useLingui();
 	const isDark = useIsDarkTheme();
@@ -52,20 +59,25 @@ export function RailUsageRing({
 		.join(", ");
 
 	return (
-		<HoverCard openDelay={0} closeDelay={80}>
-			<HoverCardTrigger asChild>
+		<HoverCard
+			openDelay={0}
+			closeDelay={80}
+			open={Trigger === HoverCardTrigger ? undefined : false}
+		>
+			<Trigger asChild>
 				<button
 					type="button"
 					aria-label={
-						account.agent === "pdev"
+						triggerLabel ??
+						(account.agent === "pdev"
 							? t({
 									message: `${label} quota used: ${summary}. Open usage settings`,
 								})
 							: t({
 									message: `${label} quota used: ${summary}. Open account settings`,
-								})
+								}))
 					}
-					onClick={() => onOpen(account.accountKey)}
+					onClick={() => onOpen?.(account.accountKey)}
 					className="group relative flex size-9 items-center justify-center rounded-[10px] text-muted-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
 				>
 					<svg
@@ -112,8 +124,9 @@ export function RailUsageRing({
 							className={cn("absolute object-contain", geometry.iconClassName)}
 						/>
 					)}
+					{badge}
 				</button>
-			</HoverCardTrigger>
+			</Trigger>
 			<HoverCardContent
 				side="right"
 				align="end"
@@ -141,13 +154,13 @@ export function RailUsageRing({
 							account={block.account}
 							name={block.name}
 							showDefault={others.length > 0}
-							onOpen={() => onOpen(block.account.accountKey)}
+							onOpen={() => onOpen?.(block.account.accountKey)}
 						/>
 					))}
 				</div>
 				<button
 					type="button"
-					onClick={() => onOpen()}
+					onClick={() => onOpen?.()}
 					className="flex w-full items-center justify-between border-t px-3 py-2 text-[11px] text-muted-foreground outline-none hover:bg-accent/50 hover:text-foreground focus-visible:bg-accent/50"
 				>
 					{account.agent === "pdev" ? (

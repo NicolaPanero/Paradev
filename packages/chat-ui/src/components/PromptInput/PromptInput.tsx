@@ -50,6 +50,7 @@ export function PromptInput({
 	status = "ready",
 	toolbar,
 	toolbarEnd,
+	submitAction,
 	draft,
 	onDraftChange,
 	onSubmit,
@@ -93,6 +94,7 @@ export function PromptInput({
 						status={status}
 						toolbar={toolbar}
 						toolbarEnd={toolbarEnd}
+						submitAction={submitAction}
 						draft={draft}
 						onDraftChange={onDraftChange}
 						onSubmit={onSubmit}

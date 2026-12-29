@@ -1,4 +1,5 @@
 import type { PullRequestThreads } from "@superset/shared/pull-request-github";
+import { forkReviewCommentUrl } from "renderer/lib/fork-review-comment-link";
 import type { NormalizedComment } from "../../types";
 
 export function normalizeThreadsToComments(
@@ -18,7 +19,7 @@ export function normalizeThreadsToComments(
 				createdAt: comment.createdAt,
 				url:
 					prUrl && comment.databaseId
-						? `${prUrl}#discussion_r${comment.databaseId}`
+						? forkReviewCommentUrl(prUrl, comment.databaseId)
 						: undefined,
 				kind: "review",
 				path: thread.path || undefined,

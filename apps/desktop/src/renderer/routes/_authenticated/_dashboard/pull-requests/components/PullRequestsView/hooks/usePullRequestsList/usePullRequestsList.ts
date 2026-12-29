@@ -1,5 +1,6 @@
 import { hashKey, type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { forkPullRequestSearch } from "renderer/components/ForkIntegrations/utils/searchPullRequests";
 import { useDebouncedValue } from "renderer/hooks/useDebouncedValue";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import type { ProjectQueryTarget } from "renderer/routes/_authenticated/_dashboard/hooks/useProjectQueryTargets";
@@ -18,9 +19,7 @@ const PAGE_SIZE = 30;
 
 type HostServiceClient = ReturnType<typeof getHostServiceClientByUrl>;
 type SearchPullRequestsPage = Awaited<
-	ReturnType<
-		HostServiceClient["workspaceCreation"]["searchPullRequests"]["query"]
-	>
+	ReturnType<ReturnType<typeof forkPullRequestSearch>["query"]>
 >;
 type PullRequestsPage = Omit<SearchPullRequestsPage, "pullRequests"> & {
 	pullRequests: (SearchPullRequestsPage["pullRequests"][number] & {
@@ -100,7 +99,10 @@ export function usePullRequestsList({
 				const firstProject = target.projects[0];
 				if (!target.hostUrl || !firstProject) return null;
 				const client = getHostServiceClientByUrl(target.hostUrl);
-				const result = await client.workspaceCreation.searchPullRequests.query({
+				const result = await forkPullRequestSearch(
+					client,
+					queryClient.getQueryData(queryKey),
+				).query({
 					projectId: firstProject.projectId,
 					projectIds: target.projects.map((project) => project.projectId),
 					query: query || undefined,
@@ -141,6 +143,8 @@ export function usePullRequestsList({
 			enabled: !!target.hostUrl,
 			staleTime: 30_000,
 			gcTime: 10 * 60_000,
+			networkMode: "always",
+			refetchOnReconnect: true,
 			meta: {
 				persist: page === 1 && !query && !authorFilter && !reviewFilter,
 			},

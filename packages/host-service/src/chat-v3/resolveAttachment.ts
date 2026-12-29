@@ -1,6 +1,7 @@
 import { open, readFile } from "node:fs/promises";
 import type { ResolveAttachment } from "@superset/chat-runtime";
 import { MAX_INLINE_ATTACHMENT_BYTES } from "@superset/shared/attachment-limits";
+import { forkMediaTypeForAgent } from "../fork-attachments/fork-attachment-upload";
 import type { AttachmentUploadResult } from "../trpc/router/attachments";
 import {
 	handOutAttachment,
@@ -61,7 +62,8 @@ export function createAttachmentResolver({
 					? handOutAttachment(part.attachmentId)
 					: null;
 			if (!found) return null;
-			const { mediaType: mimeType, sizeBytes } = found.metadata;
+			const { mediaType, sizeBytes } = found.metadata;
+			const mimeType = forkMediaTypeForAgent(mediaType, sizeBytes);
 			const { path } = found;
 			const link = { path, mimeType, data: "" };
 			if (mimeType.startsWith("image/")) {

@@ -4,8 +4,10 @@ import { moveLegacyAppHome } from "@superset/agent-setup/legacy-home-move";
 import { resolveUserHomeDir } from "@superset/agent-setup/paths";
 import { publicEnvPair, readPublicEnv } from "@superset/shared/public-env";
 import { getWorkspaceName } from "shared/env.shared";
+import { pinForkDataHome } from "./fork-data-migration/fork-app-home";
 
 const workspace = getWorkspaceName();
+pinForkDataHome(workspace);
 if (workspace && !readPublicEnv("HOME_DIR")?.trim()) {
 	Object.assign(
 		process.env,

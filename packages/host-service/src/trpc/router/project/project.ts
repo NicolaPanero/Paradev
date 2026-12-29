@@ -10,6 +10,7 @@ import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { projects, workspaces } from "../../../db/schema";
 import type { TagSettingSnapshot } from "../../../events/types";
+import { forkProjectBrowserMetadata } from "../../../fork-integrations/fork-project-browser-metadata";
 import {
 	emitProjectChanged,
 	getLiveProjectAtPath,
@@ -51,6 +52,7 @@ import {
 } from "../workspace-creation/shared/sparse-checkout";
 import { normalizeWorktreePath } from "../workspace-creation/shared/worktree-list";
 import { normalizeWorktreeBaseDir } from "../workspace-creation/shared/worktree-paths";
+import { forkProjectGroupProcedures } from "./fork-project-group-procedures";
 import {
 	createFromClone,
 	createFromEmpty,
@@ -92,8 +94,9 @@ export interface FindByPathCandidate {
 }
 
 export const projectRouter = router({
-	listGitHubRepositories: machineOnlyProcedure.query(() =>
-		listGitHubRepositories(),
+	...forkProjectGroupProcedures,
+	listGitHubRepositories: machineOnlyProcedure.query(({ ctx }) =>
+		listGitHubRepositories(ctx.execGh),
 	),
 
 	list: protectedProcedure.query(({ ctx }) => {
@@ -106,7 +109,7 @@ export const projectRouter = router({
 			settings.push(setting);
 			tagSettingsByProject.set(scope, settings);
 		}
-		return ctx.db
+		const rows = ctx.db
 			.select()
 			.from(projects)
 			.where(isNull(projects.deletedAt))
@@ -129,6 +132,7 @@ export const projectRouter = router({
 				createdAt: row.createdAt,
 				updatedAt: row.updatedAt || row.createdAt,
 			}));
+		return forkProjectBrowserMetadata(ctx, rows);
 	}),
 
 	/** Rename. Commits locally — projects have no cloud dependency. */

@@ -1,6 +1,7 @@
 import { workspaceTrpc } from "@superset/workspace-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { pagesListInput } from "renderer/routes/_authenticated/_dashboard/utils/pagesListInput";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { newestPullRequests } from "./utils/newestPullRequests";
 
 const PAGE_LIMIT = 4;
@@ -8,9 +9,10 @@ const REFRESH_MS = 60_000;
 
 export function useNewTabLists(workspaceId: string) {
 	const refresh = { staleTime: REFRESH_MS, refetchInterval: REFRESH_MS };
+	const showPages = useForkProFeatures();
 	const pages = cloudTrpc.page.listPaginated.useQuery(
 		pagesListInput({ workspaceId, limit: PAGE_LIMIT }),
-		refresh,
+		{ ...refresh, enabled: showPages },
 	);
 	const history = workspaceTrpc.pullRequests.historyByWorkspaces.useQuery(
 		{ workspaceIds: [workspaceId] },

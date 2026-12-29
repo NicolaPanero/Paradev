@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { SUPPORTED_LOCALES } from "@superset/i18n/locales";
 import { ACCEPTED_PROTOCOL_SCHEMES } from "@superset/shared/constants";
 import type { Configuration } from "electron-builder";
+import { forkAppDisplayName } from "./fork-display-name";
+import { forkIdentity } from "./fork-identity";
 import pkg from "./package.json";
 import {
 	packagedAsarUnpackGlobs,
@@ -20,17 +22,26 @@ import { localizeMacDisplayName } from "./scripts/localize-display-name";
 import { normalizeLinuxFileModes } from "./scripts/normalize-linux-file-modes";
 
 const currentYear = new Date().getFullYear();
-const productName = pkg.productName;
+const identity = forkIdentity(pkg.productName);
+const productName = identity.productName;
+const isFork = identity.scheme === "superset-fork";
+// productName names the bundle; runtimeName names app.name, userData, logs and
+// the keychain entry, so it never changes. The UI shows displayName.
+export const displayName =
+	forkAppDisplayName(productName, identity.scheme === "superset-fork") ??
+	(process.env.DESKTOP_DISPLAY_NAME || productName);
 // Squirrel.Mac renames the installed bundle when the executable name equals
 // the bundle file name, which breaks the terminal handoff of released builds.
 // The executable keeps this name so existing Superset.app installs stay put.
 export const legacyAppName = "Superset";
-export const displayName = process.env.DESKTOP_DISPLAY_NAME || productName;
+const plistDisplayName = isFork ? productName : legacyAppName;
 export const toInstallerFileName = (name: string) =>
 	name.trim().replace(/\s+/g, "-");
-const macIconPath = join(pkg.resources, "build/icons/icon.icns");
-const linuxIconPath = join(pkg.resources, "build/icons");
-const winIconPath = join(pkg.resources, "build/icons/icon.ico");
+const iconDirectory =
+	identity.scheme === "superset-fork" ? "build/fork-icons" : "build/icons";
+const macIconPath = join(pkg.resources, iconDirectory, "icon.icns");
+const linuxIconPath = join(pkg.resources, iconDirectory);
+const winIconPath = join(pkg.resources, iconDirectory, "icon.ico");
 const dmgBackgroundPath = join(
 	pkg.resources,
 	"build/installer/background.tiff",
@@ -53,13 +64,13 @@ const macElectronLanguages = SUPPORTED_LOCALES.flatMap((locale) => {
 });
 
 const config: Configuration = {
-	appId: "com.superset.desktop",
-	productName: builderProductName({
-		productName,
-		legacyProductName: legacyAppName,
-	}),
+	appId: identity.appId,
+	productName: isFork
+		? productName
+		: builderProductName({ productName, legacyProductName: legacyAppName }),
+	...(isFork ? { extraMetadata: { productName: identity.runtimeName } } : {}),
 	afterPack: async (context) => {
-		await localizeMacDisplayName(displayName, legacyAppName)(context);
+		await localizeMacDisplayName(displayName, plistDisplayName)(context);
 		await normalizeLinuxFileModes(context);
 	},
 	copyright: `Copyright © ${currentYear} Superset Inc.`,
@@ -94,11 +105,25 @@ const config: Configuration = {
 
 	// Extra resources placed outside asar archive (accessible via process.resourcesPath).
 	// Migrations must be outside asar for drizzle-orm to read.
-	extraResources: extraResourceDirs.map((dir) => ({
-		from: `dist/resources/${dir}`,
-		to: `resources/${dir}`,
-		filter: ["**/*"],
-	})),
+	extraResources: [
+		...(identity.scheme === "superset-fork"
+			? [
+					{
+						from: "../../scripts/fork/install.sh",
+						to: "resources/fork/install.sh",
+					},
+					{
+						from: "../../scripts/fork/install-windows.ps1",
+						to: "resources/fork/install-windows.ps1",
+					},
+				]
+			: []),
+		...extraResourceDirs.map((dir) => ({
+			from: `dist/resources/${dir}`,
+			to: `resources/${dir}`,
+			filter: ["**/*"],
+		})),
+	],
 
 	// electron-builder moves top-level "!" patterns ahead of the includes, so an
 	// exclusion that must beat an include goes in that entry's own filter.
@@ -168,8 +193,8 @@ const config: Configuration = {
 			// launch when it is not productName. The shown name is localized in
 			// afterPack.
 			CFBundleName: productName,
-			CFBundleExecutable: legacyAppName,
-			CFBundleDisplayName: legacyAppName,
+			CFBundleExecutable: plistDisplayName,
+			CFBundleDisplayName: plistDisplayName,
 			LSHasLocalizedDisplayName: true,
 			// Required for macOS microphone permission prompt
 			NSMicrophoneUsageDescription: `${displayName} needs microphone access for dictation in the chat composer and for voice-enabled tools like Codex transcription.`,
@@ -220,7 +245,7 @@ const config: Configuration = {
 	// Deep linking protocol
 	protocols: {
 		name: productName,
-		schemes: [...ACCEPTED_PROTOCOL_SCHEMES],
+		schemes: isFork ? [identity.scheme] : [...ACCEPTED_PROTOCOL_SCHEMES],
 	},
 
 	// Linux

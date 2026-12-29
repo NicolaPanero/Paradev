@@ -1,5 +1,7 @@
 import "./globals.css";
 import "./styles/bundled-fonts";
+import "./styles/fork-terminal-fonts/fork-terminal-fonts.css";
+import "./styles/fork-window-activity.css";
 import { initSentry } from "./lib/sentry";
 
 initSentry();
@@ -14,6 +16,8 @@ import {
 	markBootMounted,
 	reportBootError,
 } from "./lib/boot-errors";
+import { installForkImageContextMenu } from "./lib/fork-image-context-menu";
+import { installForkWindowActivity } from "./lib/fork-window-activity";
 import { trackOpenOverlays } from "./lib/overlayOpenClass";
 import { parseDeepLinkPath } from "./lib/parseDeepLinkPath";
 import { sweepDeadPersistedKeys } from "./lib/persisted-keys";
@@ -33,6 +37,8 @@ pruneExpiredTerminalState();
 // Keys from removed features otherwise live on user profiles forever.
 sweepDeadPersistedKeys();
 trackOpenOverlays();
+installForkImageContextMenu();
+installForkWindowActivity();
 
 const router = createRouter({
 	routeTree,

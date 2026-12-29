@@ -3,11 +3,7 @@ import { acpStartModes } from "@superset/chat/core";
 import { ComposerDropZone } from "@superset/chat-ui/ComposerDropZone";
 import { draftText } from "@superset/chat-ui/PromptInput";
 import { errorMessage } from "@superset/i18n/errors";
-import {
-	getAgentModeSupport,
-	modelTraitsOf,
-	pickModelVariant,
-} from "@superset/shared/agent-models";
+import { getAgentModeSupport } from "@superset/shared/agent-models";
 import { isCloudUsageRefusal } from "@superset/shared/billing";
 import { startableCloudEnvironments } from "@superset/shared/cloud-environments";
 import { CLOUD_HOST_ID } from "@superset/shared/host-routing";
@@ -21,6 +17,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { HistoryIcon, Settings2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuGitPullRequest } from "react-icons/lu";
+import {
+	ForkAccountPicker,
+	ForkAccountSubmenu,
+} from "renderer/components/ForkAccountPicker";
+import {
+	ForkHomeBackground,
+	ForkHomeBrand,
+} from "renderer/components/ForkHomeBackground";
+import { useForkJiraMentionProvider } from "renderer/components/ForkIntegrations/hooks/useForkJiraMentionProvider";
 import { GitHubStarPill } from "renderer/components/GitHubStarPill";
 import { GATED_FEATURES, paywall } from "renderer/components/Paywall";
 import { env } from "renderer/env.renderer";
@@ -40,13 +45,10 @@ import { useSelectedHostProjectIds } from "renderer/hooks/useSelectedHostProject
 import { track } from "renderer/lib/analytics";
 import { authClient } from "renderer/lib/auth-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
+import { useForkHostId } from "renderer/lib/fork-host-visibility";
 import { showHostServiceUnavailableToast } from "renderer/lib/host-service-unavailable";
 import { PageHeader } from "renderer/routes/_authenticated/_dashboard/components/PageHeader";
 import { AgentComposer } from "renderer/routes/_authenticated/components/AgentComposer";
-import {
-	type AgentSwitcher,
-	ModelPicker,
-} from "renderer/routes/_authenticated/components/AgentComposer/components/ModelPicker";
 import { launchPresetIdOf } from "renderer/routes/_authenticated/components/AgentComposer/components/ModelPicker/hooks/useLaunchModelCatalogs";
 import { ModePicker } from "renderer/routes/_authenticated/components/AgentComposer/components/ModePicker";
 import { useGitHubMentionProviders } from "renderer/routes/_authenticated/components/AgentComposer/hooks/useGitHubMentionProviders";
@@ -70,6 +72,11 @@ import {
 } from "renderer/routes/_authenticated/utils/environmentSetupPrompt";
 import { resolveCloudChoices } from "renderer/routes/_authenticated/utils/resolveCloudChoices";
 import { useNewWorkspacePromptContext } from "renderer/stores/new-workspace-prompt-context";
+import {
+	NEW_WORKSPACE_SCREEN_MAX_WIDTH,
+	NEW_WORKSPACE_SCREEN_MIN_WIDTH,
+	useNewWorkspaceWidthStore,
+} from "renderer/stores/new-workspace-width";
 import {
 	environmentBranchKey,
 	NO_PROJECT_KEY,
@@ -95,23 +102,24 @@ import {
 	type WorkspaceCreateAgent,
 } from "../DashboardNewWorkspaceForm/PromptGroup/types";
 import { CloudSetupHint } from "./components/CloudSetupHint";
+import { ForkCreateWorkspaceButton } from "./components/ForkCreateWorkspaceButton";
+import { ForkCreationModelPicker } from "./components/ForkCreationModelPicker";
+import { ForkFolderBasePicker } from "./components/ForkFolderBasePicker";
+import { ForkHomeLayout } from "./components/ForkHomeLayout";
+import { ForkImportFromHome } from "./components/ForkImportFromHome/ForkImportFromHome";
+import { ForkSymmetricResizeHandles as SymmetricResizeHandles } from "./components/ForkSymmetricResizeHandles";
 import { SamplePrompts } from "./components/SamplePrompts";
 import { PROMPT_PLACEHOLDERS } from "./components/SamplePrompts/constants";
 import { SupersetIcon } from "./components/SupersetIcon";
 import { useBaseBranchReset } from "./hooks/useBaseBranchReset";
 import { useConsumeHostIntent } from "./hooks/useConsumeHostIntent";
 import { useCreateProjectEnvironment } from "./hooks/useCreateProjectEnvironment";
+import { useForkCreationSelections } from "./hooks/useForkCreationSelections";
+import { useForkFolderBases } from "./hooks/useForkFolderBases";
 import { useGitHubRepositoryProjects } from "./hooks/useGitHubRepositoryProjects";
-import { useLaunchSelection } from "./hooks/useLaunchSelection";
 import { useLinkedIssueNaming } from "./hooks/useLinkedIssueNaming";
 import { useSamplePromptSelection } from "./hooks/useSamplePromptSelection";
 import { useWorkspaceSettingMentionProviders } from "./hooks/useWorkspaceSettingMentionProviders";
-import {
-	isLaunchTraitOption,
-	LAUNCH_EFFORT_OPTION_ID,
-	LAUNCH_MODEL_OPTION_ID,
-	launchConfigOptions,
-} from "./utils/launchConfigOptions";
 import {
 	type PendingEnvironmentSetup,
 	planEnvironmentSetup,
@@ -195,12 +203,15 @@ export function NewWorkspaceScreen({
 		},
 		[setLastHostId, dropFirstTask],
 	);
-	const hostId = resolveLaunchHost({
-		intentHostId:
-			preSelectedHostId ?? (firstTaskFromOnboarding ? CLOUD_HOST_ID : null),
-		savedHostId: lastHostId,
-		machineId,
-	});
+	const hostId =
+		useForkHostId(
+			resolveLaunchHost({
+				intentHostId:
+					preSelectedHostId ?? (firstTaskFromOnboarding ? CLOUD_HOST_ID : null),
+				savedHostId: lastHostId,
+				machineId,
+			}),
+		) ?? machineId;
 	const clearHostIntent = useCallback(() => {
 		void navigate({
 			to: "/new-workspace",
@@ -228,7 +239,7 @@ export function NewWorkspaceScreen({
 		(state) => state.setCloudChoice,
 	);
 	const samplePromptsDismissed = useWorkspaceCreateDefaultsStore(
-		(state) => state.samplePromptsDismissed,
+		(state) => isNewPage || state.samplePromptsDismissed,
 	);
 	const setSamplePromptsDismissed = useWorkspaceCreateDefaultsStore(
 		(state) => state.setSamplePromptsDismissed,
@@ -354,6 +365,21 @@ export function NewWorkspaceScreen({
 	]);
 	const isSession = resolvedProject.isSession;
 	const isProjectPending = resolvedProject.isPending;
+
+	const storedComposerWidth = useNewWorkspaceWidthStore(
+		(state) => state.screenWidth,
+	);
+	const setStoredComposerWidth = useNewWorkspaceWidthStore(
+		(state) => state.setScreenWidth,
+	);
+	/** Width while a resize drag is in flight; persisted on release. */
+	const [liveComposerWidth, setLiveComposerWidth] = useState<number | null>(
+		null,
+	);
+	const composerWidth = Math.min(
+		liveComposerWidth ?? storedComposerWidth ?? NEW_WORKSPACE_SCREEN_MAX_WIDTH,
+		NEW_WORKSPACE_SCREEN_MAX_WIDTH,
+	);
 
 	// One suggestion per open. resetKey only bumps on resetDraft, so ordinary
 	// modal reopens roll their own counter; the tiptap Placeholder extension
@@ -510,6 +536,7 @@ export function NewWorkspaceScreen({
 			}) ?? null
 		);
 	}, [hostId, machineId, activeHostUrl, activeOrganizationId, relayUrl]);
+	const forkJiraProviders = useForkJiraMentionProvider();
 	const launchHostInfo = useHostServiceInfo(isCloudHost ? null : launchHostUrl);
 	const githubProviders = useGitHubMentionProviders(
 		useMemo(
@@ -577,8 +604,8 @@ export function NewWorkspaceScreen({
 		cloud: cloudSettings,
 	});
 	const mentionProviders = useMemo(
-		() => [...githubProviders, ...settingProviders],
-		[githubProviders, settingProviders],
+		() => [...forkJiraProviders, ...githubProviders, ...settingProviders],
+		[forkJiraProviders, githubProviders, settingProviders],
 	);
 
 	// One signal drives both the prompt tier and the dismiss affordance: has
@@ -638,14 +665,25 @@ export function NewWorkspaceScreen({
 		return agent ? launchPresetIdOf(agent) : null;
 	}, [agentConfigs, selectedAgent]);
 	const acpChatEnabled = useAcpChatEnabled();
-	const { choices, selection, setModel, setEffort, launchModel, launchEffort } =
-		useLaunchSelection({
-			agents: agentConfigs,
-			selectedAgent,
-			selectedPresetId,
-			hostUrl: launchHostUrl,
-			projectId: isCloudHost ? undefined : (projectId ?? undefined),
-		});
+	const {
+		selection,
+		setModel,
+		setEffort,
+		launchModel,
+		launchEffort,
+		forkAccount,
+		ultracode,
+		catalog,
+		runtimeChoices,
+	} = useForkCreationSelections({
+		hostUrl: isCloudHost ? null : launchHostUrl,
+		agent: selectedAgent,
+		agents: agentConfigs,
+		presetId: selectedPresetId,
+		projectId,
+		resetKey,
+		enabled: isOpen,
+	});
 	const modeSupport = selectedPresetId
 		? getAgentModeSupport(selectedPresetId)
 		: undefined;
@@ -677,72 +715,6 @@ export function NewWorkspaceScreen({
 	const selectedMode =
 		savedMode && validModeIds?.includes(savedMode) ? savedMode : null;
 	const modeForLaunch = pickerModes ? selectedMode : null;
-	const launchOptions = useMemo(
-		() =>
-			launchConfigOptions(selection, {
-				model: t({ message: "Model" }),
-				effort: t({ message: "Effort" }),
-				traits: {
-					fast: t({ message: "Fast" }),
-					thinking: t({ message: "Thinking" }),
-				},
-				on: t({ message: "On" }),
-				off: t({ message: "Off" }),
-			}),
-		[selection, t],
-	);
-	const [modelPickerOpen, setModelPickerOpen] = useState(false);
-	const selectLaunchOption = useCallback(
-		(configId: string, value: string) => {
-			const models = selection.models ?? [];
-			const current = selection.model?.id;
-			if (configId === LAUNCH_MODEL_OPTION_ID) {
-				setModel(
-					current
-						? pickModelVariant(
-								models,
-								value,
-								{},
-								modelTraitsOf(models, current),
-							)
-						: value,
-				);
-			} else if (configId === LAUNCH_EFFORT_OPTION_ID) {
-				setEffort(value);
-			} else if (isLaunchTraitOption(configId) && current) {
-				setModel(
-					pickModelVariant(models, current, { [configId]: value === "on" }),
-				);
-			}
-		},
-		[selection, setEffort, setModel],
-	);
-	const pendingSwitchModel = useRef<{
-		agent: WorkspaceCreateAgent;
-		model: string;
-	} | null>(null);
-	useEffect(() => {
-		const pending = pendingSwitchModel.current;
-		if (!pending || pending.agent !== selectedAgent) return;
-		pendingSwitchModel.current = null;
-		setModel(pending.model);
-	}, [selectedAgent, setModel]);
-	const agentSwitcher = useMemo<AgentSwitcher | undefined>(() => {
-		if (selectedAgent === "none") return undefined;
-		return {
-			currentPresetId: selectedAgent,
-			agents: choices,
-			onSwitch: (agentId, model) => {
-				pendingSwitchModel.current = {
-					agent: agentId,
-					model: model.id,
-				};
-				setSelectedAgent(agentId);
-				if (isCloudHost) setPickedUnderCloud(true);
-			},
-		};
-	}, [selectedAgent, setSelectedAgent, choices, isCloudHost]);
-
 	const { otherHosts, hostsSettled } = useWorkspaceHostOptions();
 	const selectedRemoteHostPresence = useMemo(
 		() =>
@@ -790,6 +762,16 @@ export function NewWorkspaceScreen({
 		linkedPR,
 		linkedIssues,
 	});
+	const forkFolderBases = useForkFolderBases(
+		launchHostUrl,
+		projectId,
+		isOpen &&
+			!isCloudHost &&
+			!isSession &&
+			!linkedPR &&
+			draft.checkout === "worktree",
+		resetKey,
+	);
 	const cloudChecksPending =
 		isCloudHost &&
 		(isCloudTargetLoading || onboarding.isWaiting(selectedAgent));
@@ -808,6 +790,8 @@ export function NewWorkspaceScreen({
 					modeForLaunch,
 					launchModel,
 					launchEffort,
+					forkAccount.selection,
+					forkFolderBases.selection,
 				]);
 	const { submitWorkspace: createWorkspace, isCreating } = useSubmitWorkspace(
 		projectId,
@@ -821,6 +805,9 @@ export function NewWorkspaceScreen({
 		resolvedEnvironment?.id ?? null,
 		hostId,
 		isSession,
+		forkAccount,
+		forkFolderBases.selection,
+		forkFolderBases.confirm,
 		hostLaunchesChatWithEffort(launchHostInfo.data?.version),
 	);
 
@@ -851,6 +838,8 @@ export function NewWorkspaceScreen({
 				message: "Host service is not running",
 			});
 		}
+		if (selectedAgent !== "none" && catalog.isFetching)
+			return t({ message: "Loading models…" });
 		return null;
 	}, [
 		isCloudHost,
@@ -861,6 +850,8 @@ export function NewWorkspaceScreen({
 		activeHostUrl,
 		selectedRemoteHostPresence,
 		isCloudTargetLoading,
+		selectedAgent,
+		catalog.isFetching,
 		environmentsQuery.isError,
 		t,
 	]);
@@ -1158,6 +1149,10 @@ export function NewWorkspaceScreen({
 					</TooltipContent>
 				</Tooltip>
 			)}
+			<ForkImportFromHome
+				hostUrl={isCloudHost ? null : launchHostUrl}
+				projectId={projectId}
+			/>
 			<PromptHistoryCommand
 				onSelect={applyPrompt}
 				tooltipLabel={t({
@@ -1308,11 +1303,15 @@ export function NewWorkspaceScreen({
 						}}
 					/>
 					{draft.checkout === "worktree" && (
-						<CompareBaseBranchPicker
-							{...pickerProps}
-							onChangeProjectLocation={handleGoToSetup}
-						/>
+						<ForkFolderBasePicker bases={forkFolderBases} />
 					)}
+					{draft.checkout === "worktree" &&
+						Object.keys(forkFolderBases.selection).length === 0 && (
+							<CompareBaseBranchPicker
+								{...pickerProps}
+								onChangeProjectLocation={handleGoToSetup}
+							/>
+						)}
 				</>
 			)}
 		</>
@@ -1344,6 +1343,59 @@ export function NewWorkspaceScreen({
 			<Trans>Set up project…</Trans>
 		</Button>
 	);
+	const forkLaunchPickers = (
+		<div className="flex items-center gap-2">
+			<ForkCreationModelPicker
+				autoCompact={{
+					hostUrl: isCloudHost ? null : launchHostUrl,
+					accountSelection: forkAccount.selection,
+				}}
+				agents={agentConfigs}
+				ultracode={ultracode}
+				catalog={catalog}
+				runtimeChoices={runtimeChoices}
+				selectedAgent={selectedAgent}
+				onSelectAgent={(agentId) => {
+					setSelectedAgent(agentId);
+					if (isCloudHost) setPickedUnderCloud(true);
+				}}
+				selection={selection}
+				onModelChange={setModel}
+				onEffortChange={setEffort}
+				renderAccountItem={(rowClassName, panelClassName) => (
+					<ForkAccountSubmenu
+						account={forkAccount}
+						provider={selectedPresetId}
+						model={selection.modelId ?? undefined}
+						className={rowClassName}
+						contentClassName={panelClassName}
+					/>
+				)}
+			/>
+			<ForkAccountPicker
+				account={forkAccount}
+				provider={selectedPresetId}
+				model={selection.modelId ?? undefined}
+				compact
+			/>
+		</div>
+	);
+	const resizeHandles = (
+		<SymmetricResizeHandles
+			currentWidth={composerWidth}
+			minWidth={NEW_WORKSPACE_SCREEN_MIN_WIDTH}
+			maxWidth={NEW_WORKSPACE_SCREEN_MAX_WIDTH}
+			onWidthChange={setLiveComposerWidth}
+			onWidthCommit={(width) => {
+				setStoredComposerWidth(width);
+				setLiveComposerWidth(null);
+			}}
+			onReset={() => {
+				setStoredComposerWidth(null);
+				setLiveComposerWidth(null);
+			}}
+		/>
+	);
 
 	if (isNewPage) {
 		return (
@@ -1364,21 +1416,21 @@ export function NewWorkspaceScreen({
 						}
 					/>
 				)}
-				<div className="flex flex-1 flex-col items-center justify-center px-6 py-10">
+				<ForkHomeLayout active={isOpen}>
 					<h1 className="sr-only">
 						<Trans>What should we build next?</Trans>
 					</h1>
-					<GitHubStarPill
-						surface="new_workspace"
-						className="mb-6"
-						reserveSpace
-					/>
-					<div className="relative flex w-full max-w-[592px] flex-col gap-2.5">
-						{/* Out of flow, below the block: the composer is centred on
-						the screen and must not move when the suggestions go. */}
+					<GitHubStarPill surface="new_workspace" className="mb-6" />
+					<div
+						className="relative flex w-full flex-col gap-2.5"
+						style={{
+							maxWidth: composerWidth,
+						}}
+					>
+						{resizeHandles}
+						{setUpEnvironmentButton}
 						<div className="absolute inset-x-0 top-full mt-3 flex flex-col items-start gap-2">
 							{cloudSetupHint}
-							{setUpEnvironmentButton}
 							<AnimatePresence initial={false}>
 								{isPromptEmpty &&
 									!samplePromptsPending &&
@@ -1407,7 +1459,9 @@ export function NewWorkspaceScreen({
 							{devicePicker}
 						</div>
 						<AgentComposer
-							layout="inline"
+							layout="stacked"
+							toolbar={modePicker}
+							toolbarEnd={forkLaunchPickers}
 							allowEmptySubmit
 							dictationSendTarget={dictationSendTarget}
 							autoFocus
@@ -1431,25 +1485,9 @@ export function NewWorkspaceScreen({
 							pending={isStarting}
 							placeholder={t({ message: "Do anything in Paradev" })}
 						/>
-						<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-								{modePicker}
-							</div>
-							<div className="flex shrink-0 items-center gap-1.5">
-								{setupButton}
-								{agentSwitcher && (
-									<ModelPicker
-										agentSwitcher={agentSwitcher}
-										configOptions={launchOptions}
-										onOpenChange={setModelPickerOpen}
-										onSelect={selectLaunchOption}
-										open={modelPickerOpen}
-									/>
-								)}
-							</div>
-						</div>
+						{setupButton}
 					</div>
-				</div>
+				</ForkHomeLayout>
 			</ComposerDropZone>
 		);
 	}
@@ -1460,25 +1498,35 @@ export function NewWorkspaceScreen({
 			data-theme-surface="new-workspace"
 			className="absolute inset-0 z-40 flex flex-col items-center overflow-y-auto bg-background"
 		>
+			<ForkHomeBackground active={isOpen} />
 			{onboardingModal}
 			<PageHeader
 				className="sticky top-0 z-10 w-full bg-background"
 				end={<div className="flex items-center gap-0.5">{headerActions}</div>}
 			/>
-			<div className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center gap-8 [@media(max-height:640px)]:hidden">
-				<SupersetIcon className="h-10 w-auto text-muted-foreground/70" />
+			<div className="flex flex-1 flex-col items-center justify-center gap-8">
+				<ForkHomeBrand>
+					<SupersetIcon className="h-10 w-auto text-muted-foreground/70" />
+				</ForkHomeBrand>
 				<h1 className="text-center text-3xl font-medium text-foreground/90">
 					<Trans>What should we build next?</Trans>
 				</h1>
-				<GitHubStarPill
-					surface="new_workspace"
-					className="pointer-events-auto"
-					reserveSpace
-				/>
+				<p className="-mt-5 text-center text-sm text-muted-foreground">
+					<Trans>
+						Each task gets its own workspace and branch. The agent starts in a
+						chat.
+					</Trans>
+				</p>
+				<GitHubStarPill surface="new_workspace" reserveSpace />
 			</div>
-			<div className="flex w-full flex-1 flex-col items-center justify-end px-6 pb-8">
-				{/* On short windows the editor stops before the centred heading. */}
-				<div className="relative flex w-full max-w-[592px] flex-col [--prompt-input-max-height:max(4.5rem,calc(50vh-16rem))]">
+			<div className="flex w-full flex-col items-center px-6 pb-8">
+				<div
+					className="relative flex w-full flex-col"
+					style={{
+						maxWidth: composerWidth,
+					}}
+				>
+					{resizeHandles}
 					<AnimatePresence initial={false}>
 						{isPromptEmpty &&
 							!samplePromptsPending &&
@@ -1531,17 +1579,21 @@ export function NewWorkspaceScreen({
 						pending={isStarting}
 						placeholder={promptPlaceholder}
 						toolbar={modePicker}
-						toolbarEnd={
-							agentSwitcher && (
-								<ModelPicker
-									agentSwitcher={agentSwitcher}
-									configOptions={launchOptions}
-									onOpenChange={setModelPickerOpen}
-									onSelect={selectLaunchOption}
-									open={modelPickerOpen}
-								/>
-							)
+						submitAction={
+							<ForkCreateWorkspaceButton
+								kind={
+									draft.isSession
+										? "chat"
+										: selectedAgent === "none"
+											? "workspace"
+											: "agent"
+								}
+								disabled={needsSetup || isCreating || catalog.isFetching}
+								isCreating={isCreating}
+								onSubmit={handleSubmit}
+							/>
 						}
+						toolbarEnd={forkLaunchPickers}
 					/>
 					<div className="mt-2 flex items-center justify-between gap-2">
 						<div className="flex min-w-0 flex-1 items-center gap-2">

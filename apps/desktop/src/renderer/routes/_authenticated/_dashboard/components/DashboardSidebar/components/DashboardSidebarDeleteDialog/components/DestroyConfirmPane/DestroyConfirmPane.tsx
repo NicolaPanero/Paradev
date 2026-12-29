@@ -12,7 +12,9 @@ import {
 import { Checkbox } from "@superset/ui/checkbox";
 import { Label } from "@superset/ui/label";
 import { useId } from "react";
+import { ForkChatsKeptNote } from "renderer/components/ForkChatsKeptNote";
 import { shouldConfirmDeleteDialogKey } from "../../utils/shouldConfirmDeleteDialogKey";
+import { ForkFolderChangesNote } from "./components/ForkFolderChangesNote";
 
 interface DestroyConfirmPaneProps {
 	open: boolean;
@@ -24,8 +26,10 @@ interface DestroyConfirmPaneProps {
 	 * record goes away, so there is no branch or folder to offer. */
 	sharesProjectCheckout?: boolean;
 	deleteBranch: boolean;
+	branchDeletion?: { branch: string | null; eligible: boolean; reason: string };
 	onDeleteBranchChange: (next: boolean) => void;
 	hasChanges: boolean;
+	forkDirtyFolders?: string[];
 	hasUnpushedCommits: boolean;
 	canConfirm: boolean;
 	blockingReason: string | null;
@@ -43,8 +47,10 @@ export function DestroyConfirmPane({
 	isSession = false,
 	sharesProjectCheckout = false,
 	deleteBranch,
+	branchDeletion,
 	onDeleteBranchChange,
 	hasChanges,
+	forkDirtyFolders,
 	hasUnpushedCommits,
 	canConfirm,
 	blockingReason,
@@ -107,6 +113,8 @@ export function DestroyConfirmPane({
 						)}
 					</div>
 				</div>
+				<ForkFolderChangesNote folders={forkDirtyFolders} />
+				{!isSession && <ForkChatsKeptNote />}
 				{blockingReason && (
 					<div className="px-4 pb-2">
 						<div className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-md px-2.5 py-1.5">
@@ -131,23 +139,38 @@ export function DestroyConfirmPane({
 						</div>
 					</div>
 				)}
-				{!isSession && !sharesProjectCheckout && (
-					<div className="px-4 pb-2">
-						<div className="flex items-center gap-2">
-							<Checkbox
-								id={checkboxId}
-								checked={deleteBranch}
-								onCheckedChange={(checked) =>
-									onDeleteBranchChange(checked === true)
-								}
-							/>
-							<Label
-								htmlFor={checkboxId}
-								className="text-xs text-muted-foreground cursor-pointer select-none"
-							>
-								<Trans>Also delete local branch</Trans>
-							</Label>
+				{!isSession &&
+					!sharesProjectCheckout &&
+					branchDeletion?.eligible === true && (
+						<div className="px-4 pb-2">
+							<div className="flex items-center gap-2">
+								<Checkbox
+									id={checkboxId}
+									checked={deleteBranch}
+									onCheckedChange={(checked) =>
+										onDeleteBranchChange(checked === true)
+									}
+								/>
+								<Label
+									htmlFor={checkboxId}
+									className="text-xs text-muted-foreground cursor-pointer select-none"
+								>
+									<Trans>Also delete local branch</Trans> ·{" "}
+									<code>{branchDeletion.branch}</code>
+								</Label>
+							</div>
 						</div>
+					)}
+				{!isSession && branchDeletion && !branchDeletion.eligible && (
+					<div className="px-4 pb-2 text-xs text-muted-foreground">
+						{sharesProjectCheckout ? (
+							<Trans>Branch and project files will be preserved.</Trans>
+						) : (
+							<Trans>Branch preserved</Trans>
+						)}
+						{!sharesProjectCheckout && (
+							<code className="block">{branchDeletion.branch}</code>
+						)}
 					</div>
 				)}
 				<AlertDialogFooter className="px-4 pb-4 pt-2 flex-row justify-end gap-2">

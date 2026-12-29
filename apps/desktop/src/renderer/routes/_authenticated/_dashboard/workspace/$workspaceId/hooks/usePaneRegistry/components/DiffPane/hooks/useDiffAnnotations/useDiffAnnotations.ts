@@ -2,6 +2,7 @@ import type { SelectionSide } from "@pierre/diffs";
 import type { DiffLineAnnotation } from "@pierre/diffs/react";
 import { useIsTabVisible } from "@superset/panes";
 import { useMemo } from "react";
+import { forkReviewCommentUrl } from "renderer/lib/fork-review-comment-link";
 import { usePullRequestThreads } from "renderer/routes/_authenticated/_dashboard/pull-requests/hooks/usePullRequestThreads";
 import { useSettings } from "renderer/stores/settings";
 import { useLinkedPullRequest } from "../../../../../useLinkedPullRequest";
@@ -100,7 +101,7 @@ export function useDiffAnnotationsByPath({
 			// "Open on GitHub" at the PR is misleading when there's no anchor.
 			const url =
 				prUrl && firstDbId != null
-					? `${prUrl}#discussion_r${firstDbId}`
+					? forkReviewCommentUrl(prUrl, firstDbId)
 					: undefined;
 
 			const annotations = annotationsByPath.get(thread.path) ?? [];

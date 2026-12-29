@@ -34,6 +34,10 @@ export const BUNDLED_SKILLS = [
 		description: "Report a Paradev bug, feature request, or feedback privately or on GitHub",
 	},
 	{
+		name: "fork-jira",
+		description: "Read and change Jira issues with the account connected in Paradev++",
+	},
+	{
 		name: "integrations",
 		description: "List and call the tools your connected integrations expose",
 	},

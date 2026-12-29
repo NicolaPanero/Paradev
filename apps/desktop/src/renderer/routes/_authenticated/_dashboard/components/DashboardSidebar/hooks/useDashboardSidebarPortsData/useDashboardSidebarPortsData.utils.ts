@@ -50,6 +50,7 @@ interface DashboardSidebarHostRow {
 	organizationId: string;
 	machineId: string;
 	isOnline: boolean;
+	privateUrl?: string;
 }
 
 interface DashboardSidebarWorkspaceRow {
@@ -173,7 +174,8 @@ export function deriveHostPortQueryTargets({
 
 		const hostUrl = isLocal
 			? activeHostUrl
-			: `${relayUrl}/hosts/${buildHostRoutingKey(host.organizationId, host.machineId)}`;
+			: (host.privateUrl ??
+				`${relayUrl}/hosts/${buildHostRoutingKey(host.organizationId, host.machineId)}`);
 		if (!hostUrl) return [];
 
 		return [

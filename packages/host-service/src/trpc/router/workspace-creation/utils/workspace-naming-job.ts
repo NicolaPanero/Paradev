@@ -29,6 +29,7 @@ import {
 	queueWorkspaceTitleJob,
 } from "../../../../workspaces/workspace-title-jobs";
 import { gitStatusStore } from "../../git/utils/git-status-store";
+import { updateRenamedBranchOwnership } from "../../workspace-cleanup/fork-branch-ownership";
 import { resolveGithubRepo } from "../shared/project-helpers";
 import {
 	canNameWithAgent,
@@ -189,7 +190,9 @@ export function scheduleWorkspaceNaming(
 			? { title: chatTitle, branchName: branchNameFromTitle(chatTitle) }
 			: await generateWorkspaceNamesFromPrompt(
 					prompt,
-					agent ? { db: ctx.db, agent } : undefined,
+					agent
+						? { db: ctx.db, agent, accountSelection: naming.accountSelection }
+						: undefined,
 					project?.namingInstructions,
 					signal,
 					false,
@@ -288,6 +291,12 @@ async function renameAutomaticBranch(
 	await commitWorkspaceTitleJob(ctx.db, workspaceId, async () => {
 		if (!isCurrent() || !pendingNaming(ctx, workspaceId)) return;
 		await namingGitOps.renameBranch(ctx, input.worktreePath, oldBranch, target);
+		await updateRenamedBranchOwnership(
+			await ctx.git(input.repoPath),
+			oldBranch,
+			target,
+			workspaceId,
+		);
 		gitStatusStore.recordChange(workspaceId, undefined);
 		updateLocalWorkspace(ctx, workspaceId, {
 			name: input.title,

@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolveCommand } from "@superset/shared/resolve-command";
+import { forkScopedExecGh } from "../../../../fork-integrations/fork-request-scope";
 import { getToolEnvironment } from "../../../../terminal/clean-shell-env";
 
 const execFileAsync = promisify(execFile);
@@ -27,6 +28,8 @@ export type ExecGh = (
 ) => Promise<unknown>;
 
 export const execGh: ExecGh = async (args, options) => {
+	const scoped = forkScopedExecGh(args, options);
+	if (scoped) return scoped;
 	const env = await getToolEnvironment();
 	options?.signal?.throwIfAborted();
 	const child = execFileAsync(resolveCommand("gh", { env }), args, {

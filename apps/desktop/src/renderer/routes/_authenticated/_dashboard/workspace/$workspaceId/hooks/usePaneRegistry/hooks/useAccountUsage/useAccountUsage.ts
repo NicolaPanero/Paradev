@@ -49,11 +49,11 @@ export function useAccountUsage(workspaceId: string, terminalId: string) {
 	const now = useNow(30_000);
 	const login = getAccountUsageState({
 		supported,
-		identity: identity.isError ? null : identity.data,
+		identity: identity.data,
 		accounts,
 		logins: quota.data ?? [],
 		loading: supported && (identity.isPending || quota.isPending),
-		failed: quota.isError,
+		failed: quota.isError || identity.isError,
 		now: now.getTime(),
 	});
 	const { account, state, tightest } = isPdev
@@ -71,7 +71,7 @@ export function useAccountUsage(workspaceId: string, terminalId: string) {
 				: state === "unverified"
 					? t({ message: "Login unverified" })
 					: state === "stale"
-						? t({ message: "Usage is out of date" })
+						? t({ message: "Last known" })
 						: state === "unavailable"
 							? t({ message: "Usage unavailable." })
 							: null;

@@ -23,7 +23,7 @@ import { useChatSubagentStore } from "../../stores/chatSubagentStore";
 import { createClosedPaneBatches } from "../../utils/closedPaneBatches";
 import { findStrayChatSessions } from "./utils/findStrayChatSessions";
 
-const UNDO_WINDOW_MS = 10_000;
+const UNDO_WINDOW_MS = 5_000;
 
 interface ClosedChat {
 	pane: Pane<PaneViewerData>;
@@ -38,10 +38,12 @@ export function useUndoableChatClose({
 	workspaceId,
 	store,
 	linkedStores,
+	onExpire,
 }: {
 	workspaceId: string;
 	store: StoreApi<WorkspaceStore<PaneViewerData>>;
 	linkedStores?: readonly StoreApi<WorkspaceStore<PaneViewerData>>[];
+	onExpire?: (pane: Pane<PaneViewerData>) => Promise<void>;
 }): (pane: Pane<PaneViewerData>) => void {
 	const { t } = useLingui();
 	const wiring = useChatWiring();
@@ -90,8 +92,8 @@ export function useUndoableChatClose({
 		},
 		[wiring.transport, workspaceId, store, linkedStores],
 	);
-	const latest = useRef({ store, stopChat, t });
-	latest.current = { store, stopChat, t };
+	const latest = useRef({ store, stopChat, onExpire, t });
+	latest.current = { store, stopChat, onExpire, t };
 	const previousTabs = useRef(store.getState().tabs);
 
 	useEffect(
@@ -169,7 +171,12 @@ export function useUndoableChatClose({
 			},
 			stop: (chat) => {
 				const { terminalId } = chat.pane.data as ChatPaneData;
-				stopSession(chat.sessionId, chat.showAgain);
+				const expire = latest.current.onExpire;
+				if (expire)
+					void expire(chat.pane).finally(() =>
+						removePendingChatStop(chat.sessionId),
+					);
+				else stopSession(chat.sessionId, chat.showAgain);
 				useChatSubagentStore.getState().forget(terminalId);
 				forgetQuestionDrafts(chat.sessionId);
 			},
@@ -196,7 +203,8 @@ export function useUndoableChatClose({
 				(tab) => tab.panes[pane.id] !== undefined,
 			);
 			const tab = previousTabs.current[index];
-			addPendingChatStop(workspaceId, sessionId, terminalId);
+			if (!latest.current.onExpire)
+				addPendingChatStop(workspaceId, sessionId, terminalId);
 			const reopenSession = markChatSessionClosed(sessionId);
 			batches.closed.add({
 				pane,

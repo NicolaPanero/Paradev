@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { FORK_ARCHIVE_NEVER_HOURS } from "@superset/shared/fork-archive-retention";
 import {
 	Select,
 	SelectContent,
@@ -66,6 +67,11 @@ export function ArchivedWorkspaceRetentionSelect({
 				<SelectItem value="168">
 					<Trans>After 7 days</Trans>
 				</SelectItem>
+				{supportsHours && (
+					<SelectItem value={String(FORK_ARCHIVE_NEVER_HOURS)}>
+						<Trans context="Delete archived workspaces">Never</Trans>
+					</SelectItem>
+				)}
 			</SelectContent>
 		</Select>
 	);

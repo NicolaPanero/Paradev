@@ -11,6 +11,7 @@ import type {
 	ToolContent,
 	ToolKind,
 } from "@superset/chat/protocol";
+import { normalizePlanEntryStatus } from "@superset/chat/protocol";
 import type {
 	AcpCompactionStatus,
 	AcpContentBlock,
@@ -70,17 +71,12 @@ export function compactionText(
 		: COMPACTION_TEXT[status];
 }
 
-function planEntryStatus(status: string): Plan["entries"][number]["status"] {
-	if (status === "in_progress" || status === "completed") return status;
-	return "pending";
-}
-
 export function planEntryItems(
 	entries: ReadonlyArray<{ content: string; status: string }>,
 ): Plan["entries"] {
 	return entries.map((entry) => ({
 		text: entry.content,
-		status: planEntryStatus(entry.status),
+		status: normalizePlanEntryStatus(entry.status),
 	}));
 }
 

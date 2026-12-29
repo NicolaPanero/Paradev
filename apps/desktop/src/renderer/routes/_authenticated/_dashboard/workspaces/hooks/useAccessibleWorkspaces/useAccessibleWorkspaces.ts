@@ -41,6 +41,7 @@ import { useCollections } from "renderer/routes/_authenticated/providers/Collect
 import { isSidebarWorkspaceVisible } from "renderer/routes/_authenticated/providers/CollectionsProvider/dashboardSidebarLocal";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import { useNotificationStore } from "renderer/stores/notifications";
 import { type PaneStatus, pickHigherStatus } from "shared/tabs-types";
 import { workspaceMatchesSearch } from "../../utils/workspaceMatchesSearch";
@@ -170,7 +171,8 @@ export function useAccessibleWorkspaces(
 	const activeOrganizationId = useActiveOrganizationId();
 	const currentUserId = session?.user?.id ?? null;
 
-	const cloudEnabled = activeOrganizationId !== null;
+	const forkProFeatures = useForkProFeatures();
+	const cloudEnabled = activeOrganizationId !== null && forkProFeatures;
 	// "Cloud" in an org without cloud reads as Anywhere (the header labels it
 	// the same way) rather than an empty list with no option to leave.
 	const whereFilter =
@@ -489,6 +491,7 @@ export function useAccessibleWorkspaces(
 						{
 							// Server caps the batch at 500 (MAX_DIFF_STATS_BATCH); rows
 							// beyond it simply show no stats rather than failing the call.
+							inferOrigin: true,
 							workspaceIds: target.workspaceIds.slice(0, 500),
 						},
 					),

@@ -23,6 +23,7 @@ export interface HostServiceRuntime {
 	pageWatch: PageWatchManager;
 	chat?: () => ChatRuntime;
 	chatSync?: ChatSync;
+	forkCleanupSessionAttachments?: (scopeId: string) => string[];
 	closeChats?: (scopeId: string) => Promise<void>;
 	closedMidTurn?: {
 		list(): ClosedMidTurnChat[];
@@ -33,6 +34,7 @@ export interface HostServiceRuntime {
 }
 
 export interface HostServiceContext {
+	forkTransport?: typeof import("./fork-integrations/fork-http").forkFetch;
 	git: GitFactory;
 	credentials: GitCredentialProvider;
 	github: () => Promise<Octokit>;

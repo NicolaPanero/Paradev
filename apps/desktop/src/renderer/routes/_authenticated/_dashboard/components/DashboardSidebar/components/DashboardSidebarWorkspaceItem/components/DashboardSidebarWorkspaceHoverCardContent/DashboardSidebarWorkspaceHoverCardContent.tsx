@@ -3,15 +3,18 @@ import { Button } from "@superset/ui/button";
 import { Kbd, KbdGroup } from "@superset/ui/kbd";
 import { formatDistanceToNow } from "date-fns";
 import type { ReactNode } from "react";
-import { FaGithub } from "react-icons/fa";
 import {
 	LuExternalLink,
 	LuGlobe,
 	LuPencil,
 	LuTriangleAlert,
 } from "react-icons/lu";
+import { ForkScmLinkLabel } from "renderer/components/ForkScmLinkLabel";
+import { ForkWorkspaceHostBadge } from "renderer/components/ForkWorkspaceHostBadge";
+import { ForkWorkspaceKindBadge } from "renderer/components/ForkWorkspaceKindBadge";
 import type { DiffStats } from "renderer/hooks/host-service/useDiffStats";
 import { useHotkeyDisplay } from "renderer/hotkeys";
+import { forkBranchBrowserLink } from "renderer/lib/fork-scm-browser";
 import type { DashboardSidebarWorkspace } from "../../../../types";
 import { BoxResourcesSection } from "./components/BoxResourcesSection";
 import { ChecksList } from "./components/ChecksList";
@@ -110,6 +113,7 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 								title={t({
 									message: "Open branch on GitHub",
 								})}
+								{...forkBranchBrowserLink(repoUrl, branch)}
 								onClick={(e) => e.stopPropagation()}
 							>
 								<LuExternalLink className="size-3" />
@@ -117,6 +121,8 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 						)}
 					</div>
 				</div>
+				<ForkWorkspaceKindBadge type={workspace.type} />
+				<ForkWorkspaceHostBadge hostId={workspace.hostId} />
 				<span className="text-xs text-muted-foreground block">
 					{formatDistanceToNow(createdAt, { addSuffix: true })}
 				</span>
@@ -206,8 +212,7 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 						asChild
 					>
 						<a href={pullRequest.url} target="_blank" rel="noopener noreferrer">
-							<FaGithub className="size-3" />
-							<Trans>View on GitHub</Trans>
+							<ForkScmLinkLabel url={pullRequest.url} showIcon />
 							{hasOpenPRShortcut && (
 								<KbdGroup className="ml-auto">
 									{openPRDisplay.map((key) => (

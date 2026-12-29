@@ -1,9 +1,13 @@
 import { useCallback } from "react";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
+import {
+	forkResolveAcpChatChoice,
+	useForkAcpChatChoice,
+} from "./fork-acp-chat-choice";
 
 export function useAcpChatEnabled(): boolean {
 	const { data } = cloudTrpc.userSettings.get.useQuery();
-	return data?.experimentalChat === true;
+	return useForkAcpChatChoice(data?.experimentalChat === true);
 }
 
 /** False while the setting loads, when `useAcpChatEnabled` still reads "off". */
@@ -19,7 +23,8 @@ export function useResolveAcpChatEnabled(): () => Promise<boolean> {
 			utils.userSettings.get
 				.ensureData()
 				.then((settings) => settings.experimentalChat)
-				.catch(() => false),
+				.catch(() => false)
+				.then(forkResolveAcpChatChoice),
 		[utils],
 	);
 }

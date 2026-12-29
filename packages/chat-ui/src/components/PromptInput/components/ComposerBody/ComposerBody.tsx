@@ -204,6 +204,7 @@ export type ComposerBodyProps = Required<
 		| "dictationSendTarget"
 		| "toolbar"
 		| "toolbarEnd"
+		| "submitAction"
 		| "draft"
 		| "onDraftChange"
 		| "onSubmit"
@@ -271,6 +272,7 @@ export function ComposerBody({
 	status,
 	toolbar,
 	toolbarEnd,
+	submitAction,
 	draft,
 	onDraftChange,
 	onSubmit,
@@ -1499,7 +1501,9 @@ export function ComposerBody({
 					<MicIcon className="size-4" />
 				</button>
 			)}
-			{field ? null : status === "streaming" && !canSend ? (
+			{field ? null : submitAction ? (
+				submitAction
+			) : status === "streaming" && !canSend ? (
 				<button
 					type="button"
 					aria-label={t({

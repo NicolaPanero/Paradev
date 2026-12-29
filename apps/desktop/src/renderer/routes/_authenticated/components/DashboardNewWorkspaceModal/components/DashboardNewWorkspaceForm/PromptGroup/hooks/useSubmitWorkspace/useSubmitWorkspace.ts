@@ -7,6 +7,7 @@ import { CLOUD_HOST_ID } from "@superset/shared/host-routing";
 import { toast } from "@superset/ui/sonner";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useForkAfterWorkspaceSubmit } from "renderer/components/ForkIntegrations/hooks/useForkAfterWorkspaceSubmit";
 import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useResolveOpenAsChat } from "renderer/hooks/useResolveOpenAsChat";
@@ -49,6 +50,13 @@ export function useSubmitWorkspace(
 	cloudEnvironmentId: string | null = null,
 	hostId: string | null = null,
 	isSession = false,
+	accountLaunch?: {
+		selection?: string | null;
+		ultracode?: boolean;
+		confirm: () => Promise<boolean>;
+	},
+	folderBaseBranches?: Record<string, string>,
+	confirmFolderBases?: () => Promise<boolean>,
 	hostLaunchesChatWithEffort = false,
 ) {
 	const { t } = useLingui();
@@ -62,6 +70,7 @@ export function useSubmitWorkspace(
 		[draft.promptDraft],
 	);
 	const { submit } = useWorkspaceCreates();
+	const forkAfterSubmit = useForkAfterWorkspaceSubmit();
 	const activeOrganizationId = useActiveOrganizationId();
 	const resolveOpenAsChat = useResolveOpenAsChat();
 	const { create: createCloudWorkspace } = useCreateCloudWorkspace();
@@ -116,6 +125,12 @@ export function useSubmitWorkspace(
 				return false;
 			}
 
+			if (
+				Object.keys(folderBaseBranches ?? {}).length &&
+				confirmFolderBases &&
+				!(await confirmFolderBases())
+			)
+				return false;
 			const ignoreDraft = overrides?.ignoreDraft === true;
 			const { readyIds: attachmentIds, errors } = ignoreDraft
 				? { readyIds: [], errors: [] }
@@ -314,6 +329,8 @@ export function useSubmitWorkspace(
 
 			const openAsChat =
 				wantAgent && (await resolveOpenAsChat(selectedPresetId));
+			if (wantAgent && accountLaunch && !(await accountLaunch.confirm()))
+				return false;
 			const agents = wantAgent
 				? [
 						{
@@ -326,6 +343,9 @@ export function useSubmitWorkspace(
 								openAsChat,
 								hostLaunchesChatWithEffort,
 							}),
+							modelCatalog: "agent" as const,
+							accountSelection: accountLaunch?.selection,
+							ultracode: accountLaunch?.ultracode || undefined,
 							mode: selectedMode ?? undefined,
 							...(openAsChat ? { surface: "chat" as const } : {}),
 						},
@@ -382,6 +402,9 @@ export function useSubmitWorkspace(
 									: undefined,
 							pr: isPrCheckout ? linkedPR?.prNumber : undefined,
 							baseBranch: draft.baseBranch ?? undefined,
+							...(Object.keys(folderBaseBranches ?? {}).length
+								? { folderBaseBranches }
+								: {}),
 							taskId: linkedTaskId,
 							agents,
 							namingPrompt: isPrCheckout ? undefined : namingPrompt,
@@ -392,14 +415,15 @@ export function useSubmitWorkspace(
 				usePromptHistoryStore.getState().recordPrompt(trimmedPrompt);
 			}
 
-			closeAndResetDraft();
 			const { completed } = submit({ hostId, snapshot });
+			forkAfterSubmit(hostId, linkedIssues, completed);
 			void navigate({
 				to: "/workspace/$workspaceId",
 				params: { workspaceId },
 			}).catch((error) => {
 				console.error("[useSubmitWorkspace] failed to open workspace", error);
 			});
+			closeAndResetDraft();
 
 			const isViewingOptimisticWorkspace = () => {
 				const workspaceMatch = matchRoute({
@@ -432,6 +456,10 @@ export function useSubmitWorkspace(
 		},
 		[
 			activeOrganizationId,
+			accountLaunch,
+			folderBaseBranches,
+			confirmFolderBases,
+			forkAfterSubmit,
 			resolveOpenAsChat,
 			selectedPresetId,
 			closeAndResetDraft,

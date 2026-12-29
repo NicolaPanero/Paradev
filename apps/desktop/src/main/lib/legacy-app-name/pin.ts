@@ -1,3 +1,4 @@
+import { getWorkspaceName } from "shared/env.shared";
 import { pinLegacyAppName } from "./legacy-app-name";
 
-pinLegacyAppName();
+if (getWorkspaceName() !== "fork") pinLegacyAppName();

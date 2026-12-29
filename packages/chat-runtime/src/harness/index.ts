@@ -4,7 +4,12 @@ export type {
 	AcpImageStoreContext,
 	AcpStoredImage,
 } from "./acp";
-export { AcpAdapter, createAcpAdapter } from "./acp";
+export {
+	AcpAdapter,
+	AcpRpcClient,
+	createAcpAdapter,
+	spawnAcpTransport,
+} from "./acp";
 export { attachedFilesBlock } from "./attachedFiles";
 export { BackgroundTasks } from "./backgroundTasks";
 export type {
@@ -27,6 +32,7 @@ export type {
 	DiscoverNativeSessionsInput,
 	ForkCut,
 	HarnessAdapter,
+	HarnessMcpServer,
 	HarnessStartOptions,
 	ResolveAttachment,
 	ResolvedAttachment,

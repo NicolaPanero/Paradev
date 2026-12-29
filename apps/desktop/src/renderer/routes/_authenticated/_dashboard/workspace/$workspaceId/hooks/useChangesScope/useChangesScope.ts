@@ -7,9 +7,14 @@ import { eq } from "@tanstack/db";
 import { useLiveQuery } from "@tanstack/react-db";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useCallback } from "react";
+import {
+	forkBaseBranchChoice,
+	useForkBranchBase,
+} from "renderer/hooks/host-service/useForkBranchBase";
 import { useCollections } from "renderer/routes/_authenticated/providers/CollectionsProvider";
 import type { ChangesFilter } from "renderer/routes/_authenticated/providers/CollectionsProvider/dashboardSidebarLocal/schema";
 import { useWorkspaceGitStatus } from "../../providers/WorkspaceGitStatusProvider";
+import { useSidebarDiffRef } from "../useSidebarDiffRef";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 
@@ -25,6 +30,8 @@ export interface ChangesScope {
 	renameBranch: (newName: string) => void;
 }
 
+const ALL_CHANGES: ChangesFilter = { kind: "all" };
+
 /**
  * Which diff the Changes list and pane show (the commit filter and the base
  * branch), shared by the sidebar's Changes tab and the Changes pane header.
@@ -34,6 +41,7 @@ export function useChangesScope(workspaceId: string): ChangesScope {
 	const status = useWorkspaceGitStatus();
 	const collections = useCollections();
 	const utils = workspaceTrpc.useUtils();
+	useSidebarDiffRef(workspaceId);
 	const { data: rows = [] } = useLiveQuery(
 		(query) =>
 			query
@@ -41,14 +49,10 @@ export function useChangesScope(workspaceId: string): ChangesScope {
 				.where(({ state }) => eq(state.workspaceId, workspaceId)),
 		[collections, workspaceId],
 	);
-	const filter: ChangesFilter = rows[0]?.sidebarState?.changesFilter ?? {
-		kind: "all",
-	};
+	const filter: ChangesFilter =
+		rows[0]?.sidebarState?.changesFilter ?? ALL_CHANGES;
 
-	const baseBranchQuery = workspaceTrpc.git.getBaseBranch.useQuery(
-		{ workspaceId },
-		{ staleTime: Number.POSITIVE_INFINITY },
-	);
+	const baseBranchQuery = useForkBranchBase(workspaceId);
 	const baseBranch = baseBranchQuery.data?.baseBranch ?? null;
 
 	const setFilter = useCallback(
@@ -81,9 +85,15 @@ export function useChangesScope(workspaceId: string): ChangesScope {
 
 	const setBaseBranch = useCallback(
 		(branchName: string | null) => {
-			setBaseBranchMutation.mutate({ workspaceId, baseBranch: branchName });
+			setBaseBranchMutation.mutate({
+				workspaceId,
+				baseBranch: forkBaseBranchChoice(
+					branchName,
+					status.data?.defaultBranch.name,
+				),
+			});
 		},
-		[setBaseBranchMutation, workspaceId],
+		[setBaseBranchMutation, workspaceId, status.data?.defaultBranch.name],
 	);
 
 	const commits = workspaceTrpc.git.listCommits.useQuery(

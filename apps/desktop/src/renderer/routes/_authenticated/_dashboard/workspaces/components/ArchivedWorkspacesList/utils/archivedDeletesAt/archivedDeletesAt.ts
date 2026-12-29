@@ -1,3 +1,4 @@
+import { FORK_ARCHIVE_NEVER_HOURS } from "@superset/shared/fork-archive-retention";
 import type { AccessibleV2Workspace } from "renderer/routes/_authenticated/_dashboard/workspaces/hooks/useAccessibleWorkspaces";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -32,7 +33,8 @@ export function archivedDeletesAt(
 		(row) => row.id === workspace.id && row.archivedAt === workspace.archivedAt,
 	);
 	const retentionHours = override?.hours ?? hours;
-	if (retentionHours === null) return null;
+	if (retentionHours === null || retentionHours === FORK_ARCHIVE_NEVER_HOURS)
+		return null;
 	return (
 		workspace.archivedAt +
 		(retentionHours === 0 ? IMMEDIATE_DELETE_MS : retentionHours * HOUR_MS)

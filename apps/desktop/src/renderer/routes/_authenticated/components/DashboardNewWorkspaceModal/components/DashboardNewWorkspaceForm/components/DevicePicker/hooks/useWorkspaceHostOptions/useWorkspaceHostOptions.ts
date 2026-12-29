@@ -10,6 +10,7 @@ import { useActiveOrganizationId } from "renderer/hooks/useActiveOrganizationId"
 import { authClient } from "renderer/lib/auth-client";
 import { cloudTrpc } from "renderer/lib/cloud-trpc";
 import { useLocalHostService } from "renderer/routes/_authenticated/providers/LocalHostServiceProvider";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 
 interface WorkspaceHostOption {
 	id: string;
@@ -39,6 +40,7 @@ const NO_MEMBERS: never[] = [];
 
 export function useWorkspaceHostOptions(): UseWorkspaceHostOptionsResult {
 	const { t } = useLingui();
+	const showProFeatures = useForkProFeatures();
 	const { data: session } = authClient.useSession();
 	const { machineId, activeHostUrl } = useLocalHostService();
 	const appVersion = useAppVersion();
@@ -61,12 +63,14 @@ export function useWorkspaceHostOptions(): UseWorkspaceHostOptionsResult {
 		return hostRows
 			.filter(
 				(host) =>
-					host.organizationId === (activeOrganizationId ?? "") &&
-					accessibleHostIds.has(host.machineId),
+					host.privateUrl ||
+					(host.organizationId === (activeOrganizationId ?? "") &&
+						accessibleHostIds.has(host.machineId)),
 			)
 			.map((host) => ({
 				machineId: host.machineId,
 				name: host.name,
+				privateUrl: host.privateUrl,
 				isOnline: host.isOnline,
 				isConnecting: host.isConnecting,
 				version: host.version,
@@ -81,7 +85,11 @@ export function useWorkspaceHostOptions(): UseWorkspaceHostOptionsResult {
 	const otherHosts = useMemo(
 		() =>
 			accessibleHosts
-				.filter((host) => host.machineId !== machineId)
+				.filter(
+					(host) =>
+						(showProFeatures || host.privateUrl) &&
+						host.machineId !== machineId,
+				)
 				.map((host) => ({
 					id: host.machineId,
 					name: host.name,
@@ -91,7 +99,7 @@ export function useWorkspaceHostOptions(): UseWorkspaceHostOptionsResult {
 					versionState: deriveHostVersionState(host.version, appVersion),
 				}))
 				.sort((a, b) => a.name.localeCompare(b.name)),
-		[accessibleHosts, machineId, appVersion],
+		[accessibleHosts, machineId, appVersion, showProFeatures],
 	);
 
 	// Always surface the local device, even if its host row hasn't loaded yet —

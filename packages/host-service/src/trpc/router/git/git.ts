@@ -4,6 +4,12 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { pullRequests, workspaces } from "../../../db/schema";
+import {
+	forkReplyToWorkspaceThread,
+	forkSetWorkspaceThreadResolution,
+	forkWorkspacePullRequest,
+	forkWorkspacePullRequestThreads,
+} from "../../../fork-integrations/fork-workspace-review";
 import { createGitEnvResolver } from "../../../runtime/git";
 import { createUserSimpleGit } from "../../../runtime/git/simple-git";
 import type { HostServiceContext } from "../../../types";
@@ -44,7 +50,11 @@ import type {
 } from "./types";
 import { scheduleBaseRefFetch } from "./utils/base-ref-freshness";
 import { rethrowEnvironmentalGitError } from "./utils/classify-git-error";
-import { gitConfigWrite } from "./utils/config-write";
+import {
+	type ForkBranchBase,
+	forkDetectBranchBase,
+	forkSetBranchBase,
+} from "./utils/fork-branch-base";
 import {
 	assertSafeRelativePath,
 	getDefaultBranchName,
@@ -359,11 +369,14 @@ export const gitRouter = router({
 	// One request per host for list/board surfaces — totals only, so a
 	// 30-workspace page never fans out 30 getStatus calls from the client.
 	// The batch is bounded so one RPC can't queue unbounded background work;
-	// callers slice to this cap (see useAccessibleV2Workspaces).
+	// callers slice to this cap (see useAccessibleWorkspaces).
 	getDiffStatsByWorkspaces: queryProcedure
 		.meta({ timeoutMs: 60_000 })
 		.input(
-			z.object({ workspaceIds: z.array(z.string()).max(MAX_DIFF_STATS_BATCH) }),
+			z.object({
+				workspaceIds: z.array(z.string()).max(MAX_DIFF_STATS_BATCH),
+				inferOrigin: z.boolean().optional(),
+			}),
 		)
 		.query(async ({ ctx, input }) => {
 			const queue = [...input.workspaceIds];
@@ -385,8 +398,16 @@ export const gitRouter = router({
 						workspaceId = queue.shift()
 					) {
 						try {
+							const base = input.inferOrigin
+								? await forkDetectBranchBase(
+										await ctx.git(resolveWorktreePath(ctx, workspaceId)),
+									)
+								: null;
 							const snapshot = await runStatusSnapshot(ctx, {
 								workspaceId,
+								baseBranch: base?.needsSelection
+									? "HEAD"
+									: (base?.baseBranch ?? undefined),
 								priority: "background",
 							});
 							workspaces.push({
@@ -480,10 +501,16 @@ export const gitRouter = router({
 		}),
 
 	getBaseBranch: queryProcedure
-		.input(z.object({ workspaceId: z.string() }))
-		.query(async ({ ctx, input }) => {
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				inferOrigin: z.boolean().optional(),
+			}),
+		)
+		.query(async ({ ctx, input }): Promise<ForkBranchBase> => {
 			const worktreePath = resolveWorktreePath(ctx, input.workspaceId);
 			const git = await ctx.git(worktreePath);
+			if (input.inferOrigin) return forkDetectBranchBase(git);
 			const currentBranch = (
 				await git.revparse(["--abbrev-ref", "HEAD"]).catch(() => "")
 			).trim();
@@ -503,6 +530,8 @@ export const gitRouter = router({
 			z.object({
 				workspaceId: z.string(),
 				baseBranch: z.string().nullable(),
+				expectedBranch: z.string().optional(),
+				onlyIfUnset: z.boolean().optional(),
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -517,20 +546,10 @@ export const gitRouter = router({
 					message: "Cannot set base branch on detached HEAD",
 				});
 			}
-			if (input.baseBranch) {
-				await gitConfigWrite(git, [
-					"config",
-					`branch.${currentBranch}.base`,
-					input.baseBranch,
-				]);
-			} else {
-				await gitConfigWrite(git, [
-					"config",
-					"--unset",
-					`branch.${currentBranch}.base`,
-				]).catch(() => {});
-			}
-			return { baseBranch: input.baseBranch };
+			const result = await forkSetBranchBase(git, input);
+			invalidateStatus(input.workspaceId);
+			ctx.eventBus.broadcastGitChanged(input.workspaceId);
+			return result;
 		}),
 
 	renameBranch: protectedProcedure
@@ -1096,7 +1115,9 @@ export const gitRouter = router({
 
 	getPullRequest: queryProcedure
 		.input(z.object({ workspaceId: z.string() }))
-		.query(({ ctx, input }) => {
+		.query(async ({ ctx, input }) => {
+			const fork = await forkWorkspacePullRequest(ctx, input.workspaceId);
+			if (fork) return fork;
 			const workspace = ctx.db.query.workspaces
 				.findFirst({ where: eq(workspaces.id, input.workspaceId) })
 				.sync();
@@ -1208,6 +1229,11 @@ export const gitRouter = router({
 		.meta({ timeoutMs: 30_000 })
 		.input(z.object({ workspaceId: z.string() }))
 		.query(async ({ ctx, input }) => {
+			const fork = await forkWorkspacePullRequestThreads(
+				ctx,
+				input.workspaceId,
+			);
+			if (fork) return fork;
 			const workspace = ctx.db.query.workspaces
 				.findFirst({ where: eq(workspaces.id, input.workspaceId) })
 				.sync();
@@ -1317,6 +1343,8 @@ export const gitRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			const fork = await forkSetWorkspaceThreadResolution(ctx, input);
+			if (fork) return fork;
 			const workspace = ctx.db.query.workspaces
 				.findFirst({ where: eq(workspaces.id, input.workspaceId) })
 				.sync();
@@ -1367,6 +1395,8 @@ export const gitRouter = router({
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
+			const fork = await forkReplyToWorkspaceThread(ctx, input);
+			if (fork) return fork;
 			const workspace = ctx.db.query.workspaces
 				.findFirst({ where: eq(workspaces.id, input.workspaceId) })
 				.sync();

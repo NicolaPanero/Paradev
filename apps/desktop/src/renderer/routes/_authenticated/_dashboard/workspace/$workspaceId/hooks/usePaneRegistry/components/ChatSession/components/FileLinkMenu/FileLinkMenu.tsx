@@ -16,6 +16,7 @@ import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
 import { bareWebUrl } from "renderer/lib/bareWebUrl";
 import type { LinkAction } from "renderer/lib/clickPolicy";
 import { useChatPaneActions } from "../../providers/ChatPaneActionsProvider";
+import { ForkChatFileMenuItems } from "../ForkChatFileMenu";
 
 const NO_MODIFIERS = {
 	metaKey: false,
@@ -82,6 +83,7 @@ export function FileLinkMenu({
 					<Clipboard />
 					<Trans>Copy Path</Trans>
 				</ContextMenuItem>
+				<ForkChatFileMenuItems reference={reference} />
 			</ContextMenuContent>
 		</ContextMenu>
 	);

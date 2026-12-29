@@ -12,6 +12,8 @@ import { createDeviceRouter } from "./device";
 import { createDictationRouter } from "./dictation";
 import { createDownloadsRouter } from "./downloads";
 import { createExternalRouter } from "./external";
+import { createForkPortableBackupRouter } from "./fork-portable-backup";
+import { forkPrivateHostRouter } from "./fork-private-host";
 import { createGithubStarRouter } from "./github-star";
 import { createHostServiceCoordinatorRouter } from "./host-service-coordinator";
 import { createKeyboardLayoutRouter } from "./keyboardLayout";
@@ -35,6 +37,8 @@ import { createWindowRouter } from "./window";
 
 export const createAppRouter = (getWindow: () => BrowserWindow | null) => {
 	return router({
+		forkPrivateHost: forkPrivateHostRouter,
+		forkPortableBackup: createForkPortableBackupRouter(getWindow),
 		analytics: createAnalyticsRouter(),
 		appRun: createAppRunRouter(),
 		attachments: createAttachmentsRouter(),

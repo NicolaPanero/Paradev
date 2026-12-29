@@ -14,6 +14,7 @@ import type {
 } from "renderer/routes/_authenticated/providers/CollectionsProvider/dashboardSidebarLocal/schema";
 import { ChangesFileList } from "../ChangesFileList";
 import { ChangesToolbar } from "../ChangesToolbar";
+import { ForkBranchBaseNotice } from "./components/ForkBranchBaseNotice";
 import { shouldShowChangesLoading } from "./shouldShowChangesLoading";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -119,6 +120,7 @@ export const ChangesTabContent = memo(function ChangesTabContent({
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
+			<ForkBranchBaseNotice workspaceId={workspaceId} />
 			{compact ? (
 				<ChangesListHeader
 					query={searchQuery}

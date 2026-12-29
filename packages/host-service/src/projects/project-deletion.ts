@@ -8,6 +8,7 @@ import {
 	terminalSessions,
 	workspaces,
 } from "../db/schema";
+import { forkKeepBotAutomations } from "../fork-bots/fork-bot-store";
 import { isMissingPath } from "../runtime/path-state";
 import { runTeardown } from "../runtime/teardown";
 import { disposeSessionsByWorkspaceId } from "../terminal/terminal";
@@ -20,6 +21,7 @@ import {
 	tombstoneLocalWorkspace,
 	trackWorkspaceDeleted,
 } from "../workspaces/local-workspace-store";
+import { forkProjectPathConflict } from "./fork-project-groups";
 import {
 	emitProjectChanged,
 	getLiveProjectAtPath,
@@ -166,7 +168,11 @@ export function restoreProject(
 	const project = getProjectIncludingDeleted(ctx.db, projectId);
 	if (!project) return null;
 	if (project.deletedAt == null) return { restoredWorkspaceCount: 0 };
-	if (getLiveProjectAtPath(ctx.db, project.repoPath)) throw repoTakenError();
+	if (
+		getLiveProjectAtPath(ctx.db, project.repoPath) &&
+		forkProjectPathConflict(ctx.db, project)
+	)
+		throw repoTakenError();
 	const restorable = workspacesDeletedWith(ctx, {
 		id: project.id,
 		deletedAt: project.deletedAt,
@@ -281,6 +287,7 @@ async function purgeProject(
 			});
 		}
 	}
+	forkKeepBotAutomations(ctx.db, project.id);
 	ctx.db.transaction((tx) => {
 		tx.delete(workspaces).where(eq(workspaces.projectId, project.id)).run();
 		tx.delete(projects).where(eq(projects.id, project.id)).run();

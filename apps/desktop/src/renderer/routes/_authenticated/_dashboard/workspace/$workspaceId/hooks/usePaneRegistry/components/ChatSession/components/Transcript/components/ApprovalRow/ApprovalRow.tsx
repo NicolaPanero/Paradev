@@ -13,13 +13,16 @@ import { cn } from "@superset/ui/utils";
 import { ShieldQuestion, SquareTerminal } from "lucide-react";
 import { isUnrestrictedMode } from "renderer/routes/_authenticated/utils/isUnrestrictedMode";
 import { useSessionMode } from "../../providers/SessionModeProvider";
+import { forkApprovalPlan, forkToolPlan } from "../../utils/forkPlanDocument";
 import { toolCallCommand } from "../../utils/shellIntent";
+import { ForkPlanCard } from "../ForkPlanCard";
 import { ToolContentList } from "../ToolContentList";
 import { ApprovalReason } from "./components/ApprovalReason";
 import { AskerLabel } from "./components/AskerLabel";
 import { CommandApproval } from "./components/CommandApproval";
 import { LinkCard } from "./components/LinkCard";
 import { OptionButtons } from "./components/OptionButtons";
+import { QuestionAnswers } from "./components/QuestionAnswers";
 import { QuestionForm } from "./components/QuestionForm";
 import type { ApprovalOption } from "./utils/optionRole";
 
@@ -68,6 +71,7 @@ export function ApprovalRow({
 	onRespond: (approvalId: string, decision: Decision) => void;
 	target?: Item | undefined;
 }) {
+	const plan = forkToolPlan(target) ? null : forkApprovalPlan(item, target);
 	const pending = item.status === "pending";
 	const unrestricted = isUnrestrictedMode(useSessionMode());
 	const options = item.options ?? [];
@@ -79,37 +83,35 @@ export function ApprovalRow({
 			(terminal?.command.trim() ? terminal.command : undefined))
 		: undefined;
 	const Icon = execute ? SquareTerminal : ShieldQuestion;
-	const actions =
-		options.length > 0 ? (
-			<OptionButtons
-				command={!!command}
-				item={{ ...item, options }}
-				onRespond={onRespond}
-			/>
-		) : (
-			<div className="flex flex-wrap items-center justify-end gap-2">
-				<Button
-					onClick={() => onRespond(item.id, { type: "decline" })}
-					size="sm"
-					variant="outline"
-				>
-					<Trans>Deny</Trans>
-				</Button>
-				<Button
-					onClick={() => onRespond(item.id, { type: "accept_for_session" })}
-					size="sm"
-					variant="outline"
-				>
-					<Trans>Allow for session</Trans>
-				</Button>
-				<Button
-					onClick={() => onRespond(item.id, { type: "accept" })}
-					size="sm"
-				>
-					{command ? <Trans>Run once</Trans> : <Trans>Allow</Trans>}
-				</Button>
-			</div>
-		);
+	const actions = item.questions?.length ? (
+		<QuestionAnswers item={item} onRespond={onRespond} />
+	) : options.length > 0 ? (
+		<OptionButtons
+			command={!!command}
+			item={{ ...item, options }}
+			onRespond={onRespond}
+		/>
+	) : (
+		<div className="flex flex-wrap items-center justify-end gap-2">
+			<Button
+				onClick={() => onRespond(item.id, { type: "decline" })}
+				size="sm"
+				variant="outline"
+			>
+				<Trans>Deny</Trans>
+			</Button>
+			<Button
+				onClick={() => onRespond(item.id, { type: "accept_for_session" })}
+				size="sm"
+				variant="outline"
+			>
+				<Trans>Allow for session</Trans>
+			</Button>
+			<Button onClick={() => onRespond(item.id, { type: "accept" })} size="sm">
+				{command ? <Trans>Run once</Trans> : <Trans>Allow</Trans>}
+			</Button>
+		</div>
+	);
 	const card = item.form ? (
 		<QuestionForm form={item.form} item={item} onRespond={onRespond} />
 	) : item.link ? (
@@ -187,10 +189,11 @@ export function ApprovalRow({
 					{item.title}
 				</p>
 			)}
+			{plan && <ForkPlanCard item={plan} />}
 			{pending && (item.reason || unrestricted) && (
 				<ApprovalReason reason={item.reason} unrestricted={unrestricted} />
 			)}
-			{pending && item.detail && (
+			{pending && !plan && item.detail && (
 				<ToolContentList itemId={item.id} items={item.detail} />
 			)}
 			{pending && actions}

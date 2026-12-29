@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect } from "react";
+import { ForkWhatsNewNotice } from "renderer/components/ForkWhatsNewNotice";
 import { UpdateRequiredPage } from "renderer/components/UpdateRequiredPage";
 import { env } from "renderer/env.renderer";
 import { useDesktopNotices } from "renderer/hooks/useDesktopNotices";
@@ -8,6 +9,7 @@ import { useDesktopNoticePreviewStore } from "renderer/stores/desktop-notice-pre
 import { BrandRenameDialog } from "./components/BrandRenameDialog";
 import { CloudAnnouncementDialog } from "./components/CloudAnnouncementDialog";
 import { NoticeDialog } from "./components/NoticeDialog";
+import { useForkDesktopNotices } from "./fork-notices";
 
 /**
  * Server-driven version notices.
@@ -15,7 +17,9 @@ import { NoticeDialog } from "./components/NoticeDialog";
  * render as a modal over it.
  */
 export function DesktopNoticesGate({ children }: { children: ReactNode }) {
-	const { current, dismiss } = useDesktopNotices();
+	const { ready, current, dismiss } = useForkDesktopNotices(
+		useDesktopNotices(),
+	);
 	const preview = useDesktopNoticePreviewStore((s) => s.preview);
 	const setPreview = useDesktopNoticePreviewStore((s) => s.setPreview);
 
@@ -56,6 +60,7 @@ export function DesktopNoticesGate({ children }: { children: ReactNode }) {
 		<>
 			{children}
 			{dialog}
+			{!current && ready ? <ForkWhatsNewNotice /> : null}
 		</>
 	);
 }

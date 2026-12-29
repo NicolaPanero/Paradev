@@ -8,6 +8,7 @@ import {
 	isUnseen,
 	useAutomationFailuresStore,
 } from "renderer/stores/automation-failures";
+import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 
 // Realtime nudges keep it current; this bounds staleness from a missed one.
 const LATEST_RUNS_STALE_MS = 10 * 60_000;
@@ -53,7 +54,7 @@ export function useFailedAutomations(): FailedAutomations {
 
 	const { data: runRows = [] } = cloudTrpc.automation.latestRuns.useQuery(
 		undefined,
-		{ staleTime: LATEST_RUNS_STALE_MS },
+		{ staleTime: LATEST_RUNS_STALE_MS, enabled: useForkProFeatures() },
 	);
 
 	const {

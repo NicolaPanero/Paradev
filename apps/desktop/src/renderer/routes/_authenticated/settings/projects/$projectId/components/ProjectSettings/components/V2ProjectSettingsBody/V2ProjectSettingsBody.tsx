@@ -6,6 +6,7 @@ import {
 	resolveProjectIconUrl,
 } from "renderer/hooks/host-projects/resolveProjectIconUrl";
 import type { HostProjectItem } from "renderer/hooks/host-projects/useHostProjects";
+import { forkPrivateHostUrl } from "renderer/lib/fork-private-host-route";
 import type { HostServiceClient } from "renderer/lib/host-service-client";
 import { ProjectThumbnail } from "renderer/routes/_authenticated/components/ProjectThumbnail";
 import {
@@ -18,6 +19,7 @@ import { BranchPrefixSection } from "../BranchPrefixSection";
 import { IconUploadField } from "../IconUploadField";
 import { NameSection } from "../NameSection";
 import { NamingInstructionsSection } from "../NamingInstructionsSection";
+import { ProjectFoldersSection } from "../ProjectFoldersSection";
 import { RepositorySection } from "../RepositorySection";
 import { SparseCheckoutSection } from "../SparseCheckoutSection";
 import { WorktreeLocationSection } from "../WorktreeLocationSection";
@@ -26,7 +28,7 @@ type HostProjectRow = Awaited<
 	ReturnType<HostServiceClient["project"]["get"]["query"]>
 >;
 
-interface V2ProjectSettingsBodyProps {
+interface ProjectSettingsBodyProps {
 	projectId: string;
 	project: HostProjectItem;
 	hostProject: HostProjectRow | null | undefined;
@@ -60,7 +62,7 @@ export function V2ProjectSettingsBody({
 	scriptsEditor,
 	usesConfigToml,
 	dangerZone,
-}: V2ProjectSettingsBodyProps) {
+}: ProjectSettingsBodyProps) {
 	const { t } = useLingui();
 	// Icons are per-host. Prefer the targeted host's row — the one the picker
 	// writes to — falling back to the merged fan-out value only while it loads
@@ -72,6 +74,8 @@ export function V2ProjectSettingsBody({
 	});
 	// Accent color follows the same per-host precedence as the icon.
 	const projectColor = hostProject ? hostProject.color : project.color;
+	const canManageFolders =
+		!isRemoteTarget || forkPrivateHostUrl(targetHostId) === targetHostUrl;
 	const canRename = Boolean(
 		targetHostUrl && targetHostId && project.hostIds.includes(targetHostId),
 	);
@@ -255,6 +259,25 @@ export function V2ProjectSettingsBody({
 						</div>
 					)}
 				</SettingsSection>
+
+				{targetHostUrl && hostProject && canManageFolders && (
+					<SettingsSection
+						title={t({
+							message: "Extra folders",
+						})}
+						description={t({
+							message:
+								"Other folders agents can work in and whose changes show next to this project's. They can be git repositories or plain folders.",
+						})}
+					>
+						<ProjectFoldersSection
+							remoteHostName={isRemoteTarget ? targetHostName : undefined}
+							key={`${projectId}:${targetHostId}`}
+							projectId={projectId}
+							hostUrl={targetHostUrl}
+						/>
+					</SettingsSection>
+				)}
 
 				{targetHostUrl && (
 					<SettingsSection

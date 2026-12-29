@@ -11,6 +11,7 @@ import {
 } from "./components/WorkspacesHeader/components/V2WorkspacesViewsBar";
 import { WorkspacesList } from "./components/WorkspacesList";
 import { useAccessibleWorkspaces } from "./hooks/useAccessibleWorkspaces";
+import { useForkWorkspacesDeviceFilter } from "./hooks/useForkWorkspacesDeviceFilter";
 import { useWorkspaceResults } from "./hooks/useWorkspaceResults";
 import {
 	BUILT_IN_VIEW_ALL,
@@ -86,7 +87,7 @@ function WorkspacesPage() {
 	const navigate = useNavigate({ from: Route.fullPath });
 
 	const searchQuery = useWorkspacesFilterStore((state) => state.searchQuery);
-	const whereFilter = useWorkspacesFilterStore((state) => state.whereFilter);
+	const whereFilter = useForkWorkspacesDeviceFilter();
 	const projectFilters = useWorkspacesFilterStore(
 		(state) => state.projectFilters,
 	);

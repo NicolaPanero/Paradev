@@ -10,6 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useArchivedWorkspaceRetention } from "renderer/hooks/host-service/useArchivedWorkspaceRetention";
 import { useHostUrl } from "renderer/hooks/host-service/useHostTargetUrl";
+import { useForkHostId } from "renderer/lib/fork-host-visibility";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
 import { getHostServiceUnavailableMessage } from "renderer/lib/host-service-unavailable";
 import { ArchivedWorkspaceRetentionSelect } from "renderer/routes/_authenticated/components/ArchivedWorkspaceRetentionSelect";
@@ -43,7 +44,8 @@ interface GitSettingsProps {
  * picker has selected. Per-host setting; the dropdown only appears when the
  * user has 2+ devices in this org.
  */
-export function GitSettings({ hostId }: GitSettingsProps) {
+export function GitSettings({ hostId: requestedHostId }: GitSettingsProps) {
+	const hostId = useForkHostId(requestedHostId);
 	const { t } = useLingui();
 	const navigate = useNavigate();
 	const searchQuery = useSettingsSearchQuery();

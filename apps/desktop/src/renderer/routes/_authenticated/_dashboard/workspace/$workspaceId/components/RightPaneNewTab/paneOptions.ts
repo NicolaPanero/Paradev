@@ -17,6 +17,7 @@ import type { RightPaneKind } from "./types";
 export interface RightPaneGates {
 	sandbox: boolean;
 	mobilePane: boolean;
+	pages?: boolean;
 }
 
 export interface RightPaneOption {
@@ -47,7 +48,12 @@ const RIGHT_PANE_OPTIONS: RightPaneOption[] = [
 		hotkeyId: "OPEN_DIFF_VIEWER",
 	},
 	{ kind: "files", label: msg({ message: "Files" }), Icon: LuFolderTree },
-	{ kind: "pages-list", label: msg({ message: "Pages" }), Icon: LuFileText },
+	{
+		kind: "pages-list",
+		label: msg({ message: "Pages" }),
+		Icon: LuFileText,
+		gate: "pages",
+	},
 	{
 		kind: "desktop",
 		label: msg({ message: "Desktop" }),
@@ -64,7 +70,7 @@ const RIGHT_PANE_OPTIONS: RightPaneOption[] = [
 
 export function getRightPaneOptions(gates: RightPaneGates): RightPaneOption[] {
 	return RIGHT_PANE_OPTIONS.filter(
-		(option) => !option.gate || gates[option.gate],
+		(option) => !option.gate || gates[option.gate] !== false,
 	);
 }
 

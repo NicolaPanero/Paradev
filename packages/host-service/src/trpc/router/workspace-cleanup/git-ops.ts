@@ -96,6 +96,7 @@ export const cleanupGitOps = {
 		repoPath: string;
 		branch: string;
 		expectedHead: string;
+		workspaceId?: string;
 		gitEnv: GitTaskEnv;
 	}): Promise<{ deleted: boolean }> {
 		return getHostWorkerPool().run(gitDeleteBranchTask, input);

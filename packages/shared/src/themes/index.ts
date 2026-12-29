@@ -13,6 +13,7 @@ export {
 	vellumTheme,
 } from "./built-in";
 export { getEditorTheme } from "./editor-theme";
+export { isForkVSCodeEditorTheme } from "./fork-vscode-editor";
 export {
 	MAX_THEME_CSS_LENGTH,
 	parseThemeConfigFile,

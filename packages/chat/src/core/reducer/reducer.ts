@@ -14,6 +14,7 @@ import {
 import type { Item } from "../../protocol/items";
 import { normalizeStoredItem } from "../mcpTool/mcpTool";
 import { parseAgentReply } from "../replyMetadata/parseAgentReply";
+import { withStableSession } from "./fork-stable-session";
 
 export type StoredItem = {
 	item: Item;
@@ -130,7 +131,7 @@ function applyDurable(draft: Draft, event: DurableEvent): void {
 					if (restored !== stored) writable(draft, "items").set(id, restored);
 				}
 			}
-			draft.session = event.session;
+			draft.session = withStableSession(draft.session, event.session);
 			const live = new Set(
 				(event.session.backgroundTasks ?? []).map((task) =>
 					streamKey("background", task.id),

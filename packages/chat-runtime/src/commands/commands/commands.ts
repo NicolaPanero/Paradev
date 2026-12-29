@@ -101,6 +101,7 @@ import type {
 } from "../../sessions";
 import { replayKey } from "../../sessions";
 import { SubagentItems } from "../../stream";
+import { forkMessagePoint } from "../forkMessagePoint";
 
 export const createSessionCommandSchema = createSessionInputSchema
 	.omit({ workspaceId: true })
@@ -401,6 +402,7 @@ function explicitSelections(input: ChatSelections): ChatSelections {
 		...(input.effortId ? { effortId: input.effortId } : {}),
 		...(input.modeId ? { modeId: input.modeId } : {}),
 		...(input.fast ? { fast: input.fast } : {}),
+		...(input.ultracode ? { ultracode: input.ultracode } : {}),
 	};
 }
 
@@ -744,6 +746,8 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 		selections: ChatSelections,
 	): boolean => {
 		if (
+			input.forkAccountRecovery ||
+			input.accountSelection !== undefined ||
 			row.closedByUser ||
 			row.harness !== input.harness ||
 			row.harnessSessionId !== input.resume?.harnessSessionId ||
@@ -800,9 +804,13 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 				const pending = staged ? null : resumedFor(parsed);
 				// Recovery prompts stay with the account they were queued under.
 				const resumed =
-					pending && runsConfig(pending.sessionId, parsed.agentConfigId)
+					!parsed.forkAccountRecovery &&
+					pending &&
+					runsConfig(pending.sessionId, parsed.agentConfigId)
 						? pending
 						: null;
+				if (parsed.forkAccountRecovery && options.live.hasNativeSession(parsed))
+					throw new Error("source_session_running");
 				const handedOff = resumed && handOff(resumed);
 				if (handedOff) return handedOff;
 				const sharing = openOnAgentSession(parsed).filter(
@@ -922,11 +930,15 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 						...(agentConfigId ? { agentConfigId } : {}),
 						cwd: parsed.cwd,
 						...selections,
+						forkEffort: parsed.forkEffort,
 						resume:
 							parsed.resume &&
 							(staged || sessionFailureKind(carried?.turn?.error))
 								? { ...parsed.resume, requireHistory: true }
 								: parsed.resume,
+						accountSelection: parsed.accountSelection,
+						forkAccountRecovery: parsed.forkAccountRecovery,
+						strictResume: parsed.strictResume,
 						fork: parsed.fork,
 						...(terminalId ? { terminalId } : {}),
 					});
@@ -1147,6 +1159,7 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 						agentConfigId: agentConfigId ?? null,
 						terminalId: launchId,
 						...sessionSelections(source.state),
+						accountSelection: source.launchOptions?.accountSelection,
 						...(nativeId
 							? {
 									resume: {
@@ -1360,9 +1373,34 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 				const source = options.sessions.get(parsed.sessionId);
 				if (!source) return null;
 				if (parsed.harness && parsed.harness !== source.harness) return null;
-				const forkFrom = await live.forkSource();
-				if (!forkFrom) return null;
+				const selected = parsed.fromItemId;
+				if (selected && live.state.forkAtMessage !== true) return null;
+				if (
+					selected &&
+					(live.state.status !== "idle" ||
+						live.turn?.status === "running" ||
+						live.queuedCount > 0 ||
+						live.state.backgroundTasks?.length)
+				)
+					throw new Error(
+						"Wait for the agent and queued work to finish before branching",
+					);
+				const replayed = selected ? replaySession(parsed.sessionId) : undefined;
+				if (replayed && !replayed.ok)
+					throw new Error("Could not read the source conversation");
+				const resolved =
+					selected && replayed?.ok
+						? forkMessagePoint(replayed.snapshot, selected)
+						: undefined;
+				const cut = resolved?.point
+					? { upToMessageId: resolved.point.messageId }
+					: undefined;
+				// Branching at the first message opens an empty conversation.
+				const empty = resolved !== undefined && !resolved.point;
+				const forkFrom = empty ? null : await live.forkSource(cut);
+				if (!empty && !forkFrom) return null;
 				const created = this.createSession({
+					...live.launchOptions,
 					commandId: randomUUID(),
 					scopeId: source.scopeId,
 					cwd: parsed.cwd,
@@ -1371,10 +1409,17 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 					...(source.agentConfigId
 						? { agentConfigId: source.agentConfigId }
 						: {}),
-					fork: { harnessSessionId: forkFrom },
-					...(parsed.terminalId ? { terminalId: parsed.terminalId } : {}),
+					resume: undefined,
+					strictResume: undefined,
+					fork: forkFrom
+						? { harnessSessionId: forkFrom, ...(cut ? { cut } : {}) }
+						: undefined,
+					terminalId: parsed.terminalId,
 				});
-				if (await options.live.get(created.sessionId)?.whenStarted()) {
+				if (
+					empty ||
+					(await options.live.get(created.sessionId)?.whenStarted())
+				) {
 					return created;
 				}
 				await discardFailedStart(created.sessionId);
@@ -1430,6 +1475,7 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 							),
 							...explicitSelections(parsed),
 							terminalId: sourceLive?.terminalId,
+							accountSelection: sourceLive?.launchOptions?.accountSelection,
 							...(cut && forkFrom && forked
 								? { fork: { harnessSessionId: forkFrom, cut, quiet: true } }
 								: {}),
@@ -1492,7 +1538,7 @@ export function createCommands(options: CommandsOptions): ChatCommands {
 			if (!found) return false;
 			const { live, cwd, harnessSessionId, limited } = found;
 			const queued = live.unfinished()?.pausedPrompts ?? [];
-			const shutdown = options.live.dispose(sessionId);
+			const shutdown = options.live.dispose(sessionId, true);
 			if (limited && (queued.length > 0 || accountKey))
 				heldForRelaunch.set(sessionId, {
 					prompts: queued,

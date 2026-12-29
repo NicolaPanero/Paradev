@@ -15,6 +15,11 @@ import {
 } from "./agent-wrappers-common";
 import { getArtifactGuardScriptPath } from "./artifact-guard-hook";
 import { getTemplatePath } from "./config";
+import { FORK_CLAUDE_MCP_EXEC, withForkCodexMcpArgs } from "./fork-mcp-wrapper";
+import {
+	withForkPinnedClaudeAccount,
+	withForkPinnedCodexAccount,
+} from "./fork-pinned-router";
 import { managedAgentBinaryPath } from "./managed-agent-binaries";
 import {
 	buildNestedDesiredEntries,
@@ -325,22 +330,17 @@ export function getOpenCodeTuiPluginContent(notifyPath: string): string {
  * in ~/.claude/settings.json (createClaudeSettingsJson).
  */
 export function createClaudeWrapper(): void {
-	const script = buildWrapperScript(
-		"claude",
-		`exec "$REAL_BIN" "\${_superset_claude_args[@]}" "$@"`,
-		{
-			agentId: "claude",
-			beforeLaunch: `${buildDefaultAccountResolver(
-				"CLAUDE_CONFIG_DIR",
-				"default-claude-config-dir",
-				"SUPERSET_AMBIENT_CLAUDE_CONFIG_DIR",
-			)}${buildClaudeRouterBlock(
-				supersetBinPath(),
-				SANDBOX_CREDENTIAL_PLACEHOLDER,
-			)}`,
-			fallbackBinary: managedAgentBinaryPath("claude"),
-		},
-	);
+	const script = buildWrapperScript("claude", FORK_CLAUDE_MCP_EXEC, {
+		agentId: "claude",
+		beforeLaunch: `${buildDefaultAccountResolver(
+			"CLAUDE_CONFIG_DIR",
+			"default-claude-config-dir",
+			"SUPERSET_AMBIENT_CLAUDE_CONFIG_DIR",
+		)}${withForkPinnedClaudeAccount(
+			buildClaudeRouterBlock(supersetBinPath(), SANDBOX_CREDENTIAL_PLACEHOLDER),
+		)}`,
+		fallbackBinary: managedAgentBinaryPath("claude"),
+	});
 	createWrapper("claude", script);
 }
 
@@ -381,10 +381,14 @@ export function buildCodexWrapperExecLine(
 		getTemplatePath("codex-wrapper-exec.template.sh"),
 		"utf-8",
 	);
-	return template
-		.replaceAll("{{NOTIFY_PATH}}", notifyPath)
-		.replaceAll("{{SUPERSET_BIN}}", supersetBin)
-		.replaceAll("{{ROUTER_PLACEHOLDER}}", SANDBOX_CREDENTIAL_PLACEHOLDER);
+	return withForkPinnedCodexAccount(
+		withForkCodexMcpArgs(
+			template
+				.replaceAll("{{NOTIFY_PATH}}", notifyPath)
+				.replaceAll("{{SUPERSET_BIN}}", supersetBin)
+				.replaceAll("{{ROUTER_PLACEHOLDER}}", SANDBOX_CREDENTIAL_PLACEHOLDER),
+		),
+	);
 }
 
 /**

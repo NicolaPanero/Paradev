@@ -28,6 +28,7 @@ export function resolveAmbientCodexHome(
 	const preservedAmbient = env.SUPERSET_AMBIENT_CODEX_HOME?.trim();
 	if (
 		fromEnv &&
+		env.SUPERSET_PINNED_ACCOUNT_ENV !== "CODEX_HOME" &&
 		(!supersetInjected || canonical(fromEnv) !== canonical(supersetInjected))
 	) {
 		return path.resolve(fromEnv);
@@ -44,6 +45,7 @@ export function resolveAmbientClaudeStatePath(
 	const supersetInjected = env.SUPERSET_DEFAULT_CLAUDE_CONFIG_DIR?.trim();
 	if (
 		fromEnv &&
+		env.SUPERSET_PINNED_ACCOUNT_ENV !== "CLAUDE_CONFIG_DIR" &&
 		(!supersetInjected || canonical(fromEnv) !== canonical(supersetInjected))
 	) {
 		return path.join(path.resolve(fromEnv), ".claude.json");

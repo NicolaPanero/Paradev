@@ -6,6 +6,7 @@ import { Clock, Gauge, Play, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PILL_TRIGGER_CLASS } from "renderer/routes/_authenticated/components/AgentComposer/constants";
 import { formatResetLabel } from "renderer/utils/usage/formatResetIn";
+import { ForkUsageLimitContinue } from "../../../../../ForkChatExtras/components/ForkUsageLimitContinue";
 import {
 	type AccountSwitch,
 	UsageAccountMenu,
@@ -39,6 +40,7 @@ export function UsageLimitNotice({
 	limit,
 	modelLabel,
 	onRespond,
+	fork,
 }: {
 	limit: UsageLimit;
 	onRespond: (action: UsageLimitAction) => void;
@@ -46,6 +48,7 @@ export function UsageLimitNotice({
 	modelLabel?: string | undefined;
 	/** Set for an agent whose logins the host can switch between. */
 	accountSwitch?: AccountSwitch | undefined;
+	fork?: { workspaceId: string; terminalId?: string | undefined } | undefined;
 }) {
 	const { i18n, t } = useLingui();
 	const [now, setNow] = useState(() => Date.now());
@@ -79,6 +82,16 @@ export function UsageLimitNotice({
 	]
 		.filter((part): part is string => Boolean(part))
 		.join(" · ");
+	const agent = accountSwitch?.agent;
+	const forkContinuation = fork && agent && !limit.resumeAtReset && (
+		<ForkUsageLimitContinue
+			agent={agent}
+			allowRuntimeTimer={waiting}
+			onRespond={onRespond}
+			terminalId={fork.terminalId}
+			workspaceId={fork.workspaceId}
+		/>
+	);
 
 	return (
 		<div
@@ -120,6 +133,8 @@ export function UsageLimitNotice({
 						<Play className="size-3.5" />
 						<Trans>Resume</Trans>
 					</button>
+				) : forkContinuation ? (
+					forkContinuation
 				) : limit.resumeAtReset ? (
 					<button
 						className={cn(PILL_TRIGGER_CLASS, ARMED_CLASS)}
@@ -141,6 +156,7 @@ export function UsageLimitNotice({
 						<Trans>Resume at reset</Trans>
 					</button>
 				)}
+				{!waiting && !resuming && forkContinuation}
 				<button
 					aria-label={t({ message: "Dismiss the usage limit notice" })}
 					className={cn(PILL_TRIGGER_CLASS, "px-1.5")}

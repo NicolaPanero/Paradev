@@ -21,6 +21,7 @@ export function QueuedPromptRow({
 	prompt,
 	actionable,
 	editing,
+	pending = false,
 	onEdit,
 	onEditEnd,
 	onRemove,
@@ -31,6 +32,7 @@ export function QueuedPromptRow({
 	prompt: UserMessage;
 	actionable: boolean;
 	editing: boolean;
+	pending?: boolean;
 	onEdit: () => void;
 	onEditEnd: (text: string | null) => void;
 	onRemove: (id: string) => void;
@@ -161,6 +163,7 @@ export function QueuedPromptRow({
 					data-row-actions
 				>
 					<RowAction
+						disabled={pending}
 						icon={CornerDownRight}
 						label={t({ message: "Steer" })}
 						onClick={() => onSteer(prompt.id)}
@@ -170,6 +173,7 @@ export function QueuedPromptRow({
 					/>
 					<RowAction
 						className="@max-[10.5rem]:hidden"
+						disabled={pending}
 						icon={Trash2}
 						label={t({ message: "Remove queued message" })}
 						onClick={() => onRemove(prompt.id)}
@@ -178,6 +182,7 @@ export function QueuedPromptRow({
 						tooltip={t({ message: "Remove" })}
 					/>
 					<RowMoreMenu
+						disabled={pending}
 						onEdit={onEdit}
 						onRemove={() => onRemove(prompt.id)}
 						removeFolded={() => removeRef.current?.checkVisibility() === false}
