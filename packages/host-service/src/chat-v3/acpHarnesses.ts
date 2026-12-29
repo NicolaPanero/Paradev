@@ -18,6 +18,7 @@ import { startInFullAccess } from "./forkFullAccessStart";
 import { forkGeminiAuthMethod } from "./forkGeminiAuth";
 import { forkGrokAuthMethod } from "./forkGrokAuth";
 import { forkQuotaRecoveryHarness } from "./forkQuotaRecoveryHarness";
+import { withForkRelaunchAccount } from "./forkRelaunchAccount";
 
 export function acpHarnessFactory(
 	harness: string,
@@ -36,7 +37,8 @@ export function acpHarnessFactory(
 			? getAgentModelSupport(preset)?.defaultModel
 			: undefined;
 
-	return (options) => {
+	return (requested) => {
+		const options = withForkRelaunchAccount(requested);
 		const sandbox = discovery ? null : forkBotSandbox(db, options);
 		const entry = sandbox?.entry(config) ?? config;
 		return forkQuotaRecoveryHarness(

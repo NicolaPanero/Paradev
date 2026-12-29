@@ -30,8 +30,10 @@ import { ACP_HARNESSES, type AcpHarness } from "../chat-v3/acpCatalogue";
 import { acpHarnessFactory } from "../chat-v3/acpHarnesses";
 import type { AcpLaunch } from "../chat-v3/acpLaunch";
 import { forkMoveWorkspaceChat } from "../chat-v3/forkMoveChatSession";
+import { forkChatLogins } from "../chat-v3/forkRelaunchAccount";
 import { forkBots, forkBotWork } from "../db/fork-schema";
 import { projects } from "../db/schema";
+import type { HostServiceContext } from "../types";
 import {
 	forkAssertBotAccount,
 	forkBotSandbox,
@@ -425,6 +427,25 @@ test("a protected chat refuses an account that it cannot use before it closes", 
 		forkAssertBotAccount(f.db, workspaceId, "claude", browserLogin);
 	await expect(check("home")).rejects.toThrow("signed out");
 	await check("other");
+	const limited = (scopeId: string, key?: string) =>
+		forkChatLogins(
+			{
+				db: f.db,
+				runtime: {
+					chat: () => ({
+						live: {
+							get: () => ({ scopeId, state: { harness: "claude-acp" } }),
+						},
+					}),
+				},
+			} as unknown as HostServiceContext,
+			{ sessionId: "limited", key },
+			async () => [],
+		);
+	const key = `local:${browserLogin}`;
+	await expect(limited("home", key)).rejects.toThrow("signed out");
+	expect(await limited("home")).toEqual([]);
+	expect(await limited("other", key)).toEqual([]);
 });
 
 test("the history of a protected chat stays in its home when the account changes", async () => {

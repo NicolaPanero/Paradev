@@ -12,6 +12,7 @@ import {
 } from "../trpc/router/agent-router/route-state";
 import type { LaunchTarget } from "../trpc/router/usage/account-order";
 import { ambientClaudeConfigDir } from "../trpc/router/usage/default-account";
+import { forkPinnedTarget } from "./forkRelaunchAccount";
 
 type Agent = "claude" | "codex";
 export type ChatTarget = LaunchTarget & { accountId?: string };
@@ -80,7 +81,7 @@ export async function recordChatLaunch(
 			return local;
 		return { kind: "router", accountId: key?.slice("router:".length) };
 	};
-	const result = target();
+	const result = forkPinnedTarget(agent, env) ?? target();
 	launches.set(session, result);
 	if (
 		key &&

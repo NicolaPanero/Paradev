@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 import { MAX_BACKFILL_DAYS } from "@superset/trpc/leaderboard-periods";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { forkChatLogins } from "../../../chat-v3/forkRelaunchAccount";
 import type { HostDb } from "../../../db/index";
 import { projects, workspaces } from "../../../db/schema";
 import { WorkerPoolUnavailableError } from "../../../workers/host-worker-pool";
@@ -209,9 +210,7 @@ export const usageRouter = router({
 		.meta({ timeoutMs: 20000 })
 		.input(limitedChatInput)
 		.query(({ ctx, input }) =>
-			chatAccounts(ctx, input, async () =>
-				isolatedAccountQuota(await getQuota(false)),
-			),
+			chatAccounts(ctx, input, () => forkChatLogins(ctx, input)),
 		),
 	switchChatAccount: protectedProcedure
 		.input(limitedChatInput.extend({ key: z.string().min(1) }))
@@ -219,7 +218,7 @@ export const usageRouter = router({
 			switchChatAccount(
 				ctx,
 				input,
-				async () => isolatedAccountQuota(await getQuota(false)),
+				() => forkChatLogins(ctx, input),
 				(agent, selection) => selectLocalAccount(ctx, agent, selection),
 			),
 		),
