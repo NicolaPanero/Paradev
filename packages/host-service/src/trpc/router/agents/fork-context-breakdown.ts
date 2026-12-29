@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withAnnouncedWindow } from "../../../fork-auto-compact/fork-claude-threshold";
 import type { HostServiceContext } from "../../../types";
 import { protectedProcedure } from "../../index";
 
@@ -13,7 +14,7 @@ export async function readContextBreakdown(
 		? ctx.runtime.chat?.()?.live.get(chatSessionId)
 		: null;
 	const usage = live ? await live.contextBreakdown() : null;
-	return usage as ForkContextBreakdown | null;
+	return usage ? withAnnouncedWindow(usage as ForkContextBreakdown) : null;
 }
 
 export const forkContextBreakdownProcedures = {
@@ -38,6 +39,7 @@ export interface ForkContextBreakdown {
 	percentage: number;
 	autoCompactThreshold?: number;
 	autocompactSource?: string;
+	autoWindowAhead?: number;
 	isAutoCompactEnabled?: boolean;
 	memoryFiles?: { path: string; type: string; tokens: number }[];
 	mcpTools?: {

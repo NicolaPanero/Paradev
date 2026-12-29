@@ -8,7 +8,10 @@ import {
 	forkAutoCompactStore,
 } from "./fork-auto-compact";
 import { forkAutoCompactDefault } from "./fork-auto-compact-default";
-import { forkClaudeThresholds } from "./fork-claude-threshold";
+import {
+	forkClaudeThresholds,
+	withAnnouncedWindow,
+} from "./fork-claude-threshold";
 
 let directory: string;
 beforeEach(() => {
@@ -127,7 +130,9 @@ test("Claude's own variables give the default in tokens", () => {
 });
 
 test("the threshold that a Claude chat reports is kept for its account and model", () => {
-	const thresholds = forkClaudeThresholds(join(directory, "thresholds.json"));
+	const thresholds = forkClaudeThresholds(
+		join(directory, "not-made-yet", "thresholds.json"),
+	);
 	const work = ["claude", "/profiles/work", "opus"];
 	const reported = (autoCompactThreshold: number, more = {}) => ({
 		autoCompactThreshold,
@@ -146,4 +151,12 @@ test("the threshold that a Claude chat reports is kept for its account and model
 	const raised = { fromWindow: 400_000, toWindow: 694_200 };
 	expect(thresholds.resolve(work, reported(661_200, { raised }))).toBe(661_200);
 	expect(thresholds.resolve(work, null)).toBe(367_000);
+});
+
+test("a chat just opened already shows the smaller window that Claude announces", () => {
+	const usage = { autoCompactThreshold: 967_000, isAutoCompactEnabled: true };
+	expect(withAnnouncedWindow(usage)).toEqual(usage);
+	expect(
+		withAnnouncedWindow({ ...usage, autoWindowAhead: 400_000 }),
+	).toMatchObject({ autoCompactThreshold: 367_000 });
 });

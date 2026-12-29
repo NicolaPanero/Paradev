@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { resolveAppHomeDir } from "@superset/agent-setup";
 import { writeFileIfChanged } from "@superset/agent-setup/write-file-if-changed";
 
@@ -14,6 +14,8 @@ export interface ClaudeCompactUsage {
 	autoCompactThreshold?: number;
 	autocompactSource?: string;
 	isAutoCompactEnabled?: boolean;
+	/** The smaller window that a chat just opened gets with its next message. */
+	autoWindowAhead?: number;
 }
 
 export const claudeWindowThreshold = (window: number) =>
@@ -32,6 +34,17 @@ const isRaised = (usage: ClaudeCompactUsage) =>
 		(value) => !!value && typeof value === "object" && "fromWindow" in value,
 	);
 
+export function withAnnouncedWindow<T extends ClaudeCompactUsage>(usage: T): T {
+	if (!usage.autoCompactThreshold || !usage.autoWindowAhead) return usage;
+	return {
+		...usage,
+		autoCompactThreshold: Math.min(
+			usage.autoCompactThreshold,
+			claudeWindowThreshold(usage.autoWindowAhead),
+		),
+	};
+}
+
 /** Claude's own threshold per agent, account and model, kept for chats that cannot say it now. */
 export function forkClaudeThresholds(
 	file = join(
@@ -48,6 +61,16 @@ export function forkClaudeThresholds(
 			return {};
 		}
 	};
+	const save = (entries: [string, number][]) => {
+		try {
+			mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+			writeFileIfChanged(
+				file,
+				JSON.stringify(Object.fromEntries(entries.slice(-MAX_SAVED))),
+				0o600,
+			);
+		} catch {}
+	};
 	return {
 		resolve(
 			parts: (string | null)[],
@@ -63,15 +86,7 @@ export function forkClaudeThresholds(
 			if (!usage || !reported)
 				return Number.isSafeInteger(saved) ? (saved as number) : null;
 			if (reported !== saved && !isRaised(usage))
-				writeFileIfChanged(
-					file,
-					JSON.stringify(
-						Object.fromEntries(
-							[...Object.entries(others), [key, reported]].slice(-MAX_SAVED),
-						),
-					),
-					0o600,
-				);
+				save([...Object.entries(others), [key, reported]]);
 			return reported;
 		},
 	};
