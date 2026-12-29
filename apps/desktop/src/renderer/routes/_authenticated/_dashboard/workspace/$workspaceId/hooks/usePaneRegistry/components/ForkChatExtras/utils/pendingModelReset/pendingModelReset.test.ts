@@ -33,6 +33,26 @@ test("the provider's own default wins over the first model", () => {
 	});
 });
 
-test("the runtime's default alias needs no reset although no option lists it", () => {
+test("Claude lists the source agent's model of a switched chat, which is reset too", () => {
+	const listed = (id: string): SessionConfigOption => {
+		const option = model(id);
+		option.options.push({ id, label: id });
+		return option;
+	};
+	const sourceModels = ["gpt-6.3-astra", "gpt-5.5"];
+	expect(
+		pendingModelResetChange([listed("gpt-5.5")], "claude", sourceModels),
+	).toEqual({ configId: "model", value: "opus" });
+	for (const own of [listed("gateway-model"), model("opus")])
+		expect(pendingModelResetChange([own], "claude", sourceModels)).toBeNull();
+	expect(pendingModelResetChange([listed("gpt-5.5")], "claude")).toBeNull();
+});
+
+test("the runtime's default alias gets a name only in a chat switched to Claude", () => {
 	expect(pendingModelResetChange([model("default")], "claude")).toBeNull();
+	expect(pendingModelResetChange([model("default")], "codex", [])).toBeNull();
+	expect(pendingModelResetChange([model("default")], "claude", [])).toEqual({
+		configId: "model",
+		value: "opus",
+	});
 });

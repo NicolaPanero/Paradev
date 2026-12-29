@@ -7,6 +7,7 @@ import { acpHarnessFactory } from "../../../chat-v3/acpHarnesses";
 import { resolveAgentCli } from "../../../chat-v3/agentCli";
 import { buildChatAgentEnv } from "../../../chat-v3/agentEnv";
 import { bridgeCursorSession } from "../../../chat-v3/cursorSessionBridge/cursorSessionBridge";
+import { chatAccountUsesApiCredentials } from "../../../chat-v3/forkChatAccount";
 import { forkConfiguredCli } from "../../../chat-v3/forkConfiguredCli";
 import { workspaces } from "../../../db/schema";
 import { defaultNativeStore } from "../../../session-transfer/stores";
@@ -160,9 +161,11 @@ export const forkAgentProcedures = {
 			};
 			let env = await buildChatAgentEnv(launch);
 			let accountSelection = selection;
+			// An API key wins over every account, so there is none to select.
 			if (
 				accountSelection === undefined &&
-				(config.presetId === "claude" || config.presetId === "codex")
+				(config.presetId === "claude" || config.presetId === "codex") &&
+				!chatAccountUsesApiCredentials(config.presetId, env)
 			) {
 				const path =
 					env[

@@ -25,6 +25,7 @@ import { useForkConnections } from "../../hooks/useForkConnections";
 import { useForkGithubDiscovery } from "../../hooks/useForkGithubDiscovery";
 import { ForkJiraAutomations } from "../ForkJiraAutomations";
 import { ForkGithubCliSetup } from "./components/ForkGithubCliSetup";
+import { ForkJiraAgentAccess } from "./components/ForkJiraAgentAccess";
 import { ForkJiraStatusMapping } from "./components/ForkJiraStatusMapping";
 import { ForkSentryTokenFields } from "./components/ForkSentryTokenFields";
 import { FORK_PROVIDER_CARDS } from "./constants";
@@ -451,6 +452,14 @@ export function ForkConnectionCard({
 					</div>
 				</form>
 			)}
+			{provider === "jira" &&
+				current?.enabled &&
+				(data?.version ?? 0) >= 15 && (
+					<ForkJiraAgentAccess
+						key={`agents-${current.id}`}
+						connection={current}
+					/>
+				)}
 			{provider === "jira" &&
 				current?.enabled &&
 				(data?.version ?? 0) >= 8 &&

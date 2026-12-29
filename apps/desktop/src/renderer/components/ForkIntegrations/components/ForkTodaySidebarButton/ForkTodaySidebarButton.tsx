@@ -1,12 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
-import { useMatchRoute, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { LuSun } from "react-icons/lu";
+import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useForkCliOptionsStore } from "renderer/stores/fork-cli-options";
+import { ForkBotsSidebarButton } from "../ForkBotsSidebarButton";
 import { ForkFlowsSidebarButton } from "../ForkFlowsSidebarButton";
 
-/** The two pages of the fork: Today, which the user can hide, and the flows. */
+/** The pages of the fork: Today, which the user can hide, the flows and the bots. */
 export function ForkTodaySidebarButton({
 	variant,
 }: {
@@ -66,6 +68,7 @@ export function ForkTodaySidebarButton({
 		<>
 			{show && today}
 			<ForkFlowsSidebarButton variant={variant} />
+			<ForkBotsSidebarButton variant={variant} />
 		</>
 	);
 }

@@ -69,6 +69,9 @@ export const FORK_AUTOMATION_SOURCES: {
 const TRIAGE =
 	"Read the problem and the code it concerns. Write a short analysis: what goes wrong and why, where the change goes, the risks, and the questions that must be answered before work starts. Propose a step-by-step plan. Do not change the code.";
 
+/** What a bot does with an event until the user writes something else. */
+export const FORK_BOT_PROMPT = "Handle this event as your role says.";
+
 /** What a single run does until the user writes something else. */
 export const FORK_RUN_TEMPLATES: Record<
 	ForkAutomationSourceKind,

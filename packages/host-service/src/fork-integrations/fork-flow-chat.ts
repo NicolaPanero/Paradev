@@ -20,7 +20,7 @@ function runtimeOf(ctx: Ctx): ChatRuntime | undefined {
 }
 
 /** The chat that carries on the conversation of a terminal, also after a restart. */
-function sessionOf(runtime: ChatRuntime, chat: FlowChat) {
+export function forkFlowSession(runtime: ChatRuntime, chat: FlowChat) {
 	const own = runtime.sessions
 		.listByScope(chat.workspaceId)
 		.filter(
@@ -42,7 +42,7 @@ export function forkReadFlowChat(
 	code: string,
 ): ForkFlowChatState {
 	const runtime = runtimeOf(ctx);
-	const session = runtime && sessionOf(runtime, chat);
+	const session = runtime && forkFlowSession(runtime, chat);
 	if (!runtime || !session) return { messages: [], busy: false, error: null };
 	const { sessionId } = session;
 	const messages = new Map<string, string>();
@@ -105,8 +105,23 @@ export async function forkOpenFlowChat(
 	send: (text: string) => void;
 } | null> {
 	const runtime = runtimeOf(ctx);
-	const session = runtime && sessionOf(runtime, chat);
+	const session = runtime && forkFlowSession(runtime, chat);
 	if (!runtime || !session) return null;
+	return forkOpenChat(ctx, session, chat.terminalId);
+}
+
+/** Opens this chat, or starts it again when it stopped. */
+export async function forkOpenChat(
+	ctx: Ctx,
+	session: Parameters<typeof restartStoppedChat>[1],
+	terminalId?: string,
+): Promise<{
+	terminalId: string;
+	sessionId: string;
+	send: (text: string) => void;
+} | null> {
+	const runtime = runtimeOf(ctx);
+	if (!runtime) return null;
 	const live = runtime.live.get(session.sessionId);
 	const open =
 		live && live.state.status !== "dead"
@@ -114,9 +129,9 @@ export async function forkOpenFlowChat(
 					sessionId: session.sessionId,
 					terminalId: live.terminalId ?? session.sessionId,
 				}
-			: await restartStoppedChat(ctx, session, chat.terminalId);
+			: await restartStoppedChat(ctx, session, terminalId);
 	if (!open) return null;
-	requireSessionWorkspace(ctx, chat.workspaceId);
+	requireSessionWorkspace(ctx, session.scopeId);
 	return {
 		...open,
 		send: (text) => {

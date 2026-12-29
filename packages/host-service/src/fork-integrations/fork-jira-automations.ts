@@ -4,6 +4,7 @@ import {
 	forkAutomationAttempts,
 	forkJiraAutomationLaunches,
 } from "../db/fork-schema";
+import { forkBotsOfHost, startForkBots } from "../fork-bots/fork-bot-host";
 import type { HostServiceContext } from "../types";
 import {
 	type ForkAutomationDeps,
@@ -53,6 +54,7 @@ export async function forkLaunchAutomationAttempt(
 				model: options.model ?? undefined,
 				accountSelection: options.accountSelection ?? undefined,
 				effort: options.effort ?? undefined,
+				ultracode: options.ultracode ?? undefined,
 			})
 		: {};
 	const id = attempt.workspaceId;
@@ -137,6 +139,7 @@ export function forkAutomationDeps(
 		now: Date.now,
 		stopped,
 		advanceFlows,
+		wakeBot: (botId) => forkBotsOfHost()?.advance(botId),
 		sources: forkAutomationSources(ctx),
 		launch: (rule, attempt) =>
 			attempt.flowRunId
@@ -156,6 +159,7 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 		kick: () => tick(false),
 	});
 	flows = own;
+	const stopBots = startForkBots(ctx);
 	const deps = forkAutomationDeps(ctx, () => stopped, own.advance);
 	const watch = forkAgentWatch(ctx);
 	const follow = async () => {
@@ -216,6 +220,7 @@ export function startForkJiraAutomations(ctx: HostServiceContext) {
 		own.stop();
 		ctx.terminalAgentStore.off("change", onAgentChange);
 		clearInterval(timer);
+		await stopBots();
 		await running;
 	};
 }

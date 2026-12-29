@@ -4,6 +4,7 @@ import {
 	type ForkSentrySearch,
 	forkFlowPreset,
 } from "@superset/shared/fork-integrations";
+import { useForkBots } from "../../../../../../hooks/useForkBots";
 import { ForkRelativeTime } from "../../../../../ForkRelativeTime";
 import {
 	FORK_FLOW_PRESET_TEXTS,
@@ -20,30 +21,36 @@ export function ForkRuleFacts({ rule }: { rule: ForkListedRule }) {
 	const kind = options?.sourceKind ?? "jira";
 	const flow = options?.flow;
 	const preset = flow && forkFlowPreset(flow.steps, !!flow.ticket);
+	const { data: bots } = useForkBots();
+	const bot = options?.botId
+		? (bots?.find(({ id }) => id === options.botId)?.name ?? "…")
+		: null;
 	const sentry = options?.sourceConfig.sentry as ForkSentrySearch | undefined;
 	const query =
 		kind === "jira" ? rule.jql : kind === "sentry" ? sentry?.query : null;
-	const facts = [
-		!flow
-			? t({ message: "A single run" })
-			: preset
-				? i18n._(FORK_FLOW_PRESET_TEXTS[preset].label)
-				: t({ message: "Your own steps" }),
-		launch?.surface === "terminal" ? t({ message: "Terminal" }) : null,
-		launch?.model,
-		...(flow
-			? STATES.flatMap((state) =>
-					flows?.[state]
-						? [
-								`${i18n._(FORK_FLOW_STATE_LABELS[state])} ${formatNumber(flows[state])}`,
-							]
-						: [],
-				)
-			: [
-					`${t({ message: "Running" })} ${formatNumber(rule.running)}`,
-					`${t({ message: "Queued" })} ${formatNumber(rule.queued)}`,
-				]),
-	].filter(Boolean);
+	const facts = bot
+		? [t({ message: `Wakes up ${bot}` })]
+		: [
+				!flow
+					? t({ message: "A single run" })
+					: preset
+						? i18n._(FORK_FLOW_PRESET_TEXTS[preset].label)
+						: t({ message: "Your own steps" }),
+				launch?.surface === "terminal" ? t({ message: "Terminal" }) : null,
+				launch?.model,
+				...(flow
+					? STATES.flatMap((state) =>
+							flows?.[state]
+								? [
+										`${i18n._(FORK_FLOW_STATE_LABELS[state])} ${formatNumber(flows[state])}`,
+									]
+								: [],
+						)
+					: [
+							`${t({ message: "Running" })} ${formatNumber(rule.running)}`,
+							`${t({ message: "Queued" })} ${formatNumber(rule.queued)}`,
+						]),
+			].filter(Boolean);
 	return (
 		<div className="space-y-1 text-xs text-muted-foreground">
 			<p>

@@ -80,8 +80,11 @@ function row(view: ReturnType<typeof render>, label: string) {
 	return found;
 }
 
-async function switchAndClose(view: ReturnType<typeof render>) {
-	fireEvent.click(view.getByRole("menuitem", { name: "Switch…" }));
+async function switchAndClose(
+	view: ReturnType<typeof render>,
+	button: "Switch" | "Options" = "Switch",
+) {
+	fireEvent.click(view.getByRole("menuitem", { name: button }));
 	await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 	await flush();
 }
@@ -94,7 +97,7 @@ async function openPicker(view: ReturnType<typeof render>) {
 	await flush();
 }
 
-test("another agent's model stays a draft until Switch asks to confirm", async () => {
+test("another agent's model stays a draft until Switch moves the chat", async () => {
 	const onSelect = mock();
 	const onRequestSwitch = mock();
 	const view = renderPicker(
@@ -123,6 +126,28 @@ test("another agent's model stays a draft until Switch asks to confirm", async (
 		configId: "codex",
 		model: { id: codexModel.id, label: codexModel.label },
 		effort: null,
+		sourceModels: ["opus", "sonnet"],
+		direct: true,
+	});
+});
+
+test("Options opens the dialog instead of switching at once", async () => {
+	const onRequestSwitch = mock();
+	const view = renderPicker(
+		<ForkSessionModelPicker
+			configs={configs}
+			data={data}
+			configOptions={live}
+			onRequestSwitch={onRequestSwitch}
+		/>,
+	);
+	await openPicker(view);
+	fireEvent.click(view.getByLabelText("Codex"));
+	await flush();
+	await switchAndClose(view, "Options");
+	expect(onRequestSwitch.mock.calls[0]?.[0]).toMatchObject({
+		configId: "codex",
+		direct: false,
 	});
 });
 
@@ -141,7 +166,7 @@ test("the chat's own agent applies a model at once", async () => {
 	fireEvent.click(row(view, "Sonnet"));
 	await flush();
 	expect(onSelect).toHaveBeenCalledWith("model", "sonnet");
-	expect(view.queryByRole("menuitem", { name: "Switch…" })).toBeNull();
+	expect(view.queryByRole("menuitem", { name: "Switch" })).toBeNull();
 });
 
 test("a browsed Grok tab offers the efforts of the picked model", async () => {
@@ -169,10 +194,12 @@ test("a browsed Grok tab offers the efforts of the picked model", async () => {
 		configId: "grok",
 		model: { id: "grok-4.7", label: "Grok 4.7" },
 		effort: { id: "xhigh", label: "xHigh" },
+		sourceModels: ["opus", "sonnet"],
+		direct: true,
 	});
 });
 
-test("Switch asks for the dialog only after the menu has closed", async () => {
+test("the switch is asked for only after the menu has closed", async () => {
 	const menuOpenAtRequest: boolean[] = [];
 	const view = renderPicker(
 		<ForkSessionModelPicker
@@ -232,4 +259,41 @@ test("Cursor's native effort levels appear in the picker and reach the session",
 	fireEvent.keyDown(slider, { key: "End", code: "End" });
 	await flush();
 	expect(onSelect).toHaveBeenCalledWith("effort", "max");
+});
+
+test("Claude's ultracode is a switch of its own and marks the closed picker", async () => {
+	const onSelect = mock();
+	const ultracode = (currentValue: string): SessionConfigOption => ({
+		id: "ultracode",
+		label: "Ultracode",
+		category: "model_config",
+		currentValue,
+		options: [
+			{ id: "on", label: "On" },
+			{ id: "off", label: "Off" },
+		],
+	});
+	const picker = (currentValue: string) => (
+		<ForkSessionModelPicker
+			configs={configs}
+			data={data}
+			configOptions={[...live, ultracode(currentValue)]}
+			onSelect={onSelect}
+			onRequestSwitch={mock()}
+		/>
+	);
+	const view = renderPicker(picker("off"));
+	expect(view.queryByText("Ultracode")).toBeNull();
+	await openPicker(view);
+	expect(view.queryByRole("menuitem", { name: /Ultracode/ })).toBeNull();
+	fireEvent.click(view.getByRole("switch", { name: /Ultracode/ }));
+	expect(onSelect).toHaveBeenCalledWith("ultracode", "on");
+
+	fireEvent.click(view.getByLabelText("Codex"));
+	await flush();
+	expect(view.queryByRole("switch")).toBeNull();
+	fireEvent.keyDown(view.getByRole("menu"), { key: "Escape" });
+	await flush();
+	view.rerender(picker("on"));
+	expect(view.getByRole("button", { name: /Ultracode/ })).toBeTruthy();
 });

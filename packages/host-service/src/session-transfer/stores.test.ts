@@ -1,8 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
-import { homedir } from "node:os";
+import { mkdtempSync, realpathSync, rmSync, statSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultNativeStore, peerSessionReference } from "./stores";
+import {
+	defaultNativeStore,
+	peerSessionReference,
+	targetNativeStore,
+} from "./stores";
 
 describe("native session stores", () => {
 	it("keeps selected Claude and Codex stores while refusing unverified peer profiles", () => {
@@ -19,6 +24,16 @@ describe("native session stores", () => {
 			expect(() => defaultNativeStore("opencode", { [key]: "/other" })).toThrow(
 				"native_profile_unverified",
 			);
+		}
+	});
+	it("creates the store of an account that never had a session", async () => {
+		const profile = realpathSync(mkdtempSync(join(tmpdir(), "fork-store-")));
+		try {
+			const store = await targetNativeStore("codex", { CODEX_HOME: profile });
+			expect(store).toBe(join(profile, "sessions"));
+			expect(statSync(store).isDirectory()).toBe(true);
+		} finally {
+			rmSync(profile, { recursive: true, force: true });
 		}
 	});
 	it("locates only the bound session in its native cwd and rejects path traversal", () => {

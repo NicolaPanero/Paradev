@@ -16,11 +16,17 @@ function runScript(
 	script: string,
 	replies: Record<string, unknown>,
 	env: Record<string, string> = {},
+	afterWait: Record<string, unknown> = {},
 ) {
 	const directory = mkdtempSync(join(tmpdir(), "fork-watch-"));
 	try {
 		const cases = Object.entries(replies).map(([path, reply], index) => {
 			writeFileSync(join(directory, `${index}.json`), JSON.stringify(reply));
+			if (path in afterWait)
+				writeFileSync(
+					join(directory, `${index}.json.later`),
+					JSON.stringify(afterWait[path]),
+				);
 			return `*${path}*) file=${index}.json ;;`;
 		});
 		writeFileSync(
@@ -34,6 +40,14 @@ ${cases.join("\n")}
 *) echo "Unexpected call: $*" >&2; exit 99 ;;
 esac
 exec jq -r "$filter" "${directory}/$file"
+`,
+			{ mode: 0o700 },
+		);
+		writeFileSync(
+			join(directory, "sleep"),
+			`#!/bin/bash
+echo "sleep $*" >> "${directory}/writes"
+for later in "${directory}"/*.later; do [ ! -e "$later" ] || mv "$later" "\${later%.later}"; done
 `,
 			{ mode: 0o700 },
 		);
@@ -71,19 +85,54 @@ const release = (job: unknown, attempt = 1, head = "abc") => ({
 		head_sha: "abc",
 	},
 	"commits/fork/main": { sha: head },
+	"releases?": [{ target_commitish: "older", draft: false }],
 	"commits/abc/pulls": [{ number: 12 }],
 	"issues/12/comments": [],
 });
-const watchRelease = (replies: Record<string, unknown>) =>
-	runScript("fork-watch-release.sh", replies, { RUN_ID: "7" });
+const watchRelease = (
+	replies: Record<string, unknown>,
+	afterWait?: Record<string, unknown>,
+) => runScript("fork-watch-release.sh", replies, { RUN_ID: "7" }, afterWait);
+const rerun = "api --method POST repos/test/fork/actions/jobs/42/rerun\n";
 
-test("a release job without a runner starts again, and is reported after three attempts", () => {
-	expect(watchRelease(release(build(0, []))).writes).toContain(
-		"actions/jobs/42/rerun",
+test("a release job without a runner starts again after a wait, up to the last attempt", () => {
+	expect(watchRelease(release(build(0, []))).writes).toBe(
+		`sleep 45m\n${rerun}`,
 	);
-	const last = watchRelease(release(build(0, []), 3));
-	expect(last.writes).not.toContain("rerun");
-	expect(last.writes).toContain("issues/12/comments");
+	const third = watchRelease(release(build(0, []), 3)).writes;
+	expect(third).toStartWith(`sleep 45m\n${rerun}`);
+	expect(third).toContain("issues/12/comments");
+	expect(third).toContain("tries again every hour");
+	const last = watchRelease(release(build(0, []), 48)).writes;
+	expect(last).not.toContain("rerun");
+	expect(last).not.toContain("sleep");
+	expect(last).toContain("issues/12/comments");
+});
+
+test("the daily check starts a release without a runner at once", () => {
+	const daily = runScript(
+		"fork-watch-release.sh",
+		{
+			"fork-release.yml/runs": { workflow_runs: [{ id: 7 }] },
+			...release(build(0, []), 5),
+		},
+		{ RUN_ID: "" },
+	);
+	expect(daily.writes).toBe(rerun);
+});
+
+test("a release that changed during the wait is left alone", () => {
+	const waiting = release(build(0, []));
+	const run = waiting["actions/runs/7"];
+	for (const change of [
+		{ "actions/runs/7": { ...run, status: "in_progress", conclusion: null } },
+		{ "actions/runs/7": { ...run, run_attempt: 2 } },
+		{ "commits/fork/main": { sha: "newer" } },
+		{ "releases?": [{ target_commitish: "abc", draft: false }] },
+	]) {
+		const result = watchRelease(waiting, change);
+		expect([result.code, result.writes]).toEqual([0, "sleep 45m\n"]);
+	}
 });
 
 test("a real failure is reported once and never retried", () => {

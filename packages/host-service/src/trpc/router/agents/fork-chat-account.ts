@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { chatAccountKey } from "../../../chat-v3/forkChatKeepsAccount";
-import { forkMoveChatSession } from "../../../chat-v3/forkMoveChatSession";
+import { forkMoveWorkspaceChat } from "../../../chat-v3/forkMoveChatSession";
 import {
 	readRecovery,
 	writeRecovery,
@@ -39,7 +39,7 @@ export const forkChatAccountProcedures = {
 							chatAccountKey(input.agent, input.sessionId),
 						)
 					: undefined;
-			const result = await forkMoveChatSession({
+			const result = await forkMoveWorkspaceChat(ctx.db, input.workspaceId, {
 				agent: input.agent,
 				sessionId: input.sessionId,
 				current: [

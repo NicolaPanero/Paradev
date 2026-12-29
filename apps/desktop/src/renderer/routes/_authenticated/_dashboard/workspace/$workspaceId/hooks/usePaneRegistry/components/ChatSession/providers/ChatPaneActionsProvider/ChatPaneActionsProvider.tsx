@@ -52,6 +52,8 @@ export type ChatPaneActions = {
 	/** Absent where messages can't be edited, such as while the chat resumes. */
 	editMessage?: ((itemId: string, text: string) => void) | undefined;
 	editableMessageIds?: ReadonlySet<string> | undefined;
+	/** What the agent wrote must not reach the network before the user opens it. */
+	forkGuarded?: boolean | undefined;
 };
 
 const ChatPaneActionsContext = createContext<ChatPaneActions>({});
@@ -74,6 +76,7 @@ export function ChatPaneActionsProvider({
 	getOpenFilePaths,
 	editMessage,
 	editableMessageIds,
+	forkGuarded,
 }: ChatPaneActions & { children: ReactNode }) {
 	const value = useMemo<ChatPaneActions>(
 		() => ({
@@ -88,6 +91,7 @@ export function ChatPaneActionsProvider({
 			getOpenFilePaths,
 			editMessage,
 			editableMessageIds,
+			forkGuarded,
 		}),
 		[
 			sessionId,
@@ -101,6 +105,7 @@ export function ChatPaneActionsProvider({
 			getOpenFilePaths,
 			editMessage,
 			editableMessageIds,
+			forkGuarded,
 		],
 	);
 	return (

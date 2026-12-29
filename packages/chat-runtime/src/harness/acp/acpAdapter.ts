@@ -74,9 +74,8 @@ import {
 	isTerminalAirState,
 } from "./air";
 import { cursorApproval } from "./cursorExtensions";
-import { forkCursorClientMeta } from "./forkCursorClientMeta";
+import { forkClientMeta } from "./forkClientMeta";
 import { ForkCursorModelSelection } from "./forkCursorModelSelection";
-import { ForkCursorPromptFailure } from "./forkCursorPromptFailure";
 import {
 	fullAccessAllowOption,
 	fullAccessModes,
@@ -88,10 +87,12 @@ import { ForkLaunchEffort } from "./forkLaunchEffort";
 import { acpMcpServers } from "./forkMcpServers";
 import { forkPlanAllowOption } from "./forkPlanPermissions";
 import { forkPromptError } from "./forkPromptError";
+import { ForkPromptFailure } from "./forkPromptFailure";
 import {
 	type ForkCheckpointSchedule,
 	ForkTextCheckpoint,
 } from "./forkTextCheckpoint";
+import { forkApplyUltracode, forkListsBoolean } from "./forkUltracode";
 import { type AcpImageSource, imageSourceOf } from "./imageBlocks";
 import { imageDimensions } from "./imageDimensions";
 import { mapToolBody } from "./itemMapping";
@@ -344,6 +345,8 @@ export type AcpAdapterOptions = SpawnAcpOptions & {
 	authMethodId?: string;
 	forkCursorModelSelection?: boolean;
 	forkGrokContextUsage?: boolean;
+	forkBooleanConfigIds?: readonly string[];
+	forkTypedFailures?: boolean;
 	/** Cursor replay emits a complete user prompt when notifications carry no message id. */
 	wholeUserMessageReplay?: boolean;
 	forkTextCheckpointSchedule?: ForkCheckpointSchedule;
@@ -666,7 +669,7 @@ export class AcpAdapter implements HarnessAdapter {
 	private readonly shellPids = new Map<string, number>();
 	private shellPoll: ReturnType<typeof setInterval> | null = null;
 	private readonly forkTextCheckpoint: ForkTextCheckpoint;
-	private readonly forkCursorPromptFailure = new ForkCursorPromptFailure();
+	private readonly forkPromptFailure = new ForkPromptFailure();
 	private readonly forkLaunchEffort = new ForkLaunchEffort();
 	/** Claude aborts a running compaction when a steer arrives, so steers wait for these. */
 	private readonly compactions = new Set<string>();
@@ -702,7 +705,7 @@ export class AcpAdapter implements HarnessAdapter {
 			onText: (open, chunk, emitOpen) => {
 				if (open.kind !== "agent_message") return;
 				if (this.cursorModels && !this.replaying)
-					this.forkCursorPromptFailure.capture(open.turnId, chunk);
+					this.forkPromptFailure.capture(open.turnId, chunk);
 				this.forkTextCheckpoint.track(open.itemId, open.length, emitOpen);
 			},
 			onFlush: () => this.forkTextCheckpoint.clear(),
@@ -1550,7 +1553,7 @@ export class AcpAdapter implements HarnessAdapter {
 					...(protocolVersion < LATEST_PROTOCOL_VERSION ? { plan: {} } : {}),
 					_meta: {
 						...AIR_CLIENT_META,
-						...forkCursorClientMeta(this.cursorModels !== null),
+						...forkClientMeta(this.options),
 					},
 				},
 				// Do not advertise fs/terminal: the agent falls back to its own
@@ -1559,7 +1562,7 @@ export class AcpAdapter implements HarnessAdapter {
 					...clientCapabilitiesFor(protocolVersion),
 					_meta: {
 						...AIR_CLIENT_META,
-						...forkCursorClientMeta(this.cursorModels !== null),
+						...forkClientMeta(this.options),
 					},
 				},
 			},
@@ -1851,7 +1854,7 @@ export class AcpAdapter implements HarnessAdapter {
 				sessionId,
 				prompt,
 			});
-			this.forkCursorPromptFailure.assertSucceeded(turnId);
+			this.forkPromptFailure.assertSucceeded(turnId, response);
 			const parsed = acpPromptResponseSchema.safeParse(response).data;
 			if (
 				v2 &&
@@ -2903,7 +2906,10 @@ export class AcpAdapter implements HarnessAdapter {
 			const id = option.configId ?? option.id;
 			if (!id || id === AGENT_PERSONA_CONFIG_ID) return [];
 			if (option.type === "boolean") {
-				if (id !== FAST_CONFIG_ID && option.category !== SPEED_CATEGORY)
+				if (
+					!forkListsBoolean(id, FAST_CONFIG_ID, this.options) &&
+					option.category !== SPEED_CATEGORY
+				)
 					return [];
 				this.booleanConfigIds.add(id);
 				return [
@@ -3204,6 +3210,12 @@ export class AcpAdapter implements HarnessAdapter {
 					await this.requestConfigOption(id, value);
 				},
 			),
+		);
+		this.trackSelection(
+			forkApplyUltracode(startOptions.ultracode, this.selectionsInFlight, {
+				options: () => this.configOptions,
+				change: (id, value) => this.requestConfigOption(id, value),
+			}),
 		);
 		void Promise.all([confirmed, sessionMode]).then(([taken, takenMode]) => {
 			if (wanted.effortId && !taken.effortId)

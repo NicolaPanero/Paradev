@@ -2,6 +2,8 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { isolateForkTestHome } from "./test-home";
+
 const root = resolve(import.meta.dir, "../..");
 const helper = resolve(
 	process.argv[2] ??
@@ -50,7 +52,12 @@ try {
 				"packages/host-service/src/session-transfer/fork-native-helper.native-test.ts",
 			),
 		],
-		{ cwd: root, stdout: "inherit", stderr: "inherit" },
+		{
+			cwd: root,
+			env: isolateForkTestHome(staging, { ...process.env }),
+			stdout: "inherit",
+			stderr: "inherit",
+		},
 	);
 	process.exitCode = await child.exited;
 } finally {

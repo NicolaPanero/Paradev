@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { ultracodeOption } from "@superset/chat/core";
 import {
 	CURSOR_CONTEXT_ID,
 	cursorModelWithContext,
@@ -11,6 +12,10 @@ import {
 	type ForkAutoCompactTarget,
 } from "renderer/components/ForkAutoCompactMenu";
 import { ForkModelCatalogStatus } from "renderer/components/ForkModelCatalogStatus";
+import {
+	ForkUltracodeMark,
+	ForkUltracodeToggle,
+} from "renderer/components/ForkUltracodeToggle";
 import type { useAgentModelCatalog } from "renderer/hooks/useAgentModelCatalog";
 import type { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
 import {
@@ -47,6 +52,7 @@ export function ForkCreationModelPicker({
 	renderAccountItem,
 	fullWidth,
 	autoCompact,
+	ultracode,
 }: {
 	agents: AgentSelectAgent[];
 	catalog: Pick<
@@ -65,6 +71,8 @@ export function ForkCreationModelPicker({
 	) => ReactNode;
 	fullWidth?: boolean;
 	autoCompact?: Omit<ForkAutoCompactTarget, "agent">;
+	/** Left out where the agent does not open as a chat. */
+	ultracode?: { on: boolean; onChange: (on: boolean) => void };
 }) {
 	const { t } = useLingui();
 	const { modelId: selectedModel, models } = selection;
@@ -94,6 +102,8 @@ export function ForkCreationModelPicker({
 		[agents, isDark, selectedAgent, models, catalogs],
 	);
 	const current = agents.find((agent) => agent.id === selectedAgent);
+	const ultracodeLabel =
+		ultracode && ultracodeOption(catalog.configOptions)?.label;
 	const cursor = current && agentLaunchPreset(current) === "cursor-agent";
 	const context =
 		cursor && catalog.supportsCursorContext
@@ -152,11 +162,25 @@ export function ForkCreationModelPicker({
 			open={open}
 			onOpenChange={setOpen}
 			settingsExtra={
-				open && autoCompact?.hostUrl && selectedAgent !== NO_AGENT ? (
-					<ForkAutoCompactMenu
-						key={selectedAgent}
-						target={{ ...autoCompact, agent: selectedAgent }}
-					/>
+				open &&
+				selectedAgent !== NO_AGENT &&
+				(ultracodeLabel || autoCompact?.hostUrl) ? (
+					<>
+						{ultracode && ultracodeLabel && (
+							<ForkUltracodeToggle label={ultracodeLabel} {...ultracode} />
+						)}
+						{autoCompact?.hostUrl && (
+							<ForkAutoCompactMenu
+								key={selectedAgent}
+								target={{ ...autoCompact, agent: selectedAgent }}
+							/>
+						)}
+					</>
+				) : undefined
+			}
+			pillExtra={
+				ultracode?.on && ultracodeLabel ? (
+					<ForkUltracodeMark label={ultracodeLabel} />
 				) : undefined
 			}
 			onSelect={(configId, value) => {

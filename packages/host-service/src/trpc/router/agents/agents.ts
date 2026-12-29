@@ -172,6 +172,7 @@ export interface AgentRunInput {
 	attachmentIds?: string[];
 	model?: string;
 	effort?: string;
+	ultracode?: boolean;
 	mode?: string;
 	/** Session id of a previous run of this agent to restore (e.g. a killed
 	 * session's `agentSessionId`). The prompt may be empty when resuming. */
@@ -833,6 +834,7 @@ export function launchChatAgent(
 		{
 			agentConfigId: input.launchSnapshot?.config.id ?? target.agentConfigId,
 			accountSelection: input.accountSelection,
+			...(input.ultracode ? { ultracode: "on" } : {}),
 			...(input.modelCatalog === "agent" && input.effort
 				? { forkEffort: input.effort }
 				: {}),
@@ -1010,6 +1012,7 @@ export const agentsRouter = router({
 				model: z.string().min(1).optional(),
 				modelCatalog: z.literal("agent").optional(),
 				effort: z.string().min(1).optional(),
+				ultracode: z.boolean().optional(),
 				mode: z.string().min(1).optional(),
 				resumeSessionId: z.string().min(1).optional(),
 				forkSessionId: z.string().min(1).optional(),

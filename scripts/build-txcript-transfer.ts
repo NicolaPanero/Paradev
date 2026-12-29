@@ -10,7 +10,7 @@ import {
 } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { txcriptAssets } from "./fork/txcript-assets";
+import { checkPinnedArchive, txcriptAssets } from "./fork/txcript-assets";
 import { tag as testedTag } from "./fork/txcript-version.json";
 
 // The transfer helper is published prebuilt by the owner's txcript fork
@@ -49,6 +49,7 @@ const archive = (await download(`${base}/${asset}`)) as Buffer;
 const sums = ((await download(`${base}/SHA256SUMS`)) as Buffer).toString();
 function verify(name: string, data: Buffer) {
 	const digest = createHash("sha256").update(data).digest("hex");
+	checkPinnedArchive(tag, name, digest);
 	if (!sums.split("\n").some((line) => line.trim() === `${digest}  ${name}`))
 		throw new Error(`${name} of ${tag} does not match SHA256SUMS`);
 	return digest;

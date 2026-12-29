@@ -1,4 +1,4 @@
-import { presetForAcpHarness } from "@superset/chat/core";
+import { presetForAcpHarness, ULTRACODE_OPTION_ID } from "@superset/chat/core";
 import type { HarnessFactory, ResolveAttachment } from "@superset/chat-runtime";
 import { createAcpAdapter } from "@superset/chat-runtime";
 import {
@@ -6,6 +6,7 @@ import {
 	getAgentModelSupport,
 } from "@superset/shared/agent-models";
 import type { HostDb } from "../db";
+import { forkBotSandbox } from "../fork-bots/fork-bot-sandbox";
 import { forkLaunchIsRouted } from "../trpc/router/agent-router/fork-default-route";
 import { captureSessionAccount } from "../trpc/router/usage/session-account/session-account";
 import { ACP_HARNESSES } from "./acpCatalogue";
@@ -26,8 +27,8 @@ export function acpHarnessFactory(
 	discovery?: { launch: AcpLaunch; startupTimeoutMs: number },
 	createAdapter: typeof createAcpAdapter = createAcpAdapter,
 ): HarnessFactory | null {
-	const entry = ACP_HARNESSES[harness];
-	if (!entry) return null;
+	const config = ACP_HARNESSES[harness];
+	if (!config) return null;
 	const preset = presetForAcpHarness(harness);
 	// Discovery reads what the agent runs on its own, so it takes no default of ours.
 	const defaultModelId =
@@ -35,11 +36,13 @@ export function acpHarnessFactory(
 			? getAgentModelSupport(preset)?.defaultModel
 			: undefined;
 
-	return (options) =>
-		forkQuotaRecoveryHarness(
+	return (options) => {
+		const sandbox = discovery ? null : forkBotSandbox(db, options);
+		const entry = sandbox?.entry(config) ?? config;
+		return forkQuotaRecoveryHarness(
 			db,
 			harness,
-			options,
+			sandbox?.options ?? options,
 			(savedSelection, captured, usable) => {
 				let accountSelection = savedSelection;
 				let authMethodId = entry.authMethodId;
@@ -52,6 +55,9 @@ export function acpHarnessFactory(
 					forkAtMessage: entry.forkAtMessage === true,
 					forkCursorModelSelection: harness === "cursor-acp",
 					forkGrokContextUsage: harness === "grok-acp",
+					forkTypedFailures: harness === "codex-acp" && sandbox !== null,
+					forkBooleanConfigIds:
+						harness === "claude-acp" ? [ULTRACODE_OPTION_ID] : [],
 					get authMethodId() {
 						return authMethodId;
 					},
@@ -98,14 +104,16 @@ export function acpHarnessFactory(
 								})
 								.catch(() => undefined);
 						}
-						return launch;
+						return sandbox ? sandbox.launch(launch) : launch;
 					},
 				});
+				if (sandbox?.protected) return sandbox.wrap(adapter);
 				return discovery
 					? adapter
 					: startInFullAccess(adapter, entry.startModeId);
 			},
 		);
+	};
 }
 
 export function acpHarnessEntries(

@@ -28,6 +28,7 @@ import {
 import { ComposerDropZone } from "@superset/chat-ui/ComposerDropZone";
 import { MessageScroller } from "@superset/chat-ui/MessageScroller";
 import type { ComposerDraft } from "@superset/chat-ui/PromptInput";
+import { forkIsGuardedChat } from "@superset/shared/fork-integrations";
 import { ChatHistorySidebarScroller } from "@superset/ui/chat-history-sidebar";
 import { toast } from "@superset/ui/sonner";
 import { cn } from "@superset/ui/utils";
@@ -912,6 +913,7 @@ export function SessionView({
 			getOpenFilePaths={getOpenFilePaths}
 			workspaceId={workspaceId}
 			worktreePath={worktreePath}
+			forkGuarded={forkIsGuardedChat(session.snapshot.session)}
 		>
 			<ComposerDropZone
 				className="flex h-full min-h-0 w-full min-w-0 flex-col"

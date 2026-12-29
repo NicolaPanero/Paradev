@@ -8,6 +8,7 @@ import {
 	terminalSessions,
 	workspaces,
 } from "../db/schema";
+import { forkKeepBotAutomations } from "../fork-bots/fork-bot-store";
 import { isMissingPath } from "../runtime/path-state";
 import { runTeardown } from "../runtime/teardown";
 import { disposeSessionsByWorkspaceId } from "../terminal/terminal";
@@ -279,6 +280,7 @@ async function purgeProject(
 			});
 		}
 	}
+	forkKeepBotAutomations(ctx.db, project.id);
 	ctx.db.transaction((tx) => {
 		tx.delete(workspaces).where(eq(workspaces.projectId, project.id)).run();
 		tx.delete(projects).where(eq(projects.id, project.id)).run();

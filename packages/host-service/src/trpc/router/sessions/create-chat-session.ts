@@ -27,6 +27,7 @@ export function createChatSession(
 		agentConfigId?: string;
 		accountSelection?: string | null;
 		forkEffort?: string;
+		ultracode?: string;
 	},
 ): ChatSessionResult {
 	const commandId = input.commandId ?? crypto.randomUUID();

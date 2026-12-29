@@ -86,6 +86,24 @@ test("Jira ACP launches pass the pinned account, model and issue prompt to the c
 	}
 });
 
+test("an automation starts its chat with ultracode only when it asks for it", async () => {
+	const { sqlite, ctx, sessions } = fixture(true);
+	try {
+		const launch = {
+			workspaceId: "workspace",
+			agent: "agent-config",
+			surface: "chat" as const,
+			prompt: "Fix APP-123",
+		};
+		await launchForkJiraAgent(ctx, { ...launch, ultracode: true });
+		await launchForkJiraAgent(ctx, launch);
+		expect(sessions[0]).toMatchObject({ ultracode: "on" });
+		expect(sessions[1]).not.toHaveProperty("ultracode");
+	} finally {
+		sqlite.close();
+	}
+});
+
 test("an unavailable Jira ACP runtime fails without falling back to a terminal", async () => {
 	const { sqlite, ctx, sessions } = fixture(false);
 	try {

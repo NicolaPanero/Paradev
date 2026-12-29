@@ -13,7 +13,7 @@ import { Input } from "@superset/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@superset/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@superset/ui/radio-group";
 import { toast } from "@superset/ui/sonner";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
 	LuArrowLeft,
 	LuCheck,
@@ -24,6 +24,7 @@ import {
 import { useHostServiceInfo } from "renderer/hooks/host-service/useHostServiceInfo";
 import { useTerminalAppearance } from "renderer/hooks/useTerminalAppearance";
 import { getHostServiceClientByUrl } from "renderer/lib/host-service-client";
+import { AddAccountDialog } from "renderer/routes/_authenticated/components/AgentAccounts/components/AddAccountDialog";
 import type { UsageLogins } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useHostUsageLogins";
 import { useHostUsageLogins } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useHostUsageLogins";
 import { useSetDefaultUsageAccount } from "renderer/routes/_authenticated/components/AgentAccounts/hooks/useSetDefaultUsageAccount";
@@ -53,6 +54,8 @@ export interface SwitchSignInTarget {
 	selection: string | null;
 	/** Display name for the dialog copy ("~/.claude-2", an email, …). */
 	label: string;
+	/** The account was added with a token, so it gets a new one. */
+	localSetupToken?: boolean;
 }
 
 function slugify(name: string): string {
@@ -88,7 +91,7 @@ interface ForkAddAccountDialogProps {
  * the provider's console; the key stays inside the CLI).
  */
 export function ForkAddAccountDialog({
-	open,
+	open: requested,
 	onOpenChange,
 	hostUrl,
 	agent: addAgent,
@@ -96,6 +99,14 @@ export function ForkAddAccountDialog({
 	onDefaultSwitched,
 	switchTarget = null,
 }: ForkAddAccountDialogProps) {
+	const tokenTarget = useMemo(
+		() =>
+			switchTarget?.localSetupToken
+				? { ...switchTarget, managed: false, reconnecting: true }
+				: null,
+		[switchTarget],
+	);
+	const open = requested && !tokenTarget;
 	const { t } = useLingui();
 	const terminalAppearance = useTerminalAppearance();
 	const { activeHostUrl } = useLocalHostService();
@@ -400,6 +411,18 @@ export function ForkAddAccountDialog({
 		</div>
 	);
 
+	if (tokenTarget)
+		return (
+			<AddAccountDialog
+				open={requested}
+				onOpenChange={onOpenChange}
+				hostUrl={hostUrl}
+				agent={agent}
+				switchTarget={tokenTarget}
+				firstAccount={false}
+				onAccountAdded={onAccountAdded}
+			/>
+		);
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

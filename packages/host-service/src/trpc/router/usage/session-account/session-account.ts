@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { forkTokenIdentity } from "../fork-token-identity";
 import {
 	API_BILLING_MARKER,
 	discoverClaudeProfiles,
@@ -38,6 +39,8 @@ export async function readAccountIdentity(
 	agent: "claude" | "codex",
 	directory: string,
 ): Promise<{ identity: string; email: string } | null> {
+	const token = await forkTokenIdentity(agent, directory);
+	if (token) return token;
 	try {
 		const file =
 			agent === "codex"

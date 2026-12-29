@@ -38,7 +38,10 @@ export interface ForkModelCatalog {
 	cliVersion?: string;
 	/** Set when the installed CLI changed since; a refresh is already running. */
 	outdated?: boolean;
+	revision?: number;
 }
+/** Raise it when a catalog starts to list something new, so the saved ones are read again. */
+const CATALOG_REVISION = 1;
 type Entry = {
 	expires: number;
 	value: Promise<ForkModelCatalog>;
@@ -267,7 +270,11 @@ export async function getForkModelCatalog(
 		projectId ?? undefined,
 	).catch(() => undefined);
 	const differs = (catalog?: ForkModelCatalog) =>
-		!!cliVersion && !!catalog?.cliVersion && catalog.cliVersion !== cliVersion;
+		!!catalog &&
+		((!!cliVersion &&
+			!!catalog.cliVersion &&
+			catalog.cliVersion !== cliVersion) ||
+			catalog.revision !== CATALOG_REVISION);
 	const answer = (catalog: ForkModelCatalog) =>
 		selected(differs(catalog) ? { ...catalog, outdated: true } : catalog);
 	let cache = caches.get(db);
@@ -327,6 +334,7 @@ export async function getForkModelCatalog(
 		return {
 			configOptions,
 			fetchedAt: Date.now(),
+			revision: CATALOG_REVISION,
 			...(cliVersion ? { cliVersion } : {}),
 			...(adapter instanceof ForkCursorModelCatalogAdapter
 				? { modelConfigOptions: adapter.modelConfigOptions }

@@ -55,6 +55,11 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   board e dettaglio; un trascinamento con più stati possibili chiede quale usare.
   Il dettaglio mostra i workspace collegati con azioni compatte; **Link existing
   workspace** cerca per nome, progetto o branch e riconosce quelli già collegati.
+  **Let agents use Jira** nella scheda di Jira, spento di default, permette agli
+  agenti di questo computer di leggere e modificare le issue con l’account
+  collegato. Usano i comandi `paradev fork-jira`, spiegati dalla skill inclusa
+  `fork-jira`: non serve un server MCP e il token resta nell’app. Dettagli:
+  [Jira for agents](docs/fork-integrations.md#jira-for-agents-integration-version-15).
   **Flows** nella barra laterale (anche dal pulsante in Tasks) porta un problema
   dall’analisi alla PR. Un flusso si crea con tre scelte: da dove parte (nuovo
   errore Sentry, nuova issue Jira o a mano), il progetto e quanto fa da solo.
@@ -118,6 +123,37 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   I cambi branch fatti da terminale aggiornano anche il workspace e il suo
   collegamento alla PR: una PR di un altro branch non resta quella corrente,
   anche quando era già mergiata.
+
+- **Bots** nella barra laterale crea agenti con nome, volto, ruolo e memoria che
+  lavorano su questo computer, con i tuoi agenti e account. Un bot ha una sola
+  chat che continua nel tempo: lo svegliano un tuo messaggio, la risposta a una
+  sua domanda, la fine di un lavoro delegato o un’automazione di **Flows**
+  (issue Jira, errori Sentry, commenti e check delle PR, orari) quando in “Who
+  takes care of it?” scegli **One of your bots**.
+  Il ruolo si scrive a parole proprie; i pulsanti di esempio ne propongono tre.
+  **Developer** è il profilo predefinito. Il bot legge i progetti assegnati
+  e ti chiede di approvare ogni nuovo workspace prima di delegare le modifiche.
+  **Read only** esclude le deleghe. **Autonomous** le avvia automaticamente.
+  Puoi riservare singoli progetti alla sola lettura.
+  I tre profili protetti richiedono macOS e il client ufficiale di Claude, Codex,
+  Cursor o Grok. Usano gli account delle chat normali. Un account Claude va
+  autorizzato una sola volta, con **Authorize** nell’editor del bot: Anthropic
+  riserva l’accesso dal browser al proprio client. Dopo basta sceglierlo. Al loro
+  interno l’agente legge e modifica file, ma non può avviare Git, Node, Python,
+  build o test. Gli script di setup e di archiviazione del progetto non partono
+  nei loro workspace. **Full access** consente all’agente di operare con i tuoi
+  permessi sul computer e richiede una conferma nell’editor.
+  La memoria è il file `MEMORY.md` nella cartella del bot, leggibile e
+  modificabile dalla sua pagina. Oltre 120.000 token la chat continua in una
+  nuova, con una nota scritta dal bot.
+  I bot lavorano con Paradev++ aperto e il computer acceso. Dalla pagina
+  dei bot puoi fermarne uno o tutti insieme. Consulta la
+  [guida ai bot](docs/fork-bots.md) per limiti e accesso ai dati.
+
+- **Ultracode** per Claude si attiva dal menu del modello, in una chat aperta e
+  prima di crearla, e nella scelta dell’agente di automazioni, flussi e bot.
+  Compare solo se il modello e l’account lo offrono; nelle chat aperte vale dal
+  messaggio successivo. Nei terminali resta il comando di Claude Code.
 
 - Le etichette del repository e del branch nel pannello laterale usano lo spazio
   disponibile: il branch non è più fermato a 192 px. Anche i branch dei worktree
@@ -201,7 +237,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   selettore del **modello** e il tondino dell’**account** con la quota.
   Il selettore mostra tutti gli agenti come schede: modello ed effort
   dell’agente in uso si applicano subito; per un altro agente restano una
-  bozza finché **Switch…** non apre la conferma, e chiudere il selettore la
+  bozza finché **Switch** non sposta la chat, e chiudere il selettore la
   annulla. Il modello scelto nel selettore resta quello della chat: viene
   salvato nei dati del pannello, quindi cambiare workspace o chat e tornare non
   rimette l’agente sul suo modello predefinito (Auto per Cursor). Grok offre Grok 4.7, 4.6 e 4.5. Grok 4.7 arriva fino a xHigh
@@ -696,11 +732,12 @@ disponibili.
 | Chat ACP e CLI/CHAT | Pannelli, protocolli, ripresa e passaggio tra viste | Account/configurazione persistenti e ponte Cursor CLI/ACP |
 | Ripresa e fork dello stesso agente | Azioni ufficiali | Conservazione dei profili nelle operazioni locali |
 | Modelli e opzioni della chat | Selettore ufficiale | Solo modelli dell’agente corrente; agente/account nell’intestazione |
-| Cambio tra agenti diversi | Passaggio del contesto | Conversione dei formati nativi tramite txcript e provenienza locale |
+| Cambio tra agenti diversi | Passaggio del contesto | Conversione dei formati nativi tramite txcript e provenienza locale, con conferma prima del trasferimento |
 | Chat locali | Sessioni collegate all’host | Ricerca nei depositi nativi, deduplicazione per deposito e riapertura delle chat collegate |
 | Account | Identità e consumi ufficiali | Profili indipendenti, login CLI separato, scelta prima dell’avvio e cambio account Claude nella chat |
 | Quote e continuazione | Controlli nativi degli agenti | Riepilogo condiviso e continuazione opt-in delle chat Claude e Codex con cambio account o attesa del reset |
 | Eliminazione workspace | Gestione dei workspace e worktree | Verifica della provenienza e protezione dei branch locali, importati o condivisi |
+| Agenti che lavorano da soli | Devs, in cloud | Bot sull’host locale, con le automazioni del fork e la grafica dei volti di Devs |
 
 La chat ACP e il passaggio CLI/CHAT non sono stati introdotti dal fork.
 L’integrazione riutilizza i nuovi pannelli `chat-v3` ufficiali; un piccolo
@@ -719,6 +756,14 @@ Con Codex il testo del ragionamento importato resta nella cronologia come
 messaggio dell'assistente. Non viene convertito in un elemento `reasoning`
 OpenAI senza firma; messaggi, chiamate e risultati degli strumenti restano
 disponibili anche nei trasferimenti successivi.
+
+Quando scegli un altro agente dal menu del modello, prima del trasferimento
+Paradev++ ti mostra il destinatario e ti invita a controllare l’account e la
+cronologia. Il nuovo provider può ricevere dati privati della chat. Puoi scegliere
+la cronologia completa o il solo riepilogo, poi confermare con **Switch**.
+Se cambi agente nella stessa chat, il lavoro in background si interrompe e i
+messaggi in coda passano al nuovo agente. Puoi anche aprire una chat accanto
+o in una nuova scheda.
 
 Se il trasferimento nativo non è disponibile o fallisce, il pannello resta
 aperto e propone **Continua con il contesto**. Serve una scelta esplicita.
@@ -761,7 +806,7 @@ per quella chat: vedi [Continuazione automatica](#continuazione-automatica-delle
 
 ### Verifiche delle conversioni
 
-Il motore validato è txcript `v0.14.4-fork.15`. Il contesto generato da Grok,
+Il motore validato è quello fissato in `scripts/fork/txcript-version.json`. Il contesto generato da Grok,
 i riepiloghi di sessione e i messaggi di ripresa automatica vengono distinti
 dai prompt dell’utente. Il contesto utile resta disponibile senza attribuirlo alla persona.
 I riepiloghi Claude marcati `isCompactSummary` e il contesto di compattazione
@@ -896,6 +941,15 @@ parallele di un turno in un solo messaggio (anche con un risultato scritto in me
 comandi slash come testo dell'utente e non come risultato senza chiamata, le immagini come
 `{image, mimeType}`. Senza, Cursor rifiutava la cronologia ("Provider Error") o si fermava con
 `Cannot read properties of undefined (reading 'toString')`.
+Da `v0.14.4-fork.27` una chat Claude spostata su un altro agente mostra come messaggi tuoi solo quelli
+che hai scritto. Prima ci finivano anche i testi che Claude Code scrive per il suo modello (righe
+`isMeta`): istruzioni delle skill, promemoria, messaggi di altre sessioni e, con Ultracode attivo, circa
+18.000 caratteri di riferimento. Ora le istruzioni di una skill restano nel risultato della sua chiamata,
+i messaggi di altre sessioni e degli hook sono contesto etichettato e il resto non passa al nuovo agente.
+Passano invece i messaggi scritti mentre Claude lavora: Claude Code li salva solo come allegato e prima
+andavano persi. Da `v0.14.4-fork.28` una chat spostata su Claude conserva i risultati di tutti gli strumenti
+chiamati insieme: prima Claude Code teneva solo l'ultimo e sostituiva gli altri con
+`[Tool result missing due to internal error]`.
 Zed è stato dismesso. La pubblicazione di txcript non cambia il motore usato
 da Paradev++: serve aggiornare esplicitamente il pin. Il repository remoto di Zed conserva lo storico con Actions disabilitate.
 
@@ -935,9 +989,10 @@ Per sincronizzare localmente: `bun run fork:sync` su un branch di lavoro.
 
 `fork-watch.yml` controlla ogni release conclusa e, una volta al giorno, sia l’ultima
 release sia il sync. Se il runner Mac non è mai stato assegnato (job annullato senza
-runner né passi), riavvia quel job fino a tre tentativi in tutto, solo se il commit è
-ancora l’ultimo di `fork/main`. Gli altri fallimenti sono segnalati con un commento
-sulla pull request unita; senza una PR fallisce il controllo stesso. Se il sync non
+runner né passi), aspetta 45 minuti e riavvia quel job: circa una prova all’ora, fino a
+48 in tutto, solo se il commit è ancora l’ultimo di `fork/main` e la release non è stata
+pubblicata a mano. Dopo la terza prova avvisa con un commento sulla pull request unita,
+dove segnala anche gli altri fallimenti; senza una PR fallisce il controllo stesso. Se il sync non
 parte da più di 3 giorni lo avvia, riabilitandolo se GitHub l’ha sospeso per inattività;
 non lo tocca se è stato disabilitato a mano. Il sync disabilita i workflow non presenti
 nel suo elenco: `fork-watch.yml` e `fork-private-host.yml` ne fanno parte. Quest’ultimo era già
@@ -1007,6 +1062,22 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   `UsageView/index.ts` esporta la pagina del fork e lascia intatto il file ufficiale.
 - `fork-notices.ts` e `ForkProFeature` nascondono annuncio e onboarding cloud quando
   **Hide paid features** è attivo.
+- Bot: tutto è in `fork-bots/` sull’host e in `ForkIntegrations/components/ForkBots`;
+  l’autorizzazione degli account Claude è in `ForkClaudeBotAccess`, sotto la scelta
+  dell’agente di `ForkJiraAutomationAgent`.
+  Nei file ufficiali restano una o due righe ciascuno: `chatAgentBridge.ts` chiede a
+  `forkIsQuietTurn` se avvisare a fine turno; `mount.ts` e `closedMidTurn.ts` lasciano
+  al bot i suoi turni interrotti dalla chiusura dell’app (`forkReopenedChat.ts`);
+  `project-deletion.ts` sposta le automazioni dei bot con `forkKeepBotAutomations`;
+  `middleware.ts` della CLI permette i comandi `fork-bots` e `fork-jira` senza login.
+  `acpHarnesses.ts` avvia le chat protette con `forkBotSandbox`; `teardown.ts` e
+  `setup-terminal.ts` saltano gli script dove ha scritto un agente protetto
+  (`forkIsBotWorktree`); `liveSession.ts` mette nello stato della chat il segno
+  `forkGuarded`, che `SessionView` passa a `ChatPaneActionsProvider` perché
+  `HtmlPreviewBlock` e `WebsiteHoverCard` non carichino nulla da soli.
+- Ultracode: la scelta è in `chat/src/core/config/forkUltracode.ts`, l’applicazione in
+  `chat-runtime/src/harness/acp/forkUltracode.ts`. `sessionSelections.ts`,
+  `acpAdapter.ts`, `commands.ts` e gli avvii delle chat passano solo il valore.
 
 Quando upstream assorbe una funzione, confrontare comportamento, profili e
 cronologia prima di rimuovere l’estensione. Il trasferimento nativo, il ponte

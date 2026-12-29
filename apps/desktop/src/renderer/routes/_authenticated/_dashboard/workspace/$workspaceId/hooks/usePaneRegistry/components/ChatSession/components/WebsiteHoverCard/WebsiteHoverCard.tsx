@@ -1,6 +1,7 @@
 import { parseSlackLink } from "@superset/shared/slack-links";
 import type { ReactNode } from "react";
 import { useChatPaneActions } from "../../providers/ChatPaneActionsProvider";
+import { ForkAddressCard } from "./components/ForkAddressCard";
 import { PageHoverCard } from "./components/PageHoverCard";
 import { SlackHoverCard } from "./components/SlackHoverCard";
 
@@ -16,10 +17,13 @@ export function WebsiteHoverCard({
 	children: ReactNode;
 	url: string;
 }) {
-	const { workspaceId } = useChatPaneActions();
+	const { workspaceId, forkGuarded } = useChatPaneActions();
 	if (!workspaceId) return children;
 	if (parseSlackLink(url)) {
 		return <SlackHoverCard url={url}>{children}</SlackHoverCard>;
+	}
+	if (forkGuarded) {
+		return <ForkAddressCard url={url}>{children}</ForkAddressCard>;
 	}
 	return (
 		<PageHoverCard url={url} workspaceId={workspaceId}>

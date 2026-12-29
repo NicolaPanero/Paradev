@@ -24,6 +24,7 @@ const sessionSchema = z.object({
 	modelId: z.string().optional(),
 	effortId: z.string().optional(),
 	fast: z.string().optional(),
+	ultracode: z.string().optional(),
 	interrupted: z.boolean(),
 	prompts: z.array(z.array(userContentSchema).min(1)),
 	pausedPrompts: z.array(z.array(userContentSchema).min(1)).default([]),
@@ -135,6 +136,7 @@ const closedChatSchema = sessionSchema
 		modelId: true,
 		effortId: true,
 		fast: true,
+		ultracode: true,
 		pausedPrompts: true,
 	})
 	.extend({
@@ -158,6 +160,7 @@ export function closedChatsOf(runtime: ChatRuntime): ClosedChat[] {
 		modelId: session.modelId,
 		effortId: session.effortId,
 		fast: session.fast,
+		ultracode: session.ultracode,
 		interrupted: session.interrupted,
 		prompts: session.prompts,
 		pausedPrompts: session.pausedPrompts,

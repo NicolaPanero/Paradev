@@ -127,6 +127,7 @@ export class ForkJiraProvider implements ForkTaskProvider {
 		id: string,
 		jql: string,
 		cursor?: string,
+		extraFields: string[] = [],
 	): Promise<ForkPage<ForkTask>> {
 		this.assert(id);
 		const sprintField = await this.sprintField(id);
@@ -136,7 +137,11 @@ export class ForkJiraProvider implements ForkTaskProvider {
 			isLast?: boolean;
 		}>(id, "/rest/api/3/search/jql", "POST", {
 			jql: jql.trim() || "assignee = currentUser() ORDER BY updated DESC",
-			fields: [...TASK_FIELDS, ...(sprintField ? [sprintField] : [])],
+			fields: [
+				...TASK_FIELDS,
+				...(sprintField ? [sprintField] : []),
+				...extraFields,
+			],
 			maxResults: 50,
 			...(cursor ? { nextPageToken: cursor } : {}),
 		});
@@ -193,6 +198,7 @@ export class ForkJiraProvider implements ForkTaskProvider {
 					{
 						name: string;
 						required: boolean;
+						hasDefaultValue?: boolean;
 						schema?: { type: string; items?: string; custom?: string };
 						allowedValues?: { id?: string; name?: string; value?: string }[];
 					}

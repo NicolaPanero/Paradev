@@ -19,6 +19,12 @@ import {
 	forkJiraAutomationRuns,
 	forkJiraAutomations,
 } from "../db/fork-schema";
+import {
+	forkBotRow,
+	forkBotTargetCount,
+	forkDropBotEvents,
+	forkQueueBotEvent,
+} from "../fork-bots/fork-bot-store";
 import type { HostServiceContext } from "../types";
 import {
 	FORK_EXTERNAL_DATA_NOTE,
@@ -44,6 +50,7 @@ export const FORK_AUTOMATION_ACTIVE_STATES: ForkAutomationAttemptState[] = [
 export const FORK_AUTOMATION_SCAN_LIMIT = 5;
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 15 * 60_000];
 const PAUSE_AFTER_FAILURES = 3;
+const FORK_BOT_GONE = "The bot of this automation is gone. Choose another one.";
 
 export interface ForkAutomationLaunchResult {
 	workspaceId: string;
@@ -59,6 +66,8 @@ export interface ForkAutomationDeps {
 	) => Promise<ForkAutomationLaunchResult>;
 	/** Moves the open flows on. Their new agents go to the queue. */
 	advanceFlows?: (runId?: string) => void;
+	/** Gives a bot the events that wait for it. */
+	wakeBot?: (botId: string) => void;
 	stopped?: () => boolean;
 }
 
@@ -86,6 +95,7 @@ export function forkAutomationRules(ctx: Ctx): ForkAutomationRule[] {
 				pausedReason: null,
 				failures: 0,
 				flow: null,
+				botId: null,
 			},
 		}));
 }
@@ -203,16 +213,21 @@ function legacyClaim(
 		.run();
 }
 
+function eventDetails(
+	{ context }: ForkAutomationEvent,
+	items: ForkAutomationEvent["items"],
+): string {
+	return [context, ...items.map((item) => item.text)]
+		.filter(Boolean)
+		.join("\n\n");
+}
+
 export function forkAutomationPrompt(
 	rule: Pick<ForkAutomationRule, "prompt">,
 	event: ForkAutomationEvent,
 	items = event.items,
 ): string {
-	const details = items
-		.map((item) => item.text)
-		.filter(Boolean)
-		.join("\n\n");
-	return [rule.prompt, FORK_EXTERNAL_DATA_NOTE, event.context, details]
+	return [rule.prompt, FORK_EXTERNAL_DATA_NOTE, eventDetails(event, items)]
 		.filter(Boolean)
 		.join("\n\n");
 }
@@ -260,6 +275,40 @@ export function forkQueueAutomationEvent(
 	);
 }
 
+/** Queues an event for the bot of an automation. */
+export function forkQueueBotAutomationEvent(
+	ctx: Ctx,
+	rule: ForkAutomationRule,
+	event: ForkAutomationEvent,
+	options: {
+		now: number;
+		manual?: boolean;
+		items?: ForkAutomationEvent["items"];
+	},
+): string {
+	const { botId, sourceKind } = rule.options;
+	if (!botId || !forkBotRow(ctx, botId)) throw new Error(FORK_BOT_GONE);
+	const details = eventDetails(event, options.items ?? event.items);
+	const isOutside = sourceKind !== "manual" && sourceKind !== "schedule";
+	return forkQueueBotEvent(
+		ctx,
+		botId,
+		{
+			source: sourceKind,
+			ruleId: rule.id,
+			target: event.target,
+			title: event.title,
+			url: event.url,
+			text: isOutside
+				? rule.prompt
+				: [rule.prompt, details].filter(Boolean).join("\n\n"),
+			data: isOutside ? details : null,
+			manual: options.manual,
+		},
+		options.now,
+	);
+}
+
 /** Cancels a rule's automatic runs that wait in the queue or for a retry. */
 export function forkDropAutomationQueue(ctx: Ctx, ruleId: string): void {
 	const own = and(
@@ -268,6 +317,7 @@ export function forkDropAutomationQueue(ctx: Ctx, ruleId: string): void {
 		isNull(forkAutomationAttempts.flowRunId),
 	);
 	const updatedAt = Date.now();
+	forkDropBotEvents(ctx, { ruleId }, updatedAt);
 	ctx.db
 		.update(forkAutomationAttempts)
 		.set({ state: "cancelled", updatedAt })
@@ -285,6 +335,7 @@ function targetCount(
 	rule: ForkAutomationRule,
 	target: string,
 ): number {
+	if (rule.options.botId) return forkBotTargetCount(ctx, rule.id, target);
 	if (rule.options.flow) return forkFlowTargetCount(ctx, rule.id, target);
 	return ctx.db
 		.select({ id: forkAutomationAttempts.id })
@@ -361,7 +412,9 @@ async function scanRule(
 			)
 			.get();
 	const errors: string[] = [];
+	const { botId } = rule.options;
 	try {
+		if (botId && !forkBotRow(ctx, botId)) throw new Error(FORK_BOT_GONE);
 		const events = await source(rule, (message) => errors.push(message));
 		if (!stillEnabled() || deps.stopped?.()) return;
 		const now = deps.now();
@@ -405,6 +458,13 @@ async function scanRule(
 							now - event.occurredAt > rule.options.catchupMinutes * 60_000
 						? "Skipped: the computer was off or asleep when this run was due."
 						: null;
+			if (botId) {
+				if (skip) continue;
+				forkQueueBotAutomationEvent(ctx, rule, event, { now, items });
+				deps.wakeBot?.(botId);
+				queued++;
+				continue;
+			}
 			if (rule.options.flow) {
 				if (skip) continue;
 				const run = forkCreateFlowRun(ctx, rule, event, { now });

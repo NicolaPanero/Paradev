@@ -262,6 +262,21 @@ Templates prefill the trigger, prompt and limits for triage, review fixes,
 failed checks and a daily digest file. The hosted Paradev automation service is
 never used; with **Hide paid features** its screens and requests stay off.
 
+### An automation can wake a bot (integration version 13)
+
+**One of your bots** under "Who takes care of it?" sends each event of a single
+run to a bot instead of a new agent: see [Bots](fork-bots.md). The event goes to
+the chat of the bot. No workspace is made, the run does not use the queue of
+**Activity**, and its history is on the page of the bot. The limit of runs per
+issue or pull request still applies. A bot cannot run a flow with steps.
+
+The rule still needs a project. For a schedule, a Jira issue, a Sentry error or a
+manual start the app chooses it, because the bot does not work in it. When the
+project is deleted, the rule moves to another one. When the bot is deleted, the
+rule stops until you choose another bot or an agent.
+
+An older desktop leaves the bot of a rule as it is when it edits the rule.
+
 ### Merge transitions and request limits
 
 The move configured for a merge stays pending until Jira answers: network
@@ -311,6 +326,37 @@ optional: workflow validators can still require these fields. Text areas are
 sent as Atlassian Document Format, multiple choices as option arrays. Jira's
 validation errors show readable field names; unsupported complex fields link
 to Jira for completion.
+
+## Jira for agents (integration version 15)
+
+**Let agents use Jira** on the Jira connection opens that account to the agents
+on this computer. It is off by default, each account has its own choice, and
+**Disconnect** turns it off. It is saved in the connection metadata
+(`agentAccess`).
+
+The agents run `paradev fork-jira`; the bundled `fork-jira` skill explains the
+commands. They read an issue with its subtasks, comments and possible moves,
+search with JQL, write a comment, move an issue, create a subtask, and change a
+title or a description. The CLI asks the host, and the host calls Jira with the
+saved token. The commands need no MCP server and no Superset sign-in. None of
+them returns the token or deletes something.
+
+- The host checks the switch at each call (`forkAgentAccount`) and accepts only
+  callers on this computer. Protected bots cannot reach it.
+- The link of an issue chooses the site. Without a link, the commands use the
+  account of the issues linked to the workspace, then the default account. They
+  never use an account that is closed to agents.
+- `move --step progress|review` uses the **Workflow statuses** of the project.
+  `move --to` takes a status or a move by name, and names the fields that Jira
+  still needs.
+- `create-subtask` copies from the parent the fields that Jira requires and the
+  agent does not give.
+- `update` refuses a new description when the old one has images or attachments,
+  because Markdown cannot keep them.
+
+The switch is not a sandbox: an agent that is not protected has the access of the
+user to this computer. The skill tells the agents to show each change and wait
+for approval; the host does not enforce that.
 
 ## OAuth broker protocol, version 1
 
@@ -407,6 +453,12 @@ No provider endpoint is built into the fork.
 New host APIs are additive: `forkConnections`, `forkScm`, `forkTasks`.
 The renderer probes `forkConnections.list` and leaves legacy GitHub flows
 available on older hosts. No released upstream procedure changes its shape.
+
+Version 15 adds [Jira for agents](#jira-for-agents-integration-version-15). With an
+older host the Jira connection has no switch.
+
+Version 13 adds [bots](fork-bots.md). With an older host the sidebar has no
+**Bots** entry and the automation form offers no bot.
 
 Version 12 adds the Sentry connection and flows. An older host shows only the
 automations it supports.

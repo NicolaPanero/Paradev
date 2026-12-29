@@ -3,11 +3,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { electronTrpc } from "renderer/lib/electron-trpc";
-import { playRingtone } from "renderer/lib/ringtones/play";
-import { electronTrpcClient } from "renderer/lib/trpc-client";
-import { useRingtoneStore } from "renderer/stores/ringtone";
 import { NOTIFICATION_EVENTS } from "shared/constants";
 import { useForkFlowRuns } from "../../hooks/useForkFlowRuns";
+import { forkNotify } from "../../utils/forkNotify";
+import { ForkBotAlerts } from "../ForkBotAlerts";
 import {
 	FORK_FLOW_QUESTIONS,
 	FORK_FLOW_REASONS,
@@ -15,30 +14,7 @@ import {
 } from "../ForkFlows/constants";
 import { forkFlowAlerts } from "../ForkFlows/utils/forkFlowAlert";
 
-async function notify(input: {
-	title: string;
-	body: string;
-	clickPath: string;
-	id: string;
-}) {
-	const { appChimes } =
-		await electronTrpcClient.notifications.showNative.mutate({
-			...input,
-			chime: true,
-		});
-	if (!appChimes) return;
-	const [muted, volume] = await Promise.all([
-		electronTrpcClient.settings.getNotificationSoundsMuted.query(),
-		electronTrpcClient.settings.getNotificationVolume.query(),
-	]);
-	await playRingtone({
-		ringtoneId: useRingtoneStore.getState().selectedRingtoneId,
-		volume,
-		muted,
-	});
-}
-
-/** Tells the user when a flow starts to need them. */
+/** Tells the user when a flow, or a bot, starts to need them. */
 export function ForkFlowAlerts() {
 	const { t, i18n } = useLingui();
 	const navigate = useNavigate();
@@ -71,7 +47,7 @@ export function ForkFlowAlerts() {
 						? FORK_FLOW_STATE_LABELS.ready
 						: FORK_FLOW_STATE_LABELS.waiting;
 		const count = next.fresh.length;
-		void notify(
+		void forkNotify(
 			others.length > 0
 				? {
 						title: t({ message: "Flows" }),
@@ -89,5 +65,5 @@ export function ForkFlowAlerts() {
 			console.warn("[fork-flows] notification failed:", error),
 		);
 	}, [data, isOpen, t, i18n]);
-	return null;
+	return <ForkBotAlerts />;
 }

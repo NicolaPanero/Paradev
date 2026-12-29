@@ -56,6 +56,7 @@ import {
 import {
 	defaultNativeStore,
 	locatePeerSessionReference,
+	targetNativeStore,
 } from "../../../session-transfer/stores";
 import { TxcriptTransferProvider } from "../../../session-transfer/txcript";
 import { transcriptSession } from "../../../terminal/terminal";
@@ -86,6 +87,7 @@ import { terminalLaunchConfigId } from "../agents/fork-launch";
 import { toTerminalSessionError } from "../terminal/errors";
 import { discoverClaudeProfiles, discoverCodexHomes } from "../usage/profiles";
 import { removedWorktreeRoots, sessionFolder } from "./fork-removed-worktrees";
+import { chatSourceAccountEnv } from "./fork-source-account";
 
 type Prepared = {
 	result?: Extract<TransferResult, { mode: "native" }>;
@@ -164,11 +166,14 @@ async function resolveChatSource(
 	if (!isVerifiedNativeAgent(sourceAgent))
 		throw new Error("native_pair_unavailable");
 	const cwd = await realpath(workspace.worktreePath);
-	const sourceEnv = await pinTargetProfile(
-		sourceConfig,
-		agentLaunchEnv(ctx.db, sourceConfig),
-		input.sourceAccountSelection,
-	);
+	const sourceEnv =
+		(sourceAgent === "claude" || sourceAgent === "codex") &&
+		input.sourceAccountSelection !== undefined
+			? await chatSourceAccountEnv(sourceConfig, input.sourceAccountSelection)
+			: await pinTargetProfile(
+					sourceConfig,
+					agentLaunchEnv(ctx.db, sourceConfig),
+				);
 	let sourceReference: string | null;
 	let sourceRoot: string;
 	if (sourceAgent === "claude" || sourceAgent === "codex") {
@@ -537,9 +542,10 @@ export const sessionTransferRouter = router({
 						// Absolute CLI commands bypass Superset's identity wrapper. Cursor
 						// hooks use this native CLI marker to distinguish it from the IDE.
 						const env = await pinTargetProfile(config, launchEnv);
-						const targetRoot = await realpath(
-							defaultNativeStore(config.presetId, { ...process.env, ...env }),
-						);
+						const targetRoot = await targetNativeStore(config.presetId, {
+							...process.env,
+							...env,
+						});
 						const sourceEnv = { ...bound.ref.env };
 						const sourceNode = lineage.findSession(
 							input.workspaceId,
@@ -727,9 +733,10 @@ export const sessionTransferRouter = router({
 							agentLaunchEnv(ctx.db, config),
 							input.targetAccountSelection,
 						);
-						const targetRoot = await realpath(
-							defaultNativeStore(config.presetId, { ...process.env, ...env }),
-						);
+						const targetRoot = await targetNativeStore(config.presetId, {
+							...process.env,
+							...env,
+						});
 						const { result } = await convertNative(lineage, {
 							transferId: input.transferId,
 							workspaceId: input.workspaceId,
@@ -762,6 +769,7 @@ export const sessionTransferRouter = router({
 				);
 				return { transferId: input.transferId, ...result };
 			} catch (error) {
+				console.warn("[session-transfer] native transfer failed", error);
 				throw new TRPCError({
 					code: "PRECONDITION_FAILED",
 					message:

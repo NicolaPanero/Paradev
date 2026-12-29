@@ -1,6 +1,7 @@
 import {
 	FORK_FLOW_ACTIONS,
 	FORK_FLOW_STEP_MODES,
+	type ForkFlowAgent,
 	type ForkFlowConfig,
 	type ForkFlowStep,
 } from "@superset/shared/fork-integrations";
@@ -35,14 +36,14 @@ export const forkLocalAutomationProcedure = machineOnlyProcedure.use(
 );
 const local = forkLocalAutomationProcedure;
 
-const agent = z
-	.object({
-		agent: z.string().min(1).max(200),
-		model: z.string().min(1).max(200).optional(),
-		effort: z.string().min(1).max(100).optional(),
-		accountSelection: z.string().min(1).max(500).optional(),
-	})
-	.nullable();
+export const forkFlowAgentSchema = z.object({
+	agent: z.string().min(1).max(200),
+	model: z.string().min(1).max(200).optional(),
+	effort: z.string().min(1).max(100).optional(),
+	ultracode: z.boolean().optional(),
+	accountSelection: z.string().min(1).max(500).optional(),
+}) satisfies z.ZodType<ForkFlowAgent>;
+const agent = forkFlowAgentSchema.nullable();
 const prompt = z.string().trim().min(1).max(20_000).nullable();
 const step = <Step extends ForkFlowStep>(name: Step) =>
 	z.enum(FORK_FLOW_STEP_MODES[name]);
@@ -67,17 +68,22 @@ export const forkFlowConfigSchema = z.object({
 	language: z.string().trim().min(1).max(100).nullable(),
 }) satisfies z.ZodType<ForkFlowConfig>;
 
-/** Refuses a flow with an agent that cannot chat on this computer. */
-export async function forkCheckFlowAgents(
+/** Refuses an agent that cannot chat on this computer. */
+export async function forkCheckChatAgents(
 	ctx: HostServiceContext,
-	flow: ForkFlowConfig | null | undefined,
+	agents: (ForkFlowAgent | null | undefined)[],
 ): Promise<void> {
-	for (const chosen of [flow?.implementAgent, flow?.reviewAgent]) {
+	for (const chosen of agents) {
 		if (!chosen) continue;
 		const { agent: name, ...launch } = chosen;
 		await prepareForkJiraLaunch(ctx, name, { surface: "chat", ...launch });
 	}
 }
+
+export const forkCheckFlowAgents = (
+	ctx: HostServiceContext,
+	flow: ForkFlowConfig | null | undefined,
+) => forkCheckChatAgents(ctx, [flow?.implementAgent, flow?.reviewAgent]);
 
 function hostFlows() {
 	const flows = forkFlowsOfHost();

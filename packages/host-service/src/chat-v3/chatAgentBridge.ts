@@ -14,6 +14,7 @@ import {
 	type AgentIdentityId,
 } from "@superset/shared/agent-catalog";
 import type { AgentLifecycleEventType } from "../events";
+import { forkIsQuietTurn } from "../fork-bots/fork-bot-quiet";
 import { chatPortTerminalIds, portManager } from "../ports/port-manager";
 import { fanOutAgentLifecycle } from "../trpc/router/notifications/fan-out-agent-lifecycle";
 import type { SessionAccount } from "../trpc/router/usage/session-account/session-account";
@@ -187,7 +188,10 @@ export function createChatAgentBridge(
 			chat.lastEventType !== "Start" &&
 			chat.lastEventType !== "PermissionRequest";
 		if (settledWithoutTurn) return;
-		if (eventType === "Stop" && chat.endedTurn === "stopped") {
+		if (
+			eventType === "Stop" &&
+			(chat.endedTurn === "stopped" || forkIsQuietTurn(chat))
+		) {
 			recordQuietStop(chat);
 			return;
 		}

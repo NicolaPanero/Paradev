@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { projects, workspaces } from "../../../../db/schema";
+import { forkIsBotWorktree } from "../../../../fork-bots/fork-bot-worktrees";
 import {
 	chainPhases,
 	invalidConfigCommand,
@@ -45,6 +46,8 @@ interface StartSetupTerminalResult {
 export async function startSetupTerminalIfPresent(
 	args: StartSetupTerminalArgs,
 ): Promise<StartSetupTerminalResult> {
+	if (forkIsBotWorktree(args.ctx.db, args.workspaceId))
+		return { terminal: null, warning: null, chained: false };
 	const row = args.ctx.db
 		.select({
 			worktreePath: workspaces.worktreePath,

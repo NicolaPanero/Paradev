@@ -119,6 +119,7 @@ export class ForkConnectionStore {
 		const connection: ForkConnection = {
 			...row.connection,
 			enabled: false,
+			agentAccess: false,
 			state: "disconnected",
 			error: null,
 		};

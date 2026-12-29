@@ -7,6 +7,7 @@ export const FORK_SELECT =
 
 /** What is still missing before the user can save. */
 export const FORK_FLOW_GAPS: Record<ForkFlowGap, MessageDescriptor> = {
+	bot: msg({ message: "Choose the bot." }),
 	connection: msg({ message: "Choose the account to read from." }),
 	query: msg({ message: "Choose what starts it." }),
 	days: msg({ message: "Choose the days and the time." }),

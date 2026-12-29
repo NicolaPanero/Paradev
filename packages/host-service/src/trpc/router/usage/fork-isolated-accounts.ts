@@ -83,7 +83,9 @@ export async function isolatedAccountOptions(
 						identity?.identity === saved.identity);
 				return {
 					selection: saved.selection,
-					label: saved.email ?? basename(saved.selection),
+					label:
+						(matches && identity?.email) ||
+						(saved.email ?? basename(saved.selection)),
 					managed: true as const,
 					reconnect: !matches,
 					credentialKind: saved.credentialKind,
@@ -171,10 +173,16 @@ export function projectIsolatedQuota(
 			option &&
 			!option.reconnect &&
 			(profile.credentialKind === "api_key" ||
+				current.localSetupToken ||
 				!current.email ||
 				current.email === profile.email)
 		) {
-			result.push({ ...current, email: profile.email ?? current.email });
+			result.push({
+				...current,
+				email: current.localSetupToken
+					? option.label
+					: (profile.email ?? current.email),
+			});
 			continue;
 		}
 		result.push({

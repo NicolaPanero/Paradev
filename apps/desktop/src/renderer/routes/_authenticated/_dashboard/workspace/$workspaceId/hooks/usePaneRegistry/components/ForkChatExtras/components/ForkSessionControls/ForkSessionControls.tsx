@@ -28,9 +28,10 @@ import {
 } from "../../utils/pendingEffort";
 import {
 	clearPendingModelReset,
-	hasPendingModelReset,
+	peekPendingModelReset,
 	pendingModelResetChange,
 } from "../../utils/pendingModelReset";
+import { takePendingUltracode } from "../../utils/pendingUltracode";
 import { ForkAccountStopConfirm } from "../ForkAccountStopConfirm";
 import {
 	ForkChatSwitchDialog,
@@ -119,9 +120,9 @@ export function ForkSessionControls({
 	// change, automatic continuation) reports that agent's model; select our default.
 	const resetTried = useRef(new Set<string>());
 	useEffect(() => {
-		if (!onSelect) return;
-		const pending = hasPendingModelReset(data.terminalId);
-		if (!pending && provider !== "claude") return;
+		if (!pickModel) return;
+		const sourceModels = peekPendingModelReset(data.terminalId);
+		if (!sourceModels && provider !== "claude") return;
 		if (
 			!configOptions.some(
 				(entry) => entry.category === "model" && entry.options.length > 0,
@@ -129,12 +130,16 @@ export function ForkSessionControls({
 		)
 			return;
 		clearPendingModelReset(data.terminalId);
-		const change = pendingModelResetChange(configOptions, provider);
+		const change = pendingModelResetChange(
+			configOptions,
+			provider,
+			sourceModels,
+		);
 		const key = `${data.terminalId}:${modelId ?? ""}`;
 		if (!change || resetTried.current.has(key)) return;
 		resetTried.current.add(key);
-		onSelect(change.configId, change.value);
-	}, [configOptions, data.terminalId, onSelect, provider, modelId]);
+		pickModel(change.configId, change.value);
+	}, [configOptions, data.terminalId, pickModel, provider, modelId]);
 
 	// The effort picked before a switch reaches the new session once it lists it.
 	useEffect(() => {
@@ -144,6 +149,12 @@ export function ForkSessionControls({
 			return;
 		clearPendingEffort(data.terminalId);
 		const change = pendingEffortChange(configOptions, effort);
+		if (change) onSelect(change.configId, change.value);
+	}, [configOptions, data.terminalId, onSelect]);
+
+	useEffect(() => {
+		if (!onSelect) return;
+		const change = takePendingUltracode(data.terminalId, configOptions);
 		if (change) onSelect(change.configId, change.value);
 	}, [configOptions, data.terminalId, onSelect]);
 

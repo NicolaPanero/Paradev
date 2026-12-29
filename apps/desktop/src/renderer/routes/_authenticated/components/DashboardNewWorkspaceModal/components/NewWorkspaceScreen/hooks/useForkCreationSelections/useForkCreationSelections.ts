@@ -1,5 +1,8 @@
+import { acpHarnessForPreset, ultracodeOption } from "@superset/chat/core";
+import { useState } from "react";
 import type { AgentSelectAgent } from "renderer/components/AgentSelect";
 import { useForkCreationAccount } from "renderer/components/ForkAccountPicker";
+import { useAcpChatEnabled } from "renderer/hooks/useAcpChatEnabled";
 import { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
 import {
 	agentLaunchPreset,
@@ -57,6 +60,11 @@ export function useForkCreationSelections(input: {
 			((input.presetId !== "claude" && input.presetId !== "codex") ||
 				forkAccount.available),
 	});
+	const opensAsChat =
+		useAcpChatEnabled() && Boolean(acpHarnessForPreset(input.presetId));
+	const choiceKey = `${input.resetKey}:${input.agent}`;
+	const [ultracodeFor, setUltracodeFor] = useState<string | null>(null);
+	const ultracodeOn = ultracodeFor === choiceKey;
 	const runtime = catalogs[input.agent];
 	const launch: ForkLaunchSelection = forkModel
 		? forkCatalogSelection({
@@ -72,7 +80,19 @@ export function useForkCreationSelections(input: {
 		setEffort,
 		launchModel: launch.launchModel,
 		launchEffort: launch.launchEffort,
-		forkAccount,
+		forkAccount: {
+			...forkAccount,
+			ultracode:
+				ultracodeOn &&
+				opensAsChat &&
+				Boolean(ultracodeOption(forkCatalog.configOptions)),
+		},
+		ultracode: opensAsChat
+			? {
+					on: ultracodeOn,
+					onChange: (on: boolean) => setUltracodeFor(on ? choiceKey : null),
+				}
+			: undefined,
 		catalog: {
 			configOptions: forkCatalog.configOptions,
 			supportsCursorContext: forkCatalog.supportsCursorContext,

@@ -38,3 +38,27 @@ test("unstructured errors and other RPC methods cannot become typed quota failur
 		),
 	).toEqual({ message: "session/prompt: Internal error" });
 });
+
+test("a failure of Grok says its reason once, and has a type", () => {
+	const failure = (message: string, data: unknown) =>
+		forkPromptError(new AcpRpcError("session/prompt", -32603, message, data), {
+			message,
+			kind: "unknown",
+		});
+	const wrongKey =
+		"API error (status 400 Bad Request): Incorrect API key provided: ma***ey.";
+	expect(failure(wrongKey, { message: wrongKey })).toEqual({
+		message: wrongKey,
+		kind: "auth",
+	});
+	const cut =
+		"reqwest error stream: Transport error: error decoding response body";
+	expect(failure("Internal error", cut)).toEqual({
+		message: `Internal error: ${cut}`,
+		kind: "network",
+	});
+	expect(failure("Internal error", undefined)).toEqual({
+		message: "Internal error",
+		kind: "unknown",
+	});
+});

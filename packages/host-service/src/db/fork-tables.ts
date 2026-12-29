@@ -80,6 +80,50 @@ CREATE TABLE IF NOT EXISTS fork_flow_runs (
 );
 CREATE INDEX IF NOT EXISTS fork_flow_runs_rule ON fork_flow_runs(rule_id, created_at);
 CREATE INDEX IF NOT EXISTS fork_flow_runs_state ON fork_flow_runs(state);
+CREATE TABLE IF NOT EXISTS fork_bots (
+ id text PRIMARY KEY NOT NULL, scope text NOT NULL, name text NOT NULL, face text NOT NULL,
+ role text NOT NULL, agent text NOT NULL, worker text, project_ids text NOT NULL,
+ language text, max_wakes integer NOT NULL, max_work integer NOT NULL,
+ paused integer NOT NULL DEFAULT 0, paused_reason text,
+ workspace_id text, session_id text, terminal_id text,
+ fresh_chat integer NOT NULL DEFAULT 0, handover text, handover_at integer, memory text,
+ failures integer NOT NULL DEFAULT 0, retry_at integer,
+ last_reply text, last_active_at integer, context_used integer, context_size integer,
+ wakes integer NOT NULL DEFAULT 0, wakes_on text,
+ created_at integer NOT NULL, updated_at integer NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fork_bot_approvals (
+ id text PRIMARY KEY NOT NULL, bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
+ project_id text NOT NULL, title text NOT NULL, prompt text NOT NULL,
+ generation integer NOT NULL, state text NOT NULL, created_at integer NOT NULL, updated_at integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fork_bot_approvals_bot ON fork_bot_approvals(bot_id, state);
+CREATE TABLE IF NOT EXISTS fork_bot_events (
+ id text PRIMARY KEY NOT NULL,
+ bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
+ source text NOT NULL, rule_id text, target text, title text NOT NULL, url text,
+ text text NOT NULL, data text, state text NOT NULL, manual integer NOT NULL DEFAULT 0,
+ tries integer NOT NULL DEFAULT 0, error text,
+ created_at integer NOT NULL, delivered_at integer, updated_at integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fork_bot_events_bot ON fork_bot_events(bot_id, state, created_at);
+CREATE TABLE IF NOT EXISTS fork_bot_questions (
+ id text PRIMARY KEY NOT NULL,
+ bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
+ question text NOT NULL, options text NOT NULL, state text NOT NULL, answer text,
+ created_at integer NOT NULL, updated_at integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fork_bot_questions_bot ON fork_bot_questions(bot_id, state);
+CREATE TABLE IF NOT EXISTS fork_bot_work (
+ id text PRIMARY KEY NOT NULL,
+ bot_id text NOT NULL REFERENCES fork_bots(id) ON DELETE CASCADE,
+ title text NOT NULL, project_id text NOT NULL, branch text,
+ workspace_id text, session_id text, terminal_id text,
+ state text NOT NULL, summary text, asked_at integer NOT NULL,
+ created_at integer NOT NULL, updated_at integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS fork_bot_work_bot ON fork_bot_work(bot_id, state);
+CREATE TABLE IF NOT EXISTS fork_bot_worktrees (workspace_id text PRIMARY KEY NOT NULL);
 CREATE TABLE IF NOT EXISTS fork_agent_cli_updates (
  agent text PRIMARY KEY NOT NULL, checked_at integer NOT NULL,
  latest text, snoozed_until integer
@@ -174,6 +218,15 @@ CREATE INDEX IF NOT EXISTS \`background_chats_workspace_idx\` ON \`background_ch
 
 /** Creates the tables in fork-schema.ts. Runs after upstream migrations. */
 const FORK_ADDED_COLUMNS = [
+	"ALTER TABLE fork_bots ADD COLUMN max_requests integer NOT NULL DEFAULT 200",
+	"ALTER TABLE fork_bots ADD COLUMN requests integer NOT NULL DEFAULT 0",
+	"ALTER TABLE fork_bots ADD COLUMN requests_on text",
+	"ALTER TABLE fork_bots ADD COLUMN profile text NOT NULL DEFAULT 'developer'",
+	"ALTER TABLE fork_bots ADD COLUMN read_only_projects text NOT NULL DEFAULT '[]'",
+	"ALTER TABLE fork_bots ADD COLUMN max_delegations integer NOT NULL DEFAULT 10",
+	"ALTER TABLE fork_bots ADD COLUMN max_minutes integer NOT NULL DEFAULT 60",
+	"ALTER TABLE fork_bots ADD COLUMN stopped integer NOT NULL DEFAULT 0",
+	"ALTER TABLE fork_bots ADD COLUMN generation integer NOT NULL DEFAULT 0",
 	"ALTER TABLE fork_jira_status_mappings ADD COLUMN events text",
 	"ALTER TABLE fork_external_task_links ADD COLUMN open_pr_url text",
 	"ALTER TABLE fork_jira_automation_launches ADD COLUMN effort text",
@@ -183,6 +236,8 @@ const FORK_ADDED_COLUMNS = [
 	"ALTER TABLE fork_automation_attempts ADD COLUMN flow_task text",
 	"ALTER TABLE fork_automation_attempts ADD COLUMN continue_terminal_id text",
 	"ALTER TABLE fork_automation_rule_options ADD COLUMN flow text",
+	"ALTER TABLE fork_jira_automation_launches ADD COLUMN ultracode integer",
+	"ALTER TABLE fork_automation_rule_options ADD COLUMN bot_id text",
 ];
 
 export function ensureForkTables(sqlite: { exec(sql: string): unknown }): void {

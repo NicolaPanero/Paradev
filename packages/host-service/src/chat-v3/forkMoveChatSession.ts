@@ -1,6 +1,8 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { resolveAmbientCodexHome } from "@superset/agent-setup";
+import type { HostDb } from "../db";
+import { forkKeepsOwnHistory } from "../fork-bots/fork-bot-sandbox";
 import {
 	discoverClaudeProfiles,
 	discoverCodexHomes,
@@ -71,4 +73,15 @@ export async function forkMoveChatSession(
 		}
 	}
 	return { moved: false, empty: true };
+}
+
+/** A protected bot keeps the history of its chats in its own home, for every account. */
+export async function forkMoveWorkspaceChat(
+	db: HostDb,
+	workspaceId: string | undefined,
+	chat: Parameters<typeof forkMoveChatSession>[0],
+): ReturnType<typeof forkMoveChatSession> {
+	return workspaceId && forkKeepsOwnHistory(db, workspaceId)
+		? { moved: false }
+		: forkMoveChatSession(chat);
 }
