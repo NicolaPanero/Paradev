@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-bots-2";
+export const FORK_WHATS_NEW_ID = "paradev-2-2-0";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,23 +33,19 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Create bots: agents with a name, a role and a memory that work on this computer.",
+				"Paradev 2.2.0 is included: choose the model of each automation and filter archived workspaces.",
 		}),
 		t({
 			message:
-				"Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok.",
+				"When a chat stops, your phone shows why. Continue it there, change the model or move it to another account.",
 		}),
 		t({
 			message:
-				"Let agents read and change your Jira issues. This is off until you turn it on in Settings > Fork > Connections.",
+				"The model menu shows where Claude compacts a chat on its own. You can set that point in tokens.",
 		}),
 		t({
 			message:
-				"Turn on Ultracode for Claude in the model menu, also for flows and bots.",
-		}),
-		t({
-			message:
-				"Archived workspaces have a tab of their own, and Codex can run at Fast or Ultrafast speed.",
+				"Claude saves and compacts chats again in projects that came from a restored backup.",
 		}),
 	];
 	const notice: DesktopNotice = {

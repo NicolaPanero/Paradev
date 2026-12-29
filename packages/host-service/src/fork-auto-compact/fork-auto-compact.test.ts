@@ -3,10 +3,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	autoCompactRule,
 	forkAutoCompactLaunch,
 	forkAutoCompactStore,
 } from "./fork-auto-compact";
 import { forkAutoCompactDefault } from "./fork-auto-compact-default";
+import { forkClaudeThresholds } from "./fork-claude-threshold";
 
 let directory: string;
 beforeEach(() => {
@@ -80,4 +82,68 @@ test("OpenCode overlays its token reserve and preserves the rest of its inline s
 		model: "example",
 		compaction: { auto: false, buffer: 43000, reserved: 43000 },
 	});
+});
+
+test("Claude gets the window that makes it compact at the chosen tokens", () => {
+	const store = forkAutoCompactStore(directory);
+	const agent = { id: "claude", presetId: "claude" };
+	const env: NodeJS.ProcessEnv = {
+		CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: "60",
+		KEEP: "1",
+	};
+	store.write(agent, 300_000);
+	expect(forkAutoCompactLaunch(agent, env, "acp", store)).toEqual({
+		env: { KEEP: "1", CLAUDE_CODE_AUTO_COMPACT_WINDOW: "333000" },
+		args: [],
+	});
+	expect(() => store.write(agent, 66_999)).toThrow(
+		"invalid_auto_compact_value",
+	);
+});
+
+test("a percentage saved for Claude by an older version still applies", () => {
+	const store = forkAutoCompactStore(directory);
+	const agent = { id: "claude", presetId: "claude" };
+	store.write(agent, 60);
+	expect(forkAutoCompactLaunch(agent, {}, "acp", store).env).toEqual({
+		CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: "60",
+	});
+	expect(autoCompactRule("claude", store.read(agent))?.unit).toBe("percent");
+});
+
+test("Claude's own variables give the default in tokens", () => {
+	const settings = (env: object) =>
+		writeFileSync(join(directory, "settings.json"), JSON.stringify({ env }));
+	const env = { CLAUDE_CONFIG_DIR: directory };
+	settings({ CLAUDE_CODE_AUTO_COMPACT_WINDOW: "400000" });
+	expect(forkAutoCompactDefault("claude", env)).toBe(367_000);
+	settings({
+		CLAUDE_CODE_AUTO_COMPACT_WINDOW: "400000",
+		CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: "60",
+	});
+	expect(forkAutoCompactDefault("claude", env)).toBe(228_000);
+	settings({ CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: "60" });
+	expect(forkAutoCompactDefault("claude", env)).toBeNull();
+});
+
+test("the threshold that a Claude chat reports is kept for its account and model", () => {
+	const thresholds = forkClaudeThresholds(join(directory, "thresholds.json"));
+	const work = ["claude", "/profiles/work", "opus"];
+	const reported = (autoCompactThreshold: number, more = {}) => ({
+		autoCompactThreshold,
+		autocompactSource: "auto",
+		isAutoCompactEnabled: true,
+		...more,
+	});
+	expect(thresholds.resolve(work, null)).toBeNull();
+	expect(thresholds.resolve(work, reported(367_000))).toBe(367_000);
+	expect(thresholds.resolve(work, null)).toBe(367_000);
+	expect(thresholds.resolve(["claude", null, "opus"], null)).toBeNull();
+
+	const ownValue = reported(200_000, { autocompactSource: "env" });
+	expect(thresholds.resolve(work, ownValue)).toBe(367_000);
+
+	const raised = { fromWindow: 400_000, toWindow: 694_200 };
+	expect(thresholds.resolve(work, reported(661_200, { raised }))).toBe(661_200);
+	expect(thresholds.resolve(work, null)).toBe(367_000);
 });

@@ -249,10 +249,14 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   quando il suo override locale dichiara `reasoning_efforts`; Grok 4.5 arriva
   fino a High.
   Nello stesso selettore, **Auto-compact** salva una soglia manuale per la
-  configurazione dell’agente (percentuale per Claude e Grok, token per Codex,
+  configurazione dell’agente (token per Claude e Codex, percentuale per Grok,
   token di riserva per OpenCode). Il valore nativo è predefinito e si può
   ripristinare con **Reset to default**. La soglia si applica al prossimo
-  avvio dell’agente. Per Cursor, **Context window** mostra le opzioni del
+  avvio dell’agente. Per Claude il selettore mostra anche a quanti token parte
+  la compattazione predefinita: lo chiede alla chat aperta quando è ferma e lo
+  ricorda per account e modello, così compare anche nelle chat nuove. Il minimo
+  è 67.000 token; una percentuale salvata con le versioni precedenti alla 2.2.0
+  resta valida finché non la cambi. Per Cursor, **Context window** mostra le opzioni del
   modello, ad esempio 300k o 1M quando disponibili.
   Modelli ed effort arrivano dall’ultima lettura salvata dall’host in
   `$SUPERSET_HOME_DIR/fork/model-catalog.json`, condivisa per agente sullo stesso

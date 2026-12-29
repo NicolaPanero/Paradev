@@ -70,7 +70,7 @@ export function ForkCreationModelPicker({
 		panelClassName: string,
 	) => ReactNode;
 	fullWidth?: boolean;
-	autoCompact?: Omit<ForkAutoCompactTarget, "agent">;
+	autoCompact?: Omit<ForkAutoCompactTarget, "agent" | "model">;
 	/** Left out where the agent does not open as a chat. */
 	ultracode?: { on: boolean; onChange: (on: boolean) => void };
 }) {
@@ -174,7 +174,11 @@ export function ForkCreationModelPicker({
 						{autoCompact?.hostUrl && (
 							<ForkAutoCompactMenu
 								key={selectedAgent}
-								target={{ ...autoCompact, agent: selectedAgent }}
+								target={{
+									...autoCompact,
+									agent: selectedAgent,
+									model: selectedModel,
+								}}
 							/>
 						)}
 					</>
