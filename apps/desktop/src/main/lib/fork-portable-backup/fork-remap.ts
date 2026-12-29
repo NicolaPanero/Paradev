@@ -16,6 +16,7 @@ import {
 } from "node:path";
 import { createInterface } from "node:readline";
 import { claudeProjectDirName } from "@superset/agent-setup/claude-project-links";
+import { renameHistoryFolder } from "./fork-history-folders";
 import { walk } from "./fork-inventory";
 import { backupFs } from "./fork-native-fs";
 import { contains, mapJson, pathMapper } from "./fork-paths";
@@ -402,21 +403,7 @@ export async function remapStaged(
 				directory.kind === "claude"
 					? claudeProjectDirName(value)
 					: createHash("md5").update(value).digest("hex");
-			const old = name(cwd);
-			const target = join(directory.path, name(next));
-			if (old === name(next)) continue;
-			try {
-				await lstat(join(directory.path, old));
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
-				throw error;
-			}
-			try {
-				await lstat(target);
-			} catch (error) {
-				if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-				await symlink(old, target);
-			}
+			await renameHistoryFolder(directory.path, name(cwd), name(next));
 		}
 	}
 	const appRoot = manifest.roots.find(

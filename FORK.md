@@ -21,7 +21,10 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   repository e worktree su un altro Mac. Mostra l’anteprima e i percorsi mancanti;
   il ripristino rimappa i percorsi e conserva copie di sicurezza dei dati già
   presenti. Include file ignorati, dipendenze e credenziali locali. Gli agenti
-  vengono fermati durante l’operazione. Guida e limiti:
+  vengono fermati durante l’operazione. Le chat di Claude restano nella cartella con
+  il nome nuovo del progetto; i collegamenti rotti lasciati dai ripristini precedenti
+  alla 2.2.0, che impedivano di salvare e compattare le chat, vengono tolti da soli.
+  Guida e limiti:
   [docs/fork-portable-backup.md](docs/fork-portable-backup.md).
 
 - **Settings → Fork → Private development host** collega il Mac a un host

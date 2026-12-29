@@ -77,9 +77,9 @@ fails the backup rather than silently dropping available credentials.
 Restore remaps app/provider metadata, SQLite path fields, renderer storage,
 account registry filenames, Git worktree pointers and symbolic links. References
 to the old `~/.superset` home follow the new `~/.paradev` home and the reviewed
-destination paths. Claude project directory names and Cursor conversation
-directory hashes are linked to the new working paths. Chat and workspace IDs stay intact. Repository source
-files are not rewritten. Machine-encrypted app authentication and integration
+destination paths. Claude project folders and Cursor conversation folders take
+the name of the new working path, and the old name becomes a link. Chat and
+workspace IDs stay intact. Repository source files are not rewritten. Machine-encrypted app authentication and integration
 tokens are resealed for the destination Mac, which retains its own host identity.
 
 Live processes cannot move between computers. Conversation files and settings
@@ -88,6 +88,13 @@ Provider sessions can expire or require another sign-in. Native dependencies
 may need reinstalling when moving between Intel and Apple Silicon. The backup
 does not install system applications, copy the entire OS Keychain, or preserve
 filesystem ACLs and extended attributes.
+
+Restores made before version 2.2.0 linked the new folder name to the old one.
+Claude deletes a folder when all its conversations are older than
+`cleanupPeriodDays` (30 days by default), and then it cannot save or compact a
+chat through that link. The host removes such broken links at start and every
+minute while links are left, and Claude makes the folder again. Links that still
+work are not changed.
 
 ## Recovery and format
 

@@ -41,6 +41,7 @@ import { createDb, type HostDb } from "./db";
 import { EventBus, GitWatcher, registerEventBusRoute } from "./events";
 import { startAttachmentRetention } from "./fork-attachments/fork-attachment-retention";
 import { forkCleanupSessionAttachments } from "./fork-attachments/fork-session-attachment-cleanup";
+import { startForkClaudeProjectRepair } from "./fork-claude-projects/fork-claude-projects";
 import { syncForkMcpLaunchFiles } from "./fork-mcp";
 import { startForkWorktreeMaintenance } from "./fork-worktree-maintenance/fork-worktree-maintenance";
 import { agentIsBusy, PageWatchManager } from "./page-watch/index.ts";
@@ -188,6 +189,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		createApiClient(config.cloudApiUrl, providers.auth, config.organizationId);
 	const db = options.db ?? createDb(config.dbPath, config.migrationsFolder);
 	void applyLegacyHomeMove(db);
+	const stopForkClaudeProjectRepair = startForkClaudeProjectRepair();
 	// A sandbox is provisioned for exactly one workspace, and the env says
 	// which. Seeding it here rather than from the API keeps the schema in one
 	// place and leaves provisioning with nothing to orchestrate.
@@ -728,6 +730,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	const ownsDb = options.db === undefined;
 	const dispose = async (): Promise<void> => {
 		stopQuotaRefresh();
+		stopForkClaudeProjectRepair();
 		await stopForkJiraAutomations();
 		stopAttachmentRetention();
 		stopChatSync?.();
