@@ -33,7 +33,7 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Paradev 2.2.0 is included: choose the model of each automation and filter archived workspaces.",
+				"Paradev 2.2.0 is included: preview HTML files and filter archived workspaces.",
 		}),
 		t({
 			message:
