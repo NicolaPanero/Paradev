@@ -37,6 +37,10 @@ const routes = new Map(
 		removeQueued: ["removeQueuedPrompt", true, true],
 		steerQueued: ["steerQueuedPrompt", true, true],
 		resumeQueue: ["resumeQueue", true, true],
+		limitAccounts: ["usage.chatAccounts"],
+		switchAccount: ["usage.switchChatAccount", true],
+		respondToLimit: ["respondToUsageLimit", true, true],
+		recover: ["recoverTurn", true, true],
 		branches: ["git.listBranches"],
 		files: ["filesystem.searchFiles"],
 		history: ["getItems", false, true],
@@ -81,6 +85,7 @@ const web = {
 	"/icon-192.png": "icon-192.png",
 	"/manifest.webmanifest": "manifest.webmanifest",
 	"/message.js": "message.js",
+	"/recovery.js": "recovery.js",
 	"/style.css": "style.css",
 };
 
@@ -224,6 +229,7 @@ export function createGateway({
 						"icon-192.png": "image/png",
 						"manifest.webmanifest": "application/manifest+json",
 						"message.js": "text/javascript",
+						"recovery.js": "text/javascript",
 						"style.css": "text/css",
 					}[name],
 				);

@@ -14,6 +14,7 @@ import {
 	validateFiles,
 } from "./mobile.js";
 import { navigation } from "./navigation.js";
+import { chatRecovery } from "./recovery.js";
 
 const el = (id) => document.getElementById(id);
 const uuid = () => crypto.randomUUID();
@@ -491,6 +492,7 @@ function activity() {
 		clearInterval(clock);
 		clock = null;
 	}
+	showRecovery();
 }
 el("review-input").onclick = () =>
 	rows
@@ -649,6 +651,7 @@ async function history() {
 	listen();
 }
 const hostMessages = {
+	CONFLICT: "The limit or the accounts changed. Try again.",
 	native_pair_unavailable:
 		"These agents cannot share a native transcript. Choose another agent.",
 	source_unavailable:
@@ -1756,6 +1759,30 @@ function lockComposer(locked) {
 		button.disabled = locked;
 	activity();
 }
+async function resumeChat({ sessionId, ...source }) {
+	if (!source.harnessSessionId)
+		throw Error("No saved agent session to resume.");
+	const workspaceId = el("workspace").value;
+	const accountSelection = await sessionAccount(workspaceId, source);
+	const resumed = await operation(
+		`resume|${sessionId}`,
+		({ commandId, terminalId }) =>
+			api("start", {
+				workspaceId,
+				commandId,
+				terminalId: source.launchTerminalId ?? terminalId,
+				harness: source.harness,
+				agentConfigId: source.agentConfigId ?? undefined,
+				accountSelection,
+				resume: {
+					harnessSessionId: source.harnessSessionId,
+					replacesSessionId: sessionId,
+				},
+				strictResume: true,
+			}),
+	);
+	return resumed.sessionId;
+}
 form("composer", async (data) => {
 	if (sending || connection || !navigator.onLine) return;
 	let sessionId = el("session").value;
@@ -1768,31 +1795,8 @@ form("composer", async (data) => {
 	lockComposer(true);
 	try {
 		const source = sessions.find((s) => s.sessionId === sessionId);
-		if (source && !source.live) {
-			if (!source.harnessSessionId)
-				throw Error("No saved agent session to resume.");
-			const accountSelection = await sessionAccount(
-				el("workspace").value,
-				source,
-			);
-			const resumed = await operation(
-				`resume|${sessionId}`,
-				({ commandId, terminalId }) =>
-					api("start", {
-						workspaceId: el("workspace").value,
-						commandId,
-						terminalId: source.launchTerminalId ?? terminalId,
-						harness: source.harness,
-						agentConfigId: source.agentConfigId ?? undefined,
-						accountSelection,
-						resume: {
-							harnessSessionId: source.harnessSessionId,
-							replacesSessionId: sessionId,
-						},
-						strictResume: true,
-					}),
-			);
-			sessionId = resumed.sessionId;
+		if (source && (!source.live || timeline.session?.status === "dead")) {
+			sessionId = await resumeChat(source);
 			drafts.delete(current.id);
 			current.id = sessionId;
 			drafts.set(sessionId, current);
@@ -2050,6 +2054,87 @@ async function sheetRun(action) {
 		sheet.classList.remove("working");
 	}
 }
+async function accountSheet({ provider, load, choose }) {
+	const title = "Switch account";
+	openSheet(title, node("p", { class: "hint" }, "Loading accounts…"));
+	await sheetRun(async () => {
+		const accounts = await load();
+		if (!sheet.open) return;
+		const choices = accounts?.choices?.filter((a) => !a.managed) ?? [];
+		openSheet(
+			title,
+			node(
+				"p",
+				{ class: "hint" },
+				choices.length
+					? `This chat continues on the account you pick. New ${provider} chats on this host use it too.`
+					: "No other account can take over now. Add an account or sign in to one in the Mac app.",
+			),
+			node(
+				"ul",
+				{ class: "rows" },
+				accounts?.current && accountRow(accounts.current, "In use"),
+				choices.map((account) =>
+					accountRow(
+						account.name,
+						account.api
+							? "Billed per token"
+							: account.percent === null
+								? "Usage unavailable"
+								: `${Math.round(account.percent)}% used`,
+						() => {
+							sheet.close();
+							choose(account);
+						},
+					),
+				),
+			),
+		);
+	});
+}
+function accountRow(name, detail, onclick) {
+	const text = [
+		node("span", { class: "row-title" }, name),
+		node("span", { class: "row-sub" }, detail),
+	];
+	return node(
+		"li",
+		{ class: onclick ? "row" : "row current" },
+		onclick
+			? node("button", { type: "button", class: "row-main", onclick }, text)
+			: node("div", { class: "row-main" }, text),
+	);
+}
+const showRecovery = chatRecovery({
+	box: el("recovery"),
+	node,
+	api,
+	uuid,
+	accountSheet,
+	current: () => ({
+		sessionId: el("session").value,
+		workspaceId: el("workspace").value,
+		chat: chatAgent()?.chat,
+		session: timeline.session,
+		timeline,
+		ready: navigator.onLine && !connection && !sending,
+	}),
+	work: (label, task) =>
+		run(async () => {
+			sending = label;
+			lockComposer(true);
+			try {
+				await task();
+			} finally {
+				sending = "";
+				lockComposer(false);
+			}
+		}),
+	resume: resumeChat,
+	open: (sessionId) => list(sessionId, true),
+	newChat: () => openLauncher("new"),
+	changeModel: () => el("chat-actions").click(),
+});
 const navigationDrawer = el("navigation-drawer");
 const navigationButton = el("open-navigation");
 const phoneLayout = matchMedia(

@@ -2307,3 +2307,49 @@ main:has(#dashboard:not([hidden])) #status {
 .project-draft .ghost {
 	color: var(--muted);
 }
+
+/* Usage limit and interrupted chat */
+.recovery {
+	display: grid;
+	gap: 0.4rem;
+	max-height: 45dvh;
+	margin-bottom: 0.3rem;
+	overflow-y: auto;
+	padding: 0.35rem 0.8rem 0.75rem;
+	border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+	border-radius: 14px;
+	background: var(--card);
+	font-size: 0.9rem;
+}
+.recovery[inert] {
+	opacity: 0.6;
+}
+.recovery > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 2.75rem;
+}
+.recovery > header button {
+	min-width: 2.75rem;
+	margin-right: -0.6rem;
+	padding: 0;
+}
+.recovery .hint {
+	display: -webkit-box;
+	margin: 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	text-align: left;
+}
+.recovery .reply {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.recovery .reply code {
+	flex: 1;
+	overflow-wrap: anywhere;
+}

@@ -524,6 +524,7 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 	const headers = { host: web.host, origin: web.origin };
 	for (const path of [
 		"/message.js",
+		"/recovery.js",
 		"/mobile.js",
 		"/navigation.js",
 		"/interaction.js",
@@ -563,6 +564,8 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 		removeQueued: "removeQueuedPrompt",
 		steerQueued: "steerQueuedPrompt",
 		resumeQueue: "resumeQueue",
+		respondToLimit: "respondToUsageLimit",
+		recover: "recoverTurn",
 	})) {
 		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
 		expect(
@@ -585,6 +588,7 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 		removeFolder: "projectFolders.remove",
 		folderWorktrees: "projectFolders.setIsolate",
 		isolateFolder: "projectFolders.isolate",
+		switchAccount: "usage.switchChatAccount",
 	})) {
 		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
 		expect(
@@ -608,6 +612,7 @@ test("mobile assets are available but stopping a turn needs a cookie and exact o
 		["files", "trpc/filesystem.searchFiles"],
 		["projectFolders", "trpc/projectFolders.list"],
 		["workspaceFolders", "trpc/projectFolders.listForWorkspace"],
+		["limitAccounts", "trpc/usage.chatAccounts"],
 	]) {
 		expect((await g.browser(`/${path}`, {}, headers)).status).toBe(401);
 		expect(

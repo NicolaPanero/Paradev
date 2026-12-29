@@ -92,7 +92,31 @@ try {
 			status: "awaiting_input",
 		},
 	];
+	const limited = {
+		status: "idle",
+		harness: "claude-acp",
+		usageLimit: {
+			hitAtMs: 7,
+			resetsAtMs: Date.now() + 3600000,
+			window: "five_hour",
+		},
+	};
+	const asked = {
+		type: "item",
+		turnId: "asked",
+		item: {
+			id: "asked",
+			kind: "user_message",
+			startedAtMs: 2,
+			content: [{ type: "text", text: "Write the report" }],
+		},
+	};
+	const stopped = (error) => ({
+		type: "turn",
+		turn: { id: "asked", startedAtMs: 1, status: "failed", error },
+	});
 	let created, launch, transfer, answer, mode, config, patchWorkspace;
+	let limitAnswer, switched, recovered;
 	const extra = [
 		{
 			id: "lib",
@@ -125,6 +149,7 @@ try {
 				![
 					"client.js",
 					"message.js",
+					"recovery.js",
 					"mobile.js",
 					"interaction.js",
 					"navigation.js",
@@ -273,6 +298,27 @@ try {
 						: "",
 			};
 		if (path === "/respond") answer = data;
+		if (path === "/respondToLimit") limitAnswer = data;
+		if (path === "/limitAccounts")
+			response = {
+				current: "Personal",
+				choices: [
+					{ key: "local:/work", name: "Work", managed: false, percent: 12.4 },
+					{ key: "router:1", name: "Shared", managed: true, percent: 1 },
+				],
+			};
+		if (path === "/switchAccount") {
+			switched = data;
+			response = true;
+		}
+		if (path === "/recover") {
+			recovered = data;
+			chats.push({
+				...chats.find((chat) => chat.sessionId === data.sessionId),
+				sessionId: "session-recovered",
+			});
+			response = "session-recovered";
+		}
 		if (path === "/mode") mode = data;
 		if (path === "/config") config = data;
 		if (path === "/history") {
@@ -281,17 +327,23 @@ try {
 				ok: true,
 				envelopes: data.sessionId.startsWith("session-")
 					? []
-					: Array.from({ length: 200 }, (_, i) =>
-							env(
-								item(
-									`m${i}`,
-									i % 2 ? "agent_message" : "user_message",
-									i === 199
-										? "Carica le foto che vuoi confrontare."
-										: `Messaggio di prova ${i}`,
+					: data.sessionId === "limited"
+						? [
+								env(asked),
+								env(stopped({ message: "Limit", kind: "usage_limit" })),
+								env({ type: "session", session: limited }),
+							]
+						: Array.from({ length: 200 }, (_, i) =>
+								env(
+									item(
+										`m${i}`,
+										i % 2 ? "agent_message" : "user_message",
+										i === 199
+											? "Carica le foto che vuoi confrontare."
+											: `Messaggio di prova ${i}`,
+									),
 								),
 							),
-						),
 			};
 		}
 		if (
@@ -1070,6 +1122,74 @@ try {
 		folders: ["/home/dev/projects/Design notes"],
 		initIfNeeded: true,
 	});
+	await page.click("#close-launch");
+
+	chats.push({
+		sessionId: "limited",
+		scopeId: "second",
+		title: "Weekly report",
+		harness: "claude-acp",
+		live: true,
+		status: "idle",
+		harnessSessionId: "limited-native",
+	});
+	await page.click("#open-navigation");
+	await page.fill("#find-chat", "Weekly");
+	await page.click("#chat-list button");
+	const notice = page.locator("#recovery");
+	const emit = (event) => sock.send(JSON.stringify(env(event)));
+	await notice.getByText("5-hour limit reached").waitFor();
+	await waitFor("Usage limit reached");
+	await capture("limit");
+	await notice.getByRole("button", { name: "Resume at reset" }).click();
+	emit({
+		type: "session",
+		session: {
+			...limited,
+			usageLimit: { ...limited.usageLimit, resumeAtReset: true },
+		},
+	});
+	await notice.getByText("Resuming at reset").waitFor();
+	assert.equal(limitAnswer.action, "resume_at_reset");
+	emit({ type: "session", session: limited });
+	await notice.getByRole("button", { name: "Switch account" }).click();
+	await sheet.getByText("12% used").waitFor();
+	assert.equal(await sheet.getByText("Shared").count(), 0);
+	await capture("limit-accounts");
+	await sheet.getByRole("button", { name: "Work" }).click();
+	await page.waitForSelector("#sheet", { state: "hidden" });
+	emit({ type: "session", session: { status: "idle", harness: "claude-acp" } });
+	emit(stopped({ message: "The process exited", kind: "session_lost" }));
+	await notice.getByText("The agent lost this conversation").waitFor();
+	assert.deepEqual(switched, {
+		sessionId: "limited",
+		hitAtMs: 7,
+		key: "local:/work",
+	});
+	await capture("lost");
+	await notice.getByRole("button", { name: "Continue" }).click();
+	await page.waitForFunction(
+		() => document.querySelector("#session").value === "session-recovered",
+	);
+	assert.deepEqual(recovered.content, asked.item.content);
+	assert.equal(recovered.workspaceId, "second");
+	assert.deepEqual(recovered.cursor, { epoch: 1, seq });
+	await waitFor("Connected");
+	assert.equal(await notice.isHidden(), true);
+	emit({ type: "session", session: { status: "idle", harness: "claude-acp" } });
+	emit(
+		stopped({
+			message: "Authentication required",
+			kind: "auth",
+			loginCommand:
+				"CLAUDE_CONFIG_DIR='/home/dev/.claude-work' claude auth login",
+		}),
+	);
+	await notice.getByText("Sign in to Claude Code").waitFor();
+	await notice.getByText("claude auth login").waitFor();
+	await capture("signed-out");
+	await notice.getByRole("button", { name: "Dismiss" }).click();
+	assert.equal(await notice.isHidden(), true);
 	assert.deepEqual(errors, []);
 	console.log("PASS", uploads, history);
 } finally {

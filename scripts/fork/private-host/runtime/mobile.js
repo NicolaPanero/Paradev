@@ -1,6 +1,7 @@
 // The journal carries complete items. Live text only fills the gaps between them.
 export class Timeline {
 	items = new Map();
+	turnOf = new Map();
 	dirty = new Set();
 	tools = new Map();
 	approvals = new Set();
@@ -30,6 +31,7 @@ export class Timeline {
 		const item = event?.item;
 		if (item) {
 			this.items.set(item.id, item);
+			this.turnOf.set(item.id, event.turnId);
 			this.dirty.add(item.id);
 			if (item.id === this.writing) this.writing = null;
 			if (item.kind === "tool_call") {

@@ -23,7 +23,7 @@ function inline(el, text) {
 	}
 	if (at < text.length) el.append(text.slice(at));
 }
-function copyButton(read) {
+export function copyButton(read) {
 	const copy = element("button", "Copy");
 	copy.type = "button";
 	copy.className = "copy-text";

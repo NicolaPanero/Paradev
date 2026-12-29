@@ -34,7 +34,9 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   La sessione del browser scade dopo 30 giorni di inattività.
   Lo stesso indirizzo apre un client web per il telefono: workspace, chat in
   streaming, approvazioni, allegati, diff Git, import di chat native e passaggio
-  di una chat a un altro agente. La release pubblica
+  di una chat a un altro agente. Quando una chat si ferma mostra gli stessi avvisi
+  dell’app ufficiale: limite raggiunto con cambio di account, agente interrotto e
+  login scaduto. La release pubblica
   `paradev-private-host-linux-arm64.tar.gz` con `SHA256SUMS`. Installazione,
   account degli agenti, aggiornamento e ripristino:
   [docs/fork-private-host.md](docs/fork-private-host.md).
