@@ -989,9 +989,10 @@ Per sincronizzare localmente: `bun run fork:sync` su un branch di lavoro.
 
 `fork-watch.yml` controlla ogni release conclusa e, una volta al giorno, sia l’ultima
 release sia il sync. Se il runner Mac non è mai stato assegnato (job annullato senza
-runner né passi), riavvia quel job fino a tre tentativi in tutto, solo se il commit è
-ancora l’ultimo di `fork/main`. Gli altri fallimenti sono segnalati con un commento
-sulla pull request unita; senza una PR fallisce il controllo stesso. Se il sync non
+runner né passi), aspetta 45 minuti e riavvia quel job: circa una prova all’ora, fino a
+48 in tutto, solo se il commit è ancora l’ultimo di `fork/main` e la release non è stata
+pubblicata a mano. Dopo la terza prova avvisa con un commento sulla pull request unita,
+dove segnala anche gli altri fallimenti; senza una PR fallisce il controllo stesso. Se il sync non
 parte da più di 3 giorni lo avvia, riabilitandolo se GitHub l’ha sospeso per inattività;
 non lo tocca se è stato disabilitato a mano. Il sync disabilita i workflow non presenti
 nel suo elenco: `fork-watch.yml` e `fork-private-host.yml` ne fanno parte. Quest’ultimo era già

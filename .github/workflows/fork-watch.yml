@@ -22,7 +22,7 @@ jobs:
   watch:
     if: github.repository == 'NicolaPanero/Paradev'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
