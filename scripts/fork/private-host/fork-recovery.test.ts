@@ -187,3 +187,16 @@ test("a usage limit offers the reset, then a new try", () => {
 		action: "resume",
 	});
 });
+
+test("only the error of a turn that the limit stopped becomes one short sentence", () => {
+	const error = { kind: "notice", noticeKind: "error", text: "Internal error" };
+	const { page } = read(
+		turn("limit", 1, { status: "failed", error: { kind: "usage_limit" } }),
+		item("limit", 2, error),
+		turn("crash", 3, { status: "failed", error: { kind: "crashed" } }),
+		item("crash", 4, error),
+	);
+	expect(
+		[...page.items.values()].map((row) => page.stoppedByLimit(row)),
+	).toEqual([true, false]);
+});

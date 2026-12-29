@@ -331,6 +331,16 @@ try {
 						? [
 								env(asked),
 								env(stopped({ message: "Limit", kind: "usage_limit" })),
+								env({
+									type: "item",
+									turnId: "asked",
+									item: {
+										id: "limit-error",
+										kind: "notice",
+										noticeKind: "error",
+										text: "Internal error: You've hit your limit",
+									},
+								}),
 								env({ type: "session", session: limited }),
 							]
 						: Array.from({ length: 200 }, (_, i) =>
@@ -1140,6 +1150,8 @@ try {
 	const emit = (event) => sock.send(JSON.stringify(env(event)));
 	await notice.getByText("5-hour limit reached").waitFor();
 	await waitFor("Usage limit reached");
+	await page.getByText("Stopped by the usage limit").waitFor();
+	assert.equal(await page.getByText("Internal error").count(), 0);
 	await capture("limit");
 	await notice.getByRole("button", { name: "Resume at reset" }).click();
 	emit({

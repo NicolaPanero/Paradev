@@ -2,6 +2,7 @@
 export class Timeline {
 	items = new Map();
 	turnOf = new Map();
+	limitedTurns = new Set();
 	dirty = new Set();
 	tools = new Map();
 	approvals = new Set();
@@ -18,6 +19,7 @@ export class Timeline {
 		}
 		if (event?.session) this.session = event.session;
 		const turn = event?.turn;
+		if (turn?.error?.kind === "usage_limit") this.limitedTurns.add(turn.id);
 		if (turn && (!this.turn || turn.startedAtMs >= this.turn.startedAtMs)) {
 			if (this.turn?.id !== turn.id || turn.status !== "running") {
 				if (this.writing) this.dirty.add(this.writing);
@@ -58,6 +60,14 @@ export class Timeline {
 				this.waiting = false;
 			}
 		}
+	}
+	/** The agent repeats the limit as an error; the official app shows one sentence. */
+	stoppedByLimit({ id, kind, noticeKind }) {
+		return (
+			kind === "notice" &&
+			noticeKind === "error" &&
+			this.limitedTurns.has(this.turnOf.get(id))
+		);
 	}
 	get running() {
 		return this.turn?.status === "running" && this.session?.status !== "dead";

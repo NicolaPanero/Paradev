@@ -817,9 +817,11 @@ function messageRow(item, sessionId) {
 			item.content?.map((c) => c.text ?? c.name ?? c.output ?? "").join("\n") ??
 			"",
 	);
-	body.textContent = Object.hasOwn(hostMessages, text.trim())
-		? hostMessages[text.trim()]
-		: text;
+	body.textContent = timeline.stoppedByLimit(item)
+		? "Stopped by the usage limit"
+		: Object.hasOwn(hostMessages, text.trim())
+			? hostMessages[text.trim()]
+			: text;
 	if (item.kind === "tool_call") {
 		const details = node(
 			"details",
