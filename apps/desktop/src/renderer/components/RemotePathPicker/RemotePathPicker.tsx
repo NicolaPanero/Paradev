@@ -44,7 +44,6 @@ interface RemotePathPickerProps {
 	title?: string;
 	description?: string;
 	confirmLabel?: string;
-	folderControl?: (path: string) => React.ReactNode;
 }
 
 interface BrowseResult {
@@ -116,7 +115,6 @@ export function RemotePathPicker({
 	title,
 	description,
 	confirmLabel,
-	folderControl,
 }: RemotePathPickerProps) {
 	const { t } = useLingui();
 	const resolvedTitle = title ?? t({ message: "Choose a folder" });
@@ -282,11 +280,7 @@ export function RemotePathPicker({
 									? joinPath(query.data.path, entry.name)
 									: entry.name;
 								return (
-									<li
-										key={entry.name}
-										className={folderControl && "flex items-center gap-1"}
-									>
-										{folderControl?.(childPath)}
+									<li key={entry.name}>
 										<button
 											type="button"
 											onClick={() => setCurrentPath(childPath)}

@@ -11,7 +11,6 @@ import {
 	SquarePlus,
 	Trash2,
 } from "lucide-react";
-import { ForkLocalOnly } from "renderer/components/ForkLocalOnly";
 import { modifierLabel, useSidebarFilePolicy } from "renderer/lib/clickPolicy";
 import { PathActions } from "../PathActions";
 
@@ -52,17 +51,15 @@ export function FileMenuItems({
 					</DropdownMenuShortcut>
 				)}
 			</DropdownMenuItem>
-			<ForkLocalOnly>
-				<DropdownMenuItem onSelect={onOpenInEditor}>
-					<ExternalLink />
-					<Trans>Open in Editor</Trans>
-					{externalTier && (
-						<DropdownMenuShortcut>
-							{modifierLabel(externalTier)}
-						</DropdownMenuShortcut>
-					)}
-				</DropdownMenuItem>
-			</ForkLocalOnly>
+			<DropdownMenuItem onSelect={onOpenInEditor}>
+				<ExternalLink />
+				<Trans>Open in Editor</Trans>
+				{externalTier && (
+					<DropdownMenuShortcut>
+						{modifierLabel(externalTier)}
+					</DropdownMenuShortcut>
+				)}
+			</DropdownMenuItem>
 			<DropdownMenuSeparator />
 			<PathActions absolutePath={absolutePath} relativePath={relativePath} />
 			<DropdownMenuSeparator />

@@ -36,7 +36,6 @@ import { useLocalHostService } from "renderer/routes/_authenticated/providers/Lo
 import { ForkAgentCliHelp } from "renderer/routes/_authenticated/settings/components/ForkAgentCliHelp";
 import { addAccountCommand } from "../../utils/addAccountCommand";
 import { forkSwitchSignInCommand } from "../../utils/forkSwitchSignInCommand";
-import { ForkRemoteCodexLogin } from "./components/ForkRemoteCodexLogin";
 import { useForkAccountLogin } from "./hooks/useForkAccountLogin/useForkAccountLogin";
 
 type Agent = ManagedAgent;
@@ -580,15 +579,8 @@ export function ForkAddAccountDialog({
 
 						{!canRunLocally &&
 							!invalidProfileName &&
-							!unsupportedAutomaticName && (
-								<ForkRemoteCodexLogin
-									hostUrl={hostUrl}
-									target={open ? switchTarget : null}
-									ready={!!loginsQuery.data}
-								>
-									{commandDetails}
-								</ForkRemoteCodexLogin>
-							)}
+							!unsupportedAutomaticName &&
+							commandDetails}
 
 						{canRunLocally && open && terminalAttempt > 0 && (
 							<div className="min-w-0 overflow-hidden rounded-lg border">

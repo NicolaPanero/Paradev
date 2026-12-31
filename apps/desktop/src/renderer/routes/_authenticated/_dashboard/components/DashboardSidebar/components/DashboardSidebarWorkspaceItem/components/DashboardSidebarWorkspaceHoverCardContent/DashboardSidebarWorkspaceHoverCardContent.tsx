@@ -10,7 +10,6 @@ import {
 	LuTriangleAlert,
 } from "react-icons/lu";
 import { ForkScmLinkLabel } from "renderer/components/ForkScmLinkLabel";
-import { ForkWorkspaceHostBadge } from "renderer/components/ForkWorkspaceHostBadge";
 import { ForkWorkspaceKindBadge } from "renderer/components/ForkWorkspaceKindBadge";
 import type { DiffStats } from "renderer/hooks/host-service/useDiffStats";
 import { useHotkeyDisplay } from "renderer/hotkeys";
@@ -122,7 +121,6 @@ export function DashboardSidebarWorkspaceHoverCardContent({
 					</div>
 				</div>
 				<ForkWorkspaceKindBadge type={workspace.type} />
-				<ForkWorkspaceHostBadge hostId={workspace.hostId} />
 				<span className="text-xs text-muted-foreground block">
 					{formatDistanceToNow(createdAt, { addSuffix: true })}
 				</span>

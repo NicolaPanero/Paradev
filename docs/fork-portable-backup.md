@@ -1,6 +1,6 @@
 # Portable backup
 
-Settings → Fork → Storage → **Portable backup** transfers the local Paradev++
+Settings → Fork Settings → Storage → **Portable backup** transfers the local Paradev++
 environment between Macs. Install the same or a newer Paradev++ release on the
 destination first. Windows/Linux transfers are not supported by this version.
 

@@ -31,7 +31,6 @@ import {
 	Undo2,
 } from "lucide-react";
 import { memo, useState } from "react";
-import { ForkLocalOnly } from "renderer/components/ForkLocalOnly";
 import {
 	type ChangesSidebarFilePolicy,
 	modifierLabel,
@@ -223,20 +222,18 @@ export const FileRow = memo(function FileRow({
 							<SquarePlus />
 							<Trans>Open File in New Tab</Trans>
 						</DropdownMenuItem>
-						<ForkLocalOnly>
-							<DropdownMenuItem
-								onSelect={() => onOpenInEditor?.(file.path)}
-								disabled={!onOpenInEditor}
-							>
-								<ExternalLink />
-								<Trans>Open in Editor</Trans>
-								{externalTier && (
-									<DropdownMenuShortcut>
-										{modifierLabel(externalTier)}
-									</DropdownMenuShortcut>
-								)}
-							</DropdownMenuItem>
-						</ForkLocalOnly>
+						<DropdownMenuItem
+							onSelect={() => onOpenInEditor?.(file.path)}
+							disabled={!onOpenInEditor}
+						>
+							<ExternalLink />
+							<Trans>Open in Editor</Trans>
+							{externalTier && (
+								<DropdownMenuShortcut>
+									{modifierLabel(externalTier)}
+								</DropdownMenuShortcut>
+							)}
+						</DropdownMenuItem>
 						{canStage && (
 							<>
 								<DropdownMenuSeparator />
@@ -304,20 +301,18 @@ export const FileRow = memo(function FileRow({
 					<SquarePlus />
 					<Trans>Open File in New Tab</Trans>
 				</ContextMenuItem>
-				<ForkLocalOnly>
-					<ContextMenuItem
-						onSelect={() => onOpenInEditor?.(file.path)}
-						disabled={!onOpenInEditor}
-					>
-						<ExternalLink />
-						<Trans>Open in Editor</Trans>
-						{externalTier && (
-							<ContextMenuShortcut>
-								{modifierLabel(externalTier)}
-							</ContextMenuShortcut>
-						)}
-					</ContextMenuItem>
-				</ForkLocalOnly>
+				<ContextMenuItem
+					onSelect={() => onOpenInEditor?.(file.path)}
+					disabled={!onOpenInEditor}
+				>
+					<ExternalLink />
+					<Trans>Open in Editor</Trans>
+					{externalTier && (
+						<ContextMenuShortcut>
+							{modifierLabel(externalTier)}
+						</ContextMenuShortcut>
+					)}
+				</ContextMenuItem>
 				{absolutePath && (
 					<>
 						<ContextMenuSeparator />

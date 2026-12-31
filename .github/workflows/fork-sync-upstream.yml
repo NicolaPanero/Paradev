@@ -96,7 +96,7 @@ jobs:
         run: |
           gh workflow list --repo "$GITHUB_REPOSITORY" --all --json path,state \
             --jq '.[] | select(.state == "active") | .path
-              | select(. != ".github/workflows/fork-sync-upstream.yml" and . != ".github/workflows/fork-release.yml" and . != ".github/workflows/fork-tests.yml" and . != ".github/workflows/fork-private-host.yml" and . != ".github/workflows/fork-watch.yml")' |
+              | select(. != ".github/workflows/fork-sync-upstream.yml" and . != ".github/workflows/fork-release.yml" and . != ".github/workflows/fork-tests.yml" and . != ".github/workflows/fork-watch.yml")' |
           while read -r path; do
             gh workflow disable "$(basename "$path")" --repo "$GITHUB_REPOSITORY"
           done

@@ -50,8 +50,7 @@ import { connectRelay, type TunnelClient } from "./tunnel";
 async function main(): Promise<void> {
 	installConsoleTimestamps();
 	recordBootStamp("host.process.start", processStartedAt());
-	const privateHost = process.argv.includes("--private-host");
-	if (!privateHost) initSentry({ organizationId: env.ORGANIZATION_ID });
+	initSentry({ organizationId: env.ORGANIZATION_ID });
 
 	// Before anything spawns a worker thread or a child process: a host
 	// started from a workspace outlives that directory (HOST-SERVICE-5D).
@@ -201,7 +200,6 @@ async function main(): Promise<void> {
 			info.port,
 		);
 		recordBootStamp("host.listening");
-		if (privateHost) process.send?.("private-host-ready");
 
 		startTerminalReaper(db);
 		startVitalsLog();
@@ -273,11 +271,7 @@ async function main(): Promise<void> {
 			});
 		}
 
-		if (
-			!privateHost &&
-			env.RELAY_URL &&
-			env.SUPERSET_HOST_RUN_MODE !== "sandbox"
-		) {
+		if (env.RELAY_URL && env.SUPERSET_HOST_RUN_MODE !== "sandbox") {
 			tunnelPromise = connectRelay({
 				signal: relayAbort.signal,
 				api,

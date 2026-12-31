@@ -7,7 +7,6 @@ import {
 	SelectValue,
 } from "@superset/ui/select";
 import { HiOutlineComputerDesktop, HiOutlineServer } from "react-icons/hi2";
-import { forkPrivateHostUrl } from "renderer/lib/fork-private-host-route";
 import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 
 export interface HostSelectOption {
@@ -35,12 +34,7 @@ export function HostSelect({
 	const { t } = useLingui();
 	const showProFeatures = useForkProFeatures();
 	const selected = options.find((option) => option.id === value);
-	const choices = showProFeatures
-		? options
-		: options.filter(
-				(option) => option.isLocal || forkPrivateHostUrl(option.id),
-			);
-	if (!showProFeatures && choices.length < 2) return null;
+	if (!showProFeatures) return null;
 
 	return (
 		<Select value={value} onValueChange={onValueChange}>
@@ -79,7 +73,7 @@ export function HostSelect({
 				</SelectValue>
 			</SelectTrigger>
 			<SelectContent align={align}>
-				{choices.map((option) => (
+				{options.map((option) => (
 					<SelectItem key={option.id} value={option.id}>
 						<span className="flex items-center gap-2">
 							{option.isLocal ? (

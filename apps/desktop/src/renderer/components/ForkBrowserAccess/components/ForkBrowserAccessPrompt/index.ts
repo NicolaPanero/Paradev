@@ -1,1 +1,0 @@
-export { ForkBrowserAccessPrompt } from "./ForkBrowserAccessPrompt";

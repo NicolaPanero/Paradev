@@ -2,7 +2,6 @@ import {
 	buildHostRoutingKey,
 	CLOUD_HOST_ID,
 } from "@superset/shared/host-routing";
-import { forkPrivateHostUrl } from "renderer/lib/fork-private-host-route";
 
 /**
  * Pure resolver: hostId + machineId + activeHostUrl + organizationId → URL.
@@ -28,8 +27,6 @@ export function resolveHostUrl(args: {
 	/** Set for cloud workspaces: reached directly, without relay. */
 	sandboxUrl?: string | null;
 }): string | null {
-	const privateUrl = forkPrivateHostUrl(args.hostId);
-	if (privateUrl) return privateUrl;
 	if (args.sandboxUrl) return args.sandboxUrl;
 	if (args.hostId === CLOUD_HOST_ID) return null;
 	if (args.hostId === args.machineId) return args.activeHostUrl;

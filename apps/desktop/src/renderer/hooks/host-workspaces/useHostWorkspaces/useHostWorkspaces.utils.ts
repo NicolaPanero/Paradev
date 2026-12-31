@@ -98,7 +98,6 @@ interface HostRowForTargets {
 	organizationId: string;
 	machineId: string;
 	isOnline: boolean;
-	privateUrl?: string;
 }
 
 export function getHostWorkspacesQueryKey(
@@ -147,8 +146,7 @@ export function deriveHostWorkspacesQueryTargets({
 		const hostUrl = isLocal
 			? activeHostUrl
 			: host.isOnline
-				? (host.privateUrl ??
-					`${relayUrl}/hosts/${buildHostRoutingKey(host.organizationId, host.machineId)}`)
+				? `${relayUrl}/hosts/${buildHostRoutingKey(host.organizationId, host.machineId)}`
 				: null;
 		return {
 			machineId: host.machineId,

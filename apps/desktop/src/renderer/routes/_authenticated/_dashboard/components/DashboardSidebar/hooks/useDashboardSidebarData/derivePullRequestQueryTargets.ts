@@ -5,7 +5,6 @@ interface PullRequestQueryHostRow {
 	organizationId: string;
 	machineId: string;
 	isOnline: boolean;
-	privateUrl?: string;
 }
 
 interface PullRequestQueryWorkspaceRow {
@@ -68,8 +67,7 @@ export function derivePullRequestQueryTargets({
 
 		const hostUrl = isLocal
 			? activeHostUrl
-			: (host.privateUrl ??
-				`${relayUrl}/hosts/${buildHostRoutingKey(host.organizationId, host.machineId)}`);
+			: `${relayUrl}/hosts/${buildHostRoutingKey(host.organizationId, host.machineId)}`;
 
 		return [
 			{

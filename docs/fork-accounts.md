@@ -1,7 +1,7 @@
 # Paradev++ account profiles
 
-Add an account from the workspace account menu or Settings → Usage. Sign in with
-the provider’s own CLI; each profile stores its own login. Paradev++ does not
+Add an account from the workspace account menu or Settings → Local agent accounts.
+Sign in with the provider’s own CLI; each profile stores its own login. Paradev++ does not
 copy credentials or refresh tokens from the external CLI login.
 
 The profile name is optional when adding an account on an updated fork host.
