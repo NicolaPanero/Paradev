@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import {
 	Command,
@@ -74,7 +75,8 @@ export function ForkJiraProjectPicker({
 						)}
 					</span>
 					{projects.isFetching ? (
-						<Loader2
+						<SpinningIcon
+							icon={Loader2}
 							className="size-4 shrink-0 animate-spin text-muted-foreground"
 							aria-hidden
 						/>

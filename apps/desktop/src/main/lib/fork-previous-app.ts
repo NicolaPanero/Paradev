@@ -1,6 +1,6 @@
-import { rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import log from "electron-log/main";
+import { backupFs } from "./fork-portable-backup/fork-native-fs";
 
 const HEALTHY_AFTER_MS = 10 * 60_000;
 
@@ -16,23 +16,30 @@ export function previousForkAppPath(appPath: string): string {
  */
 export function forgetPreviousForkApp({
 	appPath,
+	leftovers = () => [],
 	healthy,
 	delayMs = HEALTHY_AFTER_MS,
 }: {
 	appPath: () => string;
+	/** Other files that only a replaced version used. */
+	leftovers?: () => string[];
 	healthy: () => boolean;
 	delayMs?: number;
 }): void {
 	const check = setInterval(() => {
 		if (!healthy()) return;
 		clearInterval(check);
-		remove(appPath).catch((error) =>
+		remove(appPath, leftovers).catch((error) =>
 			log.warn("[fork-updates] could not remove the previous app", error),
 		);
 	}, delayMs);
 	check.unref();
 }
 
-async function remove(appPath: () => string): Promise<void> {
-	await rm(previousForkAppPath(appPath()), { recursive: true, force: true });
+async function remove(
+	appPath: () => string,
+	leftovers: () => string[],
+): Promise<void> {
+	for (const path of [previousForkAppPath(appPath()), ...leftovers()])
+		await backupFs.promises.rm(path, { recursive: true, force: true });
 }

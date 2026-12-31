@@ -16,12 +16,16 @@ const suiteRoots = [
 	"packages/agent-setup/src",
 	"apps/desktop/src",
 	"packages/shared/src",
+	"packages/cli/src",
 	"packages/host-service/src",
 	"packages/host-service/test/integration",
 	"packages/chat-runtime/src",
 	"packages/workspace-fs/src",
 ];
 const extra = [
+	// Official rules for the renderer that fork files can break.
+	"apps/desktop/src/renderer/lib/animation-guard",
+	"apps/desktop/src/renderer/components/RendererLayout/renderer-safety.test.ts",
 	"apps/desktop/src/renderer/lib/editor-typography.test.ts",
 	"packages/shared/src/themes/editor.test.ts",
 	"apps/desktop/src/renderer/lib/terminal/appearance/appearance.test.ts",
@@ -38,8 +42,6 @@ const extra = [
 	"packages/chat/src/core/harness/harness.test.ts",
 	"packages/chat/src/core/reducer/fork-stable-session.test.ts",
 	"packages/chat/src/core/config/forkUltracode.test.ts",
-	"packages/cli/src/commands/fork-bots/fork-bots.test.ts",
-	"packages/cli/src/commands/fork-jira/fork-jira.test.ts",
 	"packages/chat-runtime/src/harness/acp/acpAdapter.test.ts",
 	"packages/agent-setup/src/shell-wrappers.test.ts",
 	"apps/desktop/fork-identity.test.ts",

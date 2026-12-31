@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { acpHarnessForPreset } from "@superset/chat/core";
 import { formatRelativeTime } from "@superset/i18n/format";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import {
 	Dialog,
@@ -151,7 +152,10 @@ export function ForkChatSearchDialog({
 						disabled={isFetching || busyKey !== null}
 						onClick={() => void onRefresh()}
 					>
-						<RefreshCw className={cn("size-4", isFetching && "animate-spin")} />
+						<SpinningIcon
+							icon={RefreshCw}
+							className={cn("size-4", isFetching && "animate-spin")}
+						/>
 					</Button>
 				</div>
 				{agents.length > 1 && (
@@ -208,7 +212,7 @@ export function ForkChatSearchDialog({
 						<p className="py-10 text-center text-muted-foreground text-sm">
 							{listError === "session_list_unavailable" ? (
 								<Trans>
-									This build can't search chats yet. Update Superset to use it.
+									This build can't search chats yet. Update Paradev++ to use it.
 								</Trans>
 							) : (
 								<Trans>Couldn't read the chats on this Mac.</Trans>
@@ -295,7 +299,7 @@ export function ForkChatSearchDialog({
 										</div>
 										{session.inSuperset && (
 											<span className="shrink-0 rounded-full bg-foreground/[0.07] px-2 py-0.5 text-[10px] text-muted-foreground">
-												<Trans>In Superset</Trans>
+												<Trans>In Paradev++</Trans>
 											</span>
 										)}
 										<div className="flex shrink-0 items-center">

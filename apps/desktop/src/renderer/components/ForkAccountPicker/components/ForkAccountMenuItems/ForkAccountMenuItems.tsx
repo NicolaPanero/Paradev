@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
 import { formatDate } from "@superset/i18n/format";
 import { accountQuotaProviderMs } from "@superset/shared/fork-account-usage";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
@@ -210,7 +211,8 @@ export function ForkAccountMenuItems({
 						.finally(() => setRefreshing(false));
 				}}
 			>
-				<LuRefreshCw
+				<SpinningIcon
+					icon={LuRefreshCw}
 					className={cn(
 						"size-3.5 shrink-0 text-muted-foreground",
 						refreshing && "animate-spin",

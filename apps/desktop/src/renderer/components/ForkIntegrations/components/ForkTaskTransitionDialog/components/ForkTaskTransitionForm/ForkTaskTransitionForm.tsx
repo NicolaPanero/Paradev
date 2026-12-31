@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -66,7 +67,11 @@ export function ForkTaskTransitionForm({
 					</Button>
 					<Button type="submit" disabled={change.mutation.isPending || missing}>
 						{change.mutation.isPending && (
-							<Loader2 className="size-3.5 animate-spin" aria-hidden />
+							<SpinningIcon
+								icon={Loader2}
+								className="size-3.5 animate-spin"
+								aria-hidden
+							/>
 						)}
 						<Trans>Save</Trans>
 					</Button>

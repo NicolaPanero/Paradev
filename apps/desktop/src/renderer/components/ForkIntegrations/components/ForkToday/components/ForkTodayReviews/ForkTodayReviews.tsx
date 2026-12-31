@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { formatNumber } from "@superset/i18n/format";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -64,7 +65,11 @@ export function ForkTodayReviews() {
 					</p>
 				) : loading ? (
 					<p className="flex items-center gap-2 text-sm text-muted-foreground">
-						<Loader2 className="size-4 animate-spin" aria-hidden />
+						<SpinningIcon
+							icon={Loader2}
+							className="size-4 animate-spin"
+							aria-hidden
+						/>
 						<Trans>Loading...</Trans>
 					</p>
 				) : items.length === 0 ? (

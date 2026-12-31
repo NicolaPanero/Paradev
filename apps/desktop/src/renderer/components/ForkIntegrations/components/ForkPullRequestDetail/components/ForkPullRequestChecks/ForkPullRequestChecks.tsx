@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { cn } from "@superset/ui/utils";
 import {
 	LuArrowUpRight,
@@ -64,7 +65,8 @@ export function ForkPullRequestChecks({
 							target="_blank"
 							rel="noreferrer"
 						>
-							<Icon
+							<SpinningIcon
+								icon={Icon}
 								className={cn(
 									"size-4 shrink-0",
 									tone === "success" &&

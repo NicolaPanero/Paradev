@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useFormat } from "@superset/i18n/react";
 import type { ForkConnection } from "@superset/shared/fork-integrations";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import { Input } from "@superset/ui/input";
 import { Label } from "@superset/ui/label";
@@ -180,7 +181,8 @@ export function ForkJiraTaskToolbar({
 					title={t({ message: "Refresh" })}
 					onClick={onRefresh}
 				>
-					<LuRefreshCw
+					<SpinningIcon
+						icon={LuRefreshCw}
 						className={cn(
 							"size-3.5",
 							isFetching && "animate-spin motion-reduce:animate-none",

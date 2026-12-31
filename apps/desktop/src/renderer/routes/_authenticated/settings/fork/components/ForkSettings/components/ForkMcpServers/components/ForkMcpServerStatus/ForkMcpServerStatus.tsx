@@ -1,4 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { cn } from "@superset/ui/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -91,7 +92,8 @@ export function ForkMcpServerStatus({
 					disabled={status.isFetching}
 					onClick={() => setChecks((value) => value + 1)}
 				>
-					<LuRefreshCw
+					<SpinningIcon
+						icon={LuRefreshCw}
 						className={cn("size-3", status.isFetching && "animate-spin")}
 					/>
 				</button>

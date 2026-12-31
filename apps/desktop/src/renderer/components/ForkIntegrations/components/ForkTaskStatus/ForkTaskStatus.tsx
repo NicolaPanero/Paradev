@@ -4,6 +4,7 @@ import type {
 	ForkJiraColumn,
 	ForkTask,
 } from "@superset/shared/fork-integrations";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@superset/ui/popover";
 import { cn } from "@superset/ui/utils";
@@ -65,7 +66,10 @@ export function ForkTaskStatus({
 							{task.status.name}
 						</span>
 						{change.mutation.isPending ? (
-							<LuLoaderCircle className="size-3 animate-spin" />
+							<SpinningIcon
+								icon={LuLoaderCircle}
+								className="size-3 animate-spin"
+							/>
 						) : (
 							<LuChevronDown className="size-3 shrink-0" />
 						)}

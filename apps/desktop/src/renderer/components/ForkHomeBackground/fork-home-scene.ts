@@ -21,6 +21,8 @@ const LOGO_PATHS = [
 ];
 const LOGO_WIDTH = 22;
 const LOGO_MARGIN = 1.5;
+const RESTING_FRAME_MS = 1000 / 15;
+const CLICK_FRAME_MS = 1000 / 60;
 const INTERACTIVE_TARGETS =
 	'button, a, input, textarea, select, [role="button"], [role="menu"], [role="dialog"], [contenteditable="true"]';
 
@@ -149,6 +151,7 @@ export function mountForkHomeScene(canvas: HTMLCanvasElement) {
 	let cellSize = [CELL_WIDTH, CELL_HEIGHT];
 	let colors = { ink: rgb("#fff"), ember: rgb("#fff"), crest: rgb("#fff") };
 	let frame = 0;
+	let timer = 0;
 	let lastPaint = 0;
 	let nextDrift = start + 600;
 	let pointer = { x: 0, y: 0, travel: 0, last: 0 };
@@ -172,7 +175,9 @@ export function mountForkHomeScene(canvas: HTMLCanvasElement) {
 	);
 
 	function stop() {
+		clearTimeout(timer);
 		cancelAnimationFrame(frame);
+		timer = 0;
 		frame = 0;
 	}
 
@@ -250,19 +255,30 @@ export function mountForkHomeScene(canvas: HTMLCanvasElement) {
 
 	const tick = (now: number) => {
 		frame = 0;
-		if (now - lastPaint >= 1000 / (ripples.clicking(now) ? 60 : 30) - 2) {
+		if (now - lastPaint >= CLICK_FRAME_MS - 2) {
 			lastPaint = now;
 			draw(now);
 		}
 		schedule();
 	};
 
+	function requestFrame() {
+		timer = 0;
+		frame = requestAnimationFrame(tick);
+	}
+
 	function schedule() {
 		if (disposed || !visible || !focused || document.hidden || motion.matches) {
 			stop();
 			return;
 		}
-		if (!frame) frame = requestAnimationFrame(tick);
+		if (frame) return;
+		if (ripples.clicking(performance.now())) {
+			clearTimeout(timer);
+			requestFrame();
+		} else if (!timer) {
+			timer = window.setTimeout(requestFrame, RESTING_FRAME_MS);
+		}
 	}
 
 	function readColors() {

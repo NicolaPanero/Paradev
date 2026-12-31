@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatDate, formatPercent } from "@superset/i18n/format";
 import { AGENT_IDENTITY_LABELS } from "@superset/shared/agent-catalog";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Popover, PopoverContent, PopoverTrigger } from "@superset/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
@@ -73,7 +74,8 @@ export function AccountUsage({ workspaceId, terminalId }: AccountUsageProps) {
 							) : state === "stale" || state === "unavailable" ? (
 								<UsageProgressRing unavailable />
 							) : (
-								<Icon
+								<SpinningIcon
+									icon={Icon}
 									aria-hidden
 									className={cn(
 										"size-4",
