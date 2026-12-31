@@ -1,4 +1,13 @@
 import { randomUUID } from "node:crypto";
+import {
+	FORK_SCHEDULE_LIMITS,
+	type ForkScheduleConfig,
+	type ForkScheduleGap,
+	forkSameSchedule,
+	forkScheduleConfig,
+	forkScheduleGap,
+	forkScheduleOf,
+} from "@superset/shared/fork-integrations";
 import { workspaceTagsInputSchema } from "@superset/shared/workspace-tags";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -40,6 +49,10 @@ import {
 	forkJiraStart,
 } from "../../../fork-integrations/fork-automation-sources";
 import {
+	forkCheckAgent,
+	forkCheckFlowAgents,
+} from "../../../fork-integrations/fork-check-agents";
+import {
 	forkCreateFlowRun,
 	forkFlowTaken,
 } from "../../../fork-integrations/fork-flow-runs";
@@ -47,10 +60,7 @@ import {
 	forkFlowsOfHost,
 	forkKickAutomations,
 } from "../../../fork-integrations/fork-jira-automations";
-import {
-	forkJiraLaunchSchema,
-	prepareForkJiraLaunch,
-} from "../../../fork-integrations/fork-jira-launch";
+import { forkJiraLaunchSchema } from "../../../fork-integrations/fork-jira-launch";
 import { forkAutomationStatus } from "../../../fork-integrations/fork-jira-status-mapping";
 import {
 	forkSentryEvents,
@@ -60,7 +70,6 @@ import { forkServices } from "../../../fork-integrations/fork-services";
 import type { HostServiceContext } from "../../../types";
 import { forkBotProcedures } from "./fork-bot-procedures";
 import {
-	forkCheckFlowAgents,
 	forkFlowConfigSchema,
 	forkFlowCounts,
 	forkFlowProcedures,
@@ -88,11 +97,38 @@ const timeZone = z
 			return false;
 		}
 	}, "Unknown time zone");
+const weekdays = z.array(z.number().int().min(0).max(6)).min(1).max(7);
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const scheduleConfig = z.object({
-	days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
-	time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+	days: weekdays,
+	time: clock,
 	timeZone,
-});
+	/** Left out by clients that know a single time. */
+	entries: z
+		.array(
+			z.object({
+				days: weekdays,
+				times: z.array(clock).max(FORK_SCHEDULE_LIMITS.times),
+				repeat: z
+					.object({
+						every: z.number(),
+						unit: z.enum(["minutes", "hours"]),
+						from: clock,
+						to: clock,
+					})
+					.nullable(),
+			}),
+		)
+		.min(1)
+		.max(FORK_SCHEDULE_LIMITS.entries)
+		.optional(),
+}) satisfies z.ZodType<ForkScheduleConfig>;
+const SCHEDULE_GAPS: Record<ForkScheduleGap, string> = {
+	days: "Choose the days of each part of the schedule",
+	times: "Choose the times of each part of the schedule",
+	interval: `Choose a whole interval from ${FORK_SCHEDULE_LIMITS.minMinutes} minutes to less than a day`,
+	window: "The end of a repeated run must come after its start",
+};
 const ruleOptions = z.object({
 	sourceKind: sourceKind.default("jira"),
 	schedule: scheduleConfig.optional(),
@@ -126,6 +162,24 @@ const ruleOptions = z.object({
 });
 type RuleOptions = z.infer<typeof ruleOptions>;
 
+/** A schedule that is new or different starts from now. */
+function scheduleRow(
+	config: ForkScheduleConfig | undefined,
+	previous?: ForkAutomationRule,
+) {
+	const next = forkScheduleOf({ ...config });
+	const { sourceKind, sourceConfig } = previous?.options ?? {};
+	const isSame =
+		sourceKind === "schedule" &&
+		!!sourceConfig &&
+		forkSameSchedule(forkScheduleOf(sourceConfig), next);
+	const since = isSame ? sourceConfig.since : Date.now();
+	return {
+		...forkScheduleConfig(next),
+		...(since === undefined ? {} : { since }),
+	};
+}
+
 function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
 	const workspaceTags =
 		options.workspaceTags === undefined && previous
@@ -145,7 +199,9 @@ function optionsRow(options: RuleOptions, previous?: ForkAutomationRule) {
 				: (previous?.options.botId ?? null),
 		sourceKind: options.sourceKind,
 		sourceConfig: {
-			...(options.sourceKind === "schedule" ? options.schedule : {}),
+			...(options.sourceKind === "schedule"
+				? scheduleRow(options.schedule, previous)
+				: {}),
 			...(options.sourceKind === "sentry" ? { sentry } : {}),
 			...(options.sourceKind === "jira" || flow?.ticket
 				? {
@@ -234,11 +290,16 @@ function checkOptions(
 			code: "BAD_REQUEST",
 			message: "This event starts a single run, not a flow",
 		});
-	if (kind === "schedule" && !input.options?.schedule)
+	if (kind !== "schedule") return;
+	const schedule = input.options?.schedule;
+	if (!schedule)
 		throw new TRPCError({
 			code: "BAD_REQUEST",
 			message: "Choose the days and the time",
 		});
+	const gap = schedule.entries && forkScheduleGap(schedule.entries);
+	if (gap)
+		throw new TRPCError({ code: "BAD_REQUEST", message: SCHEDULE_GAPS[gap] });
 }
 
 /** Asks the service for the rule's events once, so a wrong filter fails now. */
@@ -463,8 +524,7 @@ export const forkJiraAutomationProcedures = {
 				input.jql,
 				input.options?.sentry,
 			);
-			if (input.launch)
-				await prepareForkJiraLaunch(ctx, input.agent, input.launch);
+			if (input.launch) await forkCheckAgent(ctx, input.agent, input.launch);
 			await forkCheckFlowAgents(ctx, input.options?.flow);
 			const { launch, options, ...fields } = input;
 			const rule = {
@@ -519,8 +579,7 @@ export const forkJiraAutomationProcedures = {
 					input.jql,
 					forkSentrySearch(row.sourceConfig),
 				);
-			if (input.launch)
-				await prepareForkJiraLaunch(ctx, input.agent, input.launch);
+			if (input.launch) await forkCheckAgent(ctx, input.agent, input.launch);
 			await forkCheckFlowAgents(ctx, input.options.flow);
 			ctx.db.transaction((tx) => {
 				tx.update(forkJiraAutomations)
@@ -575,6 +634,10 @@ export const forkJiraAutomationProcedures = {
 					? input.backlog === "skip"
 					: !rule.enabled && !rule.options.pausedReason);
 			if (skip && input.backlog) forkDropAutomationQueue(ctx, rule.id);
+			if (skip && rule.options.sourceKind === "schedule")
+				forkSaveAutomationOptions(ctx, rule.id, {
+					sourceConfig: { ...rule.options.sourceConfig, since: Date.now() },
+				});
 			ctx.db
 				.update(forkJiraAutomations)
 				.set({

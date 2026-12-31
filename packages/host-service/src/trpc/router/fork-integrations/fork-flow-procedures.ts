@@ -11,6 +11,10 @@ import { z } from "zod";
 import { forkAutomationAttempts } from "../../../db/fork-schema";
 import { forkAutomationRule } from "../../../fork-integrations/fork-automation-engine";
 import {
+	forkCheckChatAgents,
+	forkCheckFlowAgents,
+} from "../../../fork-integrations/fork-check-agents";
+import {
 	forkFlowRun,
 	forkListFlowRuns,
 } from "../../../fork-integrations/fork-flow-runs";
@@ -19,9 +23,9 @@ import {
 	forkFlowViews,
 } from "../../../fork-integrations/fork-flow-view";
 import { forkFlowsOfHost } from "../../../fork-integrations/fork-jira-automations";
-import { prepareForkJiraLaunch } from "../../../fork-integrations/fork-jira-launch";
 import type { HostServiceContext } from "../../../types";
 import { machineOnlyProcedure } from "../../index";
+import { seedDefaultsIfEmpty } from "../settings/agent-configs";
 import { forkTicketTargetSchema } from "./fork-sentry-procedures";
 
 export const forkLocalAutomationProcedure = machineOnlyProcedure.use(
@@ -68,23 +72,6 @@ export const forkFlowConfigSchema = z.object({
 	language: z.string().trim().min(1).max(100).nullable(),
 }) satisfies z.ZodType<ForkFlowConfig>;
 
-/** Refuses an agent that cannot chat on this computer. */
-export async function forkCheckChatAgents(
-	ctx: HostServiceContext,
-	agents: (ForkFlowAgent | null | undefined)[],
-): Promise<void> {
-	for (const chosen of agents) {
-		if (!chosen) continue;
-		const { agent: name, ...launch } = chosen;
-		await prepareForkJiraLaunch(ctx, name, { surface: "chat", ...launch });
-	}
-}
-
-export const forkCheckFlowAgents = (
-	ctx: HostServiceContext,
-	flow: ForkFlowConfig | null | undefined,
-) => forkCheckChatAgents(ctx, [flow?.implementAgent, flow?.reviewAgent]);
-
 function hostFlows() {
 	const flows = forkFlowsOfHost();
 	if (!flows)
@@ -104,7 +91,25 @@ function ownedRun(ctx: HostServiceContext, runId: string) {
 
 const runId = z.object({ runId: z.string().uuid() });
 
+/** Agents whose accounts the app knows, so it can tell if they start. */
+const WITH_ACCOUNTS = ["claude", "codex"];
+
 export const forkFlowProcedures = {
+	/** The agents that the app can propose for a review: their account works. */
+	flowReviewers: local.query(async ({ ctx }) => {
+		const agents = seedDefaultsIfEmpty(ctx.db).filter(({ presetId }) =>
+			WITH_ACCOUNTS.includes(presetId),
+		);
+		const works = await Promise.all(
+			agents.map(({ id }) =>
+				forkCheckChatAgents(ctx, [{ agent: id }]).then(
+					() => true,
+					() => false,
+				),
+			),
+		);
+		return agents.flatMap(({ id }, index) => (works[index] ? [id] : []));
+	}),
 	flowRuns: local.query(({ ctx }) => forkFlowViews(ctx)),
 	/** The whole text an agent wrote in a step. */
 	flowText: local

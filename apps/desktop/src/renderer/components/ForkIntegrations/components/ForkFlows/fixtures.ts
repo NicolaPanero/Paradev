@@ -100,6 +100,46 @@ export const botRule: ForkListedRule = {
 	},
 };
 
+export const scheduleRule: ForkListedRule = {
+	...rule,
+	id: "digest",
+	name: "Digest",
+	jql: "",
+	connectionId: "",
+	jiraStart: "inherit",
+	prompt: "Write the digest.",
+	queued: 0,
+	running: 0,
+	active: 0,
+	options: {
+		...options,
+		ruleId: "digest",
+		sourceKind: "schedule",
+		sourceConfig: {
+			days: [1, 2, 3, 4, 5],
+			time: "09:00",
+			timeZone: "Europe/Rome",
+			entries: [
+				{
+					days: [1, 2, 3, 4, 5],
+					times: ["09:00", "14:00"],
+					repeat: null,
+				},
+				{
+					days: [6],
+					times: ["09:00"],
+					repeat: {
+						every: 30,
+						unit: "minutes",
+						from: "09:00",
+						to: "12:00",
+					},
+				},
+			],
+		},
+	},
+};
+
 /** A host with the given automations, runs and bots, for stories. */
 export function forkAutomationStoryClient({
 	rules = [rule],

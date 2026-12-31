@@ -1,26 +1,91 @@
 import {
+	FORK_BOT_PROMPT,
+	FORK_RUN_TEMPLATES,
+	type ForkAutomationSourceKind,
+} from "./fork-automation-templates";
+import type { ForkBot } from "./fork-bots";
+import {
 	FORK_FLOW_CHECK_TRIES,
 	FORK_FLOW_PRESETS,
 	FORK_FLOW_PROMPTS,
-	FORK_SENTRY_DEFAULT_SEARCH,
-	type ForkBot,
-	type ForkConnection,
 	type ForkFlowAgent,
 	type ForkFlowConfig,
 	type ForkFlowPreset,
 	type ForkFlowSteps,
 	type ForkFlowTicketTarget,
-	type ForkJiraStart,
 	type ForkSentrySearch,
-} from "@superset/shared/fork-integrations";
-import type { ForkJiraAgentChoice } from "../../components/ForkJiraAutomationAgent";
-import type { ForkListedRule, ForkRuleRequest } from "../../types";
+} from "./fork-flows";
+import type { ForkConnection, ForkJiraStart } from "./fork-integrations";
+import { forkQueryProject } from "./fork-query-project";
 import {
-	FORK_BOT_PROMPT,
-	FORK_RUN_TEMPLATES,
-	type ForkAutomationSourceKind,
-} from "../forkAutomationTemplates";
-import { forkQueryProject } from "../forkQueryProject";
+	type ForkSchedule,
+	type ForkScheduleConfig,
+	type ForkScheduleGap,
+	forkScheduleConfig,
+	forkScheduleGap,
+	forkScheduleOf,
+} from "./fork-schedule";
+import { FORK_SENTRY_DEFAULT_SEARCH } from "./fork-sentry";
+
+export interface ForkAutomationAgent extends ForkFlowAgent {
+	surface: "terminal" | "chat";
+}
+
+/** What the host stores about an automation, as far as a change needs it. */
+export interface ForkSavedAutomation {
+	connectionId: string;
+	projectId: string;
+	name: string;
+	jql: string;
+	agent: string;
+	prompt: string;
+	launch: {
+		surface: string;
+		model: string | null;
+		effort: string | null;
+		ultracode: boolean | null;
+		accountSelection: string | null;
+	} | null;
+	options: {
+		sourceKind: ForkAutomationSourceKind;
+		sourceConfig: Record<string, unknown>;
+		flow: ForkFlowConfig | null;
+		botId: string | null;
+		refire: "never" | "status_change";
+		catchupMinutes: number;
+		verifyCommand: string | null;
+		retryLimit: number;
+		targetLimit: number | null;
+	} | null;
+	workspaceTags: string[] | null;
+	jiraStart: ForkJiraStart;
+}
+
+/** What the host needs to create or change an automation. */
+export interface ForkAutomationRequest {
+	connectionId: string;
+	projectId: string;
+	name: string;
+	jql: string;
+	agent: string;
+	launch: ForkAutomationLaunch | undefined;
+	prompt: string;
+	options: {
+		sourceKind: ForkAutomationSourceKind;
+		flow: ForkFlowConfig | null;
+		botId: string | null;
+		schedule?: ForkScheduleConfig;
+		sentry?: ForkSentrySearch;
+		jiraStart?: ForkJiraStart;
+		workspaceTags: string[] | null;
+		refire: "never" | "status_change";
+		catchupMinutes: number;
+		verifyCommand: string | null;
+		retryLimit: number;
+		targetLimit: number | null;
+	};
+}
+type ForkAutomationLaunch = Omit<ForkAutomationAgent, "agent">;
 
 /** The events that can start a flow. The others start a single run. */
 export const FORK_FLOW_STARTS: readonly ForkAutomationSourceKind[] = [
@@ -44,7 +109,7 @@ export interface ForkFlowDraft {
 	/** Empty until the user names it. */
 	name: string;
 	/** Without an agent until the user, or the default, chooses one. */
-	agent: ForkJiraAgentChoice;
+	agent: ForkAutomationAgent;
 	implementAgent: ForkFlowAgent | null;
 	/** Undefined until the user chooses: the form then proposes another agent. */
 	reviewAgent: ForkFlowAgent | null | undefined;
@@ -61,9 +126,7 @@ export interface ForkFlowDraft {
 	retryLimit: number;
 	targetLimit: number | null;
 	catchupMinutes: number;
-	days: number[];
-	time: string;
-	timeZone: string;
+	schedule: ForkSchedule;
 }
 
 export function forkFlowSteps(
@@ -159,9 +222,7 @@ export function forkNewDraft(
 		tags: null,
 		refire: "never",
 		catchupMinutes: 120,
-		days: [1, 2, 3, 4, 5],
-		time: "09:00",
-		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+		schedule: forkScheduleOf({}),
 		...standard({ kind, steps, botId }),
 		...fields,
 		botId,
@@ -169,12 +230,12 @@ export function forkNewDraft(
 	};
 }
 
-export function forkDraftOfRule(rule: ForkListedRule): ForkFlowDraft {
+export function forkDraftOfRule(rule: ForkSavedAutomation): ForkFlowDraft {
 	const { options, launch } = rule;
 	const kind = options?.sourceKind ?? "jira";
 	const flow = options?.flow ?? null;
 	const source = (options?.sourceConfig ?? {}) as Partial<
-		Pick<ForkFlowDraft, "sentry" | "days" | "time" | "timeZone">
+		Pick<ForkFlowDraft, "sentry">
 	>;
 	const botId = options?.botId ?? null;
 	const known = forkNewDraft(kind, { hasJira: false });
@@ -212,9 +273,7 @@ export function forkDraftOfRule(rule: ForkListedRule): ForkFlowDraft {
 		retryLimit: options?.retryLimit ?? 3,
 		targetLimit: options?.targetLimit ?? null,
 		catchupMinutes: options?.catchupMinutes ?? known.catchupMinutes,
-		days: source.days ?? known.days,
-		time: source.time ?? known.time,
-		timeZone: source.timeZone ?? known.timeZone,
+		schedule: forkScheduleOf(source),
 	};
 }
 
@@ -330,10 +389,10 @@ export function forkFlowConfigOf(
 }
 
 export type ForkFlowGap =
+	| ForkScheduleGap
 	| "bot"
 	| "connection"
 	| "query"
-	| "days"
 	| "project"
 	| "ticket"
 	| "agent"
@@ -350,7 +409,9 @@ export function forkFlowGap(draft: ForkFlowDraft): ForkFlowGap | null {
 		(kind === "sentry" && !draft.sentry.query.trim())
 	)
 		return "query";
-	if (kind === "schedule" && (!draft.days.length || !draft.time)) return "days";
+	const time =
+		kind === "schedule" ? forkScheduleGap(draft.schedule.entries) : null;
+	if (time) return time;
 	if (draft.botId === "") return "bot";
 	if (!draft.projectId) return "project";
 	if (forkFlowUsesTicket(draft) && !draft.ticket) return "ticket";
@@ -366,7 +427,7 @@ export function forkFlowGap(draft: ForkFlowDraft): ForkFlowGap | null {
 export function forkFlowRequest(
 	draft: ForkFlowDraft,
 	{ name, language }: { name: string; language: string | null },
-): ForkRuleRequest {
+): ForkAutomationRequest {
 	const { kind, steps, agent, botId } = draft;
 	const flow =
 		steps && !botId ? forkFlowConfigOf({ ...draft, steps }, language) : null;
@@ -391,13 +452,7 @@ export function forkFlowRequest(
 			flow,
 			botId,
 			...(kind === "schedule"
-				? {
-						schedule: {
-							days: draft.days,
-							time: draft.time,
-							timeZone: draft.timeZone,
-						},
-					}
+				? { schedule: forkScheduleConfig(draft.schedule) }
 				: {}),
 			...(kind === "sentry" ? { sentry: draft.sentry } : {}),
 			...(kind === "jira" || flow?.ticket

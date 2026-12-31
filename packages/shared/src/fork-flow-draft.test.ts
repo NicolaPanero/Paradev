@@ -1,13 +1,8 @@
 import { expect, test } from "bun:test";
+import { FORK_BOT_PROMPT } from "./fork-automation-templates";
+import type { ForkBot } from "./fork-bots";
 import {
-	FORK_FLOW_PRESETS,
-	FORK_FLOW_PROMPTS,
-	type ForkBot,
-	type ForkFlowTicketTarget,
-} from "@superset/shared/fork-integrations";
-import type { ForkListedRule } from "../../types";
-import { FORK_BOT_PROMPT } from "../forkAutomationTemplates";
-import {
+	type ForkSavedAutomation,
 	forkDraftOfRule,
 	forkFilledDraft,
 	forkFlowConfigOf,
@@ -18,7 +13,13 @@ import {
 	forkReviewerFor,
 	forkWithBot,
 	forkWithSteps,
-} from "./forkFlowDraft";
+} from "./fork-flow-draft";
+import {
+	FORK_FLOW_PRESETS,
+	FORK_FLOW_PROMPTS,
+	type ForkFlowTicketTarget,
+} from "./fork-flows";
+import type { ForkScheduleEntry } from "./fork-schedule";
 
 const ticket: ForkFlowTicketTarget = {
 	connectionId: "jira",
@@ -100,7 +101,7 @@ const rule = {
 		targetLimit: null,
 		catchupMinutes: 60,
 	},
-} as unknown as ForkListedRule;
+} as unknown as ForkSavedAutomation;
 
 test("saving an automation without changes sends what it had", () => {
 	expect(forkFlowRequest(forkDraftOfRule(rule), saved)).toEqual({
@@ -163,7 +164,7 @@ test("a flow read back from the host saves the same settings", () => {
 		workspaceTags: null,
 		jiraStart: "inherit",
 		options: { ...options, flow, sourceConfig: { sentry } },
-	} as unknown as ForkListedRule;
+	} as unknown as ForkSavedAutomation;
 	expect(flow?.reviewPrompt).toBeNull();
 	expect(forkDraftOfRule(listed).reviewPrompt).toBe(FORK_FLOW_PROMPTS.review);
 	expect(forkFlowRequest(forkDraftOfRule(listed), saved)).toEqual(request);
@@ -237,6 +238,54 @@ test("a bot gives its automation the first of its projects that still exists", (
 	expect(forkFilledDraft(draft, { ...known, bots: [alone] }).projectId).toBe(
 		"website",
 	);
+});
+
+test("a schedule is saved with all its times, and says what is missing", () => {
+	const draft = forkFilledDraft(
+		forkNewDraft("schedule", { hasJira: false, botId: "ada" }),
+		known,
+	);
+	const timeZone = "Europe/Rome";
+	const withEntries = (...entries: ForkScheduleEntry[]) => ({
+		...draft,
+		schedule: { entries, timeZone },
+	});
+	const morning = { days: [1, 2], times: ["08:00", "11:30"], repeat: null };
+	const often = {
+		days: [6],
+		times: [],
+		repeat: {
+			every: 30,
+			unit: "minutes" as const,
+			from: "10:00",
+			to: "12:00",
+		},
+	};
+	expect(forkFlowGap(withEntries({ ...morning, days: [] }))).toBe("days");
+	expect(forkFlowGap(withEntries({ ...morning, times: [""] }))).toBe("times");
+	expect(
+		forkFlowGap(
+			withEntries(morning, { ...often, repeat: { ...often.repeat, every: 1 } }),
+		),
+	).toBe("interval");
+	const ready = withEntries(morning, often);
+	expect(forkFlowGap(ready)).toBeNull();
+	const { options } = forkFlowRequest(ready, saved);
+	expect(options.schedule).toEqual({
+		days: [1, 2],
+		time: "08:00",
+		timeZone,
+		entries: [morning, often],
+	});
+	const listed = {
+		...rule,
+		options: {
+			...rule.options,
+			sourceKind: "schedule",
+			sourceConfig: { ...options.schedule, since: 1 },
+		},
+	} as unknown as ForkSavedAutomation;
+	expect(forkDraftOfRule(listed).schedule).toEqual(ready.schedule);
 });
 
 test("the pull requests that wake a bot are of a project that the user chooses", () => {

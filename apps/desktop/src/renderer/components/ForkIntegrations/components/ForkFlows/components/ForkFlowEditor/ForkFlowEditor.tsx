@@ -1,5 +1,22 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ForkProviderId } from "@superset/shared/fork-integrations";
+import {
+	FORK_FLOW_STARTS,
+	type ForkAutomationSourceKind,
+	type ForkFlowDraft,
+	type ForkProviderId,
+	forkDraftOfRule,
+	forkFilledDraft,
+	forkFlowGap,
+	forkFlowName,
+	forkFlowRequest,
+	forkFlowUsesTicket,
+	forkNeedsProject,
+	forkNewDraft,
+	forkQueryProject,
+	forkReviewerFor,
+	forkWithBot,
+	forkWithSteps,
+} from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import {
 	Dialog,
@@ -20,27 +37,8 @@ import { ForkTicketTarget } from "../../../ForkTicketTarget";
 import { useForkFlowAgents } from "../../hooks/useForkFlowAgents";
 import { useForkFlowLanguage } from "../../hooks/useForkFlowLanguage";
 import type { ForkListedRule } from "../../types";
-import {
-	FORK_AUTOMATION_SOURCES,
-	type ForkAutomationSourceKind,
-} from "../../utils/forkAutomationTemplates";
-import {
-	FORK_FLOW_STARTS,
-	type ForkFlowDraft,
-	forkDraftOfRule,
-	forkFilledDraft,
-	forkFlowGap,
-	forkFlowName,
-	forkFlowRequest,
-	forkFlowUsesTicket,
-	forkNeedsProject,
-	forkNewDraft,
-	forkReviewerFor,
-	forkWithBot,
-	forkWithSteps,
-} from "../../utils/forkFlowDraft";
+import { FORK_AUTOMATION_SOURCES } from "../../utils/forkAutomationTemplates";
 import { forkFlowErrorText } from "../../utils/forkFlowErrorText";
-import { forkQueryProject } from "../../utils/forkQueryProject";
 import { ForkAutomationWorkflow } from "../ForkAutomationWorkflow";
 import { ForkField } from "./components/ForkField";
 import { ForkFlowAutonomy } from "./components/ForkFlowAutonomy";
@@ -77,7 +75,7 @@ export function ForkFlowEditor({
 	const id = useId();
 	const { client, hostUrl, connections } = useForkConnections();
 	const cache = useQueryClient();
-	const { agents, preferred } = useForkFlowAgents();
+	const { reviewers, preferred } = useForkFlowAgents();
 	const language = useForkFlowLanguage();
 	const bots = useForkBots().data ?? [];
 	const accountsOf = (provider: ForkProviderId) =>
@@ -116,7 +114,7 @@ export function ForkFlowEditor({
 			bots,
 			accounts,
 			projects: projects.data ?? [],
-			agents,
+			agents: reviewers,
 			preferred,
 		});
 	const source = FORK_AUTOMATION_SOURCES.find((item) => item.kind === kind);
@@ -322,7 +320,7 @@ export function ForkFlowEditor({
 									draft={draft}
 									name={name}
 									others={
-										forkReviewerFor(agents, draft.agent.agent) ?? {
+										forkReviewerFor(reviewers, draft.agent.agent) ?? {
 											agent: preferred,
 										}
 									}
@@ -356,7 +354,7 @@ export function ForkFlowEditor({
 					)}
 					{(save.error ?? projects.error) && (
 						<p role="alert" className="text-sm text-destructive">
-							{forkFlowErrorText((save.error ?? projects.error)?.message ?? "")}
+							{forkFlowErrorText(save.error ?? projects.error)}
 						</p>
 					)}
 					<div className="flex flex-wrap items-center justify-end gap-2">

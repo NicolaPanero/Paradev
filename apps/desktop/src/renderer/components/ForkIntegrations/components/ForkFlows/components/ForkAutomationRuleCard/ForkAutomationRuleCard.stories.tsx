@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { freezeTime } from "renderer/lib/storybook/freezeTime";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { freeBot } from "../../../ForkBots/fixtures";
 import {
@@ -7,6 +8,7 @@ import {
 	flowRule,
 	forkAutomationStoryClient,
 	rule,
+	scheduleRule,
 } from "../../fixtures";
 import { ForkAutomationRuleCard } from "./ForkAutomationRuleCard";
 
@@ -50,6 +52,18 @@ export const WakesABot: Story = {
 		await expect(card.getByText(/Wakes up Ada/)).toBeVisible();
 		await userEvent.click(card.getByRole("button", { name: "Open the bot" }));
 		await expect(args.onRuns).toHaveBeenCalledOnce();
+	},
+};
+export const Schedule: Story = {
+	args: { rule: scheduleRule },
+	beforeEach: () => freezeTime(new Date("2026-10-30T10:00:00Z")),
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement);
+		await expect(card.getByText(/Mon–Fri · 9:00.AM, 2:00.PM/)).toBeVisible();
+		await expect(card.getByText(/Sat · every 30 min/)).toBeVisible();
+		await expect(card.getByText(/Next run: Fri.*2:00.PM/)).toBeVisible();
+		await userEvent.click(card.getByRole("button", { name: "Preview" }));
+		await expect(card.getAllByRole("listitem")).toHaveLength(5);
 	},
 };
 export const Paused: Story = {

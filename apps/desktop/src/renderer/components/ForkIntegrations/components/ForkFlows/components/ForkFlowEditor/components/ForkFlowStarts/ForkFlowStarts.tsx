@@ -1,10 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useId } from "react";
 import {
-	FORK_AUTOMATION_SOURCES,
+	FORK_FLOW_STARTS,
 	type ForkAutomationSourceKind,
-} from "../../../../utils/forkAutomationTemplates";
-import { FORK_FLOW_STARTS } from "../../../../utils/forkFlowDraft";
+} from "@superset/shared/fork-integrations";
+import { useId } from "react";
+import { FORK_AUTOMATION_SOURCES } from "../../../../utils/forkAutomationTemplates";
 import { ForkSourceIcon } from "../../../ForkSourceIcon";
 import { ForkChoiceCard } from "../ForkChoiceCard";
 

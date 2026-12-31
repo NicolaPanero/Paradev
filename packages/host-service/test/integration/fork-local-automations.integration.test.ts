@@ -107,7 +107,7 @@ async function setup() {
 
 test("the host advertises the integration version the new desktop screens check", async () => {
 	const { host } = await setup();
-	expect(FORK_INTEGRATIONS_VERSION).toBe(15);
+	expect(FORK_INTEGRATIONS_VERSION).toBe(16);
 	const list = await host.trpc.forkConnections.list.query();
 	expect(list.version).toBe(FORK_INTEGRATIONS_VERSION);
 });
@@ -385,6 +385,72 @@ test("a schedule rule needs days and a time, and a Jira rule needs a query", asy
 		},
 	});
 	expect(ok.id).toBeTruthy();
+});
+
+test("a schedule with several times and repeats starts from when it is on or changes", async () => {
+	const { host, connection, projectId } = await setup();
+	const api = host.trpc.forkTasks;
+	const timeZone = "Europe/Rome";
+	const morning = { days: [1, 3], times: ["08:30", "12:00"], repeat: null };
+	const often = {
+		days: [6],
+		times: [],
+		repeat: {
+			every: 2,
+			unit: "hours" as const,
+			from: "09:00",
+			to: "18:00",
+		},
+	};
+	const fields = {
+		connectionId: connection.id,
+		projectId,
+		name: "Digest",
+		jql: "",
+		agent: "codex",
+		prompt: "Summarize",
+	};
+	const optionsWith = (entries: (typeof morning | typeof often)[]) => ({
+		sourceKind: "schedule" as const,
+		schedule: { days: [1, 3], time: "08:30", timeZone, entries },
+	});
+	await expect(
+		api.automationCreate.mutate({
+			...fields,
+			options: optionsWith([
+				morning,
+				{ ...often, repeat: { ...often.repeat, to: "09:00" } },
+			]),
+		}),
+	).rejects.toThrow("after its start");
+	const { id } = await api.automationCreate.mutate({
+		...fields,
+		options: optionsWith([morning, often]),
+	});
+	const read = async () => {
+		const [saved] = await api.automationList.query({});
+		return saved?.options?.sourceConfig as { since: number; entries: unknown };
+	};
+	const created = await read();
+	expect(created.entries).toEqual([morning, often]);
+	await Bun.sleep(2);
+	const save = (entries: (typeof morning | typeof often)[]) =>
+		api.automationUpdate.mutate({
+			...fields,
+			id,
+			prompt: "Summarize the week",
+			options: optionsWith(entries),
+		});
+	await save([often, morning]);
+	expect((await read()).since).toBe(created.since);
+	await save([morning]);
+	const changed = await read();
+	expect(changed.since).toBeGreaterThan(created.since);
+	await Bun.sleep(2);
+	await api.automationEnable.mutate({ id, enabled: true });
+	const enabled = await read();
+	expect(enabled.since).toBeGreaterThan(changed.since);
+	expect(enabled.entries).toEqual([morning]);
 });
 
 test("timesheet proposals stay off until enabled and never call Jira while off", async () => {

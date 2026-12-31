@@ -4,10 +4,10 @@ import {
 	type ForkFlowPreset,
 	type ForkFlowSteps,
 	forkFlowPreset,
+	forkFlowSteps,
 } from "@superset/shared/fork-integrations";
 import { useId } from "react";
 import { FORK_FLOW_PRESET_TEXTS } from "../../../../constants";
-import { forkFlowSteps } from "../../../../utils/forkFlowDraft";
 import { ForkChoiceCard } from "../ForkChoiceCard";
 import { ForkFlowStepModes } from "./components/ForkFlowStepModes";
 

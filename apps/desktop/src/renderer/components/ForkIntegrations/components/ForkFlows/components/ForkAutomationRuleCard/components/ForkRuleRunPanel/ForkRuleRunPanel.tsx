@@ -127,7 +127,7 @@ export function ForkRuleRunPanel({
 			</div>
 			{run.error && (
 				<p role="alert" className="text-xs text-destructive">
-					{forkFlowErrorText(run.error.message)}
+					{forkFlowErrorText(run.error)}
 				</p>
 			)}
 			{prompt && kind === "jira" && !rule.options?.botId && (

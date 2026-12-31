@@ -1,15 +1,15 @@
 import { Trans } from "@lingui/react/macro";
 import { useFormat } from "@superset/i18n/react";
-import type { ForkFlowAgent } from "@superset/shared/fork-integrations";
+import {
+	type ForkFlowAgent,
+	type ForkFlowDraft,
+	forkNeedsProject,
+} from "@superset/shared/fork-integrations";
 import { Checkbox } from "@superset/ui/checkbox";
 import { Input } from "@superset/ui/input";
 import { type ReactNode, useId } from "react";
 import { useHostTagFolders } from "renderer/hooks/host-projects/useHostTagFolders";
 import { useHostWorkspaces } from "renderer/routes/_authenticated/providers/HostWorkspacesProvider";
-import {
-	type ForkFlowDraft,
-	forkNeedsProject,
-} from "../../../../utils/forkFlowDraft";
 import { ForkField } from "../ForkField";
 import { ForkFlowAgents } from "./components/ForkFlowAgents";
 import { ForkFlowFolder } from "./components/ForkFlowFolder";

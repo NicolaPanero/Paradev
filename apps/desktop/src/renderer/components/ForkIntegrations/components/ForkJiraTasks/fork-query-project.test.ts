@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { forkJiraQuery } from "../../../ForkJiraTasks/fork-jira-query";
-import { forkQueryProject } from "./forkQueryProject";
+import { forkQueryProject } from "@superset/shared/fork-integrations";
+import { forkJiraQuery } from "./fork-jira-query";
 
 test("the workflow follows the selected Jira project even with board and assignee filters", () => {
 	const query = forkJiraQuery({
