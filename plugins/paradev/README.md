@@ -160,7 +160,14 @@ Your agent can also:
 - `doctor`: Diagnose and fix Paradev connection, host, terminal, auth, or update problems
 - `environment`: Set up a cloud environment so new workspaces start ready
 - `feedback`: Report a Paradev bug, feature request, or feedback privately or on GitHub
+- `fork-bots`: Create and manage bots that work on this computer
+- `fork-chats`: Find old chats, move them between agents, check quotas
+- `fork-flows`: Create and follow the automations that run on this computer
 - `fork-jira`: Read and change Jira issues with the account connected in Paradev++
+- `fork-projects`: Group repositories and folders in one project
+- `fork-pull-requests`: Open and review pull requests on Bitbucket and GitHub
+- `fork-sentry`: Find and read Sentry errors with the connected account
+- `fork-setup`: See and change how Paradev++ is set up
 - `integrations`: List and call the tools your connected integrations expose
 - `orchestrate`: Coordinate coding agents through Paradev CLI
 - `page`: Publish a self-contained HTML page to a shareable URL and answer the comments on it

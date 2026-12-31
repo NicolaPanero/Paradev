@@ -11,6 +11,7 @@ import {
 } from "../db/fork-schema";
 import type { HostServiceContext } from "../types";
 import { forkReadWorkspaceBranch } from "../workspaces/fork-sync-workspace-branch";
+import { forkIsOpenToAgents } from "./fork-agent-access";
 import { forkCheckJiraMerges } from "./fork-jira-merge";
 import {
 	forkAdvanceLinkedTasks,
@@ -31,6 +32,8 @@ export async function forkCreateWorkspacePullRequest(
 		description: string;
 		target: string;
 		draft?: boolean;
+		/** Then only the issues of an account open to agents move. */
+		byAgent?: boolean;
 	},
 ) {
 	const workspace = await forkReadWorkspaceBranch(ctx, input.workspaceId);
@@ -111,7 +114,13 @@ export async function forkCreateWorkspacePullRequest(
 			target: input.target,
 			draft: input.draft,
 		});
-		await forkAdvanceLinkedTasks(ctx, workspace.id, "review");
+		await forkAdvanceLinkedTasks(
+			ctx,
+			workspace.id,
+			"review",
+			({ connectionId }) =>
+				!input.byAgent || forkIsOpenToAgents(ctx, connectionId),
+		);
 	}
 	ctx.db
 		.insert(forkWorkspacePullRequests)

@@ -1,5 +1,10 @@
+export * from "./fork-automation-templates";
 export * from "./fork-bots";
+export * from "./fork-flow-draft";
 export * from "./fork-flows";
+export * from "./fork-local-time";
+export * from "./fork-query-project";
+export * from "./fork-schedule";
 export * from "./fork-sentry";
 export type ForkProviderId = "github" | "bitbucket" | "jira" | "sentry";
 /** The services that can also connect with OAuth. */
@@ -10,6 +15,8 @@ export interface ForkServiceAvailability {
 	provider: ForkProviderId;
 	since: number;
 	retryAt: number;
+	/** The service answers, but no longer accepts the saved login. */
+	refused?: boolean;
 }
 
 /** What happened when the host tried to change the status of an issue. */
@@ -57,10 +64,16 @@ export interface ForkConnection {
 	expiresAt: number | null;
 	brokerUrl: string | null;
 	isDefault?: boolean;
-	/** The agents of this computer can use the account too. Only for Jira. */
+	/** The agents of this computer can use the account too. */
 	agentAccess?: boolean;
 	revision?: number;
 }
+/** If agents can use the account. They always have the login of the `gh` command. */
+export const forkOpenToAgents = ({
+	agentAccess,
+	mode,
+}: Pick<ForkConnection, "agentAccess" | "mode">): boolean =>
+	agentAccess === true || mode === "system";
 export interface ForkRepositoryRef {
 	provider: "github" | "bitbucket";
 	host: string;
@@ -214,7 +227,7 @@ export const FORK_PROVIDER_DEFINITIONS = {
 >;
 export type { ForkJiraBoardContext, ForkJiraColumn } from "./fork-jira-board";
 
-export const FORK_INTEGRATIONS_VERSION = 15;
+export const FORK_INTEGRATIONS_VERSION = 16;
 
 export const FORK_JIRA_KEEP = "__keep__";
 

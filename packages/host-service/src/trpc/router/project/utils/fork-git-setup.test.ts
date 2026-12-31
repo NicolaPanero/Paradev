@@ -59,7 +59,7 @@ describe("scaffold identity", () => {
 			"--format=%an <%ae>",
 		]);
 		expect(author.trim()).toBe(
-			"Superset++ <superset-plus-plus@users.noreply.github.com>",
+			"Paradev++ <superset-plus-plus@users.noreply.github.com>",
 		);
 	});
 

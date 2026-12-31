@@ -34,8 +34,36 @@ export const BUNDLED_SKILLS = [
 		description: "Report a Paradev bug, feature request, or feedback privately or on GitHub",
 	},
 	{
+		name: "fork-bots",
+		description: "Create and manage bots that work on this computer",
+	},
+	{
+		name: "fork-chats",
+		description: "Find old chats, move them between agents, check quotas",
+	},
+	{
+		name: "fork-flows",
+		description: "Create and follow the automations that run on this computer",
+	},
+	{
 		name: "fork-jira",
 		description: "Read and change Jira issues with the account connected in Paradev++",
+	},
+	{
+		name: "fork-projects",
+		description: "Group repositories and folders in one project",
+	},
+	{
+		name: "fork-pull-requests",
+		description: "Open and review pull requests on Bitbucket and GitHub",
+	},
+	{
+		name: "fork-sentry",
+		description: "Find and read Sentry errors with the connected account",
+	},
+	{
+		name: "fork-setup",
+		description: "See and change how Paradev++ is set up",
 	},
 	{
 		name: "integrations",

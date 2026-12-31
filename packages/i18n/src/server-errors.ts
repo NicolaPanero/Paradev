@@ -1,4 +1,5 @@
 import { msg } from "@lingui/core/macro";
+import { forkAgentErrors } from "./fork-agent-errors";
 import { forkFolderBaseErrors } from "./fork-folder-base-errors";
 import { forkProjectGroupErrors } from "./fork-project-group-errors";
 import { formatNumber } from "./format";
@@ -16,6 +17,7 @@ export const serverErrorMessages: Record<
 	string,
 	(params?: Record<string, unknown>) => string
 > = {
+	...forkAgentErrors,
 	...forkFolderBaseErrors,
 	...forkProjectGroupErrors,
 	"serverError.forkAccounts.reconnect": () =>

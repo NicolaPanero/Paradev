@@ -214,13 +214,13 @@ export async function startForkOAuth(
 						"content-type": "text/plain; charset=utf-8",
 						"cache-control": "no-store",
 					})
-					.end("Connected. You can return to Superset.");
+					.end("Connected. You can return to Paradev++.");
 			} catch {
 				attempt.status = "error";
 				attempt.message = "OAuth authorization failed";
 				response
 					.writeHead(400)
-					.end("Authorization failed. Return to Superset and try again.");
+					.end("Authorization failed. Return to Paradev++ and try again.");
 			} finally {
 				server.close();
 			}

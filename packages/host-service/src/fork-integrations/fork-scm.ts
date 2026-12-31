@@ -103,6 +103,25 @@ const commitChecksCache = new Map<
 		at: number;
 	}
 >();
+type BBState = "OPEN" | "MERGED" | "DECLINED" | "SUPERSEDED";
+/** Bitbucket ignores the `state` parameter next to a filter: the filter must name the states. */
+function anyState(...states: BBState[]) {
+	return `(${states.map((state) => `state="${state}"`).join(" OR ")})`;
+}
+const sourceBranch = (branch: string) =>
+	`source.branch.name=${JSON.stringify(branch)}`;
+/** Bitbucket refuses a request line over 4,094 characters. */
+const MAX_BRANCH_FILTER = 3_000;
+function branchFilters(branches: string[]): string[] {
+	const groups: string[] = [];
+	for (const filter of branches.map(sourceBranch)) {
+		const joined = `${groups.at(-1)} OR ${filter}`;
+		if (groups.length && encodeURIComponent(joined).length < MAX_BRANCH_FILTER)
+			groups[groups.length - 1] = joined;
+		else groups.push(filter);
+	}
+	return groups;
+}
 function repoPath(r: ForkRepositoryRef) {
 	return r.provider === "github"
 		? `/repos/${part(r.owner)}/${part(r.name)}`
@@ -229,12 +248,12 @@ export class ForkScmProvider implements ForkSourceControlProvider {
 			pagelen: String(input.limit),
 			sort: "-updated_on",
 		});
-		for (const state of input.mergedOnly
+		const states: BBState[] = input.mergedOnly
 			? ["MERGED"]
 			: input.includeClosed
 				? ["OPEN", "MERGED", "DECLINED", "SUPERSEDED"]
-				: ["OPEN"])
-			params.append("state", state);
+				: ["OPEN"];
+		for (const state of states) params.append("state", state);
 		const filters: string[] = [];
 		const query = input.query?.trim();
 		if (query) {
@@ -261,7 +280,8 @@ export class ForkScmProvider implements ForkSourceControlProvider {
 			);
 		if (input.reviewer)
 			filters.push(`reviewers.uuid=${JSON.stringify(input.reviewer)}`);
-		if (filters.length) params.set("q", filters.join(" AND "));
+		if (filters.length)
+			params.set("q", [anyState(...states), ...filters].join(" AND "));
 		const reviewer = input.reviewer;
 		if (reviewer) {
 			params.set("fields", "+values.participants");
@@ -328,8 +348,13 @@ export class ForkScmProvider implements ForkSourceControlProvider {
 		this.assert(id, r);
 		if (r.provider === "bitbucket") {
 			const query = new URLSearchParams({
-				state: "OPEN",
-				q: `source.branch.name=${JSON.stringify(branch)}${target ? ` AND destination.branch.name=${JSON.stringify(target)}` : ""}`,
+				q: [
+					anyState("OPEN"),
+					sourceBranch(branch),
+					...(target
+						? [`destination.branch.name=${JSON.stringify(target)}`]
+						: []),
+				].join(" AND "),
 				pagelen: "1",
 				sort: "-updated_on",
 			});
@@ -350,6 +375,35 @@ export class ForkScmProvider implements ForkSourceControlProvider {
 			`${repoPath(r)}/pulls?${query}`,
 		);
 		return page[0] ? ghPR(page[0], r, id) : null;
+	}
+	/** The newest pull request of each Bitbucket branch: an open one, else a merged one where asked. */
+	async forBranches(
+		id: string,
+		r: ForkRepositoryRef,
+		wanted: { branch: string; merged: boolean }[],
+	): Promise<Map<string, ForkPullRequest>> {
+		this.assert(id, r);
+		const found = new Map<string, ForkPullRequest>();
+		for (const state of ["OPEN", "MERGED"] as const) {
+			const missing = wanted.flatMap(({ branch, merged }) =>
+				found.has(branch) || (state === "MERGED" && !merged) ? [] : [branch],
+			);
+			for (const group of branchFilters(missing)) {
+				const query = new URLSearchParams({
+					q: `${anyState(state)} AND (${group})`,
+					pagelen: String(BITBUCKET_MAX_PAGE_LENGTH),
+					sort: "-updated_on",
+				});
+				const page = await this.api.request<{ values: BBPull[] }>(
+					id,
+					`${repoPath(r)}/pullrequests?${query}`,
+				);
+				for (const pull of page.values)
+					if (!found.has(pull.source.branch.name))
+						found.set(pull.source.branch.name, bbPR(pull, r, id));
+			}
+		}
+		return found;
 	}
 	assert(id: string, repository?: ForkRepositoryRef) {
 		const c = this.api.connection(id);

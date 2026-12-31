@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { decrypt, encrypt } from "@superset/shared/auth-token-crypto";
+import { encrypt } from "@superset/shared/auth-token-crypto";
 import type {
 	ForkConnection,
 	ForkProviderId,
@@ -7,6 +7,7 @@ import type {
 import { and, eq } from "drizzle-orm";
 import type { HostDb } from "../db";
 import { forkIntegrationConnections } from "../db/fork-schema";
+import { forgetForkSecret, openForkSecret } from "./fork-secret-cache";
 
 export interface ForkSecret {
 	token?: string;
@@ -28,8 +29,8 @@ export class ForkConnectionStore {
 			.all()
 			.map((r) => r.metadata);
 	}
-	get(id: string): { connection: ForkConnection; secret: ForkSecret } | null {
-		const row = this.db
+	private row(id: string) {
+		return this.db
 			.select()
 			.from(forkIntegrationConnections)
 			.where(
@@ -39,19 +40,22 @@ export class ForkConnectionStore {
 				),
 			)
 			.get();
+	}
+	get(id: string): { connection: ForkConnection; secret: ForkSecret } | null {
+		const row = this.row(id);
 		if (!row) return null;
 		return {
 			connection: row.metadata,
 			secret: row.secret
-				? (JSON.parse(decrypt(Buffer.from(row.secret, "base64"))) as ForkSecret)
+				? (JSON.parse(openForkSecret(row.secret)) as ForkSecret)
 				: {},
 		};
 	}
 	save(connection: ForkConnection, secret?: ForkSecret): ForkConnection {
-		const previous = this.get(connection.id);
+		const previous = this.row(connection.id);
 		connection = {
 			...connection,
-			revision: (previous?.connection.revision ?? 0) + 1,
+			revision: (previous?.metadata.revision ?? 0) + 1,
 		};
 		const sealed =
 			secret === undefined
@@ -77,6 +81,7 @@ export class ForkConnectionStore {
 				},
 			})
 			.run();
+		if (sealed !== undefined) forgetForkSecret(previous?.secret ?? null);
 		return connection;
 	}
 	create(

@@ -311,6 +311,23 @@ onMac("a chat whose token ended says it, and its client stops", async () => {
 	expect(chat.dispose).toHaveBeenCalledTimes(1);
 });
 
+test("an account that is not authorized is not told to sign in from a terminal", async () => {
+	const { f, said, open } = chatOf("developer");
+	cleanup.push(f.dispose);
+	const notice = {
+		id: "notice",
+		kind: "notice" as const,
+		noticeKind: "error" as const,
+		startedAtMs: 1,
+	};
+	const text =
+		"Authorize the account.. Sign in to the agent in a terminal, then reopen this chat.";
+	said.push({ kind: "item", turnId: "1", item: { ...notice, text } });
+	expect((await open())[1]).toMatchObject({
+		item: { text: "Authorize the account." },
+	});
+});
+
 test("a protected chat gets none of the user's servers and folders, and has one mode", async () => {
 	const { f, sandbox, adapter, started, modes, open } = chatOf("developer");
 	cleanup.push(f.dispose);

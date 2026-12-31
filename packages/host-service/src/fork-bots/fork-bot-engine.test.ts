@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { waitFor } from "@superset/chat-runtime/testing";
 import { forkBotFixture } from "../../test/helpers/fork-bot-fixture";
 import { forkReadBotChat } from "./fork-bot-chat";
 import { FORK_BOT_HANDOVER } from "./fork-bot-prompts";
@@ -120,6 +121,43 @@ test("an agent that is not signed in keeps the events and pauses the bot", async
 	}
 	expect(bot()).toMatchObject({ paused: true, pausedReason: "Sign in again" });
 	expect(events()[0]).toMatchObject({ state: "queued", tries: 0 });
+});
+
+test("an agent that ends before it starts keeps the events and pauses the bot", async () => {
+	const { agent, bot, chat, events, look, prompted, queue } = fixture();
+	queue("APP-1", { source: "jira" });
+	await look();
+	const message = "Authorize this account";
+	for (const failures of [1, 2, 3]) {
+		const { sessionId } = agent();
+		await prompted(1);
+		agent().end(null, "failed", { message, kind: "unknown" });
+		agent().session({ status: "dead" });
+		await waitFor(
+			() => (chat.live.get(sessionId)?.state.status ?? "dead") === "dead",
+		);
+		await look();
+		expect(events()[0]).toMatchObject({ state: "queued", error: message });
+		expect(bot()).toMatchObject({ failures });
+		await look(20);
+	}
+	expect(bot()).toMatchObject({ paused: true, pausedReason: message });
+});
+
+test("an agent that did something before it broke does not do it again", async () => {
+	const { agent, chat, events, look, prompted, queue } = fixture();
+	queue("APP-1", { source: "jira" });
+	await look();
+	await prompted(1);
+	const { sessionId } = agent();
+	const error = { message: "Broken", kind: "unknown" as const };
+	agent().end("I wrote the comment.", "failed", error);
+	agent().session({ status: "dead" });
+	await waitFor(
+		() => (chat.live.get(sessionId)?.state.status ?? "dead") === "dead",
+	);
+	await look();
+	expect(events()[0]).toMatchObject({ state: "failed", error: "Broken" });
 });
 
 test("a bot that cannot start says why, and keeps the events", async () => {

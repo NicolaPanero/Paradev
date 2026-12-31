@@ -8,6 +8,10 @@ Open **Bots** in the sidebar and choose **New bot**. A bot needs a name, a role
 in your words and an agent. Under **Projects** you choose where it can start
 work, and under **Customize** the agent for that work and its limits.
 
+You can also [ask an agent](fork-agents.md) in any chat, for example "create a bot that
+looks at each new Sentry error". It uses `paradev fork-bots`, and asks you before it gives
+a bot Full access. An agent cannot approve the work that a bot proposes.
+
 ## What a bot needs
 
 - Paradev++ must be open and the computer awake. On macOS, **Keep the Mac Awake**

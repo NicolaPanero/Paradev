@@ -11,7 +11,7 @@ import {
 import { ensureForkTables } from "../db/fork-tables";
 import type { GitCredentialProvider } from "../runtime/git";
 import { adfToMarkdown, markdownToAdf } from "./fork-adf";
-import { ForkApi } from "./fork-api";
+import { ForkApi, SYSTEM_GITHUB } from "./fork-api";
 import { ForkGitCredentialProvider } from "./fork-credentials";
 import type { forkFetch } from "./fork-http";
 import { ForkJiraProvider } from "./fork-jira";
@@ -64,6 +64,17 @@ test("offline verification preserves Bitbucket and Jira identity, state and secr
 			expect(result.error).toBe("The service could not be reached");
 			expect(store.get(connection.id)).toEqual(before);
 		}
+	} finally {
+		sqlite.close();
+	}
+});
+test("a computer without a GitHub login is not connected, not in error", async () => {
+	const { sqlite, store } = fixture();
+	try {
+		const signedOut = { ...fallback, getToken: async () => null };
+		const result = await new ForkApi(store, signedOut).verify(SYSTEM_GITHUB);
+		expect(result.state).toBe("disconnected");
+		expect(result.error).toBeNull();
 	} finally {
 		sqlite.close();
 	}

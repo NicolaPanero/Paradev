@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
+import type { ForkJiraProvider } from "./fork-jira";
 import {
 	forkAgentFieldValue,
 	forkCopiedValue,
 	forkIssueRef,
+	forkTicketTarget,
 } from "./fork-jira-agent";
 
 const choices = [
@@ -75,4 +77,45 @@ test("a value copied from the parent keeps only what identifies it", () => {
 	).toEqual({ id: "1", child: { id: "2" } });
 	expect(forkCopiedValue(doc)).toBe(doc);
 	expect(forkCopiedValue(null)).toBeUndefined();
+});
+
+test("the tickets of a flow are chosen with the names that Jira shows", async () => {
+	const jira = {
+		assert: () => ({}),
+		api: {
+			request: async (_id: string, path: string) =>
+				path.includes("/issuetypes?")
+					? {
+							issueTypes: [
+								{ id: "1", name: "Bug" },
+								{ id: "2", name: "Task" },
+							],
+						}
+					: {
+							fields: [
+								{ fieldId: "summary", name: "Summary", required: true },
+								{
+									fieldId: "customfield_2",
+									name: "Module",
+									required: true,
+									schema: { type: "option" },
+									allowedValues: choices,
+								},
+							],
+						},
+		},
+	} as unknown as ForkJiraProvider;
+	const target = (input: Parameters<typeof forkTicketTarget>[3]) =>
+		forkTicketTarget(jira, "jira", "APP", input);
+	await expect(target({})).rejects.toThrow("--ticket-type: Bug, Task");
+	await expect(target({ type: "bug" })).rejects.toThrow(
+		"Jira also needs Module (Cart, Pay, refund)",
+	);
+	expect(await target({ type: "bug", fields: { module: "cart" } })).toEqual({
+		connectionId: "jira",
+		projectKey: "APP",
+		issueTypeId: "1",
+		issueTypeName: "Bug",
+		fields: { customfield_2: { id: "10" } },
+	});
 });

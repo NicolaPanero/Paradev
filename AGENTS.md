@@ -383,6 +383,14 @@ and releases. These rules apply to every agent:
   replace the highlights with the PR's main user-visible features (3–5 lines, English source,
   translated in all 17 locales) and change `FORK_WHATS_NEW_ID` so the popup shows again. Leave
   both unchanged only when the PR has no user-visible feature (fixes, CI, docs); say so in the PR.
+- An agent in a chat must be able to use each fork feature. A new or changed feature ships in the
+  same PR with its `paradev fork-*` commands (`packages/cli/src/commands/fork-*`) and its skill in
+  `plugins/paradev/skills/fork-*`; `fork-jira` is the model. Then run `bun run generate:skills`.
+  `fork-skills.test.ts` checks that the commands in the skills exist.
+  - An agent can use a connected account only when the user turned that on for it. The switch
+    starts off, and the host checks it at each call.
+  - Merges, approvals, logins and secrets stay with the user, in the app. The `fork-setup` skill
+    lists them with the place where the user finds each one.
 - Before a PR, run `bun run check:i18n` (all 17 locales translated), typecheck desktop and
   host-service, and `bun run test:fork`. A plain `bun test` lacks the fork preloads and
   shows false failures.

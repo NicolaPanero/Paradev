@@ -44,6 +44,7 @@ import {
 	forkJiraWorklogs,
 	forkMyJiraTime,
 } from "../../../fork-integrations/fork-jira-worklog";
+import { forkRefusedLogins } from "../../../fork-integrations/fork-login-check";
 import {
 	discoverForkBroker,
 	forkOAuthProvider,
@@ -55,7 +56,10 @@ import {
 	forkPullRequestBranch,
 	forkPullRequestFetchTarget,
 } from "../../../fork-integrations/fork-pr-checkout";
-import { forkScmProjects } from "../../../fork-integrations/fork-projects";
+import {
+	forkScmProjects,
+	forkWorkspaceRepository,
+} from "../../../fork-integrations/fork-projects";
 import { forkReviewRepairPrompt } from "../../../fork-integrations/fork-review-prompt";
 import {
 	forkPullRequestSearchInput,
@@ -72,7 +76,6 @@ import {
 import { forkCreateWorkspacePullRequest } from "../../../fork-integrations/fork-workspace-pull-request";
 import { createGitFactory } from "../../../runtime/git";
 import { notTombstoned } from "../../../workspaces/archive-state";
-import { forkReadWorkspaceBranch } from "../../../workspaces/fork-sync-workspace-branch";
 import { machineOnlyProcedure, queryProcedure, router } from "../../index";
 import { runAgentInWorkspace } from "../agents";
 import { createFromClone } from "../project/handlers";
@@ -80,6 +83,7 @@ import { workspacesRouter } from "../workspaces/workspaces";
 import { forkJiraAgentProcedures } from "./fork-jira-agent-procedures";
 import { forkJiraAutomationProcedures } from "./fork-jira-automations";
 import { forkJiraBoardProcedures } from "./fork-jira-board-procedures";
+import { forkScmAgentProcedures } from "./fork-scm-agent-procedures";
 import { forkSentryProcedures } from "./fork-sentry-procedures";
 
 const exec = promisify(execFile);
@@ -159,9 +163,11 @@ const read = queryProcedure.meta({ timeoutMs: 30_000 });
 export const forkConnectionsRouter = router({
 	availability: read.query(async ({ ctx }) => {
 		const { store, api } = services(ctx);
-		return forkAvailability(store).check(store.list(), (connection) =>
-			api.request(connection.id, forkProbePath(connection)),
+		const unreachable = await forkAvailability(store).check(
+			store.list(),
+			(connection) => api.request(connection.id, forkProbePath(connection)),
 		);
+		return [...unreachable, ...forkRefusedLogins(store)];
 	}),
 	setBrokerUrl: local
 		.input(z.object({ url: z.string().url() }))
@@ -209,9 +215,9 @@ export const forkConnectionsRouter = router({
 	setAgentAccess: local
 		.input(z.object({ id: connectionId, enabled: z.boolean() }))
 		.mutation(({ ctx, input }) => {
-			const { store, jira } = services(ctx);
+			const { store, api } = services(ctx);
 			return store.save({
-				...jira.assert(input.id),
+				...api.connection(input.id),
 				agentAccess: input.enabled,
 			});
 		}),
@@ -397,6 +403,7 @@ export const forkConnectionsRouter = router({
 		}),
 });
 export const forkScmRouter = router({
+	...forkScmAgentProcedures,
 	clone: local
 		.input(
 			z.object({
@@ -443,40 +450,20 @@ export const forkScmRouter = router({
 	workspace: read
 		.input(z.object({ workspaceId: z.string().uuid() }))
 		.query(async ({ ctx, input }) => {
-			const workspace = await forkReadWorkspaceBranch(ctx, input.workspaceId);
-			const linked =
-				ctx.db
-					.select()
-					.from(forkWorkspacePullRequests)
-					.where(
-						and(
-							eq(forkWorkspacePullRequests.scope, ctx.organizationId),
-							eq(forkWorkspacePullRequests.workspaceId, input.workspaceId),
-						),
-					)
-					.get()?.pullRequest ?? null;
+			const { workspace, linked, repository, remote, connectionId } =
+				await forkWorkspaceRepository(ctx, input.workspaceId);
 			if (!workspace?.projectId)
 				return {
 					pullRequest: linked,
 					repository: null,
 					projectId: null,
 					branch: workspace?.branch ?? null,
-					remote: "origin",
+					remote,
 					connectionId: undefined as string | undefined,
 					defaultBranch: null as string | null,
 					error: null as string | null,
 				};
-			const project = (await forkScmProjects(ctx, [workspace.projectId]))[0];
-			const remote = project?.remote ?? "origin";
-			const repository = project?.repository ?? null;
 			const { scm, store } = services(ctx);
-			const candidates = store
-				.list()
-				.filter((c) => c.provider === repository?.provider && c.enabled);
-			const connectionId =
-				project?.connectionId ??
-				candidates.find((c) => c.isDefault)?.id ??
-				(candidates.length === 1 ? candidates[0]?.id : undefined);
 			const matchingLink =
 				linked &&
 				repository &&

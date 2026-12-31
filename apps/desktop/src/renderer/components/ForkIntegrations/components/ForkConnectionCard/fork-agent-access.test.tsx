@@ -6,7 +6,7 @@ import { forkHost } from "renderer/test-utils/fork-host";
 import { fireEvent, render } from "renderer/test-utils/fork-ui";
 import { ForkConnectionCard } from "./ForkConnectionCard";
 
-function card(version = 15) {
+function card(version = 16, change: Partial<ForkConnection> = {}) {
 	const account: ForkConnection = {
 		id: "jira-1",
 		provider: "jira",
@@ -21,6 +21,7 @@ function card(version = 15) {
 		verifiedAt: 1,
 		expiresAt: null,
 		brokerUrl: null,
+		...change,
 	};
 	const sent: unknown[] = [];
 	let refuse = false;
@@ -40,7 +41,7 @@ function card(version = 15) {
 	});
 	const view = render(
 		<ForkConnectionCard
-			provider="jira"
+			provider={account.provider}
 			brokerUrl=""
 			onOAuth={() => {}}
 			onSetupOAuth={() => {}}
@@ -81,8 +82,17 @@ test("a change that the host refuses goes back to the saved value", async () => 
 	expect(await settled(control)).toBe("false");
 });
 
-test("an older host does not show a switch that it cannot save", async () => {
-	const { view } = card(14);
+test("each service has the switch when the host can save it", async () => {
+	const { view } = card(16, { provider: "bitbucket", site: null });
+	await view.findByRole("switch", { name: "Let agents use Bitbucket" });
+});
+
+test.each([
+	["an older host", 14, {}],
+	["an older host for another service", 15, { provider: "sentry" as const }],
+	["the login of gh", 16, { provider: "github", mode: "system" } as const],
+])("%s shows no switch", async (_name, version, change) => {
+	const { view } = card(version, change);
 	await view.findByText("Connected");
 	expect(view.queryByRole("switch")).toBeNull();
 });

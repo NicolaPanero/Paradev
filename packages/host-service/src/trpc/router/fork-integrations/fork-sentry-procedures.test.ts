@@ -88,3 +88,31 @@ test("a token of another organization does not replace the account", async () =>
 	).rejects.toThrow("Add another account for a different Sentry organization");
 	expect(store.get(account.id)?.secret?.token).toBe("fixture");
 });
+
+test("agents read Sentry only after the user opens the account to them", async () => {
+	const { ctx, account, calls } = forkSentryFixture((url) =>
+		url.pathname.endsWith("/events/latest/")
+			? { dateCreated: "2026-12-21T08:00:00Z", entries: [] }
+			: url.pathname.endsWith("/issues/42/")
+				? sentryIssueFixture()
+				: [sentryIssueFixture()],
+	);
+	const caller = authenticated(ctx);
+	const tasks = forkTasksRouter.createCaller(caller);
+	const errors = () =>
+		tasks.agentErrors({ search: FORK_SENTRY_DEFAULT_SEARCH, limit: 5 });
+	await expect(errors()).rejects.toThrow('"Let agents use Sentry"');
+	expect(calls).toHaveLength(0);
+	await forkConnectionsRouter
+		.createCaller(caller)
+		.setAgentAccess({ id: account.id, enabled: true });
+	expect(await errors()).toMatchObject([{ shortId: "APP-1A" }]);
+	const error = await tasks.agentError({
+		error: "https://acme.sentry.io/issues/42/",
+	});
+	expect(error).toMatchObject({ id: "42", project: { slug: "app" } });
+	expect(error.report).toContain("2026-12-21T08:00:00Z");
+	await expect(tasks.agentErrorProjects({ account: "Other" })).rejects.toThrow(
+		'no Sentry account "Other"',
+	);
+});

@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { createUserSimpleGit } from "../../../../runtime/git/simple-git";
 
 const FALLBACK_IDENTITY = {
-	"user.name": "Superset++",
+	"user.name": "Paradev++",
 	"user.email": "superset-plus-plus@users.noreply.github.com",
 };
 

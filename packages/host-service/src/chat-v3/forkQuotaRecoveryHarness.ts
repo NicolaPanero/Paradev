@@ -201,6 +201,8 @@ export function forkQuotaRecoveryHarness(
 					account.credentialKind === "subscription"
 				)
 					remember(account.selection, nativeSessionId);
+				else if (typeof initial === "string")
+					remember(initial, nativeSessionId);
 			},
 			settings: () =>
 				readRecovery(db, options.scopeId, terminalId) ?? {
