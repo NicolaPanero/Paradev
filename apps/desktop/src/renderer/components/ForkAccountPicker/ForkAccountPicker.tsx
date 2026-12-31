@@ -1,4 +1,4 @@
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { accountQuotaRings } from "@superset/shared/fork-account-usage";
 import {
 	DropdownMenu,
@@ -8,6 +8,7 @@ import {
 import { cn } from "@superset/ui/utils";
 import type { ReactNode } from "react";
 import { LuChevronDown } from "react-icons/lu";
+import { ForkComposerLabel } from "renderer/components/ForkComposerLabel";
 import { useForkMenuDialog } from "renderer/hooks/useForkMenuDialog";
 import { forkAccountLabel } from "renderer/lib/fork-account-label";
 import { ForkAccountAvatar } from "./components/ForkAccountAvatar";
@@ -65,7 +66,7 @@ export function ForkAccountPicker({
 						aria-label={label}
 						title={label}
 						disabled={disabled || !account.available || account.forcedApi}
-						className="flex h-7 shrink-0 cursor-pointer items-center rounded-lg px-1 outline-none transition-colors hover:bg-foreground/[0.07] focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent data-[state=open]:bg-foreground/[0.07]"
+						className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-1 outline-none transition-colors hover:bg-foreground/[0.07] focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default disabled:hover:bg-transparent data-[state=open]:bg-foreground/[0.07]"
 					>
 						<ForkAccountAvatar
 							label={
@@ -73,6 +74,9 @@ export function ForkAccountPicker({
 							}
 							{...rings}
 						/>
+						<ForkComposerLabel>
+							<Trans>Account</Trans>
+						</ForkComposerLabel>
 					</DropdownMenuTrigger>
 				) : (
 					<DropdownMenuTrigger

@@ -9,15 +9,19 @@ export function ForkServiceNotices({
 	sidebar?: boolean;
 }) {
 	const availability = useForkAvailability();
-	const providers = [
-		...new Set(
-			(availability.data ?? [])
-				.filter((status) => status.provider !== "github")
-				.map((status) => status.provider),
-		),
-	];
+	const troubled = (availability.data ?? []).filter(
+		(status) => status.provider !== "github",
+	);
+	const providers = [...new Set(troubled.map((status) => status.provider))];
 	if (hidden) return null;
 	return providers.map((provider) => (
-		<ForkServiceNotice key={provider} provider={provider} sidebar={sidebar} />
+		<ForkServiceNotice
+			key={provider}
+			provider={provider}
+			sidebar={sidebar}
+			refused={troubled.some(
+				(status) => status.provider === provider && status.refused,
+			)}
+		/>
 	));
 }

@@ -11,7 +11,6 @@ import {
 } from "@superset/shared/fork-account-usage";
 import { ForkUsageStatus } from "renderer/components/ForkUsageStatus";
 import type { UsageAccount } from "renderer/hooks/host-service/useHostUsageQuota";
-import { formatResetLabel } from "renderer/utils/usage/formatResetIn";
 import { UsageWindowChip } from "./components/UsageWindowChip";
 import { UsageWindowRow } from "./components/UsageWindowRow";
 
@@ -72,6 +71,10 @@ export function ForkUsageSummary({
 			</span>
 		);
 	}
+	const nextCheck =
+		account?.retryAt && account.retryAt > new Date()
+			? formatDate(account.retryAt, { hour: "numeric", minute: "2-digit" })
+			: null;
 	const date =
 		account && !hideUpdatedAt
 			? formatDate(account.fetchedAt, {
@@ -110,9 +113,12 @@ export function ForkUsageSummary({
 					<Trans>Updated {date}</Trans>
 				</div>
 			)}
-			{account?.retryAt && account.retryAt > new Date() && (
-				<div className="text-warning">
-					{formatResetLabel(account.retryAt, new Date())}
+			{nextCheck && (
+				<div className="text-[10px] text-muted-foreground">
+					<Trans>
+						The provider limits how often quota is read. Next check at{" "}
+						{nextCheck}.
+					</Trans>
 				</div>
 			)}
 		</div>

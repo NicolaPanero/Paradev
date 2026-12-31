@@ -47,7 +47,12 @@ export function CheckoutPickerPill({
 					title={
 						disabled
 							? t({ message: "A pull request always gets its own worktree" })
-							: label
+							: checkout === "local"
+								? t({
+										message:
+											"The project's checkout as it is: files and branch are shared",
+									})
+								: t({ message: "Its own branch and copy of the files" })
 					}
 					disabled={disabled}
 				>

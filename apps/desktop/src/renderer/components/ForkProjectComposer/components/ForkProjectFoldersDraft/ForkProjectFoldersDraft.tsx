@@ -94,11 +94,7 @@ export function ForkProjectFoldersDraft({
 					onClick={onBrowse}
 				>
 					<LuFolderPlus className="size-4" />
-					{editable && !paths.length ? (
-						<Trans>Browse folders</Trans>
-					) : (
-						<Trans>Add folder</Trans>
-					)}
+					<Trans>Add folder</Trans>
 				</Button>
 			)}
 		</div>

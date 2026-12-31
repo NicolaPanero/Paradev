@@ -118,7 +118,7 @@ export const FORK_SETTINGS_ITEMS: SettingsItem[] = [
 		section: "fork",
 		title: "Interactive home background",
 		description:
-			"Show a character-based Superset logo and waves that respond to clicks.",
+			"Show a character-based Paradev++ logo and waves that respond to clicks.",
 		keywords: [
 			"fork",
 			"home",

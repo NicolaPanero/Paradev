@@ -1,4 +1,9 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import {
+	forkFlowConfigOf,
+	forkNewDraft,
+	forkReviewerFor,
+} from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -7,11 +12,7 @@ import { required } from "../../../../utils/required";
 import { useForkFlowAgents } from "../../../ForkFlows/hooks/useForkFlowAgents";
 import { useForkFlowLanguage } from "../../../ForkFlows/hooks/useForkFlowLanguage";
 import { useForkFlowRules } from "../../../ForkFlows/hooks/useForkFlowRules";
-import {
-	forkFlowConfigOf,
-	forkNewDraft,
-	forkReviewerFor,
-} from "../../../ForkFlows/utils/forkFlowDraft";
+import { forkFlowErrorText } from "../../../ForkFlows/utils/forkFlowErrorText";
 
 /** Goes on with a finished run as a flow, which asks before it changes the code. */
 export function ForkContinueRun({
@@ -23,7 +24,7 @@ export function ForkContinueRun({
 }) {
 	const { t } = useLingui();
 	const { client, hostUrl } = useForkConnections();
-	const { agents } = useForkFlowAgents();
+	const { reviewers } = useForkFlowAgents();
 	const language = useForkFlowLanguage();
 	const rules = useForkFlowRules();
 	const cache = useQueryClient();
@@ -35,7 +36,7 @@ export function ForkContinueRun({
 			const author = rules.data?.find(({ id }) => id === ruleId)?.agent ?? "";
 			const draft = forkNewDraft("jira", {
 				hasJira: false,
-				reviewAgent: forkReviewerFor(agents, author),
+				reviewAgent: forkReviewerFor(reviewers, author),
 			});
 			return required(client).forkTasks.flowAdopt.mutate({
 				attemptId,
@@ -73,7 +74,7 @@ export function ForkContinueRun({
 			</Button>
 			{adopt.error && (
 				<p role="alert" className="basis-full text-xs text-destructive">
-					{adopt.error.message}
+					{forkFlowErrorText(adopt.error)}
 				</p>
 			)}
 		</>

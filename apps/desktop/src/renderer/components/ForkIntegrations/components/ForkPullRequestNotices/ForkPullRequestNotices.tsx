@@ -3,6 +3,7 @@ import type { ForkProviderId } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { Link } from "@tanstack/react-router";
 import { LuCircleAlert, LuSettings2 } from "react-icons/lu";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { ForkServiceNotice } from "../ForkServiceNotice";
 
 export function ForkPullRequestNotices({
@@ -73,7 +74,7 @@ export function ForkPullRequestNotices({
 							</Trans>
 						</p>
 						<Link
-							to="/settings/fork"
+							{...FORK_CONNECTIONS_SETTINGS}
 							className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline"
 						>
 							<LuSettings2 className="size-3" />

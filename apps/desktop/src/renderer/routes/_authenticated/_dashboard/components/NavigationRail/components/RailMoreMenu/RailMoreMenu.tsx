@@ -30,6 +30,7 @@ import {
 	RAIL_ICON_STROKE_WIDTH,
 	railButtonClass,
 } from "renderer/routes/_authenticated/_dashboard/components/RailButton";
+import { ForkRailName } from "renderer/routes/_authenticated/_dashboard/components/RailButton/components/ForkRailName";
 import type { RailDestination } from "../../hooks/useRailDestinations";
 import {
 	type RailDestinationId,
@@ -82,6 +83,7 @@ export function RailMoreMenu({ destinations, isActive }: RailMoreMenuProps) {
 									</span>
 								</>
 							)}
+							<ForkRailName>{t({ message: "More" })}</ForkRailName>
 						</button>
 					</DropdownMenuTrigger>
 				</TooltipTrigger>

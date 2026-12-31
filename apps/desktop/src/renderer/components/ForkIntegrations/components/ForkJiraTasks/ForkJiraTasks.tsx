@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { LuCheckCheck, LuX } from "react-icons/lu";
 import { useDebouncedValue } from "renderer/hooks/useDebouncedValue";
 import { useForkJiraFilters } from "renderer/stores/fork-jira-filters";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { forkJiraColumns } from "../../utils/forkJiraColumns";
 import { required } from "../../utils/required";
@@ -214,7 +215,7 @@ export function ForkJiraTasks() {
 								<Button
 									size="sm"
 									variant="outline"
-									onClick={() => void navigate({ to: "/settings/fork" })}
+									onClick={() => void navigate(FORK_CONNECTIONS_SETTINGS)}
 								>
 									<Trans>Connections</Trans>
 								</Button>
@@ -288,7 +289,7 @@ export function ForkJiraTasks() {
 											<Button
 												size="sm"
 												variant="ghost"
-												onClick={() => void navigate({ to: "/settings/fork" })}
+												onClick={() => void navigate(FORK_CONNECTIONS_SETTINGS)}
 											>
 												<Trans>Connections</Trans>
 											</Button>

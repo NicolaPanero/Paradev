@@ -4,13 +4,16 @@ import { useNavigate } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useForkBots } from "../../hooks/useForkBots";
-import { ForkSidebarPageButton } from "../ForkSidebarPageButton";
+import {
+	type ForkSidebarButtonVariant,
+	ForkSidebarPageButton,
+} from "../ForkSidebarPageButton";
 
 /** Opens the bots, with how many of them need the user. */
 export function ForkBotsSidebarButton({
 	variant,
 }: {
-	variant: "icon" | "row";
+	variant: ForkSidebarButtonVariant;
 }) {
 	const { t } = useLingui();
 	const navigate = useNavigate();

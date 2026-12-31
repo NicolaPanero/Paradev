@@ -6,6 +6,7 @@ import { Label } from "@superset/ui/label";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { required } from "../../utils/required";
 import { ForkJiraProjectPicker } from "../ForkConnectionCard/components/ForkJiraProjectPicker";
@@ -107,7 +108,10 @@ export function ForkTicketTarget({
 			<p className="text-sm text-muted-foreground">
 				<Trans>
 					Connect a Jira account in{" "}
-					<Link to="/settings/fork" className="underline underline-offset-2">
+					<Link
+						{...FORK_CONNECTIONS_SETTINGS}
+						className="underline underline-offset-2"
+					>
 						Fork Settings
 					</Link>{" "}
 					to create tickets.

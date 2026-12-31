@@ -4,13 +4,16 @@ import { Workflow } from "lucide-react";
 import { useMatchRoute } from "renderer/hooks/useMatchRoute";
 import { useForkFlowRuns } from "../../hooks/useForkFlowRuns";
 import { forkFlowNeedsUser } from "../ForkFlows/utils/forkFlowAlert";
-import { ForkSidebarPageButton } from "../ForkSidebarPageButton";
+import {
+	type ForkSidebarButtonVariant,
+	ForkSidebarPageButton,
+} from "../ForkSidebarPageButton";
 
 /** Opens the flows, with how many of them need the user. */
 export function ForkFlowsSidebarButton({
 	variant,
 }: {
-	variant: "icon" | "row";
+	variant: ForkSidebarButtonVariant;
 }) {
 	const { t } = useLingui();
 	const navigate = useNavigate();

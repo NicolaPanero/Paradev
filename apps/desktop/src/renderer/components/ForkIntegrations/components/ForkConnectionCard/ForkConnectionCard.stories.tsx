@@ -94,3 +94,18 @@ export const JiraOpenToAgents: Story = {
 	args: { provider: "jira" },
 	parameters: { connections: [{ ...jira, agentAccess: true }] },
 };
+
+export const BitbucketConnected: Story = {
+	args: { provider: "bitbucket" },
+	parameters: {
+		connections: [
+			{
+				...jira,
+				id: "bitbucket",
+				provider: "bitbucket",
+				label: "Bitbucket",
+				site: null,
+			},
+		],
+	},
+};

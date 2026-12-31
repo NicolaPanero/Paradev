@@ -33,19 +33,23 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
+				"Ask the agent of any chat to move it to another agent, create a bot, a flow or a schedule, open a pull request or find an old chat.",
+		}),
+		t({
+			message:
+				"Automations can run many times a day, at other times on other days, or every few minutes or hours.",
+		}),
+		t({
+			message:
+				"The app is faster: long chats open sooner, and it no longer stops while it reads Bitbucket, Jira and Sentry.",
+		}),
+		t({
+			message:
 				"Paradev 2.2.0 is included: preview HTML files and filter archived workspaces.",
 		}),
 		t({
 			message:
 				"When a chat stops, your phone shows why. Continue it there, change the model or move it to another account.",
-		}),
-		t({
-			message:
-				"The model menu shows where Claude compacts a chat on its own. You can set that point in tokens.",
-		}),
-		t({
-			message:
-				"Claude saves and compacts chats again in projects that came from a restored backup.",
 		}),
 	];
 	const notice: DesktopNotice = {

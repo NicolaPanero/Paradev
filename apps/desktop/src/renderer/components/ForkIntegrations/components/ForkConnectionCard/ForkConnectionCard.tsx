@@ -24,8 +24,8 @@ import { GitHubCliDialog } from "renderer/routes/_authenticated/components/GitHu
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { useForkGithubDiscovery } from "../../hooks/useForkGithubDiscovery";
 import { ForkJiraAutomations } from "../ForkJiraAutomations";
+import { ForkAgentAccess } from "./components/ForkAgentAccess";
 import { ForkGithubCliSetup } from "./components/ForkGithubCliSetup";
-import { ForkJiraAgentAccess } from "./components/ForkJiraAgentAccess";
 import { ForkJiraStatusMapping } from "./components/ForkJiraStatusMapping";
 import { ForkSentryTokenFields } from "./components/ForkSentryTokenFields";
 import { FORK_PROVIDER_CARDS } from "./constants";
@@ -248,7 +248,7 @@ export function ForkConnectionCard({
 							) : gh.data?.authenticated ? (
 								<Trans>Use local GitHub account</Trans>
 							) : gh.data?.installed ? (
-								<Trans>Connect GitHub repositories</Trans>
+								<Trans>Connect</Trans>
 							) : (
 								<Trans>Install GitHub CLI</Trans>
 							)}
@@ -452,14 +452,13 @@ export function ForkConnectionCard({
 					</div>
 				</form>
 			)}
-			{provider === "jira" &&
-				current?.enabled &&
-				(data?.version ?? 0) >= 15 && (
-					<ForkJiraAgentAccess
-						key={`agents-${current.id}`}
-						connection={current}
-					/>
-				)}
+			{current && (
+				<ForkAgentAccess
+					key={`agents-${current.id}`}
+					connection={current}
+					hostVersion={data?.version ?? 0}
+				/>
+			)}
 			{provider === "jira" &&
 				current?.enabled &&
 				(data?.version ?? 0) >= 8 &&
@@ -477,7 +476,7 @@ export function ForkConnectionCard({
 			{confirmation && (
 				<div className="mt-4 space-y-3 rounded-lg border bg-muted/20 p-4 text-sm sm:ml-13">
 					<p>
-						<Trans>Disconnect this account from Superset?</Trans>
+						<Trans>Disconnect this account from Paradev++?</Trans>
 					</p>
 					{current?.mode === "system" && (
 						<label className="flex items-center gap-2 text-xs">

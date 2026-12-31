@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@superset/ui/button";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Bot, Check } from "lucide-react";
+import { ArrowRight, Check, Workflow } from "lucide-react";
 import { useForkConnections } from "../../../../hooks/useForkConnections";
 import { useForkFlowRuns } from "../../../../hooks/useForkFlowRuns";
 import { ForkRunGroups } from "../../../ForkAutomationRuns/components/ForkRunGroups";
@@ -19,8 +19,8 @@ export function ForkTodayActivity() {
 	const waiting = (flows.data ?? []).filter(forkFlowNeedsUser);
 	return (
 		<ForkTodayPanel
-			icon={Bot}
-			title={<Trans>Automations</Trans>}
+			icon={Workflow}
+			title={<Trans>Flows</Trans>}
 			actions={
 				flows.supported && (
 					<Button asChild size="sm" variant="ghost">

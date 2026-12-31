@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useFormat } from "@superset/i18n/react";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -11,6 +12,7 @@ import {
 	Sun,
 } from "lucide-react";
 import { useState } from "react";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { ForkTodayActivity } from "./components/ForkTodayActivity";
 import { ForkTodayPanel } from "./components/ForkTodayPanel";
@@ -82,7 +84,8 @@ export function ForkToday() {
 						disabled={refreshing}
 						onClick={() => void reload()}
 					>
-						<RefreshCw
+						<SpinningIcon
+							icon={RefreshCw}
 							className={refreshing ? "size-3.5 animate-spin" : "size-3.5"}
 							aria-hidden
 						/>
@@ -141,7 +144,11 @@ export function ForkToday() {
 						</div>
 						{isPending ? (
 							<div className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-								<Loader2 className="size-4 animate-spin" aria-hidden />
+								<SpinningIcon
+									icon={Loader2}
+									className="size-4 animate-spin"
+									aria-hidden
+								/>
 								<Trans>Loading...</Trans>
 							</div>
 						) : error ? (
@@ -167,8 +174,8 @@ export function ForkToday() {
 									<Trans>Connect Jira to see tasks without worklogs.</Trans>
 								</p>
 								<Button variant="outline" size="sm" asChild>
-									<Link to="/settings/fork">
-										<Trans>Fork Settings</Trans>
+									<Link {...FORK_CONNECTIONS_SETTINGS}>
+										<Trans>Connect Jira</Trans>
 									</Link>
 								</Button>
 							</div>

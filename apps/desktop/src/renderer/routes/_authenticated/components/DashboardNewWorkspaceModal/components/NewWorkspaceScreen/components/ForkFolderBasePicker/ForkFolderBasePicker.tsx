@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { formatNumber } from "@superset/i18n/format";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@superset/ui/popover";
 import { cn } from "@superset/ui/utils";
@@ -21,6 +22,7 @@ type Bases = ReturnType<typeof useForkFolderBases>;
 const ALL_REPOSITORIES = "all-repositories";
 const NO_FOLDERS: NonNullable<Bases["query"]["data"]> = [];
 
+/** For a project of more repositories; the official picker is enough for one. */
 export function ForkFolderBasePicker({ bases }: { bases: Bases }) {
 	const { t } = useLingui();
 	const { selection, setSelection, query } = bases;
@@ -47,7 +49,7 @@ export function ForkFolderBasePicker({ bases }: { bases: Bases }) {
 	const folder = folders.find(({ id }) => id === target);
 	const editing = !query.isError && (allFolders || !!folder);
 	const selectionCount = Object.keys(selection).length;
-	const pickerLabel = t({ message: "Origin branches" });
+	const pickerLabel = t({ message: "Branch per repository" });
 	const allLabel = t({ message: "All repositories" });
 	const defaultBranch = (id: string) =>
 		id === "primary"
@@ -86,6 +88,7 @@ export function ForkFolderBasePicker({ bases }: { bases: Bases }) {
 		setTarget(null);
 	}
 
+	if (folders.length < 2 && !query.isError) return null;
 	return (
 		<Popover open={open} onOpenChange={changeOpen}>
 			<PopoverTrigger asChild>
@@ -247,7 +250,8 @@ export function ForkFolderBasePicker({ bases }: { bases: Bases }) {
 							disabled={query.isFetching}
 							onClick={() => void bases.refresh()}
 						>
-							<RotateCw
+							<SpinningIcon
+								icon={RotateCw}
 								className={cn(
 									"size-3.5",
 									query.isFetching && "motion-safe:animate-spin",

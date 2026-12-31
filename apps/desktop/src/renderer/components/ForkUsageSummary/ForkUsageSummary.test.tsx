@@ -166,3 +166,16 @@ test("the compact view shows the session and weekly bars side by side", () => {
 	expect(view.container.textContent).toContain("5h");
 	expect(view.container.textContent).toContain("7d");
 });
+test("a limited reading says when it is tried again, not when the quota resets", () => {
+	const view = render(
+		<ForkUsageSummary
+			account={account({
+				status: "unavailable",
+				windows: [],
+				retryAt: new Date(Date.now() + 49 * 60_000),
+			})}
+		/>,
+	);
+	expect(view.container.textContent).toContain("Next check at");
+	expect(view.container.textContent).not.toContain("Resets in");
+});

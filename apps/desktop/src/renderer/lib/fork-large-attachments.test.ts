@@ -15,7 +15,7 @@ import {
 } from "./fork-large-attachments";
 
 const LOCAL = "http://127.0.0.1:4000";
-const REMOTE = "https://dev.example.ts.net";
+const REMOTE = "https://host.example.com";
 const CHUNK = 4;
 
 /** Ten real bytes that say they are over the limit until the first piece is read. */
