@@ -1,3 +1,4 @@
 export default {
-	description: "What a bot can do from its own chat (Paradev++)",
+	description:
+		"Create and manage the bots of this computer, and what a bot does from its own chat (Paradev++)",
 };

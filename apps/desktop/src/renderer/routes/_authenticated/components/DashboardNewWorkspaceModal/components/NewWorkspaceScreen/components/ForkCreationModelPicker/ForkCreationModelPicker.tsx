@@ -16,7 +16,6 @@ import {
 	ForkUltracodeMark,
 	ForkUltracodeToggle,
 } from "renderer/components/ForkUltracodeToggle";
-import type { useAgentModelCatalog } from "renderer/hooks/useAgentModelCatalog";
 import type { useForkModelCatalog } from "renderer/hooks/useForkModelCatalog";
 import {
 	agentChoices,
@@ -29,6 +28,7 @@ import {
 	type AgentSwitcher,
 	ModelPicker,
 } from "renderer/routes/_authenticated/components/AgentComposer/components/ModelPicker";
+import type { AgentChoice } from "renderer/routes/_authenticated/components/AgentComposer/components/ModelPicker/types";
 import {
 	MENU_PANEL_CLASS,
 	MENU_ROW_CLASS,
@@ -43,7 +43,7 @@ const NO_AGENT = "none";
 export function ForkCreationModelPicker({
 	agents,
 	catalog,
-	catalogs,
+	runtimeChoices,
 	selectedAgent,
 	onSelectAgent,
 	selection,
@@ -59,7 +59,7 @@ export function ForkCreationModelPicker({
 		ReturnType<typeof useForkModelCatalog>,
 		"configOptions" | "supportsCursorContext" | "isFetching" | "isError"
 	> & { refetch?: () => void };
-	catalogs?: ReturnType<typeof useAgentModelCatalog>;
+	runtimeChoices?: readonly AgentChoice[];
 	selectedAgent: string;
 	onSelectAgent: (agentId: string) => void;
 	selection: ForkLaunchSelection;
@@ -70,7 +70,7 @@ export function ForkCreationModelPicker({
 		panelClassName: string,
 	) => ReactNode;
 	fullWidth?: boolean;
-	autoCompact?: Omit<ForkAutoCompactTarget, "agent">;
+	autoCompact?: Omit<ForkAutoCompactTarget, "agent" | "model">;
 	/** Left out where the agent does not open as a chat. */
 	ultracode?: { on: boolean; onChange: (on: boolean) => void };
 }) {
@@ -85,8 +85,10 @@ export function ForkCreationModelPicker({
 				isDark,
 				{ [selectedAgent]: models ?? [] },
 			).map((choice) => {
-				const runtime = catalogs?.[choice.presetId];
-				return runtime
+				const runtime = runtimeChoices?.find(
+					(entry) => entry.presetId === choice.presetId,
+				);
+				return runtime?.catalogKey
 					? {
 							...choice,
 							models:
@@ -94,12 +96,12 @@ export function ForkCreationModelPicker({
 									? choice.models
 									: runtime.models,
 							loading: runtime.loading,
-							onLoad: runtime.load,
-							catalogKey: runtime.key,
+							onLoad: runtime.onLoad,
+							catalogKey: runtime.catalogKey,
 						}
 					: choice;
 			}),
-		[agents, isDark, selectedAgent, models, catalogs],
+		[agents, isDark, selectedAgent, models, runtimeChoices],
 	);
 	const current = agents.find((agent) => agent.id === selectedAgent);
 	const ultracodeLabel =
@@ -172,7 +174,11 @@ export function ForkCreationModelPicker({
 						{autoCompact?.hostUrl && (
 							<ForkAutoCompactMenu
 								key={selectedAgent}
-								target={{ ...autoCompact, agent: selectedAgent }}
+								target={{
+									...autoCompact,
+									agent: selectedAgent,
+									model: selectedModel,
+								}}
 							/>
 						)}
 					</>

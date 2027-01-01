@@ -219,7 +219,7 @@ test("without Homebrew, the missing CLI flow opens the guide and checks a manual
 		expect(view.queryByRole("dialog")).toBeNull();
 		setGhInstalled(true);
 		fireEvent.click(view.getByRole("button", { name: "Check again" }));
-		await view.findByRole("button", { name: "Connect GitHub repositories" });
+		await view.findByRole("button", { name: "Connect" });
 		expect(view.queryByText("GitHub CLI (gh) is not installed.")).toBeNull();
 		expect(calls).toEqual({ enable: 0, verify: 0 });
 	} finally {

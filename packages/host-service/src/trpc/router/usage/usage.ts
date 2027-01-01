@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 import { MAX_BACKFILL_DAYS } from "@superset/trpc/leaderboard-periods";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { forkChatLogins } from "../../../chat-v3/forkRelaunchAccount";
 import type { HostDb } from "../../../db/index";
 import { projects, workspaces } from "../../../db/schema";
 import { WorkerPoolUnavailableError } from "../../../workers/host-worker-pool";
@@ -49,6 +50,11 @@ import {
 	provisionClaudeAccount,
 	provisionCodexAccount,
 } from "./account-provisioning";
+import {
+	chatAccounts,
+	limitedChatInput,
+	switchChatAccount,
+} from "./chat-accounts";
 import {
 	readClaudeLoginFingerprint,
 	readClaudeLoginState,
@@ -181,8 +187,42 @@ export const leaderboardPayloadInput = z.object({
 	days: z.number().int().min(1).max(MAX_BACKFILL_DAYS),
 });
 
+async function selectLocalAccount(
+	ctx: { db: HostDb; organizationId: string },
+	agent: "claude" | "codex",
+	selection: string | null,
+) {
+	setDefaultAccountSelection(ctx.db, agent, selection);
+	moveAccountToFront(agent, localOrderKey(selection));
+	await makeLocalDefault(agent, ctx.organizationId);
+	// A profile dir is a whole config root, not just a login: without
+	// provisioning, agents launched there lose the user's skills,
+	// plugins, MCP servers and settings along with Superset's lifecycle
+	// hooks — and, for Claude, the shared session history. Best-effort —
+	// a failed share must not undo the switch, and provisioning retries
+	// on the next switch and at host boot.
+	if (selection !== null) await provisionAccount(agent, selection);
+}
+
 export const usageRouter = router({
 	...forkUsageProcedures,
+	chatAccounts: queryProcedure
+		.meta({ timeoutMs: 20000 })
+		.input(limitedChatInput)
+		.query(({ ctx, input }) =>
+			chatAccounts(ctx, input, () => forkChatLogins(ctx, input)),
+		),
+	switchChatAccount: protectedProcedure
+		.input(limitedChatInput.extend({ key: z.string().min(1) }))
+		.mutation(({ ctx, input }) =>
+			switchChatAccount(
+				ctx,
+				input,
+				() => forkChatLogins(ctx, input),
+				(agent, selection) => selectLocalAccount(ctx, agent, selection),
+			),
+		),
+
 	addLocalClaudeToken: protectedProcedure
 		.input(localClaudeTokenInput)
 		.mutation(async ({ ctx, input }) => {
@@ -385,29 +425,7 @@ export const usageRouter = router({
 					});
 				}
 			}
-			setDefaultAccountSelection(ctx.db, input.agent, input.selection);
-			moveAccountToFront(input.agent, localOrderKey(input.selection));
-			await makeLocalDefault(input.agent, ctx.organizationId);
-			// A profile dir is a whole config root, not just a login: without
-			// provisioning, agents launched there lose the user's skills,
-			// plugins, MCP servers and settings along with Superset's lifecycle
-			// hooks — and, for Claude, the shared session history. Best-effort —
-			// a failed share must not undo the switch, and provisioning retries
-			// on the next switch and at host boot.
-			if (input.selection !== null) {
-				try {
-					await (input.agent === "claude"
-						? provisionClaudeAccount(input.selection)
-						: provisionCodexAccount(input.selection));
-				} catch (error) {
-					console.warn(
-						"[host-service] provisioning an account failed, continuing (agent, selection):",
-						input.agent,
-						input.selection,
-						error,
-					);
-				}
-			}
+			await selectLocalAccount(ctx, input.agent, input.selection);
 			return { success: true as const };
 		}),
 
@@ -419,6 +437,7 @@ export const usageRouter = router({
 						z.object({
 							agent: z.enum(ORDERED_AGENTS),
 							key: z.string().max(4096).refine(isOrderKey),
+							localKey: z.string().max(4096).startsWith("local:").optional(),
 						}),
 					)
 					.max(500),

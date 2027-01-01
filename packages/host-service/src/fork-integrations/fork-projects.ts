@@ -2,10 +2,15 @@ import {
 	type ForkRepositoryRef,
 	parseForkRemote,
 } from "@superset/shared/fork-integrations";
-import { eq } from "drizzle-orm";
-import { forkIntegrationBindings } from "../db/fork-schema";
+import { and, eq } from "drizzle-orm";
+import {
+	forkIntegrationBindings,
+	forkWorkspacePullRequests,
+} from "../db/fork-schema";
 import { projects } from "../db/schema";
 import type { HostServiceContext } from "../types";
+import { forkReadWorkspaceBranch } from "../workspaces/fork-sync-workspace-branch";
+import { forkServices } from "./fork-services";
 
 export interface ForkScmProject {
 	projectId: string;
@@ -59,4 +64,40 @@ export async function forkScmProjects(
 			}),
 	);
 	return rows.filter((p): p is ForkScmProject => p !== null);
+}
+
+/** The repository of a workspace, with the account that the app uses for it. */
+export async function forkWorkspaceRepository(
+	ctx: HostServiceContext,
+	workspaceId: string,
+) {
+	const workspace = await forkReadWorkspaceBranch(ctx, workspaceId);
+	const linked =
+		ctx.db
+			.select()
+			.from(forkWorkspacePullRequests)
+			.where(
+				and(
+					eq(forkWorkspacePullRequests.scope, ctx.organizationId),
+					eq(forkWorkspacePullRequests.workspaceId, workspaceId),
+				),
+			)
+			.get()?.pullRequest ?? null;
+	const project = workspace?.projectId
+		? (await forkScmProjects(ctx, [workspace.projectId]))[0]
+		: undefined;
+	const repository = project?.repository ?? null;
+	const candidates = forkServices(ctx)
+		.store.list()
+		.filter((c) => c.provider === repository?.provider && c.enabled);
+	return {
+		workspace,
+		linked,
+		repository,
+		remote: project?.remote ?? "origin",
+		connectionId:
+			project?.connectionId ??
+			candidates.find((c) => c.isDefault)?.id ??
+			(candidates.length === 1 ? candidates[0]?.id : undefined),
+	};
 }

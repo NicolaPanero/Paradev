@@ -1,6 +1,8 @@
 import { Trans } from "@lingui/react/macro";
-import type { ForkFlowAgent } from "@superset/shared/fork-integrations";
-import type { ForkFlowDraft } from "../../../../../../utils/forkFlowDraft";
+import type {
+	ForkFlowAgent,
+	ForkFlowDraft,
+} from "@superset/shared/fork-integrations";
 import { ForkJiraAutomationAgent } from "../../../../../ForkJiraAutomationAgent";
 import { ForkFlowAgentRow } from "./components/ForkFlowAgentRow";
 

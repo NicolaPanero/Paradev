@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ForkTask } from "@superset/shared/fork-integrations";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import {
 	Command,
@@ -135,7 +136,10 @@ export function ForkTaskWorkspacePicker({
 											)}
 										</span>
 										{link.isPending && link.variables === workspace.id ? (
-											<LuLoaderCircle className="size-3.5 animate-spin" />
+											<SpinningIcon
+												icon={LuLoaderCircle}
+												className="size-3.5 animate-spin"
+											/>
 										) : linked ? (
 											<LuCheck className="size-3.5" />
 										) : null}

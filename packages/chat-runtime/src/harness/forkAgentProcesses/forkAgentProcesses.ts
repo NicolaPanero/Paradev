@@ -93,7 +93,7 @@ export class ForkAgentProcesses {
 			() => void this.sample(),
 			options.sampleMs ?? SAMPLE_MS,
 		);
-		this.timer.unref?.();
+		(this.timer as { unref?: () => void }).unref?.();
 	}
 
 	private get enabled() {

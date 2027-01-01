@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { forkQueryProject } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { cn } from "@superset/ui/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +9,6 @@ import { required } from "../../../../utils/required";
 import type { ForkListedRule } from "../../types";
 import { FORK_AUTOMATION_SOURCES } from "../../utils/forkAutomationTemplates";
 import { forkFlowErrorText } from "../../utils/forkFlowErrorText";
-import { forkQueryProject } from "../../utils/forkQueryProject";
 import { ForkAutomationStatus } from "../ForkAutomationStatus";
 import { ForkConfirmButton } from "../ForkConfirmButton";
 import { ForkSourceIcon } from "../ForkSourceIcon";
@@ -184,7 +184,7 @@ export function ForkAutomationRuleCard({
 			)}
 			{change.error && (
 				<p role="alert" className="text-xs text-destructive">
-					{forkFlowErrorText(change.error.message)}
+					{forkFlowErrorText(change.error)}
 				</p>
 			)}
 			<div className="flex flex-wrap gap-1">

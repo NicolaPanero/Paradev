@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { ForkFlowDraft } from "@superset/shared/fork-integrations";
 import { Input } from "@superset/ui/input";
 import { useId } from "react";
-import type { ForkFlowDraft } from "../../../../../../utils/forkFlowDraft";
 import { FORK_SELECT } from "../../../../constants";
 import { ForkField } from "../../../ForkField";
 

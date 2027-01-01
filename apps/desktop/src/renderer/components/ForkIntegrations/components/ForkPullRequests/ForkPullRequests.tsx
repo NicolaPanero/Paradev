@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "renderer/routes/_authenticated/_dashboard/components/PageHeader";
 import { PullRequestListToggle } from "renderer/routes/_authenticated/_dashboard/pull-requests/components/PullRequestListToggle";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { required } from "../../utils/required";
 import { ForkProviderIcon } from "../ForkProviderIcon";
@@ -174,7 +175,7 @@ export function ForkPullRequests({
 							<Button
 								variant="outline"
 								size="sm"
-								onClick={() => void navigate({ to: "/settings/fork" })}
+								onClick={() => void navigate(FORK_CONNECTIONS_SETTINGS)}
 							>
 								<Trans>Connections</Trans>
 							</Button>

@@ -13,7 +13,7 @@ import type {
 export type AdapterEvent =
 	| { kind: "item"; item: Item; turnId: string }
 	| { kind: "delta"; delta: Delta }
-	| { kind: "turn"; turn: Turn }
+	| { kind: "turn"; turn: Turn; revision?: true }
 	| { kind: "session"; session: Partial<SessionState> };
 
 export type HarnessMcpServer =
@@ -57,7 +57,11 @@ export type HarnessStartOptions = ChatSelections & {
 	mcpServers?: HarnessMcpServer[];
 	forkEffort?: string;
 	/** `quiet` loads the agent's history without replaying it as items. */
-	resume?: { harnessSessionId: string; quiet?: boolean };
+	resume?: {
+		harnessSessionId: string;
+		quiet?: boolean;
+		requireHistory?: boolean;
+	};
 	strictResume?: boolean;
 	/**
 	 * Opens a copy of `harnessSessionId` that this session's own agent process
@@ -82,6 +86,7 @@ export interface HarnessAdapter {
 	start(options: HarnessStartOptions): AsyncIterable<AdapterEvent>;
 	prompt(content: UserContent[]): void;
 	cancelTurn(): void;
+	hasConfirmedModel?(modelId: string): boolean;
 	canSteer?(): boolean;
 	/** Resolves false when the agent did not accept the prompt, so the caller queues it. */
 	steer?(content: UserContent[]): Promise<boolean>;

@@ -56,7 +56,7 @@ export function AcpRecovery({
 				)}
 				{onResume && (
 					<Button onClick={onResume} size="sm">
-						<Trans>Resume</Trans>
+						<Trans>Retry recovery</Trans>
 					</Button>
 				)}
 				<Button onClick={onStartNew} size="sm" variant="secondary">

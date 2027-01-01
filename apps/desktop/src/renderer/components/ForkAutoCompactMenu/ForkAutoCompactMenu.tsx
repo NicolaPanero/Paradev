@@ -29,7 +29,9 @@ export function ForkAutoCompactMenu({
 	const { setting, mutation } = useForkAutoCompact(target, true);
 	if (!setting) return null;
 	const percent = setting.unit === "percent";
-	const min = setting.unit === "reserved" ? 0 : 1;
+	// An older host does not send the minimum.
+	const min = setting.min ?? (setting.unit === "reserved" ? 0 : 1);
+	const minimum = formatNumber(min);
 	const thresholdLabel =
 		setting.unit === "reserved"
 			? t({ message: "Reserved tokens" })
@@ -99,6 +101,11 @@ export function ForkAutoCompactMenu({
 							onChange={(event) => setDraft(event.target.value)}
 						/>
 						<p className="text-xs text-muted-foreground">
+							{min > 1 && (
+								<>
+									<Trans>Minimum {minimum} tokens.</Trans>{" "}
+								</>
+							)}
 							<Trans>Applies at the next agent launch.</Trans>
 						</p>
 						{mutation.isError && (

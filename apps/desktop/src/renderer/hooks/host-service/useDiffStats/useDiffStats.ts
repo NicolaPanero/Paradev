@@ -37,9 +37,13 @@ export function useDiffStats(
 	const { data: stats } = useQuery({
 		queryKey,
 		enabled: enabled && Boolean(workspaceId) && Boolean(hostUrl),
-		queryFn: () =>
+		queryFn: ({ signal }) =>
 			hostUrl
-				? forkFetchDiffStats(getHostServiceClientByUrl(hostUrl), workspaceId)
+				? forkFetchDiffStats(
+						getHostServiceClientByUrl(hostUrl),
+						workspaceId,
+						signal,
+					)
 				: null,
 		retry: (failureCount, error) =>
 			error instanceof TRPCClientError && error.data?.code === "TIMEOUT"

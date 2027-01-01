@@ -319,6 +319,7 @@ export function ModelPanel({
 					className={cn(
 						"grid size-5 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground/50 hover:text-foreground",
 						favorited && "text-amber-400 hover:text-amber-300",
+						!row.id && "invisible",
 					)}
 					onClick={(event) => {
 						event.preventDefault();

@@ -294,14 +294,16 @@ export function ChatPane({
 						launchSessionId: _launched,
 						...rest
 					} = latest.current;
-					latest.current = {
+					const resumed = {
 						...rest,
 						sessionId,
 						...(accountSelection
 							? { acpAccountSelection: accountSelection }
 							: {}),
-						...(pendingPrompt ? { pendingPrompt } : {}),
 					};
+					latest.current = pendingPrompt
+						? prependChatPrompts(resumed, [pendingPrompt])
+						: resumed;
 					ctx.actions.updateData(latest.current);
 				}}
 				onOpenDiff={openDiff}

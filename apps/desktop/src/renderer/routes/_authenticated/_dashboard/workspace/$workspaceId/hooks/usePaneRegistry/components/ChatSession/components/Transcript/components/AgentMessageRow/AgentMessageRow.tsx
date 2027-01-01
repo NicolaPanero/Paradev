@@ -1,31 +1,17 @@
 import type { AgentMessage } from "@superset/chat/protocol";
 import { isImageAttachment } from "@superset/chat/protocol";
-import type { ChatForkTarget } from "../../../../types";
 import { MarkdownView } from "../../../MarkdownView";
 import { AttachmentRail } from "../AttachmentRail";
-import { ForkMessageActions } from "../ForkMessageActions";
 import { useBlockFading } from "./hooks/useBlockFading";
 import { usePacedText } from "./hooks/usePacedText";
 
 export function AgentMessageRow({
-	canForkToWorktree = true,
-	lastReply,
 	item,
-	onFork,
-	canForkInWorkspace,
-	forkFromHere,
 	pagesShownEarlier,
 	text,
 }: {
 	item: AgentMessage;
 	text: string;
-	/** Absent when this agent cannot branch its own session. */
-	onFork?: ((target: ChatForkTarget, fromItemId: string) => void) | undefined;
-	/** False when there is no project to cut a worktree from. */
-	canForkInWorkspace?: boolean | undefined;
-	forkFromHere?: boolean | undefined;
-	canForkToWorktree?: boolean;
-	lastReply: boolean;
 	/** Slugs of the pages an earlier message of the turn already shows a card for. */
 	pagesShownEarlier?: string | undefined;
 }) {
@@ -38,9 +24,7 @@ export function AgentMessageRow({
 		.map((image) => ({ owner: item.id, image }));
 
 	return (
-		// Actions stay out of the way until the message is pointed at, and stay
-		// reachable by keyboard regardless.
-		<div className="group/message flex flex-col gap-1">
+		<div className="flex flex-col gap-1">
 			<div className="min-w-0" data-reply-id={item.id}>
 				<MarkdownView
 					className="text-foreground"
@@ -53,17 +37,6 @@ export function AgentMessageRow({
 				/>
 			</div>
 			{images.length > 0 && <AttachmentRail className="mt-1" images={images} />}
-			{lastReply && !streaming && (
-				<ForkMessageActions
-					canForkInWorkspace={canForkInWorkspace}
-					forkFromHere={forkFromHere}
-					item={item}
-					model={item.model}
-					text={text}
-					onFork={onFork}
-					canForkToWorktree={canForkToWorktree}
-				/>
-			)}
 		</div>
 	);
 }

@@ -10,7 +10,6 @@ import {
 } from "@superset/ui/dropdown-menu";
 import { toast } from "@superset/ui/sonner";
 import { Clipboard, Copy, FolderOpen } from "lucide-react";
-import { ForkLocalOnly } from "renderer/components/ForkLocalOnly";
 import { useCopyToClipboard } from "renderer/hooks/useCopyToClipboard";
 import { electronTrpcClient } from "renderer/lib/trpc-client";
 
@@ -66,13 +65,11 @@ export function PathActionsMenuItems({
 	if (menuType === "dropdown") {
 		return (
 			<>
-				<ForkLocalOnly>
-					<DropdownMenuItem onSelect={handleRevealInFinder}>
-						<FolderOpen />
-						<Trans>Reveal in Finder</Trans>
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-				</ForkLocalOnly>
+				<DropdownMenuItem onSelect={handleRevealInFinder}>
+					<FolderOpen />
+					<Trans>Reveal in Finder</Trans>
+				</DropdownMenuItem>
+				<DropdownMenuSeparator />
 				<DropdownMenuItem
 					onSelect={() =>
 						handleCopy(
@@ -107,13 +104,11 @@ export function PathActionsMenuItems({
 
 	return (
 		<>
-			<ForkLocalOnly>
-				<ContextMenuItem onSelect={handleRevealInFinder}>
-					<FolderOpen />
-					<Trans>Reveal in Finder</Trans>
-				</ContextMenuItem>
-				<ContextMenuSeparator />
-			</ForkLocalOnly>
+			<ContextMenuItem onSelect={handleRevealInFinder}>
+				<FolderOpen />
+				<Trans>Reveal in Finder</Trans>
+			</ContextMenuItem>
+			<ContextMenuSeparator />
 			<ContextMenuItem
 				onSelect={() =>
 					handleCopy(

@@ -1,10 +1,11 @@
 import { basename } from "node:path";
-import type {
-	ForkBot,
-	ForkBotDetail,
-	ForkBotEvent,
-	ForkBotState,
-	ForkBotWork,
+import {
+	type ForkBot,
+	type ForkBotDetail,
+	type ForkBotEvent,
+	type ForkBotState,
+	type ForkBotWork,
+	forkScheduleOf,
 } from "@superset/shared/fork-integrations";
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
 import { forkBotApprovals, forkBotEvents } from "../db/fork-schema";
@@ -174,6 +175,9 @@ function botView(
 				name: rule.name,
 				sourceKind: rule.sourceKind,
 				enabled: rule.enabled && !rule.pausedReason,
+				...(rule.sourceKind === "schedule"
+					? { schedule: forkScheduleOf(rule.sourceConfig) }
+					: {}),
 			})),
 		createdAt: bot.createdAt,
 	};

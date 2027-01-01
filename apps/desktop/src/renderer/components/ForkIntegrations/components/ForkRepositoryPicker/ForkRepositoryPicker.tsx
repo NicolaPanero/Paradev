@@ -19,6 +19,7 @@ import {
 	LuFolderGit2,
 	LuRefreshCw,
 } from "react-icons/lu";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { required } from "../../utils/required";
 import { ForkProviderIcon } from "../ForkProviderIcon";
@@ -244,7 +245,7 @@ export function ForkRepositoryPicker({
 								))}
 							</div>
 							<Link
-								to="/settings/fork"
+								{...FORK_CONNECTIONS_SETTINGS}
 								onClick={() => setOpen(false)}
 								className="flex-1 hover:text-foreground"
 							>

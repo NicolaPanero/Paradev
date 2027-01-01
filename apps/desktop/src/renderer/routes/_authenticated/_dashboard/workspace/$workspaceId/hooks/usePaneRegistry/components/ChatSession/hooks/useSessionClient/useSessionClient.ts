@@ -3,15 +3,13 @@ import type {
 	SessionClient,
 	StreamSocket,
 } from "@superset/chat/client";
-import {
-	chatTransportFromTrpc,
-	createSessionClient,
-} from "@superset/chat/client";
+import { createSessionClient } from "@superset/chat/client";
 import type { ChatRouter } from "@superset/chat-runtime";
 import { useWorkspaceClient } from "@superset/workspace-client";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { useEffect, useMemo } from "react";
 import { resolveHostServiceHeaders } from "renderer/lib/host-service-auth";
+import { forkChatTransport } from "./fork-chat-transport";
 
 export type ChatWiring = {
 	transport: ChatTransport;
@@ -21,11 +19,12 @@ export type ChatWiring = {
 
 /** The chat API of one host, which need not be the current workspace's. */
 export function chatTransportFor(hostUrl: string): ChatTransport {
-	return chatTransportFromTrpc(
+	return forkChatTransport(
 		createTRPCClient<ChatRouter>({
 			links: [
 				httpBatchLink({
 					url: `${hostUrl}/chat-v3/trpc`,
+					maxURLLength: 8_192,
 					headers: () => resolveHostServiceHeaders(hostUrl),
 					// Chromium keeps a 410 as fresh forever, so a cached answer from an asleep box would replace every later load.
 					fetch: (url, init) => fetch(url, { ...init, cache: "no-store" }),

@@ -189,6 +189,15 @@ const waiting = and(
 	eq(forkBotEvents.manual, false),
 );
 
+/** Whether an event of this automation still waits for its bot. */
+export function forkBotEventWaits(ctx: ForkBotCtx, ruleId: string): boolean {
+	return !!ctx.db
+		.select({ id: forkBotEvents.id })
+		.from(forkBotEvents)
+		.where(and(eq(forkBotEvents.ruleId, ruleId), waiting))
+		.get();
+}
+
 /** Cancels what waits of one automation, or of all the automations of a bot. */
 export function forkDropBotEvents(
 	ctx: ForkBotCtx,
@@ -447,6 +456,7 @@ export function forkBotRules(ctx: ForkBotCtx) {
 			enabled: forkJiraAutomations.enabled,
 			pausedReason: forkAutomationRuleOptions.pausedReason,
 			sourceKind: forkAutomationRuleOptions.sourceKind,
+			sourceConfig: forkAutomationRuleOptions.sourceConfig,
 			botId: forkAutomationRuleOptions.botId,
 		})
 		.from(forkJiraAutomations)

@@ -3,7 +3,11 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { parse as parseJsonc } from "jsonc-parser/lib/esm/main.js";
 import { parse as parseToml } from "smol-toml";
-import { autoCompactUnit, validAutoCompactValue } from "./fork-auto-compact";
+import { autoCompactRule } from "./fork-auto-compact";
+import {
+	applyClaudePercent,
+	claudeWindowThreshold,
+} from "./fork-claude-threshold";
 
 function object(value: unknown): Record<string, unknown> {
 	return value && typeof value === "object" && !Array.isArray(value)
@@ -30,17 +34,26 @@ function read(path: string, decode: (text: string) => unknown = JSON.parse) {
 	}
 }
 
+function claudeVariable(env: NodeJS.ProcessEnv, key: string): number | null {
+	const settings = read(
+		join(env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "settings.json"),
+	);
+	const value = Number(env[key] ?? object(settings.env)[key]);
+	return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+export function claudePercent(env: NodeJS.ProcessEnv): number | null {
+	const percent = claudeVariable(env, "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE");
+	return percent !== null && percent <= 100 ? percent : null;
+}
+
 function configuredValue(presetId: string, env: NodeJS.ProcessEnv) {
 	switch (presetId) {
 		case "claude": {
-			const key = "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE";
-			const settings = read(
-				join(
-					env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"),
-					"settings.json",
-				),
-			);
-			return env[key] ?? object(settings.env)[key];
+			const window = claudeVariable(env, "CLAUDE_CODE_AUTO_COMPACT_WINDOW");
+			return window === null
+				? undefined
+				: applyClaudePercent(claudeWindowThreshold(window), claudePercent(env));
 		}
 		case "grok": {
 			const key = "auto_compact_threshold_percent";
@@ -100,9 +113,15 @@ export function forkAutoCompactDefault(
 	presetId: string,
 	env: NodeJS.ProcessEnv,
 ): number | null {
-	const unit = autoCompactUnit(presetId);
+	const rule = autoCompactRule(presetId);
 	const configured = configuredValue(presetId, env);
 	const value =
 		typeof configured === "string" ? Number(configured) : configured;
-	return unit && validAutoCompactValue(unit, value) ? value : null;
+	return rule &&
+		typeof value === "number" &&
+		Number.isSafeInteger(value) &&
+		value >= Math.min(rule.min, 1) &&
+		(rule.unit !== "percent" || value <= 100)
+		? value
+		: null;
 }

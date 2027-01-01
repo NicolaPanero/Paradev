@@ -103,6 +103,7 @@ export const sessionStateSchema = z.looseObject({
 	queuePausedByLimit: z.boolean().optional(),
 	/** The queue was waiting when Paradev closed, and stays paused until someone resumes it. */
 	queuePausedByShutdown: z.boolean().optional(),
+	queuePausedByRecovery: z.boolean().optional(),
 	backgroundTasks: z.array(backgroundTaskSchema).optional(),
 	awaitingBackground: z.boolean().optional(),
 	/** Tokens in the agent's context window, from its latest usage report. */

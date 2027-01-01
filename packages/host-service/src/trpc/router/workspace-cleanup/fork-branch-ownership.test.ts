@@ -41,6 +41,7 @@ test("only proven new branches can be deleted; renamed and copied refs retain pr
 					repoPath: repo.repoPath,
 					branch: "imported",
 					workspaceId: "creator",
+					expectedHead: head,
 					gitEnv: {},
 				})
 			).deleted,
@@ -65,6 +66,7 @@ test("only proven new branches can be deleted; renamed and copied refs retain pr
 					repoPath: repo.repoPath,
 					branch: "renamed",
 					workspaceId: "other",
+					expectedHead: head,
 					gitEnv: {},
 				})
 			).deleted,
@@ -75,6 +77,7 @@ test("only proven new branches can be deleted; renamed and copied refs retain pr
 					repoPath: repo.repoPath,
 					branch: "renamed",
 					workspaceId: "creator",
+					expectedHead: head,
 					gitEnv: {},
 				})
 			).deleted,
@@ -108,6 +111,7 @@ test("a branch used by another worktree is preserved even after its owner is rem
 					repoPath: repo.repoPath,
 					branch: "owned",
 					workspaceId: "creator",
+					expectedHead: await repo.git.revparse(["owned"]),
 					gitEnv: {},
 				})
 			).deleted,

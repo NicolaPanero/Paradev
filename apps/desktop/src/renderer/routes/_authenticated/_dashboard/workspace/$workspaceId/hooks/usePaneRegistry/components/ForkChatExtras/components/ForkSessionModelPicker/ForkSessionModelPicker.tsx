@@ -269,6 +269,11 @@ export function ForkSessionModelPicker({
 									accountSelection: browsing
 										? catalogAccount.selection
 										: accountSelection,
+									model: browsing
+										? draft.modelId
+										: configOptions.find((o) => o.category === "model")
+												?.currentValue,
+									terminalId: browsing ? null : data.terminalId,
 								}}
 							/>
 						)}

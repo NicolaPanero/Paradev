@@ -11,6 +11,8 @@ import type { ChatDb } from "../../db";
 import { chatJournal, chatSessionsLocal } from "../../db";
 import {
 	insertSessionRow,
+	markSessionClosed,
+	markSessionOpen,
 	readSessionRow,
 	removeSessionRow,
 	setHarnessSessionId,
@@ -27,6 +29,11 @@ import {
 } from "../strandedEvents";
 import { keepLatestSessionEvent } from "./fork-session-prune";
 import { keepSettledToolCall } from "./fork-tool-call-prune";
+
+export type SessionHandoff = {
+	sourceSessionId: string;
+	launchTerminalId: string;
+};
 
 export type OpenedSession = {
 	sessionId: string;
@@ -103,7 +110,11 @@ export class ChatJournal {
 		return this.appendEnvelope(sessionId, event).cursor;
 	}
 
-	appendEnvelope(sessionId: string, event: DurableEvent): DurableEnvelope {
+	appendEnvelope(
+		sessionId: string,
+		event: DurableEvent,
+		handoff?: SessionHandoff,
+	): DurableEnvelope {
 		const parsed = durableEventSchema.parse(event);
 		const cache = this.cacheFor(sessionId);
 		const seq = cache.lastSeq + 1;
@@ -141,6 +152,10 @@ export class ChatJournal {
 				queuedCount: next.queuedItemIds.size,
 				updatedAt: ts,
 			});
+			if (handoff) {
+				markSessionClosed(this.db, handoff.sourceSessionId, ts);
+				markSessionOpen(this.db, sessionId, handoff.launchTerminalId);
+			}
 		});
 
 		cache.lastSeq = seq;
@@ -148,7 +163,7 @@ export class ChatJournal {
 		cache.title = next.title;
 		cache.harnessSessionId = next.harnessSessionId;
 		cache.queuedItemIds = next.queuedItemIds;
-		if (listingChanged) this.notify(sessionId, cache.scopeId, ts);
+		if (listingChanged || handoff) this.notify(sessionId, cache.scopeId, ts);
 
 		const envelope: DurableEnvelope = {
 			v: 1,

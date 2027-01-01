@@ -1,11 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-	createMemoryHistory,
-	createRootRoute,
-	createRouter,
-	RouterContextProvider,
-} from "@tanstack/react-router";
+import { StoryRouter } from "renderer/lib/storybook/StoryRouter";
 import { expect, within } from "storybook/test";
 import { ForkTodayReviews } from "./ForkTodayReviews";
 
@@ -26,16 +21,11 @@ const meta = {
 	decorators: [
 		(Story, { parameters }) => (
 			<QueryClientProvider client={client(parameters.warnings)}>
-				<RouterContextProvider
-					router={createRouter({
-						routeTree: createRootRoute(),
-						history: createMemoryHistory(),
-					})}
-				>
+				<StoryRouter>
 					<div className="max-w-xl">
 						<Story />
 					</div>
-				</RouterContextProvider>
+				</StoryRouter>
 			</QueryClientProvider>
 		),
 	],

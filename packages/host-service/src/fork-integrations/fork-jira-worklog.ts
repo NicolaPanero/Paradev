@@ -300,7 +300,7 @@ async function forkAddJiraWorklogOnce(
 		throw new TRPCError({
 			code: "TIMEOUT",
 			message:
-				"Jira did not confirm the worklog. Try again: Superset checks Jira first and does not log the time twice.",
+				"Jira did not confirm the worklog. Try again: Paradev++ checks Jira first and does not log the time twice.",
 		});
 	}
 }

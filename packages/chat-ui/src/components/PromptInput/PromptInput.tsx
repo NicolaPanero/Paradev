@@ -46,6 +46,7 @@ export function PromptInput({
 	mentionProviders,
 	commands,
 	dictation,
+	dictationSendTarget,
 	status = "ready",
 	toolbar,
 	toolbarEnd,
@@ -89,6 +90,7 @@ export function PromptInput({
 						mentionProviders={mentionProviders}
 						commands={commands}
 						dictation={dictation}
+						dictationSendTarget={dictationSendTarget}
 						status={status}
 						toolbar={toolbar}
 						toolbarEnd={toolbarEnd}

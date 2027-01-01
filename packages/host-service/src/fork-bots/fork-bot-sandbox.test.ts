@@ -30,8 +30,10 @@ import { ACP_HARNESSES, type AcpHarness } from "../chat-v3/acpCatalogue";
 import { acpHarnessFactory } from "../chat-v3/acpHarnesses";
 import type { AcpLaunch } from "../chat-v3/acpLaunch";
 import { forkMoveWorkspaceChat } from "../chat-v3/forkMoveChatSession";
+import { forkChatLogins } from "../chat-v3/forkRelaunchAccount";
 import { forkBots, forkBotWork } from "../db/fork-schema";
 import { projects } from "../db/schema";
+import type { HostServiceContext } from "../types";
 import {
 	forkAssertBotAccount,
 	forkBotSandbox,
@@ -309,6 +311,23 @@ onMac("a chat whose token ended says it, and its client stops", async () => {
 	expect(chat.dispose).toHaveBeenCalledTimes(1);
 });
 
+test("an account that is not authorized is not told to sign in from a terminal", async () => {
+	const { f, said, open } = chatOf("developer");
+	cleanup.push(f.dispose);
+	const notice = {
+		id: "notice",
+		kind: "notice" as const,
+		noticeKind: "error" as const,
+		startedAtMs: 1,
+	};
+	const text =
+		"Authorize the account.. Sign in to the agent in a terminal, then reopen this chat.";
+	said.push({ kind: "item", turnId: "1", item: { ...notice, text } });
+	expect((await open())[1]).toMatchObject({
+		item: { text: "Authorize the account." },
+	});
+});
+
 test("a protected chat gets none of the user's servers and folders, and has one mode", async () => {
 	const { f, sandbox, adapter, started, modes, open } = chatOf("developer");
 	cleanup.push(f.dispose);
@@ -425,6 +444,25 @@ test("a protected chat refuses an account that it cannot use before it closes", 
 		forkAssertBotAccount(f.db, workspaceId, "claude", browserLogin);
 	await expect(check("home")).rejects.toThrow("signed out");
 	await check("other");
+	const limited = (scopeId: string, key?: string) =>
+		forkChatLogins(
+			{
+				db: f.db,
+				runtime: {
+					chat: () => ({
+						live: {
+							get: () => ({ scopeId, state: { harness: "claude-acp" } }),
+						},
+					}),
+				},
+			} as unknown as HostServiceContext,
+			{ sessionId: "limited", key },
+			async () => [],
+		);
+	const key = `local:${browserLogin}`;
+	await expect(limited("home", key)).rejects.toThrow("signed out");
+	expect(await limited("home")).toEqual([]);
+	expect(await limited("other", key)).toEqual([]);
 });
 
 test("the history of a protected chat stays in its home when the account changes", async () => {

@@ -5,7 +5,7 @@ export type ForkCheckpointSchedule = (
 
 const defaultSchedule: ForkCheckpointSchedule = (callback, delayMs) => {
 	const timer = setTimeout(callback, delayMs);
-	timer.unref?.();
+	(timer as { unref?: () => void }).unref?.();
 	return () => clearTimeout(timer);
 };
 

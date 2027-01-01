@@ -6,6 +6,7 @@ import { isLocalPathText, pathFileName } from "renderer/lib/pathText";
 import { useIsInsideChatLink } from "../../providers/ChatLinkProvider";
 import { useChatPaneActions } from "../../providers/ChatPaneActionsProvider";
 import { useMessageFolders } from "../../providers/ForkMessageFoldersProvider";
+import { sandboxWorkspaceSource } from "../../utils/workspaceSource";
 import { FileLinkMenu } from "../FileLinkMenu";
 
 const PlainInlineCode = chatMarkdownComponents.inlineCode;
@@ -34,13 +35,15 @@ export function ChatInlineCode(props: ComponentProps<typeof PlainInlineCode>) {
 	}
 
 	const { node: _node, className, children, ...rest } = props;
-	const openable = openLink !== undefined && isLocalPathText(text);
+	const source = sandboxWorkspaceSource(text);
+	const openable =
+		openLink !== undefined && source !== null && isLocalPathText(source);
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		if (event.key !== "Enter" && event.key !== " ") return;
+		if (!source || (event.key !== "Enter" && event.key !== " ")) return;
 		event.preventDefault();
 		const { left, bottom } = event.currentTarget.getBoundingClientRect();
 		openLink?.(
-			text,
+			source,
 			{
 				metaKey: event.metaKey,
 				ctrlKey: event.ctrlKey,
@@ -64,7 +67,7 @@ export function ChatInlineCode(props: ComponentProps<typeof PlainInlineCode>) {
 				? {
 						role: "link",
 						tabIndex: 0,
-						onClick: (event) => openLink(text, event, undefined, { folders }),
+						onClick: (event) => openLink(source, event, undefined, { folders }),
 						onKeyDown,
 					}
 				: {})}
@@ -73,5 +76,9 @@ export function ChatInlineCode(props: ComponentProps<typeof PlainInlineCode>) {
 			{children}
 		</code>
 	);
-	return openable ? <FileLinkMenu reference={text}>{chip}</FileLinkMenu> : chip;
+	return openable ? (
+		<FileLinkMenu reference={source}>{chip}</FileLinkMenu>
+	) : (
+		chip
+	);
 }

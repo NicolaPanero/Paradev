@@ -62,6 +62,7 @@ import { syncPersistedStoreAcrossWindows } from "renderer/stores/syncPersistedSt
 import { MOCK_ORG_ID, NOTIFICATION_EVENTS } from "shared/constants";
 import { ChatsStoreBridge } from "./_dashboard/chats/components/ChatsStoreBridge";
 import { AgentHooks } from "./components/AgentHooks";
+import { BrowserWorkspaceCleanup } from "./components/BrowserWorkspaceCleanup";
 import { DockBadgeController } from "./components/DockBadgeController";
 import { FileAutoSave } from "./components/FileAutoSave";
 import { FileMenuListener } from "./components/FileMenuListener";
@@ -309,6 +310,7 @@ function AuthenticatedLayout() {
 					    include them as hosts. */}
 					<SandboxAccessProvider>
 						<HostWorkspacesProvider>
+							<BrowserWorkspaceCleanup />
 							<TagFolderWorkspacesProvider>
 								<WorkerPoolContextProvider
 									poolOptions={PIERRE_POOL_OPTIONS}

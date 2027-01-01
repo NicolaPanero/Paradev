@@ -1,9 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { ForkConnection } from "@superset/shared/fork-integrations";
+import type {
+	ForkConnection,
+	ForkFlowDraft,
+} from "@superset/shared/fork-integrations";
 import { useCallback, useId } from "react";
 import type { ForkJiraTaskFilters } from "../../../../../ForkJiraTasks/fork-jira-query";
 import { ForkSentryFilters } from "../../../../../ForkSentryFilters";
-import type { ForkFlowDraft } from "../../../../utils/forkFlowDraft";
 import { FORK_SELECT } from "../../constants";
 import { ForkField } from "../ForkField";
 import { ForkConnectFirst } from "./components/ForkConnectFirst";

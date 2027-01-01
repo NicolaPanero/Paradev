@@ -1,11 +1,9 @@
+import type { ForkAutomationSourceKind } from "@superset/shared/fork-integrations";
 import {
 	type ForkTasksSearch,
 	forkTasksSearch,
 } from "../../../../utils/forkRouteSearch";
-import {
-	FORK_AUTOMATION_SOURCES,
-	type ForkAutomationSourceKind,
-} from "../forkAutomationTemplates";
+import { FORK_AUTOMATION_SOURCES } from "../forkAutomationTemplates";
 
 const TABS = ["activity", "flows", "history", "settings"] as const;
 export type ForkFlowsTab = (typeof TABS)[number];

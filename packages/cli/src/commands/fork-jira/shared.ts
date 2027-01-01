@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
-import { boolean, CLIError, positional, string } from "@superset/cli-framework";
+import { boolean, positional, string } from "@superset/cli-framework";
 import { readPublicEnv } from "@superset/shared/public-env";
 import type { CliContext } from "../../lib/command";
 import { resolveHostClient } from "../../lib/resolve-host-client";
+
+export { readFields, readText } from "../../lib/fork/read-text";
 
 export const issueArg = positional("issue")
 	.required()
@@ -33,33 +34,6 @@ export async function jiraHost(
 				options.workspace ?? readPublicEnv("WORKSPACE_ID") ?? undefined,
 		},
 	};
-}
-
-/** Text from an option, from a file, or from stdin when the file is `-`. */
-export function readText(
-	text: string | null | undefined,
-	file: string | null | undefined,
-): string | undefined {
-	if (text != null) return text;
-	if (file == null) return undefined;
-	return readFileSync(file === "-" ? 0 : file, "utf-8");
-}
-
-export function readFields(
-	entries: string[] | null | undefined,
-): Record<string, string> | undefined {
-	if (!entries?.length) return undefined;
-	return Object.fromEntries(
-		entries.map((entry) => {
-			const split = entry.indexOf("=");
-			if (split < 1)
-				throw new CLIError(
-					`"${entry}" is not a field`,
-					'Pass --field "Name=Value"',
-				);
-			return [entry.slice(0, split).trim(), entry.slice(split + 1)];
-		}),
-	);
 }
 
 export const issueLine = (issue: {

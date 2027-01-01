@@ -18,6 +18,7 @@ import { startInFullAccess } from "./forkFullAccessStart";
 import { forkGeminiAuthMethod } from "./forkGeminiAuth";
 import { forkGrokAuthMethod } from "./forkGrokAuth";
 import { forkQuotaRecoveryHarness } from "./forkQuotaRecoveryHarness";
+import { withForkRelaunchAccount } from "./forkRelaunchAccount";
 
 export function acpHarnessFactory(
 	harness: string,
@@ -36,7 +37,8 @@ export function acpHarnessFactory(
 			? getAgentModelSupport(preset)?.defaultModel
 			: undefined;
 
-	return (options) => {
+	return (requested) => {
+		const options = withForkRelaunchAccount(requested);
 		const sandbox = discovery ? null : forkBotSandbox(db, options);
 		const entry = sandbox?.entry(config) ?? config;
 		return forkQuotaRecoveryHarness(
@@ -52,6 +54,7 @@ export function acpHarnessFactory(
 						? { startupTimeoutMs: discovery.startupTimeoutMs }
 						: {}),
 					replanFromModeId: entry.replanFromModeId,
+					startModelMeta: entry.startModelMeta,
 					forkAtMessage: entry.forkAtMessage === true,
 					forkCursorModelSelection: harness === "cursor-acp",
 					forkGrokContextUsage: harness === "grok-acp",
@@ -87,6 +90,14 @@ export function acpHarnessFactory(
 						if (harness === "grok-acp")
 							authMethodId = forkGrokAuthMethod(env, entry.authMethodId);
 						if (!discovery) {
+							if (entry.binary === "claude" || entry.binary === "codex")
+								await agents?.launching(
+									options.sessionId,
+									entry.binary,
+									env,
+									launch.identity.command,
+									options.relaunchAccountKey,
+								);
 							agents?.launched?.(options.sessionId, env);
 							await captureSessionAccount(
 								entry.binary,

@@ -26,6 +26,8 @@ export type HarnessFactoryOptions = ChatSelections & {
 	harness: string;
 	/** The host agent config the harness launches with. */
 	agentConfigId?: string;
+	relaunchAccountKey?: string;
+	recoveryCommandId?: string;
 	cwd: string;
 	forkEffort?: string;
 	resume?: HarnessStartOptions["resume"];
@@ -180,10 +182,14 @@ export class LiveSessionRegistry {
 			terminalId: options.terminalId,
 			journal: this.options.journal,
 			publish: (envelope) => {
-				this.options.publish(envelope);
+				this.observe(() => this.options.publish(envelope));
 				this.observe(() => observer?.published(envelope, session));
 			},
-			adapter: factory(options),
+			adapter: this.closing.holdPrompts(
+				options.sessionId,
+				factory(options),
+				() => this.dispose(options.sessionId),
+			),
 			...(this.options.checkpoints
 				? {
 						checkpoints: sessionCheckpoints(
@@ -263,12 +269,12 @@ export class LiveSessionRegistry {
 		});
 	}
 
-	async dispose(sessionId: string): Promise<void> {
+	async dispose(sessionId: string, relaunched?: boolean): Promise<void> {
 		const session = this.live.get(sessionId);
 		if (!session) return this.closing.settled(sessionId);
 		this.live.delete(sessionId);
 		this.observe(() => this.options.observer?.stopped(sessionId));
-		await this.closing.track(session, () => session.dispose());
+		await this.closing.track(session, () => session.dispose(), relaunched);
 	}
 
 	/** The host is going away, so every running turn ends without the user asking. */

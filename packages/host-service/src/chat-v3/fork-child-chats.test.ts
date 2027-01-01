@@ -146,3 +146,61 @@ test("parallel Claude and Codex chats resume on their original profiles and acce
 		sqlite.close();
 	}
 });
+
+test("a chat reopens on the pay-per-use account that was chosen for it", async () => {
+	const sqlite = new Database(":memory:");
+	ensureForkTables(sqlite);
+	const db = drizzle(sqlite) as unknown as HostDb;
+	const launches: (string | null | undefined)[] = [];
+	const runtime = createTestRuntime({
+		harnesses: new Map([
+			[
+				"codex-acp",
+				(options: HarnessFactoryOptions) =>
+					forkQuotaRecoveryHarness(
+						db,
+						"codex-acp",
+						options,
+						(selection, capture) => {
+							launches.push(selection);
+							capture({
+								agent: "codex",
+								selection: null,
+								credentialKind: "api_key",
+								identity: "codex",
+							});
+							return new FakeHarness({
+								start: [
+									{
+										kind: "session",
+										session: { status: "idle", harnessSessionId: "native" },
+									},
+								],
+								turns: [],
+							});
+						},
+					),
+			],
+		]),
+	});
+	const open = async (chat: object) => {
+		const { sessionId } = runtime.commands.createSession({
+			commandId: randomUUID(),
+			scopeId: "workspace",
+			harness: "codex-acp",
+			cwd: "/repo",
+			terminalId: randomUUID(),
+			...chat,
+		});
+		await runtime.live.require(sessionId).whenStarted();
+		await runtime.commands.closeSession({ sessionId });
+	};
+	try {
+		await open({ accountSelection: "/profiles/api" });
+		await open({ resume: { harnessSessionId: "native" } });
+		expect(launches).toEqual(["/profiles/api", "/profiles/api"]);
+	} finally {
+		await runtime.dispose();
+		sqlite.close();
+	}
+});

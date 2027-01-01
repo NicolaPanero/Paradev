@@ -9,6 +9,7 @@ import {
 } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
+	lstat,
 	mkdir,
 	mkdtemp,
 	readdir,
@@ -260,6 +261,15 @@ test("portable restore keeps dirty Git worktrees, provider history, credentials 
 		),
 	) as { message: { content: string } };
 	expect(conversation.message.content).toBe(`conversation at ${worktree}`);
+	const restoredProjects = join(target.home, ".claude", "projects");
+	expect(
+		(
+			await lstat(join(restoredProjects, claudeProjectDirName(map(worktree))))
+		).isDirectory(),
+	).toBe(true);
+	expect(
+		await readlink(join(restoredProjects, claudeProjectDirName(worktree))),
+	).toBe(claudeProjectDirName(map(worktree)));
 	expect(
 		await readFile(
 			join(

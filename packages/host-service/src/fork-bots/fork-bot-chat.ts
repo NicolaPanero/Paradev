@@ -190,12 +190,19 @@ function readChat(ctx: ForkBotChatCtx, sessionId: string) {
 			? [{ text: String(item.text ?? ""), at: item.startedAtMs }]
 			: [],
 	);
-	return { session, turns, messages, problems };
+	const workedTurns = new Set(
+		items
+			.filter(({ item }) => !["user_message", "notice"].includes(item.kind))
+			.map(({ turnId }) => turnId),
+	);
+	return { session, turns, messages, problems, workedTurns };
 }
 
 export interface ForkBotChatEnd {
 	/** The newest turn of the chat. */
 	turn: ForkBotTurn | null;
+	/** In that turn the agent wrote, thought or used a tool. */
+	worked: boolean;
 	/** The last thing the agent wrote. */
 	reply: string | null;
 	/** The last error of the chat itself, such as an agent that cannot start. */
@@ -228,6 +235,7 @@ export function forkReadChatEnd(
 	);
 	return {
 		turn: turn ? turnOf(turn) : null,
+		worked: !!turn && !!chat?.workedTurns.has(turn.id),
 		reply: lastReply(chat?.messages ?? []),
 		problem: chat?.problems.at(-1) ?? null,
 	};

@@ -21,6 +21,7 @@ import type { SessionAccount } from "../trpc/router/usage/session-account/sessio
 import { nameWorkspaceFromChatTitle } from "../trpc/router/workspace-creation/utils/workspace-naming-job";
 import type { HostServiceContext } from "../types";
 import { ACP_HARNESSES, harnessBinary } from "./acpCatalogue";
+import { recordChatLaunch } from "./chatLaunchTarget";
 import { chatSessionAccount } from "./forkChatAccount";
 import type { ClosedChat } from "./resumeAfterUpdate";
 
@@ -49,6 +50,7 @@ type BoundChat = {
 	queuedPrompts: number;
 	pid?: number;
 	established?: true;
+	recoveryCommandId?: string;
 	account?: SessionAccount;
 	/** How the last turn ended when it did not complete. */
 	endedTurn?: "stopped" | "failed";
@@ -76,6 +78,13 @@ function sameTasks(
 }
 
 export type ChatAgentBridge = LiveSessionObserver & {
+	launching(
+		sessionId: string,
+		agent: "codex" | "claude",
+		env: NodeJS.ProcessEnv,
+		command: string,
+		accountKey?: string,
+	): Promise<void>;
 	spawned(sessionId: string, pid: number): void;
 	launched?(sessionId: string, env: NodeJS.ProcessEnv): void;
 	accountCaptured(sessionId: string, account: SessionAccount): void;
@@ -149,6 +158,17 @@ export function createChatAgentBridge(
 		bindingsChanged(chat.workspaceId);
 	};
 
+	const bind = (chat: BoundChat) => {
+		sessionByTerminal.set(chat.terminalId, chat.sessionId);
+		chatPortTerminalIds.add(chat.terminalId);
+		portManager.upsertSession(
+			chat.terminalId,
+			chat.workspaceId,
+			chat.pid ?? null,
+		);
+		attach(chat);
+	};
+
 	const record = (chat: BoundChat, eventType: AgentLifecycleEventType) => {
 		const occurredAt = Date.now();
 		store(chat, eventType, occurredAt);
@@ -208,24 +228,34 @@ export function createChatAgentBridge(
 				workspaceId: options.scopeId,
 				agentId,
 				queuedPrompts: 0,
+				recoveryCommandId: options.recoveryCommandId,
 				...(options.resume
 					? { agentSessionId: options.resume.harnessSessionId }
 					: {}),
 			};
 			chats.set(options.sessionId, chat);
-			sessionByTerminal.set(chat.terminalId, options.sessionId);
-			chatPortTerminalIds.add(chat.terminalId);
-			portManager.upsertSession(chat.terminalId, chat.workspaceId, null);
-			attach(chat);
+			if (!chat.recoveryCommandId) bind(chat);
 		},
 
+		async launching(sessionId, agent, env, command, accountKey) {
+			const session = ctx.runtime.chat?.().live.get(sessionId);
+			if (session)
+				await recordChatLaunch(
+					session,
+					agent,
+					env,
+					command,
+					ctx.organizationId,
+					accountKey,
+				);
+		},
 		launched(sessionId, env) {
 			const chat = chats.get(sessionId);
 			if (!chat) return;
 			void chatSessionAccount(chat.agentId, env).then((account) => {
-				if (!account || current(sessionId) !== chat) return;
+				if (!account || chats.get(sessionId) !== chat) return;
 				chat.account = account;
-				attach(chat);
+				if (current(sessionId) === chat) attach(chat);
 			});
 		},
 
@@ -245,8 +275,23 @@ export function createChatAgentBridge(
 		},
 
 		published(envelope: Envelope, session: LiveSession) {
-			const chat = current(envelope.sessionId);
+			const chat = chats.get(envelope.sessionId);
 			if (!chat) return;
+			if (chat.recoveryCommandId) {
+				if (
+					!isDurableEnvelope(envelope) ||
+					envelope.event.type !== "item" ||
+					envelope.event.item.kind !== "user_message" ||
+					envelope.event.item.clientId !== chat.recoveryCommandId
+				)
+					return;
+				chat.recoveryCommandId = undefined;
+				chat.established = true;
+				chat.agentSessionId =
+					session.state.harnessSessionId ?? chat.agentSessionId;
+				bind(chat);
+			}
+			if (sessionByTerminal.get(chat.terminalId) !== chat.sessionId) return;
 			if (session.queuedCount !== chat.queuedPrompts) {
 				chat.queuedPrompts = session.queuedCount;
 				ctx.terminalAgentStore.updateChat(chat.terminalId, {

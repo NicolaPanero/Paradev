@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
+import type { ForkFlowDraft } from "@superset/shared/fork-integrations";
 import { Textarea } from "@superset/ui/textarea";
 import { useId } from "react";
-import type { ForkFlowDraft } from "../../../../../../utils/forkFlowDraft";
 import { ForkField } from "../../../ForkField";
 
 /** What each agent is told. Paradev adds the problem and the rules of the step. */

@@ -25,6 +25,7 @@ export function PinnableRailButton({ destination }: PinnableRailButtonProps) {
 				<div>
 					<RailButton
 						label={destination.alertLabel ?? destination.label}
+						name={destination.label}
 						icon={destination.icon}
 						isIconFilled={destination.isIconFilled}
 						isActive={destination.isActive}

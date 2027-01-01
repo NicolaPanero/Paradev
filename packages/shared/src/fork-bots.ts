@@ -1,4 +1,5 @@
 import type { ForkFlowAgent } from "./fork-flows";
+import type { ForkSchedule } from "./fork-schedule";
 
 export const FORK_BOT_LIMITS = {
 	/** Times a day that events may wake a bot. Messages of the user do not count. */
@@ -195,6 +196,8 @@ export interface ForkBot extends ForkBotSettings {
 		name: string;
 		sourceKind: string;
 		enabled: boolean;
+		/** When it wakes the bot, for one that follows a schedule. */
+		schedule?: ForkSchedule;
 	}[];
 	createdAt: number;
 }

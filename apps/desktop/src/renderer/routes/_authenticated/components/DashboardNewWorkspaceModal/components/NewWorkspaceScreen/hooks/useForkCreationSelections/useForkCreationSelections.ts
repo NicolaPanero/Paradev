@@ -28,8 +28,8 @@ export function useForkCreationSelections(input: {
 	enabled: boolean;
 }) {
 	const forkModel = !!input.hostUrl && usesForkCatalog(input.presetId);
-	const { catalogs, selection, saved, setModel, setEffort } =
-		useLaunchSelection({
+	const { choices, selection, saved, setModel, setEffort } = useLaunchSelection(
+		{
 			agents: input.hostUrl
 				? input.agents.filter(
 						(agent) => !usesForkCatalog(agentLaunchPreset(agent)),
@@ -39,7 +39,8 @@ export function useForkCreationSelections(input: {
 			selectedPresetId: input.presetId,
 			hostUrl: input.enabled ? input.hostUrl : null,
 			projectId: input.hostUrl ? (input.projectId ?? undefined) : undefined,
-		});
+		},
+	);
 	const requestedModel = requestedCatalogModel(input.presetId, saved.model);
 	const forkAccount = useForkCreationAccount(
 		input.hostUrl,
@@ -65,7 +66,7 @@ export function useForkCreationSelections(input: {
 	const choiceKey = `${input.resetKey}:${input.agent}`;
 	const [ultracodeFor, setUltracodeFor] = useState<string | null>(null);
 	const ultracodeOn = ultracodeFor === choiceKey;
-	const runtime = catalogs[input.agent];
+	const runtime = choices.find((choice) => choice.presetId === input.agent);
 	const launch: ForkLaunchSelection = forkModel
 		? forkCatalogSelection({
 				presetId: input.presetId,
@@ -74,7 +75,7 @@ export function useForkCreationSelections(input: {
 			})
 		: { ...selection, modelId: selection.model?.id ?? null };
 	return {
-		catalogs,
+		runtimeChoices: choices,
 		selection: launch,
 		setModel,
 		setEffort,
@@ -98,7 +99,7 @@ export function useForkCreationSelections(input: {
 			supportsCursorContext: forkCatalog.supportsCursorContext,
 			isFetching: forkModel ? forkCatalog.isFetching : !!runtime?.loading,
 			isError: forkModel && forkCatalog.isError,
-			refetch: forkModel ? forkCatalog.refetch : runtime?.load,
+			refetch: forkModel ? forkCatalog.refetch : runtime?.onLoad,
 		},
 	};
 }

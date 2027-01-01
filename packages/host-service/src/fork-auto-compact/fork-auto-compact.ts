@@ -7,31 +7,43 @@ import {
 	type ParseError,
 	parse as parseJsonc,
 } from "jsonc-parser/lib/esm/main.js";
+import {
+	CLAUDE_COMPACT_MIN,
+	CLAUDE_COMPACT_RESERVE,
+} from "./fork-claude-threshold";
 
-const units = {
-	claude: "percent",
-	codex: "tokens",
-	grok: "percent",
-	opencode: "reserved",
-} as const;
-type Unit = (typeof units)[keyof typeof units];
+type Unit = "percent" | "tokens" | "reserved";
+type Rule = { unit: Unit; min: number };
 type Agent = { id: string; presetId: string };
 
-export function autoCompactUnit(presetId: string): Unit | null {
-	return Object.hasOwn(units, presetId)
-		? units[presetId as keyof typeof units]
-		: null;
+const rules: Record<string, Rule> = {
+	claude: { unit: "tokens", min: CLAUDE_COMPACT_MIN },
+	codex: { unit: "tokens", min: 1 },
+	grok: { unit: "percent", min: 1 },
+	opencode: { unit: "reserved", min: 0 },
+};
+
+/** Before 2.2.0 the value for Claude was a percentage; a saved one still applies. */
+const isClaudePercent = (presetId: string, value: number) =>
+	presetId === "claude" && value <= 100;
+
+export function autoCompactRule(
+	presetId: string,
+	value: number | null = null,
+): Rule | null {
+	if (value !== null && isClaudePercent(presetId, value))
+		return { unit: "percent", min: 1 };
+	return Object.hasOwn(rules, presetId) ? (rules[presetId] ?? null) : null;
 }
 
 export function validAutoCompactValue(
-	unit: Unit,
+	presetId: string,
 	value: unknown,
 ): value is number {
+	if (typeof value !== "number" || !Number.isSafeInteger(value)) return false;
+	const rule = autoCompactRule(presetId, value);
 	return (
-		typeof value === "number" &&
-		Number.isSafeInteger(value) &&
-		value >= (unit === "reserved" ? 0 : 1) &&
-		(unit !== "percent" || value <= 100)
+		!!rule && value >= rule.min && (rule.unit !== "percent" || value <= 100)
 	);
 }
 
@@ -42,12 +54,10 @@ export function forkAutoCompactStore(
 		join(directory, `${createHash("sha256").update(id).digest("hex")}.json`);
 	return {
 		read(agent: Agent): number | null {
-			const unit = autoCompactUnit(agent.presetId);
-			if (!unit) return null;
 			try {
 				const saved = JSON.parse(readFileSync(file(agent.id), "utf8"));
 				return saved?.presetId === agent.presetId &&
-					validAutoCompactValue(unit, saved.value)
+					validAutoCompactValue(agent.presetId, saved.value)
 					? saved.value
 					: null;
 			} catch {
@@ -55,8 +65,10 @@ export function forkAutoCompactStore(
 			}
 		},
 		write(agent: Agent, value: number | null): void {
-			const unit = autoCompactUnit(agent.presetId);
-			if (!unit || (value !== null && !validAutoCompactValue(unit, value)))
+			if (
+				!autoCompactRule(agent.presetId) ||
+				(value !== null && !validAutoCompactValue(agent.presetId, value))
+			)
 				throw new Error("invalid_auto_compact_value");
 			const path = file(agent.id);
 			if (value === null) {
@@ -82,11 +94,19 @@ export function forkAutoCompactLaunch<T extends NodeJS.ProcessEnv>(
 	const value = agent && store.read(agent);
 	if (value === null) return { env, args: [] };
 	switch (agent?.presetId) {
-		case "claude":
-			return {
-				env: { ...env, CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: String(value) },
-				args: [],
+		case "claude": {
+			if (isClaudePercent(agent.presetId, value))
+				return {
+					env: { ...env, CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: String(value) },
+					args: [],
+				};
+			const launch: NodeJS.ProcessEnv = {
+				...env,
+				CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(value + CLAUDE_COMPACT_RESERVE),
 			};
+			delete launch.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE;
+			return { env: launch as T, args: [] };
+		}
 		case "grok":
 			return {
 				env: { ...env, GROK_AUTO_COMPACT_THRESHOLD_PERCENT: String(value) },

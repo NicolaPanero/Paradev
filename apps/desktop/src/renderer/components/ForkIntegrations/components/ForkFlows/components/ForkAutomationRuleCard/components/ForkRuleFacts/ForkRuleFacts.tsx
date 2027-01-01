@@ -3,6 +3,7 @@ import { formatNumber } from "@superset/i18n/format";
 import {
 	type ForkSentrySearch,
 	forkFlowPreset,
+	forkScheduleOf,
 } from "@superset/shared/fork-integrations";
 import { useForkBots } from "../../../../../../hooks/useForkBots";
 import { ForkRelativeTime } from "../../../../../ForkRelativeTime";
@@ -11,6 +12,7 @@ import {
 	FORK_FLOW_STATE_LABELS,
 } from "../../../../constants";
 import type { ForkListedRule } from "../../../../types";
+import { ForkScheduleSummary } from "../../../ForkScheduleSummary";
 
 const STATES = ["waiting", "stopped", "ready", "working"] as const;
 
@@ -53,6 +55,12 @@ export function ForkRuleFacts({ rule }: { rule: ForkListedRule }) {
 			].filter(Boolean);
 	return (
 		<div className="space-y-1 text-xs text-muted-foreground">
+			{kind === "schedule" && options && (
+				<ForkScheduleSummary
+					schedule={forkScheduleOf(options.sourceConfig)}
+					isOn={rule.enabled && !options.pausedReason}
+				/>
+			)}
 			<p>
 				{facts.join(" · ")}
 				{rule.checkedAt && (

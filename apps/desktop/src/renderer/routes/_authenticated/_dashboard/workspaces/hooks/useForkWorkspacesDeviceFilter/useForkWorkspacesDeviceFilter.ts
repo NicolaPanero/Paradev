@@ -1,7 +1,3 @@
-import {
-	forkPrivateHostUrl,
-	hasForkPrivateHost,
-} from "renderer/lib/fork-private-host-route";
 import { useForkProFeatures } from "renderer/stores/fork-cli-options";
 import {
 	useWorkspacesFilterStore,
@@ -14,10 +10,5 @@ export function useForkWorkspacesDeviceFilter(
 ) {
 	const showProFeatures = useForkProFeatures();
 	const chosen = useWorkspacesFilterStore((state) => state.whereFilter);
-	const whereFilter = requested ?? chosen;
-	return showProFeatures ||
-		forkPrivateHostUrl(whereFilter) ||
-		(whereFilter === "anywhere" && hasForkPrivateHost())
-		? whereFilter
-		: WHERE_FILTER_THIS_DEVICE;
+	return showProFeatures ? (requested ?? chosen) : WHERE_FILTER_THIS_DEVICE;
 }

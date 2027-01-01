@@ -31,6 +31,7 @@ import {
 } from "../../utils/fork-terminal-folder-pane";
 import { replaceNewTabPane } from "../../utils/replaceNewTabPane";
 import { useDefaultBrowserUrl } from "../useDefaultBrowserUrl";
+import { useTabShortcut } from "../useTabShortcut";
 import type { TerminalLauncher } from "../useTerminalLauncher";
 
 export function useWorkspaceHotkeys({
@@ -84,7 +85,7 @@ export function useWorkspaceHotkeys({
 		return true;
 	};
 
-	useHotkey("NEW_GROUP", () =>
+	useTabShortcut("NEW_GROUP", () =>
 		addTerminalTab(
 			forkTerminalTabReplacement(getCloseTarget().store, launcher),
 		),

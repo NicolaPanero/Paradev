@@ -113,10 +113,11 @@ export async function forkAdvanceLinkedTasks(
 	ctx: HostServiceContext,
 	workspaceId: string,
 	event: "progress" | "review",
+	mayMove: (task: ForkTaskLink) => boolean = () => true,
 ): Promise<void> {
 	await Promise.all(
-		forkLinkedTasks(ctx, workspaceId).map((task) =>
-			forkAdvanceTask(ctx, task, event),
-		),
+		forkLinkedTasks(ctx, workspaceId)
+			.filter(mayMove)
+			.map((task) => forkAdvanceTask(ctx, task, event)),
 	);
 }

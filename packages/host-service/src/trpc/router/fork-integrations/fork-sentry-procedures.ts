@@ -4,18 +4,24 @@ import type {
 } from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { forkAccountsForAgents } from "../../../fork-integrations/fork-agent-access";
+import { forkTicketTarget } from "../../../fork-integrations/fork-jira-agent";
 import {
 	forkTicketFields,
 	forkTicketTypes,
 } from "../../../fork-integrations/fork-jira-create";
 import { forkSentrySearchSchema } from "../../../fork-integrations/fork-sentry-source";
 import { forkServices } from "../../../fork-integrations/fork-services";
+import type { HostServiceContext } from "../../../types";
 import { machineOnlyProcedure } from "../../index";
 
 export { forkSentrySearchSchema };
 
 const connectionId = z.string().min(1).max(200);
 const connection = z.object({ connectionId });
+const account = z.object({
+	account: z.string().trim().min(1).max(200).optional(),
+});
 const project = connection.extend({
 	projectKey: z.string().trim().min(1).max(100),
 });
@@ -47,7 +53,53 @@ export interface ForkSentryPreview {
 	week: number;
 }
 
+/** The account that the user opened to agents, by its name when there are more. */
+function agentAccount(ctx: HostServiceContext, wanted: string | undefined) {
+	const accounts = forkAccountsForAgents(ctx, "sentry");
+	const account = wanted
+		? accounts.find(({ id, label, identity }) =>
+				[id, label, identity?.login, identity?.name].some(
+					(name) => name?.toLowerCase() === wanted.toLowerCase(),
+				),
+			)
+		: (accounts.find(({ isDefault }) => isDefault) ?? accounts[0]);
+	if (!account)
+		throw new TRPCError({
+			code: "NOT_FOUND",
+			message: `Agents have no Sentry account "${wanted}". Accounts: ${accounts.map(({ label }) => label).join(", ")}`,
+		});
+	return account.id;
+}
+
 export const forkSentryProcedures = {
+	agentErrors: local
+		.input(
+			account.extend({
+				search: forkSentrySearchSchema,
+				limit: z.number().int().min(1).max(100),
+			}),
+		)
+		.query(({ ctx, input }) =>
+			forkServices(ctx).sentry.search(
+				agentAccount(ctx, input.account),
+				input.search,
+				input.limit,
+			),
+		),
+	/** One error, with the stack trace of its latest event. */
+	agentError: local
+		.input(account.extend({ error: z.string().trim().min(1).max(2000) }))
+		.query(async ({ ctx, input }) => {
+			const { sentry } = forkServices(ctx);
+			const id = agentAccount(ctx, input.account);
+			const issue = await sentry.issue(id, input.error);
+			return { ...issue, report: await sentry.report(id, issue.id) };
+		}),
+	agentErrorProjects: local
+		.input(account)
+		.query(({ ctx, input }) =>
+			forkServices(ctx).sentry.projects(agentAccount(ctx, input.account)),
+		),
 	sentryProjects: local
 		.input(connection)
 		.query(({ ctx, input }) =>
@@ -92,6 +144,24 @@ export const forkSentryProcedures = {
 				input.connectionId,
 				input.projectKey,
 				input.issueTypeId,
+			),
+		),
+	/** The same choice, with the names that Jira shows. */
+	ticketTarget: local
+		.input(
+			project.extend({
+				type: z.string().trim().min(1).max(250).optional(),
+				fields: z
+					.record(z.string().min(1).max(200), z.string().max(32_000))
+					.optional(),
+			}),
+		)
+		.query(({ ctx, input }) =>
+			forkTicketTarget(
+				forkServices(ctx).jira,
+				input.connectionId,
+				input.projectKey,
+				input,
 			),
 		),
 };

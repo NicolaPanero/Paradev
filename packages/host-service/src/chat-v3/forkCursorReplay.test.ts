@@ -75,6 +75,9 @@ test("discovery uses its prepared launch without recording a chat launch", async
 			spawned: () => {},
 			accountCaptured: () => {},
 			closedMidTurn: () => {},
+			launching: async () => {
+				chatLaunched = true;
+			},
 			launched: () => {
 				chatLaunched = true;
 			},

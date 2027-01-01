@@ -1,5 +1,7 @@
 import type { ForkPullRequest } from "@superset/shared/fork-integrations";
-import { and, eq, inArray } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import type { HostDb } from "../db";
 import { forkWorkspacePullRequests } from "../db/fork-schema";
 import { workspaces } from "../db/schema";
 import type { PullRequestWorkspaceSnapshot } from "../runtime/pull-requests/pull-requests";
@@ -9,52 +11,101 @@ import { forkServices } from "./fork-services";
 
 const REFRESH_MS = 60_000;
 const DISCOVER_MS = 5 * 60_000;
+const REFUSED_MS = 60 * 60_000;
+/** They concern one repository. Any other error concerns the whole account. */
+const REPOSITORY_ERRORS = new Set(["BAD_REQUEST", "FORBIDDEN", "NOT_FOUND"]);
 const refreshing = new Map<string, Promise<ForkPullRequest | null>>();
 const failed = new Map<string, number>();
-const discovered = new Map<string, number>();
+const discoveries = new WeakMap<HostDb, Map<string, number>>();
 
-/** Finds the open Bitbucket pull request of a workspace branch and links it. */
-async function discover(ctx: HostServiceContext, workspaceId: string) {
-	const key = `${ctx.organizationId}:${workspaceId}`;
-	const last = discovered.get(key) ?? 0;
-	if (Date.now() - last < DISCOVER_MS) return;
-	discovered.set(key, Date.now());
-	if (discovered.size > 1000) {
-		const oldest = discovered.keys().next().value;
-		if (oldest) discovered.delete(oldest);
-	}
-	try {
-		const workspace = ctx.db
-			.select({ projectId: workspaces.projectId, branch: workspaces.branch })
-			.from(workspaces)
-			.where(eq(workspaces.id, workspaceId))
-			.get();
-		if (!workspace?.projectId || !workspace.branch) return;
-		const { scm, store } = forkServices(ctx);
-		const accounts = store
-			.list()
-			.filter((c) => c.provider === "bitbucket" && c.enabled);
-		if (accounts.length === 0) return;
-		const [project] = await forkScmProjects(ctx, [workspace.projectId]);
-		if (project?.repository.provider !== "bitbucket") return;
-		const connectionId =
-			project.connectionId ??
-			accounts.find((c) => c.isDefault)?.id ??
-			(accounts.length === 1 ? accounts[0]?.id : undefined);
-		if (!connectionId) return;
-		const pr = await scm.forBranch(
-			connectionId,
-			project.repository,
-			workspace.branch,
-		);
-		if (!pr) return;
-		ctx.db
-			.insert(forkWorkspacePullRequests)
-			.values({ scope: ctx.organizationId, workspaceId, pullRequest: pr })
-			.onConflictDoNothing()
-			.run();
-	} catch (error) {
-		console.warn("[fork-sidebar] pull request lookup failed", error);
+function dueForDiscovery(
+	ctx: HostServiceContext,
+	workspaceIds: string[],
+	now: number,
+): string[] {
+	const last = discoveries.get(ctx.db) ?? new Map<string, number>();
+	discoveries.set(ctx.db, last);
+	for (const [key, at] of last) if (now - at >= DISCOVER_MS) last.delete(key);
+	return workspaceIds.filter((id) => {
+		const key = `${ctx.organizationId}:${id}`;
+		if (last.has(key)) return false;
+		last.set(key, now);
+		return true;
+	});
+}
+
+/**
+ * Finds the Bitbucket pull requests of workspace branches and links them: one
+ * git read for each project, one search for all the branches of a repository.
+ */
+export async function forkDiscoverPullRequests(
+	ctx: HostServiceContext,
+	workspaceIds: string[],
+	now = Date.now(),
+): Promise<void> {
+	const due = dueForDiscovery(ctx, workspaceIds, now);
+	if (due.length === 0) return;
+	const { api, scm, store } = forkServices(ctx);
+	const accounts = store
+		.list()
+		.filter((c) => c.provider === "bitbucket" && c.enabled);
+	if (accounts.length === 0) return;
+	const rows = ctx.db
+		.select({
+			id: workspaces.id,
+			projectId: workspaces.projectId,
+			branch: workspaces.branch,
+			type: workspaces.type,
+		})
+		.from(workspaces)
+		.where(and(inArray(workspaces.id, due), isNull(workspaces.archivedAt)))
+		.all()
+		.filter((row) => row.projectId && row.branch);
+	const projects = await forkScmProjects(
+		ctx,
+		rows.flatMap((row) => row.projectId ?? []),
+	);
+	const refused = new Set<string>();
+	for (const project of projects) {
+		if (project.repository.provider !== "bitbucket") continue;
+		const account =
+			accounts.find((c) => c.id === project.connectionId) ??
+			accounts.find((c) => c.isDefault) ??
+			(accounts.length === 1 ? accounts[0] : undefined);
+		if (!account || refused.has(account.id)) continue;
+		if (
+			account.state === "expired" &&
+			(now - (account.verifiedAt ?? 0) < REFUSED_MS ||
+				(await api.verify(account.id)).state !== "connected")
+		) {
+			refused.add(account.id);
+			continue;
+		}
+		const own = rows.filter((row) => row.projectId === project.projectId);
+		try {
+			const found = await scm.forBranches(
+				account.id,
+				project.repository,
+				// A merged pull request of the main folder is an old promotion.
+				own.map(({ branch, type }) => ({ branch, merged: type !== "local" })),
+			);
+			for (const { id, branch } of own) {
+				const pullRequest = found.get(branch);
+				if (!pullRequest) continue;
+				ctx.db
+					.insert(forkWorkspacePullRequests)
+					.values({ scope: ctx.organizationId, workspaceId: id, pullRequest })
+					.onConflictDoNothing()
+					.run();
+			}
+		} catch (error) {
+			if (!(error instanceof TRPCError && REPOSITORY_ERRORS.has(error.code)))
+				refused.add(account.id);
+			console.warn(
+				"[fork-sidebar] pull request lookup failed:",
+				error instanceof Error ? error.message : error,
+			);
+		}
 	}
 }
 
@@ -155,12 +206,15 @@ export function forkWithBitbucketPullRequests(
 			.filter((row) => row.pullRequest.repository.provider === "bitbucket")
 			.map((row) => [row.workspaceId, row.pullRequest]),
 	);
+	void forkDiscoverPullRequests(
+		ctx,
+		missing.filter((id) => !linked.has(id)),
+	).catch((error) =>
+		console.warn("[fork-sidebar] pull request lookup failed:", error),
+	);
 	return snapshots.map((snapshot) => {
 		const pr = linked.get(snapshot.workspaceId);
-		if (!pr) {
-			void discover(ctx, snapshot.workspaceId);
-			return snapshot;
-		}
+		if (!pr) return snapshot;
 		if (pr.state === "open" && Date.now() - (pr.fetchedAt ?? 0) > REFRESH_MS)
 			void forkRefreshSidebarPullRequest(ctx, snapshot.workspaceId, pr);
 		return {

@@ -3,7 +3,7 @@ import type { DesktopNotice } from "@superset/shared/desktop-notices";
 import { useState } from "react";
 import { NoticeDialog } from "renderer/components/DesktopNotices/components/NoticeDialog";
 
-export const FORK_WHATS_NEW_ID = "paradev-bots-2";
+export const FORK_WHATS_NEW_ID = "paradev-2-2-0";
 export const FORK_WHATS_NEW_STORAGE_KEY = "superset-fork-whats-new";
 export const FORK_WHATS_NEW_DISMISSED = "fork-whats-new-dismissed";
 const FORK_GUIDE_URL =
@@ -33,23 +33,23 @@ export function ForkWhatsNewNotice() {
 	const highlights = [
 		t({
 			message:
-				"Create bots: agents with a name, a role and a memory that work on this computer.",
+				"Ask the agent of any chat to move it to another agent, create a bot, a flow or a schedule, open a pull request or find an old chat.",
 		}),
 		t({
 			message:
-				"Choose what each bot can do, approve its workspaces and stop all bots. Protected bots work with your accounts of Claude, Codex, Cursor and Grok.",
+				"Automations can run many times a day, at other times on other days, or every few minutes or hours.",
 		}),
 		t({
 			message:
-				"Let agents read and change your Jira issues. This is off until you turn it on in Settings > Fork > Connections.",
+				"The app is faster: long chats open sooner, and it no longer stops while it reads Bitbucket, Jira and Sentry.",
 		}),
 		t({
 			message:
-				"Turn on Ultracode for Claude in the model menu, also for flows and bots.",
+				"Paradev 2.2.0 is included: preview HTML files and filter archived workspaces.",
 		}),
 		t({
 			message:
-				"Archived workspaces have a tab of their own, and Codex can run at Fast or Ultrafast speed.",
+				"When a chat stops, your phone shows why. Continue it there, change the model or move it to another account.",
 		}),
 	];
 	const notice: DesktopNotice = {

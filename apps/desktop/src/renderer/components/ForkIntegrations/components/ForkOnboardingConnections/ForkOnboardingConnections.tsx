@@ -24,7 +24,7 @@ export function ForkOnboardingConnections({
 		<div className="space-y-5">
 			<div className="space-y-1.5 text-sm">
 				<p className="font-medium">
-					<Trans>Repository access is separate from Superset sign-in.</Trans>
+					<Trans>Repository access is separate from Paradev++ sign-in.</Trans>
 				</p>
 				<p className="text-xs text-muted-foreground">
 					<Trans>

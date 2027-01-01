@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@superset/ui/popover";
 import { cn } from "@superset/ui/utils";
 import { workspaceTrpc } from "@superset/workspace-client";
 import { useEffect, useState } from "react";
+import { ForkComposerLabel } from "renderer/components/ForkComposerLabel";
 import { useForkContextUsage } from "../../../ChatSession/providers/ForkContextUsageProvider";
 import { ForkContextBreakdown } from "./components/ForkContextBreakdown";
 
@@ -59,9 +60,13 @@ export function ForkContextMeter({
 					aria-label={
 						usage ? t({ message: `Context ${percent} used` }) : unavailable
 					}
-					title={usage ? `${percent} · ${amounts}` : unavailable}
+					title={
+						usage
+							? `${t({ message: `Context ${percent} used` })} · ${amounts}`
+							: unavailable
+					}
 					className={cn(
-						"relative grid size-7 shrink-0 place-items-center rounded-lg tabular-nums outline-none transition-colors hover:bg-foreground/[0.07] focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-foreground/[0.07]",
+						"flex h-7 shrink-0 items-center gap-1 rounded-lg px-0.5 tabular-nums outline-none transition-colors hover:bg-foreground/[0.07] focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-foreground/[0.07]",
 						tone(ratio),
 					)}
 				>
@@ -105,12 +110,15 @@ export function ForkContextMeter({
 							</text>
 						)}
 					</svg>
+					<ForkComposerLabel>
+						<Trans context="chat context window">Context</Trans>
+					</ForkComposerLabel>
 				</button>
 			</PopoverTrigger>
 			<PopoverContent align="end" side="top" className="w-80 space-y-3 p-3">
 				<div className="flex items-baseline justify-between">
 					<p className="text-sm font-medium">
-						<Trans>Context</Trans>
+						<Trans context="chat context window">Context</Trans>
 					</p>
 					<p className="text-xs tabular-nums text-muted-foreground">
 						{amounts}

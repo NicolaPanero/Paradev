@@ -1,4 +1,5 @@
 import { msg } from "@lingui/core/macro";
+import { forkAgentErrors } from "./fork-agent-errors";
 import { forkFolderBaseErrors } from "./fork-folder-base-errors";
 import { forkProjectGroupErrors } from "./fork-project-group-errors";
 import { formatNumber } from "./format";
@@ -16,6 +17,7 @@ export const serverErrorMessages: Record<
 	string,
 	(params?: Record<string, unknown>) => string
 > = {
+	...forkAgentErrors,
 	...forkFolderBaseErrors,
 	...forkProjectGroupErrors,
 	"serverError.forkAccounts.reconnect": () =>
@@ -716,6 +718,12 @@ export const serverErrorMessages: Record<
 		i18n._(
 			msg({
 				message: "Only the host owner can let cloud workspaces reach it",
+			}),
+		),
+	"serverError.host.onlyTheHostOwnerCanChangeItsAppearance": () =>
+		i18n._(
+			msg({
+				message: "Only the host owner can change its appearance",
 			}),
 		),
 	"serverError.host.onlyTheHostOwnerCanSet": () =>

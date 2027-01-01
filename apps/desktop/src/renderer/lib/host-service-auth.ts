@@ -71,7 +71,6 @@ export function getHostServiceHeaders(hostUrl: string): Record<string, string> {
 		return headers;
 	}
 	// Relay: use JWT
-	if (!usesRelayJwt(hostUrl)) return headers;
 	const jwt = getJwt();
 	if (jwt) headers.Authorization = `Bearer ${jwt}`;
 	if (!isTelemetryEnabled()) headers[TELEMETRY_HEADER] = "off";
@@ -80,10 +79,7 @@ export function getHostServiceHeaders(hostUrl: string): Record<string, string> {
 
 /** True when the host is reached through the relay, with the user's JWT. */
 export function usesRelayJwt(hostUrl: string): boolean {
-	return (
-		!/^https:\/\/[^/]+\.ts\.net(?::\d+)?$/.test(hostUrl) &&
-		secrets.usesJwt(hostUrl)
-	);
+	return secrets.usesJwt(hostUrl);
 }
 
 /**
@@ -106,7 +102,7 @@ export async function resolveHostServiceHeaders(
  * read the same bearer from the `token` query param instead.
  */
 export function getHostServiceWsToken(hostUrl: string): string | null {
-	return usesRelayJwt(hostUrl) ? getJwt() : secrets.get(hostUrl);
+	return secrets.usesJwt(hostUrl) ? getJwt() : secrets.get(hostUrl);
 }
 
 /** A socket that dials before its host's ticket is set is refused at the gate, so it waits. */

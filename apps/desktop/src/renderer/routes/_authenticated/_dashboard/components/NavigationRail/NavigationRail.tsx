@@ -11,7 +11,7 @@ import { RailUsage } from "./components/RailUsage";
 import { useForkRailDestinations } from "./hooks/useForkRailDestinations";
 import { useRailDestinations } from "./hooks/useRailDestinations";
 
-export const NAVIGATION_RAIL_WIDTH = 52;
+export const NAVIGATION_RAIL_WIDTH = 68;
 
 /** The window's left column: one icon per section, with updates and the account at the foot. */
 export function NavigationRail() {
@@ -22,16 +22,17 @@ export function NavigationRail() {
 	return (
 		<nav
 			aria-label={t({ message: "Sections" })}
-			className="hide-scrollbar flex min-h-0 shrink-0 flex-col items-center gap-1.5 overflow-y-auto pt-1 pb-2 [&>*]:shrink-0"
+			className="hide-scrollbar flex min-h-0 shrink-0 flex-col items-center gap-5 overflow-y-auto pt-1 pb-2 [&>*]:shrink-0"
 			style={{ width: NAVIGATION_RAIL_WIDTH }}
 		>
 			<RailButton
 				label={t({ message: "Home" })}
+				name={t({ message: "Home" })}
 				icon={TbSmartHome}
 				isActive={navigation.isHomeOpen}
 				onClick={navigation.openHome}
 			/>
-			<ForkTodaySidebarButton variant="icon" />
+			<ForkTodaySidebarButton variant="rail" />
 			{destinations
 				.filter((destination) => destination.isPinned || destination.isActive)
 				.map((destination) => (

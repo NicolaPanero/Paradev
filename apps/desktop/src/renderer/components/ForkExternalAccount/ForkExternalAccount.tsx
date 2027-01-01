@@ -21,7 +21,7 @@ export function ForkExternalAccount({
 			<p className="mt-2 mb-2 text-[11px]">
 				<Trans>
 					This login follows changes made in the CLI. Use a separate account
-					profile to keep Superset independent.
+					profile to keep Paradev++ independent.
 				</Trans>
 			</p>
 			{children}

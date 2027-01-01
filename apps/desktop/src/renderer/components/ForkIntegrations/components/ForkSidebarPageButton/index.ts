@@ -1,1 +1,4 @@
-export { ForkSidebarPageButton } from "./ForkSidebarPageButton";
+export {
+	type ForkSidebarButtonVariant,
+	ForkSidebarPageButton,
+} from "./ForkSidebarPageButton";

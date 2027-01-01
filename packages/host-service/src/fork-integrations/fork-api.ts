@@ -11,6 +11,7 @@ import type { GitCredentialProvider } from "../runtime/git";
 import { forkAvailability } from "./fork-availability";
 import { forkCooldown } from "./fork-cooldown";
 import { forkFetch } from "./fork-http";
+import { forkWatchLogin } from "./fork-login-check";
 import { forkAccessSecret } from "./fork-oauth";
 import {
 	forkSentryIdentity,
@@ -25,6 +26,14 @@ export function forkProbePath(connection: ForkConnection): string {
 	if (connection.provider === "sentry")
 		return `${forkSentryOrganizationPath(connection)}/?detailed=0`;
 	return "/user";
+}
+class ForkNoLoginError extends TRPCError {
+	constructor() {
+		super({
+			code: "PRECONDITION_FAILED",
+			message: "Connect an account in Fork Settings",
+		});
+	}
 }
 /** Jira token connections that answered only through the cloud gateway. */
 const jiraGatewayTokens = new Set<string>();
@@ -77,11 +86,7 @@ export class ForkApi {
 						token: (await this.credentials.getToken("github.com")) ?? undefined,
 					}
 				: await forkAccessSecret(this.store, id);
-		if (!secret.token)
-			throw new TRPCError({
-				code: "PRECONDITION_FAILED",
-				message: "Connect an account in Fork Settings",
-			});
+		if (!secret.token) throw new ForkNoLoginError();
 		const authorization =
 			c.mode === "token" && ["bitbucket", "jira"].includes(c.provider)
 				? `Basic ${Buffer.from(`${secret.email ?? ""}:${secret.token}`).toString("base64")}`
@@ -144,9 +149,13 @@ export class ForkApi {
 				return result;
 			}
 		};
-		return forkCooldown(this.store).run(id, method, () =>
-			forkAvailability(this.store).run(connection, operation),
-		);
+		const run = () =>
+			forkCooldown(this.store).run(id, method, () =>
+				forkAvailability(this.store).run(connection, operation),
+			);
+		return path === forkProbePath(connection)
+			? run()
+			: forkWatchLogin(this, connection, run);
 	}
 	async verify(id: string): Promise<ForkConnection> {
 		const c = this.connection(id);
@@ -224,13 +233,16 @@ export class ForkApi {
 			const message =
 				error instanceof Error ? error.message : "Connection failed";
 			if (isForkServiceUnavailable(error)) return { ...c, error: message };
+			const signedOut =
+				c.mode === "system" && error instanceof ForkNoLoginError;
 			const next: ForkConnection = {
 				...c,
-				state:
-					error instanceof TRPCError && error.code === "UNAUTHORIZED"
+				state: signedOut
+					? "disconnected"
+					: error instanceof TRPCError && error.code === "UNAUTHORIZED"
 						? "expired"
 						: "error",
-				error: message,
+				error: signedOut ? null : message,
 				verifiedAt: Date.now(),
 			};
 			const current = this.store.get(id)?.connection;

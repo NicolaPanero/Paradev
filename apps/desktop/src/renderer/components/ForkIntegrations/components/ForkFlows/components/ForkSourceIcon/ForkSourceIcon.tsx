@@ -1,3 +1,4 @@
+import type { ForkAutomationSourceKind } from "@superset/shared/fork-integrations";
 import { cn } from "@superset/ui/utils";
 import {
 	CalendarClock,
@@ -7,7 +8,6 @@ import {
 	PenLine,
 } from "lucide-react";
 import { ForkProviderIcon } from "../../../ForkProviderIcon";
-import type { ForkAutomationSourceKind } from "../../utils/forkAutomationTemplates";
 
 const ICONS: Record<
 	Exclude<ForkAutomationSourceKind, "sentry" | "jira">,

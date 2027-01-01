@@ -43,20 +43,27 @@ export function forkBotTurnEnd(
 	since: number,
 ): ForkBotTurnEnd | null {
 	if (chat && chat.status !== "idle" && chat.status !== "stopped") return null;
-	const { turn, reply, problem } = chat
+	const { turn, worked, reply, problem } = chat
 		? forkReadChatEnd(ctx, chat.sessionId)
-		: { turn: null, reply: null, problem: null };
+		: { turn: null, worked: false, reply: null, problem: null };
 	const cause = turn?.error?.kind ?? null;
 	if (turn && turn.startedAt >= since) {
 		const end = { cause, turn, reply, error: turn.error?.message ?? null };
 		if (turn.status === "completed") return { ...end, kind: "done" };
-		if (turn.status === "failed")
+		if (turn.status === "failed") {
+			// An agent that cannot start fails its first turn, then its chat ends.
+			const neverStarted =
+				chat?.status === "stopped" &&
+				!worked &&
+				(cause ?? "unknown") === "unknown";
 			return {
 				...end,
-				kind: turn.error?.forkBlocked
-					? "blocked"
-					: ((cause && FAILURES[cause]) ?? "failed"),
+				kind:
+					turn.error?.forkBlocked || neverStarted
+						? "blocked"
+						: ((cause && FAILURES[cause]) ?? "failed"),
 			};
+		}
 		if (turn.status === "interrupted" && cause !== "host_stopped")
 			return { ...end, kind: "stopped" };
 	} else if (chat?.status === "stopped" && problem && problem.at >= since)

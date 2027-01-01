@@ -6,6 +6,8 @@ import {
 	inArray,
 	isNotNull,
 	isNull,
+	like,
+	lt,
 	lte,
 	notInArray,
 } from "drizzle-orm";
@@ -20,6 +22,7 @@ import {
 	forkJiraAutomations,
 } from "../db/fork-schema";
 import {
+	forkBotEventWaits,
 	forkBotRow,
 	forkBotTargetCount,
 	forkDropBotEvents,
@@ -28,6 +31,7 @@ import {
 import type { HostServiceContext } from "../types";
 import {
 	FORK_EXTERNAL_DATA_NOTE,
+	FORK_SCHEDULE_KEY,
 	type ForkAutomationEvent,
 	type ForkAutomationRule,
 	type ForkAutomationSource,
@@ -50,6 +54,10 @@ export const FORK_AUTOMATION_ACTIVE_STATES: ForkAutomationAttemptState[] = [
 export const FORK_AUTOMATION_SCAN_LIMIT = 5;
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 15 * 60_000];
 const PAUSE_AFTER_FAILURES = 3;
+/** A scan comes once a minute and can wait for a slow service. */
+const ON_TIME_MS = 5 * 60_000;
+/** Longer than a missed run can be late. */
+const KEPT_SCHEDULE_KEYS_MS = 10 * 86_400_000;
 const FORK_BOT_GONE = "The bot of this automation is gone. Choose another one.";
 
 export interface ForkAutomationLaunchResult {
@@ -330,6 +338,46 @@ export function forkDropAutomationQueue(ctx: Ctx, ruleId: string): void {
 		.run();
 }
 
+function isTooLate(
+	{ options }: ForkAutomationRule,
+	{ occurredAt }: ForkAutomationEvent,
+	now: number,
+): boolean {
+	return (
+		occurredAt !== null &&
+		now - occurredAt > Math.max(options.catchupMinutes * 60_000, ON_TIME_MS)
+	);
+}
+
+/** Whether the previous run of a schedule still waits for its turn. */
+function scheduleWaits(ctx: Ctx, { id, options }: ForkAutomationRule): boolean {
+	if (options.botId) return forkBotEventWaits(ctx, id);
+	return !!ctx.db
+		.select({ id: forkAutomationAttempts.id })
+		.from(forkAutomationAttempts)
+		.where(
+			and(
+				eq(forkAutomationAttempts.ruleId, id),
+				eq(forkAutomationAttempts.state, "queued"),
+				eq(forkAutomationAttempts.manual, false),
+			),
+		)
+		.get();
+}
+
+function forgetScheduleKeys(ctx: Ctx, ruleId: string, now: number): void {
+	ctx.db
+		.delete(forkAutomationSeen)
+		.where(
+			and(
+				eq(forkAutomationSeen.ruleId, ruleId),
+				like(forkAutomationSeen.itemKey, `${FORK_SCHEDULE_KEY}%`),
+				lt(forkAutomationSeen.createdAt, now - KEPT_SCHEDULE_KEYS_MS),
+			),
+		)
+		.run();
+}
+
 function targetCount(
 	ctx: Ctx,
 	rule: ForkAutomationRule,
@@ -385,8 +433,7 @@ export function forkPreviewAutomationEvents(
 							rule.options.targetLimit &&
 							targetCount(ctx, rule, event.target) >= rule.options.targetLimit
 						? "limit"
-						: event.occurredAt !== null &&
-								now - event.occurredAt > rule.options.catchupMinutes * 60_000
+						: isTooLate(rule, event, now)
 							? "missed"
 							: "start";
 		return { key: event.key, title: event.title, url: event.url, status };
@@ -454,10 +501,13 @@ async function scanRule(
 				rule.options.targetLimit &&
 				targetCount(ctx, rule, event.target) >= rule.options.targetLimit
 					? "This target reached the rule's run limit."
-					: event.occurredAt !== null &&
-							now - event.occurredAt > rule.options.catchupMinutes * 60_000
+					: isTooLate(rule, event, now)
 						? "Skipped: the computer was off or asleep when this run was due."
 						: null;
+			if (rule.options.sourceKind === "schedule") {
+				forgetScheduleKeys(ctx, rule.id, now);
+				if (!skip && scheduleWaits(ctx, rule)) continue;
+			}
 			if (botId) {
 				if (skip) continue;
 				forkQueueBotAutomationEvent(ctx, rule, event, { now, items });
@@ -795,7 +845,7 @@ export function forkRecoverAutomations(
 			.set({
 				state: "unknown",
 				error:
-					"Superset stopped while this run was in progress. Check the workspace before you run it again.",
+					"Paradev++ stopped while this run was in progress. Check the workspace before you run it again.",
 				updatedAt: now,
 			})
 			.where(eq(forkAutomationAttempts.id, attempt.id))

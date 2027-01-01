@@ -93,16 +93,7 @@ test("push and manual dispatch share latest-only cancellation, without a second 
 	expect(workflow.on.workflow_run).toBeUndefined();
 	expect(workflow.on.push).toBeDefined();
 	expect(workflow.on.workflow_dispatch).toBeDefined();
-	expect(workflow.jobs.publish?.needs).toEqual([
-		"check",
-		"build",
-		"private-host",
-	]);
-	expect(workflow.jobs["private-host"]).toMatchObject({
-		needs: ["check", "validate"],
-		uses: "./.github/workflows/fork-private-host.yml",
-		with: { revision: `$${"{{"} needs.check.outputs.sha }}` },
-	});
+	expect(workflow.jobs.publish?.needs).toEqual(["check", "build"]);
 });
 
 test("only the platform build restores packages, with exact commit and helper keys", () => {

@@ -19,28 +19,34 @@ function isMissingProcedure(error: unknown): boolean {
 export async function forkFetchDiffStats(
 	client: HostClient,
 	workspaceId: string,
+	signal?: AbortSignal,
 ): Promise<ForkDiffStats | null> {
 	try {
-		const { workspaces } = await client.git.getDiffStatsByWorkspaces.query({
-			workspaceIds: [workspaceId],
-			inferOrigin: true,
-		});
+		const { workspaces } = await client.git.getDiffStatsByWorkspaces.query(
+			{ workspaceIds: [workspaceId], inferOrigin: true },
+			{ signal },
+		);
 		const row = workspaces.find((entry) => entry.workspaceId === workspaceId);
 		return row ? { additions: row.additions, deletions: row.deletions } : null;
 	} catch (error) {
 		if (!isMissingProcedure(error)) throw error;
 	}
 	const base = await client.git.getBaseBranch
-		.query({ workspaceId, inferOrigin: true })
+		.query({ workspaceId, inferOrigin: true }, { signal })
 		.catch((error: unknown) => {
 			if (!isMissingProcedure(error)) throw error;
 			return undefined;
 		});
-	const status = await client.git.getStatus.query({
-		workspaceId,
-		baseBranch: base?.needsSelection ? "HEAD" : (base?.baseBranch ?? undefined),
-		priority: "background",
-	});
+	const status = await client.git.getStatus.query(
+		{
+			workspaceId,
+			baseBranch: base?.needsSelection
+				? "HEAD"
+				: (base?.baseBranch ?? undefined),
+			priority: "background",
+		},
+		{ signal },
+	);
 	const byPath = new Map<
 		string,
 		{ additions: number | null; deletions: number | null }

@@ -1,11 +1,16 @@
 import { expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { FakeHarness } from "../../harness/fake";
+import { sessionState } from "../../testing/fixtures";
 import { createTestRuntime } from "../../testing/testRuntime";
+import { waitFor } from "../../testing/testUtils";
 
 class ClosingHarness extends FakeHarness {
 	constructor(private readonly close: () => Promise<void>) {
-		super({ turns: [] });
+		super({
+			start: [{ kind: "session", session: sessionState({ status: "idle" }) }],
+			turns: [],
+		});
 	}
 
 	async dispose(): Promise<void> {
@@ -140,5 +145,57 @@ test("scope disposal blocks only the sessions that did not stop", async () => {
 	await expect(
 		runtime.commands.closeSession({ sessionId: failed }),
 	).rejects.toThrow("writer has not exited");
+	await expect(runtime.dispose()).rejects.toThrow("writer has not exited");
+});
+
+test.each([
+	"exits",
+	"stays",
+])("the next agent of a relaunched chat gets no prompt while the previous one %s", async (previous) => {
+	const stop = Promise.withResolvers<void>();
+	const prompted: unknown[][] = [];
+	const runtime = createTestRuntime({
+		harnesses: new Map([
+			[
+				"closing-fake",
+				() => {
+					const own: unknown[] = [];
+					const first = prompted.push(own) === 1;
+					const agent = new ClosingHarness(() =>
+						first ? stop.promise : Promise.resolve(),
+					);
+					agent.prompt = (content) => {
+						own.push(content);
+					};
+					return agent;
+				},
+			],
+		]),
+	});
+	const sessionId = createSession(runtime);
+	const closed = runtime.live.dispose(sessionId, true).then(
+		() => "exits",
+		() => "stays",
+	);
+	reopen(runtime, sessionId);
+	const next = runtime.live.require(sessionId);
+	await waitFor(() => next.state.status === "idle");
+	const message = [{ type: "text" as const, text: "go on" }];
+	next.prompt(message, randomUUID());
+	expect(prompted[1]).toEqual([]);
+	if (previous === "exits") {
+		stop.resolve();
+		expect(await closed).toBe("exits");
+		expect(prompted[1]).toEqual([message]);
+		expect(runtime.live.get(sessionId)).toBe(next);
+		await runtime.dispose();
+		return;
+	}
+	stop.reject(new Error("writer has not exited"));
+	expect(await closed).toBe("stays");
+	await next.dispose();
+	expect(prompted[1]).toEqual([]);
+	expect(runtime.live.get(sessionId)).toBeNull();
+	expect(() => reopen(runtime, sessionId)).toThrow("already running");
 	await expect(runtime.dispose()).rejects.toThrow("writer has not exited");
 });

@@ -190,3 +190,32 @@ test("deleting an eligible local branch never deletes its remote-tracking refere
 		await f.dispose();
 	}
 });
+
+test("a command-line delete removes only an owned branch and cannot run twice", async () => {
+	const f = await createFeatureWorktreeScenario({ branch: "owned-command" });
+	try {
+		await recordCreatedBranch(f.repo.git, f.branch, f.featureWorkspaceId);
+		const importedPath = join(f.repo.repoPath, ".worktrees", "imported");
+		await f.repo.git.raw(["worktree", "add", "-b", "imported", importedPath]);
+		const imported = seedWorkspace(f.host, {
+			projectId: f.projectId,
+			worktreePath: importedPath,
+			branch: "imported",
+		});
+		const remove = (id: string) =>
+			f.host.trpc.workspace.delete.mutate({ id, deleteBranch: true });
+		const kept = await remove(imported.id);
+		expect(kept.branchDeleted).toBe(false);
+		expect(kept.warnings.join(" ")).toContain("imported");
+		expect((await remove(f.featureWorkspaceId)).branchDeleted).toBe(true);
+		await f.repo.git.raw(["branch", f.branch]);
+		await expect(remove(f.featureWorkspaceId)).rejects.toMatchObject({
+			data: { code: "CONFLICT" },
+		});
+		expect((await f.repo.git.branchLocal()).all).toEqual(
+			expect.arrayContaining(["imported", f.branch]),
+		);
+	} finally {
+		await f.dispose();
+	}
+});

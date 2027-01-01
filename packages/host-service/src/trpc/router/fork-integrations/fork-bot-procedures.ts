@@ -57,11 +57,11 @@ import {
 	forkBotWorkViews,
 } from "../../../fork-bots/fork-bot-view";
 import { forkSaveAutomationOptions } from "../../../fork-integrations/fork-automation-engine";
+import { forkCheckChatAgents } from "../../../fork-integrations/fork-check-agents";
 import type { HostServiceContext } from "../../../types";
 import { updateLocalWorkspace } from "../../../workspaces/local-workspace-store";
 import { localClaudeTokenInput } from "../usage/local-claude-token";
 import {
-	forkCheckChatAgents,
 	forkFlowAgentSchema,
 	forkLocalAutomationProcedure as local,
 } from "./fork-flow-procedures";

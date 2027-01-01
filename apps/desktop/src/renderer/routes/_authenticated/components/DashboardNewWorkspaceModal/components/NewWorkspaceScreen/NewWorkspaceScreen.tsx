@@ -49,6 +49,7 @@ import { useForkHostId } from "renderer/lib/fork-host-visibility";
 import { showHostServiceUnavailableToast } from "renderer/lib/host-service-unavailable";
 import { PageHeader } from "renderer/routes/_authenticated/_dashboard/components/PageHeader";
 import { AgentComposer } from "renderer/routes/_authenticated/components/AgentComposer";
+import { launchPresetIdOf } from "renderer/routes/_authenticated/components/AgentComposer/components/ModelPicker/hooks/useLaunchModelCatalogs";
 import { ModePicker } from "renderer/routes/_authenticated/components/AgentComposer/components/ModePicker";
 import { useGitHubMentionProviders } from "renderer/routes/_authenticated/components/AgentComposer/hooks/useGitHubMentionProviders";
 import { draftLinkedContext } from "renderer/routes/_authenticated/components/AgentComposer/utils/linkedContextChips";
@@ -119,7 +120,6 @@ import { useGitHubRepositoryProjects } from "./hooks/useGitHubRepositoryProjects
 import { useLinkedIssueNaming } from "./hooks/useLinkedIssueNaming";
 import { useSamplePromptSelection } from "./hooks/useSamplePromptSelection";
 import { useWorkspaceSettingMentionProviders } from "./hooks/useWorkspaceSettingMentionProviders";
-import { launchPresetIdOf } from "./utils/launchPresetIdOf";
 import {
 	type PendingEnvironmentSetup,
 	planEnvironmentSetup,
@@ -674,7 +674,7 @@ export function NewWorkspaceScreen({
 		forkAccount,
 		ultracode,
 		catalog,
-		catalogs,
+		runtimeChoices,
 	} = useForkCreationSelections({
 		hostUrl: isCloudHost ? null : launchHostUrl,
 		agent: selectedAgent,
@@ -772,6 +772,27 @@ export function NewWorkspaceScreen({
 			draft.checkout === "worktree",
 		resetKey,
 	);
+	const cloudChecksPending =
+		isCloudHost &&
+		(isCloudTargetLoading || onboarding.isWaiting(selectedAgent));
+	const dictationSendTarget =
+		cloudChecksPending || heldSend
+			? undefined
+			: JSON.stringify([
+					activeOrganizationId,
+					hostId,
+					projectId,
+					isSession,
+					resolvedEnvironment?.id,
+					draft.checkout,
+					draft.baseBranch,
+					selectedAgent,
+					modeForLaunch,
+					launchModel,
+					launchEffort,
+					forkAccount.selection,
+					forkFolderBases.selection,
+				]);
 	const { submitWorkspace: createWorkspace, isCreating } = useSubmitWorkspace(
 		projectId,
 		selectedAgent,
@@ -967,10 +988,9 @@ export function NewWorkspaceScreen({
 					paywall(GATED_FEATURES.CLOUD_WORKSPACES);
 					return;
 				}
-				const next =
-					isCloudTargetLoading || onboarding.isWaiting(selectedAgent)
-						? "wait"
-						: onboarding.check(selectedAgent);
+				const next = cloudChecksPending
+					? "wait"
+					: onboarding.check(selectedAgent);
 				if (next === "wait") {
 					if (!heldSend) {
 						toast(
@@ -1015,10 +1035,9 @@ export function NewWorkspaceScreen({
 			isCloudHost,
 			cloudNotOnPlan,
 			onboarding.check,
-			onboarding.isWaiting,
+			cloudChecksPending,
 			heldSend,
 			draft.promptDraft,
-			isCloudTargetLoading,
 			createWorkspace,
 			isStarting,
 			setupPlan,
@@ -1058,7 +1077,7 @@ export function NewWorkspaceScreen({
 			);
 			return;
 		}
-		if (isCloudTargetLoading || onboarding.isWaiting(selectedAgent)) return;
+		if (cloudChecksPending) return;
 		setHeldSend(null);
 		handleSubmit({ fromOnboarding: heldSend.fromOnboarding });
 	}, [
@@ -1066,9 +1085,7 @@ export function NewWorkspaceScreen({
 		draft.promptDraft,
 		t,
 		isCloudHost,
-		isCloudTargetLoading,
-		onboarding.isWaiting,
-		selectedAgent,
+		cloudChecksPending,
 		handleSubmit,
 	]);
 
@@ -1336,7 +1353,7 @@ export function NewWorkspaceScreen({
 				agents={agentConfigs}
 				ultracode={ultracode}
 				catalog={catalog}
-				catalogs={catalogs}
+				runtimeChoices={runtimeChoices}
 				selectedAgent={selectedAgent}
 				onSelectAgent={(agentId) => {
 					setSelectedAgent(agentId);
@@ -1446,6 +1463,7 @@ export function NewWorkspaceScreen({
 							toolbar={modePicker}
 							toolbarEnd={forkLaunchPickers}
 							allowEmptySubmit
+							dictationSendTarget={dictationSendTarget}
 							autoFocus
 							draft={{
 								segments: draft.promptDraft,
@@ -1539,6 +1557,7 @@ export function NewWorkspaceScreen({
 					)}
 					<AgentComposer
 						allowEmptySubmit
+						dictationSendTarget={dictationSendTarget}
 						autoFocus
 						draft={{
 							segments: draft.promptDraft,

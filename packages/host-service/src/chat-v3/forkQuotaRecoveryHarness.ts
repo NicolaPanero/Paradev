@@ -25,6 +25,7 @@ import {
 } from "./forkQuotaRecoveryStore";
 import { forkRecoverChatAccount } from "./forkRecoverChatAccount";
 import { forkRecoveryQuota } from "./forkRecoveryQuota";
+import { forkMoveToRelaunchAccount } from "./forkRelaunchAccount";
 import { forkUsableChatAccount } from "./forkUsableChatAccount";
 
 export function forkQuotaRecoveryHarness(
@@ -37,6 +38,7 @@ export function forkQuotaRecoveryHarness(
 		usable?: () => Promise<string | null | undefined>,
 	) => HarnessAdapter,
 	recoverAccount = forkRecoverChatAccount,
+	relaunchOn = forkMoveToRelaunchAccount,
 ): HarnessAdapter {
 	if (
 		(harness !== "claude-acp" && harness !== "codex-acp") ||
@@ -71,6 +73,8 @@ export function forkQuotaRecoveryHarness(
 				: undefined;
 	const manualRecovery = options.forkAccountRecovery;
 	let preparingRecovery = manualRecovery;
+	const relaunched = options.relaunchAccountKey !== undefined;
+	let preparingRelaunch = relaunched;
 	let account: SessionAccount | undefined;
 	const usable = async (selection: string | null | undefined) => {
 		const nativeSessionId = options.resume?.harnessSessionId;
@@ -123,6 +127,8 @@ export function forkQuotaRecoveryHarness(
 	const create = (selection: string | null | undefined) => {
 		const recovery = preparingRecovery;
 		preparingRecovery = undefined;
+		const relaunch = preparingRelaunch;
+		preparingRelaunch = false;
 		let checked: Promise<string | null | undefined> | undefined;
 		return worker(
 			selection,
@@ -130,21 +136,30 @@ export function forkQuotaRecoveryHarness(
 				account = value;
 			},
 			() => {
-				checked ??= recovery
-					? recoverAccount({
+				checked ??= relaunch
+					? relaunchOn({
+							db,
+							workspaceId: options.scopeId,
 							agent,
-							sessionId: options.resume?.harnessSessionId,
-							target: selection,
-							sources: [savedSelection, recovery.sourceSelection],
-							strictResume: options.strictResume,
+							sessionId: nativeId,
+							from: savedSelection,
+							to: selection,
 						})
-					: usable(selection);
+					: recovery
+						? recoverAccount({
+								agent,
+								sessionId: options.resume?.harnessSessionId,
+								target: selection,
+								sources: [savedSelection, recovery.sourceSelection],
+								strictResume: options.strictResume,
+							})
+						: usable(selection);
 				return checked;
 			},
 		);
 	};
 	const initial =
-		manualRecovery || savedSelection === undefined
+		relaunched || manualRecovery || savedSelection === undefined
 			? options.accountSelection
 			: savedSelection;
 	const key = recoveryKey(options.scopeId, terminalId);
@@ -162,7 +177,19 @@ export function forkQuotaRecoveryHarness(
 			agent,
 			create,
 			onInitialReady(nativeSessionId) {
-				if (manualRecovery && typeof initial === "string") {
+				if (relaunched && initial === undefined) {
+					const routed = { hasSelection: false, accountSelection: null };
+					writeRecovery(db, options.scopeId, terminalId, routed);
+					writeRecovery(
+						db,
+						options.scopeId,
+						profileKey(nativeSessionId),
+						routed,
+					);
+				} else if (
+					initial !== undefined &&
+					(relaunched || (manualRecovery && initial !== null))
+				) {
 					writeRecovery(db, options.scopeId, terminalId, {
 						hasSelection: true,
 						nativeSessionId,
@@ -174,6 +201,8 @@ export function forkQuotaRecoveryHarness(
 					account.credentialKind === "subscription"
 				)
 					remember(account.selection, nativeSessionId);
+				else if (typeof initial === "string")
+					remember(initial, nativeSessionId);
 			},
 			settings: () =>
 				readRecovery(db, options.scopeId, terminalId) ?? {

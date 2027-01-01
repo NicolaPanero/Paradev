@@ -2,7 +2,7 @@
 
 Paradev++ è il nuovo nome di Superset++. Fork personale di
 [ParadevAI/Paradev](https://github.com/ParadevAI/Paradev) (già Superset),
-basato sul tag desktop **2.0.24**.
+basato sul tag desktop **2.2.0**.
 Il logo, i dati e gli aggiornamenti restano
 gli stessi: per compatibilità alcuni nomi tecnici sono invariati, come descritto
 in [Identità e nomi tecnici](#identità-e-nomi-tecnici). Usa i servizi ufficiali per
@@ -16,30 +16,32 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
 
 ## Uso quotidiano
 
-- **Settings → Fork → Storage → Portable backup** crea un archivio completo e
+- **Chiedi a un agente**: in qualsiasi chat puoi far usare all’agente le funzioni del
+  fork a parole tue, per esempio «crea un bot che guarda ogni nuovo errore di produzione
+  e mi dice quali sono urgenti» o «ogni giorno lavorativo alle 9 e alle 14 controlla i
+  pacchetti da aggiornare». L’agente trova da solo la skill giusta e usa i comandi
+  `paradev fork-*`: flussi e pianificazioni, bot, issue Jira, pull request, errori
+  Sentry, vecchie chat, account e quote, progetti con più repository, server MCP. Crea
+  subito quello che chiedi e te lo mostra; chiede prima solo se manca una scelta
+  importante, se un flusso aprirebbe ticket e PR da solo o se un bot ha bisogno
+  dell’accesso completo. Merge, approvazioni, login, token e cancellazione dei worktree
+  restano a te, nell’app. Elenco e limiti: [docs/fork-agents.md](docs/fork-agents.md).
+
+- **Settings → Fork Settings → Storage → Portable backup** crea un archivio completo e
   cifrato per trasferire dati locali, impostazioni, chat, profili agenti,
   repository e worktree su un altro Mac. Mostra l’anteprima e i percorsi mancanti;
   il ripristino rimappa i percorsi e conserva copie di sicurezza dei dati già
   presenti. Include file ignorati, dipendenze e credenziali locali. Gli agenti
-  vengono fermati durante l’operazione. Guida e limiti:
+  vengono fermati durante l’operazione. Le chat di Claude restano nella cartella con
+  il nome nuovo del progetto; i collegamenti rotti lasciati dai ripristini precedenti
+  alla 2.2.0, che impedivano di salvare e compattare le chat, vengono tolti da soli.
+  Guida e limiti:
   [docs/fork-portable-backup.md](docs/fork-portable-backup.md).
 
-- **Settings → Fork → Private development host** collega il Mac a un host
-  Linux ARM64 (Ubuntu 24.04) raggiunto tramite Tailscale Serve, senza API e relay
-  Paradev. L’host esegue host-service, Git, Claude Code, Codex e txcript; i suoi
-  progetti e workspace compaiono nella barra laterale anche con le funzioni Pro
-  nascoste. Il Mac si collega con un codice monouso generato sull’host. Dal
-  telefono puoi richiedere l’accesso e confrontare il numero mostrato sui due
-  schermi prima di approvare dal Mac. Puoi revocare un browser dalle impostazioni.
-  La sessione del browser scade dopo 30 giorni di inattività.
-  Lo stesso indirizzo apre un client web per il telefono: workspace, chat in
-  streaming, approvazioni, allegati, diff Git, import di chat native e passaggio
-  di una chat a un altro agente. La release pubblica
-  `paradev-private-host-linux-arm64.tar.gz` con `SHA256SUMS`. Installazione,
-  account degli agenti, aggiornamento e ripristino:
-  [docs/fork-private-host.md](docs/fork-private-host.md).
-
-- **Settings → Fork → Connections** configura GitHub, Bitbucket Cloud e Jira Cloud.
+- **Settings → Fork Settings** ha in alto un indice delle sezioni. I pulsanti
+  dell'app che chiedono di collegare un account aprono direttamente **Connections**
+  (`FORK_CONNECTIONS_SETTINGS`).
+- **Settings → Fork Settings → Connections** configura GitHub, Bitbucket Cloud e Jira Cloud.
   Le stesse schede sono disponibili nell'onboarding. Jira e Bitbucket accettano
   token personali oppure un servizio OAuth compatibile; un broker può collegarli
   entrambi. Jira abilita la sorgente Tasks anche con le funzioni Pro nascoste.
@@ -55,11 +57,13 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   board e dettaglio; un trascinamento con più stati possibili chiede quale usare.
   Il dettaglio mostra i workspace collegati con azioni compatte; **Link existing
   workspace** cerca per nome, progetto o branch e riconosce quelli già collegati.
-  **Let agents use Jira** nella scheda di Jira, spento di default, permette agli
-  agenti di questo computer di leggere e modificare le issue con l’account
-  collegato. Usano i comandi `paradev fork-jira`, spiegati dalla skill inclusa
-  `fork-jira`: non serve un server MCP e il token resta nell’app. Dettagli:
-  [Jira for agents](docs/fork-integrations.md#jira-for-agents-integration-version-15).
+  **Let agents use …** nella scheda di Jira, Bitbucket, Sentry e degli account GitHub
+  con token, spento di default, permette agli agenti di questo computer di usare
+  l’account collegato: issue, pull request (mai approvarle o unirle) ed errori in sola
+  lettura. Usano i comandi `paradev fork-jira`, `fork-prs` e `fork-sentry`, spiegati
+  dalle skill incluse: non serve un server MCP e il token resta nell’app. Dettagli:
+  [Jira for agents](docs/fork-integrations.md#jira-for-agents-integration-version-15) e
+  [Other services for agents](docs/fork-integrations.md#other-services-for-agents-integration-version-16).
   **Flows** nella barra laterale (anche dal pulsante in Tasks) porta un problema
   dall’analisi alla PR. Un flusso si crea con tre scelte: da dove parte (nuovo
   errore Sentry, nuova issue Jira o a mano), il progetto e quanto fa da solo.
@@ -83,9 +87,13 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   flusso: puoi approvare, chiedere modifiche, chiudere o scartare. Un flusso in
   attesa non occupa posti in coda e un ticket appartiene a un solo flusso.
   **A single run** resta l’automazione di prima: un solo avvio dell’agente su
-  issue Jira, commenti alle PR, check falliti o un orario. Le regole esistenti
+  issue Jira, commenti alle PR, check falliti o una pianificazione. Le regole esistenti
   non cambiano; **Continue as a flow** su un’esecuzione finita usa la sua analisi
   per continuare fino alla PR.
+  Una **pianificazione** può partire a più orari nello stesso giorno, oppure ogni tot
+  minuti (almeno 5) o ore fra due orari o tutto il giorno; **Add other days** aggiunge
+  altri giorni con orari propri. Il modulo mostra le prossime esecuzioni e avvisa se
+  sono così tante che conviene un bot: senza un bot ogni esecuzione crea un workspace.
   **Folder** è la cartella della barra laterale in cui finiscono i workspace:
   una sola, di base `automation`; vuota, i workspace restano fuori dalle
   cartelle. I workspace esistenti conservano i propri tag.
@@ -160,7 +168,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   importabili, le issue collegate e i riepiloghi CI si accorciano solo quando
   non entrano nel contenitore, con il valore completo nel tooltip dove previsto.
 
-- **Settings → Fork → Agent updates** controlla una volta al giorno se ci sono
+- **Settings → Fork Settings → Agent updates** controlla una volta al giorno se ci sono
   versioni nuove dei CLI di Claude Code, Codex, Cursor Agent e Grok e lo segnala
   con un popup in basso a destra, come per gli aggiornamenti di Paradev++.
   Claude Code segue il canale di `claude update` (`autoUpdatesChannel` nel
@@ -181,7 +189,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   esempio Homebrew) mostra solo la versione nuova. Il controllo giornaliero si
   spegne dall’interruttore nella stessa sezione; **Check now** lo forza.
 
-- **Settings → Fork → MCP servers** gestisce un solo elenco di server MCP
+- **Settings → Fork Settings → MCP servers** gestisce un solo elenco di server MCP
   (HTTP, SSE, stdio) per tutti gli agenti e gli account dell'host, salvato in
   `$SUPERSET_HOME_DIR/fork/mcp-servers.json`. Al primo avvio importa quelli di
   `~/.claude.json` senza toccarli. Le chat ACP ricevono l'elenco a ogni sessione;
@@ -209,7 +217,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   La scelta è salvata in `$SUPERSET_HOME_DIR/fork/keep-awake.json`. Chiudendo il
   coperchio il Mac va comunque in stop.
 
-- **Settings → Fork → Interactive home background** attiva uno sfondo di
+- **Settings → Fork Settings → Interactive home background** attiva uno sfondo di
   caratteri nella home di creazione dei workspace, anche sotto la barra in alto,
   e nella schermata di un workspace senza schede aperte.
   A riposo onde grigie, lente e tenui nascono in punti casuali e si
@@ -217,18 +225,20 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   click genera un’onda arancione dal profilo irregolare, con increspature
   secondarie; i caratteri cambiano sulla cresta. Il logo Paradev++ fa parte
   dello sfondo: caratteri fermi e tenui che diventano arancio pieno dove passa
-  un’onda da click, seguendone la forma. Al massimo tre onde da click restano
-  attive insieme, con almeno 0,4 secondi fra un click e il successivo; un nuovo
+  un’onda da click, seguendone la forma. Al massimo cinque onde da click restano
+  attive insieme, con almeno 0,2 secondi fra un click e il successivo; un nuovo
   click non cancella quelle in corso. Colori e contrasto seguono il tema scelto
   in **Settings → Appearance**, chiaro, scuro o personalizzato. L’opzione è
   attiva per impostazione predefinita; chi la disattiva mantiene la scelta su
   questo dispositivo. Il disegno
   avviene in WebGL2 sulla GPU, alla risoluzione nativa dello schermo e senza
-  librerie aggiuntive: 30 fotogrammi al secondo a riposo, 60 durante un’onda da
+  librerie aggiuntive: 15 fotogrammi al secondo a riposo, 60 durante un’onda da
   click, nessuno quando la finestra è inattiva. Senza WebGL2 la home resta
   quella originale. Con **riduci movimento** mostra una composizione statica.
   Pulsanti, campi e menu mantengono i propri click.
-- **Settings → Fork → Hide paid features** nasconde anche i selettori del
+- La barra a sinistra mostra il **nome** di ogni pagina sotto l’icona. Un nome troppo
+  lungo si accorcia e resta intero nel suggerimento.
+- **Settings → Fork Settings → Hide Pro features** nasconde anche i selettori del
   dispositivo nella home, in **Workspaces** e nelle impostazioni Git e progetto.
   In questa modalità la creazione, l’elenco dei workspace, la scheda **Archived** e
   le impostazioni usano il computer locale, anche con una selezione remota salvata
@@ -244,10 +254,14 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   quando il suo override locale dichiara `reasoning_efforts`; Grok 4.5 arriva
   fino a High.
   Nello stesso selettore, **Auto-compact** salva una soglia manuale per la
-  configurazione dell’agente (percentuale per Claude e Grok, token per Codex,
+  configurazione dell’agente (token per Claude e Codex, percentuale per Grok,
   token di riserva per OpenCode). Il valore nativo è predefinito e si può
   ripristinare con **Reset to default**. La soglia si applica al prossimo
-  avvio dell’agente. Per Cursor, **Context window** mostra le opzioni del
+  avvio dell’agente. Per Claude il selettore mostra anche a quanti token parte
+  la compattazione predefinita: lo chiede alla chat aperta quando è ferma e lo
+  ricorda per account e modello, così compare anche nelle chat nuove. Il minimo
+  è 67.000 token; una percentuale salvata con le versioni precedenti alla 2.2.0
+  resta valida finché non la cambi. Per Cursor, **Context window** mostra le opzioni del
   modello, ad esempio 300k o 1M quando disponibili.
   Modelli ed effort arrivano dall’ultima lettura salvata dall’host in
   `$SUPERSET_HOME_DIR/fork/model-catalog.json`, condivisa per agente sullo stesso
@@ -333,7 +347,6 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   | Nuovo workspace e chat su questo computer | nessuno |
   | Campo di testo del terminale | 200 MB |
   | Nuovo workspace, chat e terminale su un altro host | 200 MB |
-  | Client web per il telefono | 200 MB |
   | File trascinati in **Files** su un altro host | 25 MB |
 
   Su questo computer l’host copia il file dal disco. Negli altri casi un file
@@ -387,6 +400,8 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
   usa la lettura nativa `session/info` all’avvio e alla fine del turno, senza
   inviare prompt per ottenere le metriche. La versione Cursor verificata non
   espone il consumo tramite ACP. Claude mantiene il dettaglio per categoria.
+- I tondini di contesto e account hanno il **nome** accanto quando la barra della chat è
+  larga almeno 600 px; in un pannello più stretto restano solo i tondini.
 - Il tondino dell’**account** ha due anelli di consumo: esterno per le **5 ore**,
   interno per la **settimana**. Tooltip e menu indicano la corrispondenza.
   Gli anelli mostrano le due quote generali; i limiti specifici del modello
@@ -398,7 +413,7 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
 
 - **Pages** conserva il flusso ufficiale: una pagina compare dopo una pubblicazione
   riuscita. La chat usata per crearla rimane una sessione separata. Pages è un
-  servizio cloud: con **Hide paid features** attivo è nascosto e non fa richieste.
+  servizio cloud: con **Hide Pro features** attivo è nascosto e non fa richieste.
 - I terminali usano **SF Mono a 12 px** su macOS, caricato dal sistema come nel
   Terminale nativo, con **JetBrains Mono** incluso come fallback. Windows e Linux
   usano JetBrains Mono a 12 px. Interlinea 1,1 e contrasto minimo 3:1 sono comuni.
@@ -418,12 +433,13 @@ login e sincronizzazione; le estensioni del fork girano sull’host locale.
 ## Configurazione guidata di Grok e Cursor
 
 Una nuova installazione parte con quattro agenti: Claude, Codex, Cursor Agent e
-Grok. Solo questi compaiono nelle tendine e in **Settings → Agents**. Gli altri
-preset restano in **Add agent**, già configurati, e compaiono negli elenchi dopo
-l’aggiunta. **Reset to defaults** torna agli stessi quattro. Le installazioni
+Grok. Solo questi compaiono nelle tendine e in **Settings → Terminal → Agent
+settings**. Gli altri preset restano in **Add agent**, già configurati, e compaiono
+negli elenchi dopo l’aggiunta. **Reset to defaults** torna agli stessi quattro. Le installazioni
 esistenti mantengono i propri agenti.
 
-In **Settings → Agents**, la scheda di Grok o Cursor mostra uno stato compatto.
+In **Settings → Local agent accounts**, la scheda di Grok o Cursor mostra uno stato
+compatto.
 **Configure** apre installazione, login e **Apply recommended settings**;
 **Advanced configuration** conserva i controlli manuali. Questa prima versione
 riguarda gli agenti configurati sull’host locale nella schermata v2. Gli host
@@ -492,8 +508,8 @@ Lo stesso riepilogo compare nel menu account, nelle intestazioni e in Usage.
 
 ### Profili indipendenti e login CLI
 
-Aggiungi un account dal selettore della chat o da **Settings → Usage** e accedi
-con il CLI del provider. Ogni nuovo profilo conserva il proprio login nella
+Aggiungi un account dal selettore della chat o da **Settings → Local agent
+accounts** e accedi con il CLI del provider. Ogni nuovo profilo conserva il proprio login nella
 cartella dedicata del fork. Paradev++ non copia credenziali o token dal login CLI
 esterno. I profili nominati già indipendenti sono adottati nel loro percorso.
 
@@ -504,11 +520,11 @@ identità oppure scegli un altro profilo. Per una nuova identità, aggiungi un
 nuovo profilo; le quote del vecchio account non vengono riutilizzate.
 
 Il login esterno **CLI login** e il selettore **CHAT/CLI** sono nascosti per
-impostazione predefinita. Si possono ripristinare da **Impostazioni → Agents →
-Opzioni CLI avanzate**: è una preferenza locale di questo dispositivo.
-Quando l’opzione è disattivata, anche i menu di creazione e cambio account nella
+impostazione predefinita. Per mostrarli spegni **Settings → Fork Settings →
+Interface → Hide CLI options**: è una preferenza locale di questo dispositivo.
+Finché l’opzione è accesa, anche i menu di creazione e cambio account nella
 chat mostrano soltanto i profili separati. **CLI login** non viene mai suggerito né scelto dalla continuazione
-automatica, anche quando le opzioni avanzate sono attive.
+automatica, anche quando le opzioni CLI sono visibili.
 
 Per Claude e Codex, usare **Aggiungi account** per accedere in un profilo dedicato;
 il login già presente nel terminale non è sufficiente per una nuova chat con le
@@ -646,11 +662,12 @@ il segnaposto `.invalid` presente nel file `HEAD`. Non cambia il formato dei
 repository e non duplica la cronologia. Le nuove funzioni richiedono l’host
 aggiornato; su un host precedente l’interfaccia invita ad aggiornarlo.
 
-Nella creazione di un nuovo **Worktree**, **Origin branches** permette di
-scegliere il branch remoto per il repository principale e per ogni cartella Git
-isolata. **Use the same origin branch for all folders** applica un branch presente
-in tutti i repository. Le cartelle non selezionate conservano il comportamento
-precedente; i checkout originali non cambiano branch.
+Nella creazione di un nuovo **Worktree** di un progetto con più repository,
+**Branch per repository** permette di scegliere il branch remoto per il
+repository principale e per ogni cartella Git isolata. **Use the same origin
+branch for all folders** applica un branch presente in tutti i repository. Le
+cartelle non selezionate conservano il comportamento precedente; i checkout
+originali non cambiano branch.
 
 Prima di creare i worktree vengono recuperati i commit dei branch selezionati da
 `origin`. Un branch mancante o un errore di fetch blocca la creazione, senza
@@ -712,7 +729,7 @@ cartella del progetto) o un **Worktree** (cartella propria); l’icona nell’el
 
 Immagini e file incollati restano in `.paradev/attachments` del workspace; sulla
 cartella principale del progetto non spariscono neppure eliminando il workspace.
-**Settings → Fork → Storage** li elimina dopo N giorni (predefinito 30, `0` li
+**Settings → Fork Settings → Storage** li elimina dopo N giorni (predefinito 30, `0` li
 conserva), anche da `.superset/attachments`, la cartella usata prima del cambio di
 nome. L’host controlla un minuto dopo l’avvio, poi ogni 24 ore, e subito quando
 cambi il valore. Conta la data di modifica: un’immagine riusata in chat riparte da
@@ -738,6 +755,7 @@ disponibili.
 | Quote e continuazione | Controlli nativi degli agenti | Riepilogo condiviso e continuazione opt-in delle chat Claude e Codex con cambio account o attesa del reset |
 | Eliminazione workspace | Gestione dei workspace e worktree | Verifica della provenienza e protezione dei branch locali, importati o condivisi |
 | Agenti che lavorano da soli | Devs, in cloud | Bot sull’host locale, con le automazioni del fork e la grafica dei volti di Devs |
+| Skill e comandi per gli agenti | Skill `paradev:*` e comandi per workspace, automazioni cloud, pannelli e plugin | Skill `fork-*` e comandi `paradev fork-*` per ogni funzione del fork, senza login |
 
 La chat ACP e il passaggio CLI/CHAT non sono stati introdotti dal fork.
 L’integrazione riutilizza i nuovi pannelli `chat-v3` ufficiali; un piccolo
@@ -995,8 +1013,7 @@ pubblicata a mano. Dopo la terza prova avvisa con un commento sulla pull request
 dove segnala anche gli altri fallimenti; senza una PR fallisce il controllo stesso. Se il sync non
 parte da più di 3 giorni lo avvia, riabilitandolo se GitHub l’ha sospeso per inattività;
 non lo tocca se è stato disabilitato a mano. Il sync disabilita i workflow non presenti
-nel suo elenco: `fork-watch.yml` e `fork-private-host.yml` ne fanno parte. Quest’ultimo era già
-stato disabilitato: va riabilitato una volta da **Actions**.
+nel suo elenco: `fork-watch.yml` ne fa parte.
 
 ## Riduzione dei conflitti
 
@@ -1049,7 +1066,7 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   100 anni rimasti.
   La scheda **Archived** passa da `useForkWorkspacesDeviceFilter` in
   `workspaces/page.tsx`; una condizione in `useAccessibleWorkspaces.ts` esclude il cloud
-  quando **Hide paid features** è attivo.
+  quando **Hide Pro features** è attivo.
 - Router: `agent-setup/src/fork-pinned-router.ts` esclude gli account scelti nei
   wrapper; `agent-router/fork-default-route.ts` e
   `terminal-agents/fork-configured-account.ts` decidono quando un avvio è instradato.
@@ -1061,7 +1078,17 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
 - `ForkLocalAccounts` (in `renderer/components`) contiene i dialoghi di accesso;
   `UsageView/index.ts` esporta la pagina del fork e lascia intatto il file ufficiale.
 - `fork-notices.ts` e `ForkProFeature` nascondono annuncio e onboarding cloud quando
-  **Hide paid features** è attivo.
+  **Hide Pro features** è attivo.
+- Chat lunghe: `router.ts` di `chat-runtime` legge indice e contenuti da
+  `fork-chat-reader.ts`, a pagine e con una memoria limitata; `useSessionClient.ts` ha
+  solo `maxURLLength` e `forkChatTransport`, che divide gli identificativi lunghi in più
+  richieste, perché uno scorrimento veloce non superi la lunghezza massima di un
+  indirizzo.
+- Nomi nella barra a sinistra: il testo è in `ForkRailName`; `RailButton.tsx` ha una
+  proprietà facoltativa `name`, che `PinnableRailButton.tsx` e `NavigationRail.tsx`
+  passano, e in `NavigationRail.tsx` cambiano larghezza e distanza delle icone.
+  I nomi nella barra della chat sono in `ForkComposerLabel`, usato solo da componenti
+  del fork.
 - Bot: tutto è in `fork-bots/` sull’host e in `ForkIntegrations/components/ForkBots`;
   l’autorizzazione degli account Claude è in `ForkClaudeBotAccess`, sotto la scelta
   dell’agente di `ForkJiraAutomationAgent`.
@@ -1069,12 +1096,18 @@ Tenere le estensioni in file propri e limitare gli agganci nei file ufficiali:
   `forkIsQuietTurn` se avvisare a fine turno; `mount.ts` e `closedMidTurn.ts` lasciano
   al bot i suoi turni interrotti dalla chiusura dell’app (`forkReopenedChat.ts`);
   `project-deletion.ts` sposta le automazioni dei bot con `forkKeepBotAutomations`;
-  `middleware.ts` della CLI permette i comandi `fork-bots` e `fork-jira` senza login.
+  `middleware.ts` della CLI permette i comandi `fork-*` senza login.
   `acpHarnesses.ts` avvia le chat protette con `forkBotSandbox`; `teardown.ts` e
   `setup-terminal.ts` saltano gli script dove ha scritto un agente protetto
   (`forkIsBotWorktree`); `liveSession.ts` mette nello stato della chat il segno
   `forkGuarded`, che `SessionView` passa a `ChatPaneActionsProvider` perché
   `HtmlPreviewBlock` e `WebsiteHoverCard` non carichino nulla da soli.
+- Comandi e skill per gli agenti: i comandi sono in `cli/src/commands/fork-*` e
+  `cli/src/lib/fork`, le skill in `plugins/paradev/skills/fork-*`. Modulo e comandi creano
+  un’automazione con lo stesso codice (`fork-flow-draft.ts` e `fork-schedule.ts` in
+  `shared/src`). Sull’host `session-transfer/index.ts` unisce al router ufficiale le
+  procedure di `fork-agent-chats.ts`. Gli elenchi delle skill (`bundled-skills.generated.ts`
+  e il README del plugin) sono generati: in caso di conflitto, `bun run generate:skills`.
 - Ultracode: la scelta è in `chat/src/core/config/forkUltracode.ts`, l’applicazione in
   `chat-runtime/src/harness/acp/forkUltracode.ts`. `sessionSelections.ts`,
   `acpAdapter.ts`, `commands.ts` e gli avvii delle chat passano solo il valore.

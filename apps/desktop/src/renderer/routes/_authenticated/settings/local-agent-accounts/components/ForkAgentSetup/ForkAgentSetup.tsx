@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { HostAgentConfig } from "@superset/host-service/settings";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import {
 	Dialog,
@@ -95,7 +96,11 @@ export function ForkAgentSetup({
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2 text-sm">
 					{busy ? (
-						<Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+						<SpinningIcon
+							icon={Loader2}
+							className="size-3.5 animate-spin"
+							aria-hidden="true"
+						/>
 					) : configured ? (
 						<Check className="size-3.5 text-success" aria-hidden="true" />
 					) : null}

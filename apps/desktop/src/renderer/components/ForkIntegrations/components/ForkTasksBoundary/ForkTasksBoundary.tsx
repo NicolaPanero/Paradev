@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { GATED_FEATURES, usePaywall } from "renderer/components/Paywall";
 import { useForkProFeatures } from "renderer/stores/fork-cli-options";
+import { FORK_CONNECTIONS_SETTINGS } from "../../constants";
 import { useForkConnections } from "../../hooks/useForkConnections";
 import { ForkJiraTasks } from "../ForkJiraTasks/ForkJiraTasks";
 
@@ -60,7 +61,7 @@ export function ForkTasksBoundary({ children }: { children: ReactNode }) {
 				children
 			) : (
 				<div className="p-6">
-					<Link to="/settings/fork" className="text-sm text-primary">
+					<Link {...FORK_CONNECTIONS_SETTINGS} className="text-sm text-primary">
 						<Trans>Configure integrations in Fork Settings.</Trans>
 					</Link>
 				</div>

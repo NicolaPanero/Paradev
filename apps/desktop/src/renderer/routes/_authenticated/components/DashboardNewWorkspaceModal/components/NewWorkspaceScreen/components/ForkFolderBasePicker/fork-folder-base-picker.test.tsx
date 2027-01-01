@@ -21,7 +21,7 @@ function ConnectedPicker({ bases }: { bases: Bases }) {
 	);
 }
 
-async function fixture(failed = false) {
+async function fixture({ failed = false, repositories = 2 } = {}) {
 	const setSelection = mock((_branches: Record<string, string>) => {});
 	const refresh = mock(async () => ({}));
 	const bases = {
@@ -44,14 +44,15 @@ async function fixture(failed = false) {
 					branches: ["develop", "release"],
 					currentBranch: "local-services",
 				},
-			],
+			].slice(0, repositories),
 			isLoading: false,
 			isError: failed,
 			isFetching: false,
 		},
 	} as unknown as Bases;
 	const view = render(<ConnectedPicker bases={bases} />);
-	fireEvent.click(view.getByRole("button", { name: "Origin branches" }));
+	const open = view.queryByRole("button", { name: "Branch per repository" });
+	if (open) fireEvent.click(open);
 	await flush();
 	return { view, setSelection, refresh };
 }
@@ -87,9 +88,14 @@ test("applies a common branch, then lets one repository override or clear its ch
 });
 
 test("an unavailable host shows an error and offers refresh instead of a selectable branch", async () => {
-	const { view, refresh } = await fixture(true);
+	const { view, refresh } = await fixture({ failed: true });
 	expect(view.getByRole("alert").textContent).toContain("host version");
 	expect(view.queryByRole("combobox")).toBeNull();
 	fireEvent.click(view.getByRole("button", { name: "Refresh" }));
 	expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+test("a project of one repository leaves the choice to the official picker", async () => {
+	const { view } = await fixture({ repositories: 1 });
+	expect(view.queryByRole("button")).toBeNull();
 });

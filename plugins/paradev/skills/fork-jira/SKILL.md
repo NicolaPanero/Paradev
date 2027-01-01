@@ -54,6 +54,6 @@ If a command that changes something fails or stops, read the issue before you tr
 
 ## When Jira does not answer
 
-- `Agents cannot use Jira on this computer`: tell the user to turn on **Let agents use Jira** in Settings > Fork > Connections. This choice is theirs: do not look for another way to use that account.
+- `Agents cannot use Jira on this computer`: tell the user to turn on **Let agents use Jira** in Settings > Fork Settings > Connections. This choice is theirs: do not look for another way to use that account.
 - `Jira is not connected`: the user connects it on the same page.
 - `fork-jira` is an unknown command: this CLI is not the one of Paradev++, or the app needs an update.

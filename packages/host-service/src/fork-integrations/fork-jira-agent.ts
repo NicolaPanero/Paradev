@@ -1,10 +1,12 @@
 import type {
 	ForkConnection,
+	ForkFlowTicketTarget,
 	ForkTask,
 } from "@superset/shared/fork-integrations";
 import { TRPCError } from "@trpc/server";
 import type { HostServiceContext } from "../types";
 import { type AdfNode, forkAdfHasMedia } from "./fork-adf";
+import { forkAccountsForAgents } from "./fork-agent-access";
 import type { ForkJiraProvider } from "./fork-jira";
 import {
 	type ForkTicketField,
@@ -12,12 +14,11 @@ import {
 	forkCreateMetadata,
 	forkCreateTicket,
 	forkIsAskedField,
+	forkTicketTypes,
 } from "./fork-jira-create";
 import { forkJiraProjectKey } from "./fork-jira-status-mapping";
 import { forkAdvanceTask, forkLinkedTasks } from "./fork-jira-workflow";
-import { forkServices } from "./fork-services";
 
-const SETTINGS = "Settings > Fork > Connections";
 const KEY = /^[A-Za-z][A-Za-z0-9_]*-\d+$/;
 const SUBTASK_PAGES = 4;
 const SHOWN_CHOICES = 30;
@@ -35,10 +36,7 @@ interface IssueType {
 	hierarchyLevel?: number;
 }
 
-function fail(
-	code: "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND" | "PRECONDITION_FAILED",
-	message: string,
-): never {
+function fail(code: "BAD_REQUEST" | "NOT_FOUND", message: string): never {
 	throw new TRPCError({ code, message });
 }
 
@@ -81,20 +79,7 @@ export function forkAgentAccount(
 	ctx: HostServiceContext,
 	wanted: { key?: string; site?: string | null; workspaceId?: string } = {},
 ): ForkConnection {
-	const accounts = forkServices(ctx)
-		.store.list()
-		.filter((account) => account.provider === "jira" && account.enabled);
-	if (!accounts.length)
-		fail(
-			"PRECONDITION_FAILED",
-			`Jira is not connected. The user can connect it in ${SETTINGS}.`,
-		);
-	const open = accounts.filter((account) => account.agentAccess);
-	if (!open.length)
-		fail(
-			"FORBIDDEN",
-			`Agents cannot use Jira on this computer. The user can turn on "Let agents use Jira" in ${SETTINGS}.`,
-		);
+	const open = forkAccountsForAgents(ctx, "jira");
 	const { key, site, workspaceId } = wanted;
 	const host = site ? siteHost(site) : null;
 	const usable = host
@@ -453,6 +438,52 @@ export async function forkAgentCreateSubtask(
 			},
 		),
 	);
+}
+
+/** Where a flow files its tickets, from the names that Jira shows. */
+export async function forkTicketTarget(
+	jira: ForkJiraProvider,
+	connectionId: string,
+	projectKey: string,
+	input: { type?: string; fields?: Fields },
+): Promise<ForkFlowTicketTarget> {
+	const types = await forkTicketTypes(jira, connectionId, projectKey);
+	const { type: wanted } = input;
+	const type = wanted
+		? types.find((entry) => entry.id === wanted || same(entry.name, wanted))
+		: types.length === 1
+			? types[0]
+			: undefined;
+	if (!type)
+		fail(
+			"BAD_REQUEST",
+			`Choose the type of the tickets with --ticket-type: ${types.map((entry) => entry.name).join(", ") || "none"}`,
+		);
+	const metadata = await forkCreateFields(
+		jira,
+		connectionId,
+		projectKey,
+		type.id,
+	);
+	const fields = fieldValues(
+		input.fields ?? {},
+		metadata.map(({ fieldId, ...field }) => ({ ...field, id: fieldId })),
+	);
+	const missing = metadata.filter(
+		(field) => forkIsAskedField(field) && isEmpty(fields[field.fieldId]),
+	);
+	if (missing.length)
+		fail(
+			"BAD_REQUEST",
+			`Jira also needs ${missing.map((field) => describe({ ...field, id: field.fieldId })).join("; ")}. Pass each one with --ticket-field "Name=Value".`,
+		);
+	return {
+		connectionId,
+		projectKey,
+		issueTypeId: type.id,
+		issueTypeName: type.name,
+		fields,
+	};
 }
 
 export async function forkAgentUpdate(

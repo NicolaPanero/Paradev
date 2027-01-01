@@ -30,10 +30,6 @@ let availableTag: string | undefined;
 let installing: Promise<boolean> | undefined;
 
 const releases = createForkReleaseLookup({ repository: FORK_REPOSITORY });
-/** Null in a build that does not know its repository. */
-export async function latestForkReleaseTag(): Promise<string | null> {
-	return FORK_REPOSITORY ? releases.latestTag() : null;
-}
 
 async function latestRelease(): Promise<string> {
 	availableTag = await releases.latestTag();
@@ -219,6 +215,8 @@ export function setupForkUpdates(): void {
 	if (process.platform === "darwin")
 		forgetPreviousForkApp({
 			appPath: () => installedForkAppPath(process.execPath),
+			// The saved login of the private Linux host, which 2.0.24 had.
+			leftovers: () => [join(app.getPath("userData"), "private-host.enc")],
 			healthy: () =>
 				BrowserWindow.getAllWindows().some(
 					(window) =>

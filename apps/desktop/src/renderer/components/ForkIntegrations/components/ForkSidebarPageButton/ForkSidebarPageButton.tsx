@@ -2,6 +2,9 @@ import { formatNumber } from "@superset/i18n/format";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import type { LucideIcon } from "lucide-react";
+import { RailButton } from "renderer/routes/_authenticated/_dashboard/components/RailButton";
+
+export type ForkSidebarButtonVariant = "icon" | "row" | "rail";
 
 /** Opens a page of the fork from the sidebar, with how many things wait there. */
 export function ForkSidebarPageButton({
@@ -12,7 +15,7 @@ export function ForkSidebarPageButton({
 	waiting,
 	onClick,
 }: {
-	variant: "icon" | "row";
+	variant: ForkSidebarButtonVariant;
 	icon: LucideIcon;
 	label: string;
 	/** Whether the page is the one on the screen. */
@@ -20,6 +23,24 @@ export function ForkSidebarPageButton({
 	waiting: number;
 	onClick: () => void;
 }) {
+	if (variant === "rail")
+		return (
+			<RailButton
+				label={label}
+				name={label}
+				icon={Icon}
+				isActive={open}
+				onClick={onClick}
+				badge={
+					waiting > 0 && (
+						<span
+							className="absolute top-2 right-2 size-1.5 rounded-full bg-primary"
+							aria-hidden
+						/>
+					)
+				}
+			/>
+		);
 	const button = (
 		<button
 			type="button"

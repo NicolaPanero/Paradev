@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatDate, formatNumber } from "@superset/i18n/format";
+import { SpinningIcon } from "@superset/ui/atoms/SpinningIcon";
 import { Button } from "@superset/ui/button";
 import {
 	Dialog,
@@ -322,7 +323,11 @@ export function useForkAccountResetControls({
 						}}
 					>
 						{resets.consume.isPending && (
-							<Loader2 className="size-3 animate-spin" aria-hidden="true" />
+							<SpinningIcon
+								icon={Loader2}
+								className="size-3 animate-spin"
+								aria-hidden="true"
+							/>
 						)}
 						<Trans>Use reset</Trans>
 					</Button>

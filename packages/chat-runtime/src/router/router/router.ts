@@ -3,6 +3,7 @@ import {
 	cancelTurnInputSchema,
 	closeSessionInputSchema,
 	createSessionInputSchema,
+	cursorSchema,
 	discoverSessionsInputSchema,
 	forkSessionInputSchema,
 	getItemBodiesInputSchema,
@@ -30,6 +31,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { TurnUndoResult } from "../../checkpoints";
 import type { ChatRuntime } from "../../index";
+import { ForkChatReader } from "./fork-chat-reader";
 
 const t = initTRPC.create();
 
@@ -74,6 +76,7 @@ export function createChatRouter(
 	runtime: ChatRuntime,
 	options: ChatRouterOptions,
 ) {
+	const forkReader = new ForkChatReader(runtime.db);
 	function guarded<T>(execute: () => T): T {
 		try {
 			const result = execute();
@@ -111,6 +114,18 @@ export function createChatRouter(
 						interactive: true,
 					}),
 				);
+			}),
+
+		recoverTurn: t.procedure
+			.input(
+				promptInputSchema
+					.pick({ sessionId: true, commandId: true, content: true })
+					.extend({ workspaceId: z.string().min(1), cursor: cursorSchema }),
+			)
+			.mutation(async ({ input }) => {
+				const cwd = await sessionCwd(input.sessionId, input.workspaceId);
+				if (!cwd) return null;
+				return guarded(() => runtime.commands.recoverTurn({ ...input, cwd }));
 			}),
 
 		prompt: t.procedure
@@ -282,11 +297,11 @@ export function createChatRouter(
 
 		getOutline: t.procedure
 			.input(getOutlineInputSchema)
-			.query(({ input }) => runtime.commands.getOutline(input)),
+			.query(({ input }) => forkReader.outline(input)),
 
 		getItemBodies: t.procedure
 			.input(getItemBodiesInputSchema)
-			.query(({ input }) => runtime.commands.getItemBodies(input)),
+			.query(({ input }) => forkReader.bodies(input)),
 	});
 }
 

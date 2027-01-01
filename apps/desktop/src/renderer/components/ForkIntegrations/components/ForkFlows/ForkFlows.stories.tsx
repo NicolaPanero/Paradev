@@ -14,7 +14,13 @@ import {
 	readyRun,
 } from "./components/ForkFlowCard/fixtures";
 import { ForkFlows } from "./ForkFlows";
-import { botRule, flowRule, forkAutomationStoryClient, rule } from "./fixtures";
+import {
+	botRule,
+	flowRule,
+	forkAutomationStoryClient,
+	rule,
+	scheduleRule,
+} from "./fixtures";
 
 const runs = [askFixRun, readyRun, analyzingRun, doneRun].map((run, index) => ({
 	...run,
@@ -91,6 +97,30 @@ export const NewManualFlow: Story = {
 		await expect(
 			page.getByRole("radio", { name: /Do everything/ }),
 		).toBeChecked();
+	},
+};
+export const EditASchedule: Story = {
+	args: { search: { edit: scheduleRule.id } },
+	parameters: {
+		client: () =>
+			forkAutomationStoryClient({ rules: [scheduleRule], bots: [freeBot] }),
+	},
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		const [weekdays, saturday] = await page.findAllByRole("group", {
+			name: "Days and times",
+		});
+		if (!weekdays || !saturday) throw new Error("Two groups of days");
+		await userEvent.click(
+			within(weekdays).getByRole("button", { name: "Add a time" }),
+		);
+		await expect(within(weekdays).getByLabelText("Time 3")).toHaveValue(
+			"15:00",
+		);
+		await expect(within(saturday).getByLabelText("Every")).toHaveValue(30);
+		await expect(page.getByText("Runs on a full day: 7")).toBeVisible();
+		await userEvent.click(page.getByRole("button", { name: "Add other days" }));
+		await expect(page.getByText("Choose the days.")).toBeVisible();
 	},
 };
 export const WakesABot: Story = {

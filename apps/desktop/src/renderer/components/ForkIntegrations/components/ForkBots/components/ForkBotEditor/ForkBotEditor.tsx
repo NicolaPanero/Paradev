@@ -301,7 +301,7 @@ export function ForkBotEditor({
 			<footer className="sticky bottom-0 -mx-1 space-y-3 border-t bg-background px-1 py-4">
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{forkFlowErrorText(error.message)}
+						{forkFlowErrorText(error)}
 					</p>
 				)}
 				<div className="flex flex-wrap items-center justify-end gap-2">

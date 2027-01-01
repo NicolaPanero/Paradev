@@ -249,6 +249,16 @@ function chatAccount(db: HostDb, options: HarnessFactoryOptions) {
 	};
 }
 
+/** The runtime adds it to an error about a sign-in. A bot has no terminal for that. */
+const TERMINAL_ADVICE =
+	". Sign in to the agent in a terminal, then reopen this chat.";
+
+function withoutAdvice(event: AdapterEvent): AdapterEvent {
+	if (event.kind !== "item" || event.item.kind !== "notice") return event;
+	const text = String(event.item.text ?? "").replace(TERMINAL_ADVICE, "");
+	return { ...event, item: { ...event.item, text } };
+}
+
 /**
  * With one mode on offer, the chat shows no choice. With the time of the reset, it
  * can go on by itself after a usage limit. A client whose token ended stops, so that
@@ -275,7 +285,7 @@ async function* protectedEvents(
 			return stop();
 		}
 		if (event.kind !== "session") {
-			yield inert(event);
+			yield inert(withoutAdvice(event));
 			continue;
 		}
 		const session = { ...event.session };

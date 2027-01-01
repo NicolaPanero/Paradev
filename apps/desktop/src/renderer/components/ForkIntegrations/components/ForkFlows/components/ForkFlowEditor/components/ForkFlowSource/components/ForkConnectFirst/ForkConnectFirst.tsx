@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { FORK_PROVIDER_DEFINITIONS } from "@superset/shared/fork-integrations";
 import { Button } from "@superset/ui/button";
 import { Link } from "@tanstack/react-router";
+import { FORK_CONNECTIONS_SETTINGS } from "../../../../../../../../constants";
 import { ForkProviderIcon } from "../../../../../../../ForkProviderIcon";
 
 /** Shown in place of the filters when the service has no account yet. */
@@ -18,7 +19,7 @@ export function ForkConnectFirst({
 				<Trans>Connect {name} first. You need to do it only once.</Trans>
 			</p>
 			<Button asChild size="sm" variant="outline">
-				<Link to="/settings/fork">
+				<Link {...FORK_CONNECTIONS_SETTINGS}>
 					<Trans>Open Fork Settings</Trans>
 				</Link>
 			</Button>

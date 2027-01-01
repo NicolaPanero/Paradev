@@ -41,6 +41,7 @@ import { createDb, type HostDb } from "./db";
 import { EventBus, GitWatcher, registerEventBusRoute } from "./events";
 import { startAttachmentRetention } from "./fork-attachments/fork-attachment-retention";
 import { forkCleanupSessionAttachments } from "./fork-attachments/fork-session-attachment-cleanup";
+import { startForkClaudeProjectRepair } from "./fork-claude-projects/fork-claude-projects";
 import { syncForkMcpLaunchFiles } from "./fork-mcp";
 import { startForkWorktreeMaintenance } from "./fork-worktree-maintenance/fork-worktree-maintenance";
 import { agentIsBusy, PageWatchManager } from "./page-watch/index.ts";
@@ -71,6 +72,7 @@ import type { GitCredentialProvider } from "./runtime/git";
 import { applyLegacyHomeMove } from "./runtime/legacy-home-paths";
 import { runProjectBackfill } from "./runtime/project-backfill";
 import { PullRequestRuntimeManager } from "./runtime/pull-requests";
+import { trackGitHubConnectivity } from "./runtime/pull-requests/track-github-connectivity";
 import { repairWorktreePathCase } from "./runtime/repair-worktree-path-case";
 import { waitForSandboxManagedEnv } from "./runtime/sandbox-managed-env";
 import {
@@ -187,6 +189,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		createApiClient(config.cloudApiUrl, providers.auth, config.organizationId);
 	const db = options.db ?? createDb(config.dbPath, config.migrationsFolder);
 	void applyLegacyHomeMove(db);
+	const stopForkClaudeProjectRepair = startForkClaudeProjectRepair();
 	// A sandbox is provisioned for exactly one workspace, and the env says
 	// which. Seeding it here rather than from the API keeps the schema in one
 	// place and leaves provisioning with nothing to orchestrate.
@@ -236,6 +239,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	// 5-min sweep, which would otherwise spawn+drain git on the event loop.
 	const resolveGitEnv = forkGitEnvResolver(providers.credentials);
 	const pullRequestRuntime = new PullRequestRuntimeManager({
+		onGitHubConnectivity: (event) => trackGitHubConnectivity(api, event),
 		onBranchChanged: (workspaceId, branch) =>
 			forkPublishWorkspaceBranch({ db, eventBus }, workspaceId, branch),
 		db,
@@ -283,7 +287,13 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		return withLaunchSource(source, next);
 	});
 
-	const eventBus = new EventBus({ db, filesystem, gitWatcher });
+	const recovery = Promise.withResolvers<void>();
+	const eventBus = new EventBus({
+		db,
+		filesystem,
+		gitWatcher,
+		workspaceRecovery: recovery.promise,
+	});
 	eventBus.start();
 	// Post-construction wiring (pullRequestRuntime is built before the
 	// EventBus): newly created workspaces get their first branch/upstream sync
@@ -528,7 +538,10 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	let disposed = false;
 
 	void (async () => {
-		if (process.env.SUPERSET_HOST_RUN_MODE === "sandbox") return;
+		if (process.env.SUPERSET_HOST_RUN_MODE === "sandbox") {
+			recovery.resolve();
+			return;
+		}
 		await runProjectBackfill({
 			db,
 			eventBus,
@@ -541,6 +554,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 		await runArchivedWorkspaceReconcile(cleanupContext).catch((err) => {
 			console.warn("[host-service] archived-workspace reconcile failed:", err);
 		});
+		recovery.resolve();
 		await repairWorktreePathCase({ db, eventBus }).catch((err) => {
 			console.warn("[host-service] worktree path repair failed:", err);
 		});
@@ -716,6 +730,7 @@ export function createApp(options: CreateAppOptions): CreateAppResult {
 	const ownsDb = options.db === undefined;
 	const dispose = async (): Promise<void> => {
 		stopQuotaRefresh();
+		stopForkClaudeProjectRepair();
 		await stopForkJiraAutomations();
 		stopAttachmentRetention();
 		stopChatSync?.();

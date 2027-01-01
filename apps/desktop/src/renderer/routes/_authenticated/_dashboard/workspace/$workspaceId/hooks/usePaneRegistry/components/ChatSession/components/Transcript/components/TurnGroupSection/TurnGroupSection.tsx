@@ -15,6 +15,7 @@ import type { PageLink } from "../../../../../../utils/pageLinks";
 import type { ChatForkTarget } from "../../../../types";
 import { PageLinkCard } from "../../../PageLinkCard";
 import { forkToolPlan } from "../../utils/forkPlanDocument";
+import { responseMarkdown } from "../../utils/replyFooters";
 import type { TranscriptRow } from "../../utils/transcriptRows";
 import { AttachmentRail, type RailImage } from "../AttachmentRail";
 import { ForkMessageActions } from "../ForkMessageActions";
@@ -72,7 +73,6 @@ function approvalTarget(
 
 export type TurnGroupSectionProps = {
 	row: TranscriptRow;
-	lastReply: boolean;
 	snapshot: SessionSnapshot;
 	childrenByParent: ReadonlyMap<string, readonly Item[]>;
 	isEntryCollapsed: (entryKey: string, defaultCollapsed: boolean) => boolean;
@@ -93,7 +93,6 @@ export function TurnGroupSection({
 	canForkToWorktree,
 	childrenByParent,
 	commands,
-	lastReply,
 	isEntryCollapsed,
 	onFork,
 	onRespond,
@@ -114,7 +113,7 @@ export function TurnGroupSection({
 					startedAtMs={row.startedAtMs}
 					stopped={row.stopped}
 					thinkingSinceMs={row.thinkingSinceMs}
-					waiting={row.waiting}
+					inputState={row.inputState}
 				/>
 			);
 		case "item": {
@@ -127,15 +126,11 @@ export function TurnGroupSection({
 						asker={
 							asker ? asker.title || t({ message: "Subagent" }) : undefined
 						}
-						canForkToWorktree={canForkToWorktree}
 						childItems={childrenByParent.get(row.item.id)}
 						commands={commands}
-						lastReply={lastReply}
 						harness={harness}
 						item={row.item}
-						onFork={onFork}
-						forkFromHere={snapshot.session?.forkAtMessage === true}
-						canForkInWorkspace={!row.item.id.startsWith("earlier-")}
+						latest={row.latest}
 						onRespond={onRespond}
 						pagesShownEarlier={row.pagesShownEarlier}
 						text={displayText(snapshot, row.item.id)}
@@ -203,12 +198,13 @@ export function TurnGroupSection({
 				<ForkMessageActions
 					canForkInWorkspace={!row.item.id.startsWith("earlier-")}
 					canForkToWorktree={canForkToWorktree}
+					partial={row.partial}
 					className="hover:opacity-100"
 					forkFromHere={snapshot.session?.forkAtMessage === true}
 					item={row.item}
 					model={row.item.model}
 					onFork={onFork}
-					text={displayText(snapshot, row.item.id)}
+					text={responseMarkdown(snapshot, row.replyIds)}
 				/>
 			);
 	}

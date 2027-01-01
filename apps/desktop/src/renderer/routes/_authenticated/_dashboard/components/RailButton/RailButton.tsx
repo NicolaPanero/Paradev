@@ -1,6 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@superset/ui/tooltip";
 import { cn } from "@superset/ui/utils";
 import type { ComponentType, ReactNode } from "react";
+import { ForkRailName } from "./components/ForkRailName";
 
 export const RAIL_ICON_CLASS = "size-[18px]";
 export const RAIL_ICON_STROKE_WIDTH = 1.75;
@@ -21,6 +22,8 @@ interface RailButtonProps {
 	isActive?: boolean;
 	onClick: () => void;
 	badge?: ReactNode;
+	/** Shown under the icon. */
+	name?: string;
 }
 
 export function RailButton({
@@ -30,6 +33,7 @@ export function RailButton({
 	isActive = false,
 	onClick,
 	badge,
+	name,
 }: RailButtonProps) {
 	return (
 		<Tooltip delayDuration={300}>
@@ -48,6 +52,7 @@ export function RailButton({
 						{...(isIconFilled ? {} : { strokeWidth: RAIL_ICON_STROKE_WIDTH })}
 					/>
 					{badge}
+					{name && <ForkRailName>{name}</ForkRailName>}
 				</button>
 			</TooltipTrigger>
 			<TooltipContent side="right">{label}</TooltipContent>

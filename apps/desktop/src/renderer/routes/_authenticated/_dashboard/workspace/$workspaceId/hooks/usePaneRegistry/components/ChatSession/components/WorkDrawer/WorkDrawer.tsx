@@ -285,9 +285,11 @@ export function WorkDrawer({
 										reason={
 											queue.pausedByLimit
 												? "limit"
-												: queue.pausedByShutdown
-													? "shutdown"
-													: "interrupt"
+												: queue.pausedByRecovery
+													? "recovery"
+													: queue.pausedByShutdown
+														? "shutdown"
+														: "interrupt"
 										}
 										onClear={() => {
 											queueActions.onClear();

@@ -138,7 +138,7 @@ and [Jira's transition API](https://developer.atlassian.com/cloud/jira/platform/
 
 ## Sentry connection (integration version 12)
 
-Add it in **Settings → Fork** with a personal token: `sentry.io` or the HTTPS
+Add it in **Settings → Fork Settings → Connections** with a personal token: `sentry.io` or the HTTPS
 address of your own server, and the short name of the organization when the token
 sees more than one. The token needs read access to Organization and to
 Issue & Event. An organization token (`org:ci`) cannot read errors. The host
@@ -254,13 +254,20 @@ prompt.
   their checks come from the same sync. A rule that was already on records what
   it finds on older GitHub pull requests without starting runs. A pull request
   that cannot be read shows its error on the rule and does not stop the others.
-- **Schedule**: chosen weekdays and time in the host time zone. A slot missed
-  while the computer was off or asleep runs late within the rule's window,
-  otherwise it is skipped.
+- **Schedule** (more than one time from integration version 16): some days, with
+  more times a day, or every so many minutes or hours between two times. **Add
+  other days** gives other days their own times. A schedule takes up to 10 groups
+  of days with 24 times each, at least 5 minutes apart when it repeats, in the
+  time zone of the computer that made it (`--timezone` of `paradev fork-flows`
+  gives another one). The form shows the next runs and how many workspaces
+  a day they make. A slot missed while the computer was off or asleep runs late
+  within the rule's window, otherwise it is skipped; of several missed slots only
+  the last one runs. A schedule that you turn on or change starts with its next
+  time, not with one that has passed.
 
 Templates prefill the trigger, prompt and limits for triage, review fixes,
 failed checks and a daily digest file. The hosted Paradev automation service is
-never used; with **Hide paid features** its screens and requests stay off.
+never used; with **Hide Pro features** its screens and requests stay off.
 
 ### An automation can wake a bot (integration version 13)
 
@@ -341,7 +348,7 @@ title or a description. The CLI asks the host, and the host calls Jira with the
 saved token. The commands need no MCP server and no Superset sign-in. None of
 them returns the token or deletes something.
 
-- The host checks the switch at each call (`forkAgentAccount`) and accepts only
+- The host checks the switch at each call (`forkAccountsForAgents`) and accepts only
   callers on this computer. Protected bots cannot reach it.
 - The link of an issue chooses the site. Without a link, the commands use the
   account of the issues linked to the workspace, then the default account. They
@@ -357,6 +364,22 @@ them returns the token or deletes something.
 The switch is not a sandbox: an agent that is not protected has the access of the
 user to this computer. The skill tells the agents to show each change and wait
 for approval; the host does not enforce that.
+
+## Other services for agents (integration version 16)
+
+Every connection has the same switch: **Let agents use Bitbucket**, **GitHub** or
+**Sentry**. It is off by default. The GitHub account of the local `gh` has no switch,
+because agents have that sign-in already.
+
+- **Pull requests** (`paradev fork-prs`): list, read, open and change a pull request,
+  read its comments, checks and diff, comment, reply and resolve a thread. The commands
+  use the repository of the workspace and the account of its project. Opening one pushes
+  the branch, as the app does. On GitHub, threads and drafts need `gh`.
+- **Sentry** (`paradev fork-sentry`): search errors, read one with its latest stack trace,
+  list the projects. The agent gets the same data as a flow.
+
+No command merges, closes or approves a pull request. [Ask an agent](fork-agents.md) lists
+all the commands and skills, and what stays with you.
 
 ## OAuth broker protocol, version 1
 
@@ -453,6 +476,12 @@ No provider endpoint is built into the fork.
 New host APIs are additive: `forkConnections`, `forkScm`, `forkTasks`.
 The renderer probes `forkConnections.list` and leaves legacy GitHub flows
 available on older hosts. No released upstream procedure changes its shape.
+
+Version 16 adds schedules with more times, the
+[other services for agents](#other-services-for-agents-integration-version-16) and the
+host side of the [commands for agents](fork-agents.md). With an older host the form offers one
+time a day, and only Jira has a switch. An older desktop shows the first days and time of
+such a schedule. A schedule saved before keeps working.
 
 Version 15 adds [Jira for agents](#jira-for-agents-integration-version-15). With an
 older host the Jira connection has no switch.

@@ -1,8 +1,6 @@
-import { CONTINUE_PROMPT } from "@superset/chat/core";
+import { continuePrompt } from "@superset/chat/core";
 import type { ChatRuntime } from "@superset/chat-runtime";
 import type { ClosedChat } from "./resumeAfterUpdate";
-
-const CONTINUE = [{ type: "text" as const, text: CONTINUE_PROMPT }];
 
 export type ClosedMidTurnChat = {
 	sessionId: string;
@@ -51,7 +49,7 @@ export function createClosedMidTurn(options: {
 		if (!paused.replaced && options.forkResumeReopened?.(chat)) return;
 		const runtime = options.runtime();
 		const continued = [
-			...(chat.interrupted ? [CONTINUE] : []),
+			...(chat.interrupted ? [continuePrompt()] : []),
 			...chat.prompts,
 		];
 		const onlyQueue = continued.length === 0;

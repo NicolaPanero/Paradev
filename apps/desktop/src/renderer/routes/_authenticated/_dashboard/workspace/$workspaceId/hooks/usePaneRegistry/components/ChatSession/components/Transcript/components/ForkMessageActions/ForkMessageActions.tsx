@@ -25,6 +25,7 @@ export function ForkMessageActions({
 	onRewind,
 	canForkInWorkspace = true,
 	forkFromHere = false,
+	partial = false,
 	model,
 }: {
 	item: AgentMessage | UserMessage;
@@ -35,6 +36,7 @@ export function ForkMessageActions({
 	onRewind?: (() => void) | undefined;
 	canForkInWorkspace?: boolean | undefined;
 	forkFromHere?: boolean | undefined;
+	partial?: boolean | undefined;
 	model?: string | undefined;
 }) {
 	const { t } = useLingui();
@@ -59,6 +61,12 @@ export function ForkMessageActions({
 					? t({ message: "This message cannot be used as a restart point." })
 					: undefined;
 
+	const copyLabel =
+		item.kind === "user_message"
+			? t({ message: "Copy message" })
+			: partial
+				? t({ message: "Copy partial response" })
+				: t({ message: "Copy response" });
 	const atMs =
 		item.kind === "user_message"
 			? item.startedAtMs
@@ -72,15 +80,9 @@ export function ForkMessageActions({
 		>
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<span>
-						{text && (
-							<CopyButton label={t({ message: "Copy message" })} text={text} />
-						)}
-					</span>
+					<span>{text && <CopyButton label={copyLabel} text={text} />}</span>
 				</TooltipTrigger>
-				<TooltipContent>
-					<Trans>Copy message</Trans>
-				</TooltipContent>
+				<TooltipContent>{copyLabel}</TooltipContent>
 			</Tooltip>
 			{item.kind === "agent_message" && text && (
 				<>

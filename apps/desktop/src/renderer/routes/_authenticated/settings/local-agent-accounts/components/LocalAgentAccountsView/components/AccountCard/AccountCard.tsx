@@ -168,14 +168,13 @@ export function AccountCard({
 						<Trans>API</Trans>
 					</span>
 				)}
-				{account.status !== "ok" && account.status !== "token_stale" && (
+				{(account.status === "token_expired" ||
+					account.status === "signed_out") && (
 					<span className="rounded bg-warning/10 px-1 text-[9px] font-medium uppercase tracking-wide text-warning">
 						{account.status === "token_expired" ? (
 							<Trans>Sign-in expired</Trans>
-						) : account.status === "signed_out" ? (
-							<Trans>Signed out</Trans>
 						) : (
-							<Trans>Unavailable</Trans>
+							<Trans>Signed out</Trans>
 						)}
 					</span>
 				)}
